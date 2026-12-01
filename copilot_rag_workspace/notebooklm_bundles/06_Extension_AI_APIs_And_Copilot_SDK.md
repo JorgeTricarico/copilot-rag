@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 06_Extension_AI_APIs_And_Copilot_SDK
-- **Generado (UTC)**: 2026-11-26T21:09:51.292997+00:00
-- **Total Palabras**: 125,879 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-01T01:30:17.408722+00:00
+- **Total Palabras**: 125,961 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -17962,8 +17962,8 @@ Once you have created your AI extension, you can publish your extension to the V
 # DOCUMENT_SOURCE: microsoft_vscode-docs::api/extension-guides/ai/mcp.md
 - **CANONICAL_URL**: https://code.visualstudio.com/api/extension-guides/ai/mcp
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/api/extension-guides/ai/mcp.md
-- **SHA256_FINGERPRINT**: `95d0448074c3a40a646529ba28002eced8ae041d48157af8bfb809be4417a701`
-- **LAST_VERIFIED_UTC**: 2026-11-11T05:26:57.723297+00:00
+- **SHA256_FINGERPRINT**: `cdbc00ce6914b79da42c24c333434c2b0cd6a5237ac7f1fdc4202eeba3bdd141`
+- **LAST_VERIFIED_UTC**: 2026-12-01T01:29:45.761267+00:00
 ---
 
 **MetaDescription**: Integrate MCP servers with Copilot across compatible clients, with configuration and editor guidance.
@@ -18064,20 +18064,22 @@ The editor's `/mcp.<server>.<prompt>` picker and argument dialogs aren't exposed
 
 ### Authorization
 
-Copilot sessions support MCP servers that require OAuth authentication. For directly configured servers, the runtime requests authentication through the connected client. VS Code stores these credentials, rather than relying on the runtime's keychain store.
+Copilot sessions support MCP servers that require OAuth authentication. For directly configured servers in VS Code, the runtime requests authentication through the editor, which stores the resulting credentials. Standalone Copilot clients can use their own OAuth client IDs and credential stores.
 
 Choose an authentication method that works with your configuration source. An editor input variable or an extension's `SecretStorage` value isn't automatically forwarded to a native server. See [authentication and secrets](/docs/agents/reference/mcp-configuration.md#authentication-and-secrets).
 
 #### Connected-editor OAuth integration
 
-The connected editor provides OAuth integration for Copilot sessions, including built-in authentication support for [product.prodname_github] and Microsoft Entra. It also supports other OAuth identity providers through [Dynamic Client Registration (DCR)](https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization#dynamic-client-registration) or a pre-registered OAuth client.
+When the editor handles OAuth for a Copilot session, it provides built-in authentication support for [product.prodname_github] and Microsoft Entra. For other OAuth providers, the editor uses an explicitly configured client ID first, then a saved client registration if available. If neither is available and the authorization server advertises `client_id_metadata_document_supported: true` in its metadata, the editor uses a [Client ID Metadata Document (CIMD)](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration#client-id-metadata-documents).
 
-For your server integration:
+The authorization server fetches the JSON metadata from the same URL the editor sends as its `client_id`, [`https://vscode.dev/oauth/client-metadata.json`](https://vscode.dev/oauth/client-metadata.json). This URL is intended to stay stable. The document lists `http://127.0.0.1:33418/` and `https://vscode.dev/redirect` as redirect URIs.
 
-1. Implement the [MCP authorization specification](https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization).
-1. Choose an identity provider that supports DCR, or provide instructions for a pre-registered client ID and, when required, a client secret. This isn't the OAuth client credentials grant.
-1. Include `http://127.0.0.1:33418` and `https://vscode.dev/redirect` in the client's allowed redirect URLs.
-1. Test sign-in from the intended Copilot session. For setup and credential handling, follow [authentication and secrets](/docs/agents/reference/mcp-configuration.md#authentication-and-secrets).
+For a server integration:
+
+1. Implement the [MCP authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+1. If your authorization server doesn't support CIMD, use [Dynamic Client Registration (DCR)](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration#dynamic-client-registration) or provide instructions for configuring a pre-registered client ID and, when required, a client secret.
+1. For a pre-registered client, use the authorization code flow and include the redirect URIs from the metadata document in the client's allowed redirect URIs.
+1. Test sign-in from each Copilot client you support. For setup and credential handling, follow [authentication and secrets](/docs/agents/reference/mcp-configuration.md#authentication-and-secrets).
 
 ### Sampling
 

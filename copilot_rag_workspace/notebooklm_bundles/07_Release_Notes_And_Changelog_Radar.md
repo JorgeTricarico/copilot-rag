@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 07_Release_Notes_And_Changelog_Radar
-- **Generado (UTC)**: 2026-11-26T21:09:51.298302+00:00
-- **Total Palabras**: 19,938 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-01T01:30:17.413156+00:00
+- **Total Palabras**: 20,923 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -776,8 +776,8 @@ We really appreciate people trying our new features as soon as they are ready, s
 # DOCUMENT_SOURCE: microsoft_vscode-docs::release-notes/v1_149.md
 - **CANONICAL_URL**: https://code.visualstudio.com/updates/v1_149
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/release-notes/v1_149.md
-- **SHA256_FINGERPRINT**: `b134d315e9759cb0be065123cd370cb739b8e327c0f5ff3f69adda6563041568`
-- **LAST_VERIFIED_UTC**: 2026-11-26T21:09:45.467581+00:00
+- **SHA256_FINGERPRINT**: `2619a7bd60689216654ecfe90616399540fe1d8716fa99bf77c89d677b2daeed`
+- **LAST_VERIFIED_UTC**: 2026-12-01T01:29:45.761726+00:00
 ---
 
 **MetaDescription**: Learn what's new in Visual Studio Code 1.149 (Insiders)
@@ -788,13 +788,24 @@ Follow us on [LinkedIn](https://www.linkedin.com/showcase/vs-code), [X](https://
 
 ---
 
-_Last updated: November 26, 2026_
+_Last updated: November 30, 2026_
 
 Welcome to the 1.149  release of Visual Studio Code.
 
 Happy Coding!
 
 ---
+
+## November 29, 2026
+
+* Dev Container sessions in the Agents window forward your Git configuration, credentials, and SSH and GPG agents, and sessions created from an existing chat inherit its model, permissions, and mode (Experimental). _[#348799: Agents window: create a dev container locally or on a remote host to use as a session environment](https://github.com/microsoft/vscode/issues/348799)_
+
+## November 27, 2026
+
+* Add support for posting pull request comments directly from the Agents window (Experimental). _[#347314: Agents Window: allow commenting on PRs](https://github.com/microsoft/vscode/issues/347314)_
+* Add support for zooming Markdown editor content independently of window zoom. _[#350336: Markdown Editor: support zooming editor content (25%-400%)](https://github.com/microsoft/vscode/issues/350336)_
+* Add support for discovering running Dev Containers opened in editor windows and opening their chats in the Agents window (Experimental). _[#350000: Agents window: list and open the chats of Dev Containers opened in an editor window](https://github.com/microsoft/vscode/issues/350000)_
+* Add support for pinning custom groups and folders in the Agents window sessions list. _[#350668: Agents window: pin custom groups and folders in the sessions list](https://github.com/microsoft/vscode/issues/350668)_
 
 ## November 25, 2026
 
@@ -1654,14 +1665,14 @@ We really appreciate people trying our new features as soon as they are ready, s
 # DOCUMENT_SOURCE: vscode_insiders::endgame-plan_349753
 - **CANONICAL_URL**: https://github.com/microsoft/vscode/issues/349753
 - **RAW_SOURCE_URL**: https://github.com/microsoft/vscode/issues/349753
-- **SHA256_FINGERPRINT**: `d199b8df675515e248378740b5dd9ddf49871af9934ff4939fc8f911b51147a5`
-- **LAST_VERIFIED_UTC**: 2026-11-25T21:23:30.598829+00:00
+- **SHA256_FINGERPRINT**: `54bdc8d0e0edf02d8a2c766bcaf8e51e3dc80226b485dda079386ee4e941b934`
+- **LAST_VERIFIED_UTC**: 2026-12-01T01:30:17.192132+00:00
 ---
 
 # VS Code Insiders Roadmap: 1.148.0 Endgame
 - **Issue Number**: #349753
 - **Category**: `endgame-plan`
-- **State**: open
+- **State**: closed
 - **Source Issue**: https://github.com/microsoft/vscode/issues/349753
 
 [Endgame guide](https://github.com/microsoft/vscode-internalbacklog/blob/main/guidelines/endgame-guide.md)
@@ -1754,6 +1765,112 @@ We really appreciate people trying our new features as soon as they are ready, s
 - [x] Close milestone (**do not** delete it): https://github.com/microsoft/vscode/milestones
 - [x] Move all remaining issues to "On Deck"
 - [x] Ensure that the latest Insiders release from main has succeeded
+
+
+---
+# DOCUMENT_SOURCE: vscode_insiders::endgame-plan_351147
+- **CANONICAL_URL**: https://github.com/microsoft/vscode/issues/351147
+- **RAW_SOURCE_URL**: https://github.com/microsoft/vscode/issues/351147
+- **SHA256_FINGERPRINT**: `2fbe9bbf41fa9392c0f7bd0599a12009af332dd38aeae30a65d40c80c90ab9e6`
+- **LAST_VERIFIED_UTC**: 2026-12-01T01:30:17.191128+00:00
+---
+
+# VS Code Insiders Roadmap: 1.149.0 Endgame
+- **Issue Number**: #351147
+- **Category**: `endgame-plan`
+- **State**: open
+- **Source Issue**: https://github.com/microsoft/vscode/issues/351147
+
+[Endgame guide](https://github.com/microsoft/vscode-internalbacklog/blob/main/guidelines/endgame-guide.md)
+
+# Before Monday 6AM Zurich time
+
+`@team`:
+- Update endgame availability
+- Test plan items created
+- Milestone only has TPIs. All other issues need to be closed
+- All closed issues in milestone labeled `on-testplan`, `bug`, or `verification-needed`
+- Verification steps added to `bug` and `verification-needed` issues
+
+# Monday morning  (Zurich)
+
+`@endgame-champ`:
+- [x] Unpin the previous endgame plan from the [VS Code issue tracker](https://github.com/microsoft/vscode/issues)
+- [x] Pin this endgame plan in the [VS Code issue tracker](https://github.com/microsoft/vscode/issues)
+- [x] Assign TPIs
+  - [ ] Create TPI's for all verification needed bugs. Visit `Testing and Verification` on tools site, and generate groupings, then create TPIs. The TPI section below  will update with all of the generated items.
+- [x] Pause automatic releases (this also ensures chat-pre-release isn't released) after 10am. ([Pipeline Link](https://dev.azure.com/monacotools/Monaco/_build?definitionId=383))
+- [x] Run the [Start Endgame](https://dev.azure.com/monacotools/Monaco/_build?definitionId=730) pipeline. It replaces the workflow below, which can no longer sign in to Azure. It pushes the version bump and endgame notebook branches but doesn't open their PRs: open them from the links it adds under this task, enable auto-merge, and get them approved.
+
+  - Open these PRs, enable auto-merge, and get them reviewed and merged Monday morning so Insiders picks up the next milestone version:
+    - [x] Version bump (`microsoft/vscode`): [open the PR](https://github.com/microsoft/vscode/compare/main...automation/bump-version-1.150.0?quick_pull=1&title=Bump%20version%20to%201.150.0&body=Automated%20version%20bump%20after%20release%20branch%20creation.%0A%0A1.149.0%20%E2%86%92%201.150.0%20(copilot%200.77.0%20%E2%86%92%200.78.0)%0A%0A**How%20this%20bump%20was%20generated%3A**%0A-%20The%20edits%20of%20%60scripts%2Fvscode-version-bump%2Fbump-version-fields.ts%60%20in%20microsoft%2Fvscode-engineering%2C%20which%20only%20change%20the%20version%20values%0A%0ATriggered%20by%20%5Bpipeline%20run%5D(https%3A%2F%2Fdev.azure.com%2Fmonacotools%2FMonaco%2F_build%2Fresults%3FbuildId%3D505665))
+    - [x] Endgame notebook milestone bump (`microsoft/vscode`): [open the PR](https://github.com/microsoft/vscode/compare/main...automation/update-endgame-notebooks-1.149?quick_pull=1&title=Update%20endgame%20notebook%20milestones%20to%201.149.0&body=Automated%20milestone%20update%20for%20endgame%20notebooks.%0A%0AUpdated%20milestone%20to%201.149.0%20in%3A%0A-%20%60.vscode%2Fnotebooks%2Fendgame.github-issues%60%0A-%20%60.vscode%2Fnotebooks%2Fmy-endgame.github-issues%60%0A%0ATriggered%20by%20%5Bpipeline%20run%5D(https%3A%2F%2Fdev.azure.com%2Fmonacotools%2FMonaco%2F_build%2Fresults%3FbuildId%3D505665))
+
+- [ ] ~~Run the [Start Endgame](https://github.com/microsoft/vscode-engineering/actions/workflows/start-endgame.yml) workflow~~
+  - ~~If you need to run these steps manually, see the [Branching guide](https://github.com/microsoft/vscode-internalbacklog/blob/main/guidelines/endgame-guide.md#branching).~~
+- [x] In absence of the tech writer, follow the steps in the [website endgame issue](https://github.com/microsoft/vscode-website/wiki#performing-a-weekly-release)
+
+# Monday morning (Redmond and Zurich)
+
+`@team`:
+- [Test plan items](https://github.com/issues?q=org%3Amicrosoft%20milestone%3A%221.149.0%22%20is%3Aissue%20is%3Aopen%20label%3Atestplan-item). All TPIs must be finished by noon. This includes verification TPIs.
+- Make sure your TPIs are being tested and ping folks if to confirm they will finish by noon.
+
+# Monday afternoon (Redmond and Zurich)
+
+`@team`:
+- Fix essential issues. Default to pushing to next iteration
+- Release notes
+
+# Monday EOD Redmond time
+
+`@team`:
+- All issues including late fixes, are verified ([query](https://github.com/issues?q=org%3Amicrosoft+milestone%3A%221.149.0%22+is%3Aissue+is%3Aclosed+reason%3Acompleted++label%3Abug+-label%3Averified+-label%3Aon-testplan+-label%3A*duplicate+-label%3Aduplicate+-label%3Ainvalid+-label%3A*as-designed+-label%3Aerror-telemetry+-label%3Averification-steps-needed+-label%3Az-author-verified+-label%3Aunreleased+-label%3A*not-reproducible+-label%3A*out-of-scope+sort%3Aupdated-asc))
+- Release notes written
+
+`@endgame-champ`:
+- [ ] Build and release Insiders from `release/<x.y>` branch so we can finish verification. ([Pipeline Link](https://dev.azure.com/monacotools/Monaco/_build?definitionId=111))
+- [ ] Build stable from `release/<x.y>` branch (do not release) so that the Zurich team would have a build to release given no candidates. ([Pipline Link](https://dev.azure.com/monacotools/Monaco/_build?definitionId=111))
+
+# Tuesday by noon CET
+
+`@team`:
+- Fix essential issues. Default to pushing to next iteration
+- Release notes
+
+`@endgame-champ`:
+- [ ] Generate "Thank you" section of the release notes in the `vnext` branch of the `vscode-docs` repo.
+    - [ ] [Acknowledge third-party pull requests](https://tools.code.visualstudio.com/acknowledgement) in release notes.
+    - [ ] Acknowledge [issue trackers](https://github.com/microsoft/vscode-internalbacklog/wiki/Community-Triage---Credits#community-triage---role-based) from the community (do the copy-paste variant) -
+- [ ] If this is not Patch Tuesday only:
+  - [ ] Build and release insiders from release/<x.y> (if there have been newer changes since last release)
+  - [ ] Build stable from release/<x.y> and release to MSFT folks
+  - [ ] Reenable automatic releases
+    - A build is scheduled for 7:00 PM Zurich time (`19:00 GMT+2`); make sure automatic releases are reenabled before then so we get an Insiders build from `main` on Tuesday evening.
+
+# Tuesday afternoon/Wednesday morning
+
+- In extreme cases, accept candidate changes
+    - [ ] Build stable from `release/<x.y>`. Do *not* bump the VS Code version.
+    - [ ] Release stable to MSFT folks
+
+# Wednesday
+`@endgame-champ`:
+- [ ] Publish website so that in-product release notes are ready
+- [ ] Start Stable rollout to everyone (start percentage: `20%`, end time UTC: `6AM next Wednesday`)
+- [ ] Deploy vscode.dev
+  - [ ] Verify the [release candidate](https://dev.azure.com/monacotools/Monaco/_build?definitionId=276) `release/x.y` passed the sanity tests in the last step
+  - [ ] [Kick off deploy](https://dev.azure.com/monacotools/Monaco/_build?definitionId=276) (Branch `release/x.y`, Deployment Target `prod`, needs peer approval)
+- [ ] [Publish @vscode/chat-lib](https://dev.azure.com/monacotools/Monaco/_build?definitionId=683) (Branch `release/x.y`, Release Version `auto`; the release pipeline job requires two approvals)
+- [ ] Publish socials (ping Cynthia)
+- [ ] [Publish @types/vscode](https://github.com/microsoft/vscode/wiki/Publish-vscode-types) if you find type diffs after running the steps
+- [ ] Create an official release
+  - [ ] Create a tag (make sure you pull the release branch first): `git tag <x.y.z>`
+  - [ ] Push the tag: `git push origin <x.y.z>`
+  - [ ] Create a GitHub release: [Open the GitHub tags](https://github.com/microsoft/vscode/tags), and click far right ... > Create Release. Use the version as title <x.y.z> and use the release link `https://code.visualstudio.com/updates/v<x_y>` for the description
+- [ ] Close milestone (**do not** delete it): https://github.com/microsoft/vscode/milestones
+- [ ] Move all remaining issues to "On Deck"
+- [ ] Ensure that the latest Insiders release from main has succeeded
 
 
 ---
@@ -2388,11 +2505,25 @@ Legend of annotations:
 # DOCUMENT_SOURCE: web::github_changelog_copilot_rss
 - **CANONICAL_URL**: https://github.blog/changelog/label/copilot/feed/
 - **RAW_SOURCE_URL**: https://github.blog/changelog/label/copilot/feed/
-- **SHA256_FINGERPRINT**: `cecc7d4593b23782514048bfaa596eebe4df1dbd0e2ff6ead502e52b6c0ee344`
-- **LAST_VERIFIED_UTC**: 2026-11-26T07:35:24.838085+00:00
+- **SHA256_FINGERPRINT**: `26e1ca7be22e8d4e03509f6b3021f8d26e9218322ec428cc10b2854df77120ca`
+- **LAST_VERIFIED_UTC**: 2026-12-01T01:29:49.312832+00:00
 ---
 
 # GitHub Copilot Official Changelog Feed
+
+## Claude Opus 4.8 (fast) deprecated on November 30, 2026
+- **Date**: Mon, 30 Nov 2026 21:12:27 +0000
+- **URL**: https://github.blog/changelog/2026-11-30-claude-opus-4-8-fast-deprecated-on-november-30-2026
+
+As of today, November 30, 2026, we have deprecated Claude Opus 4.8 (fast) across all GitHub Copilot experiences (including Copilot Chat, inline edits, ask and agent modes, and code completions)....
+The post Claude Opus 4.8 (fast) deprecated on November 30, 2026 appeared first on The GitHub Blog .
+
+## Automation and more in GitHub Copilot for JetBrains
+- **Date**: Mon, 30 Nov 2026 19:59:59 +0000
+- **URL**: https://github.blog/changelog/2026-11-30-automation-and-more-in-github-copilot-for-jetbrains
+
+This update brings automation, more model options, and expanded change review to GitHub Copilot for JetBrains. It also makes settings easier to navigate and chat sessions more reliable. What’s new...
+The post Automation and more in GitHub Copilot for JetBrains appeared first on The GitHub Blog .
 
 ## Copilot code review billing will default to the organization
 - **Date**: Wed, 25 Nov 2026 22:18:03 +0000
@@ -2449,17 +2580,3 @@ The post GitHub Copilot app, Microsoft Ignite releases appeared first on The Git
 
 GitHub Copilot code review now helps you catch more issues earlier, with less effort. Adaptive matches review depth to each pull request, so routine changes get a quick pass and...
 The post Copilot code review: Adaptive effort, secret detection, and more appeared first on The GitHub Blog .
-
-## MAI Code 2 and MAI Code 2 Flash in GitHub Copilot
-- **Date**: Tue, 17 Nov 2026 18:01:45 +0000
-- **URL**: https://github.blog/changelog/2026-11-17-mai-code-2-and-mai-code-2-flash-in-github-copilot
-
-The next generation of Microsoft AI (MAI) coding models has arrived in GitHub Copilot. Introducing MAI Code 2 and MAI Code 2 Flash, two new models that represent a major...
-The post MAI Code 2 and MAI Code 2 Flash in GitHub Copilot appeared first on The GitHub Blog .
-
-## GitHub Copilot in JetBrains, Ignite releases
-- **Date**: Tue, 17 Nov 2026 18:00:59 +0000
-- **URL**: https://github.blog/changelog/2026-11-17-github-copilot-in-jetbrains-ignite-releases
-
-This update brings remote access, on-device voice dictation, and browser use controls to GitHub Copilot for JetBrains. Copilot users in JetBrains IDEs also get context usage shortcuts, historical diffs, simpler...
-The post GitHub Copilot in JetBrains, Ignite releases appeared first on The GitHub Blog .

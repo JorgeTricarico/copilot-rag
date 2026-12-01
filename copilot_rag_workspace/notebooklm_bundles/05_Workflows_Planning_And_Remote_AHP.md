@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 05_Workflows_Planning_And_Remote_AHP
-- **Generado (UTC)**: 2026-11-27T20:53:46.749107+00:00
-- **Total Palabras**: 171,364 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-01T01:30:17.397012+00:00
+- **Total Palabras**: 171,744 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -273,8 +273,8 @@ For a complete list of slash commands for Copilot CLI, see [Cli Command Referenc
 # DOCUMENT_SOURCE: github_docs::content/copilot/reference/copilot-cli-reference/cli-command-reference.md
 - **CANONICAL_URL**: https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/docs/main/content/copilot/reference/copilot-cli-reference/cli-command-reference.md
-- **SHA256_FINGERPRINT**: `795842a3b757b0a2909b1f137f4a301a60a6d35562212109f65fb1d45b926eed`
-- **LAST_VERIFIED_UTC**: 2026-11-25T21:23:25.784360+00:00
+- **SHA256_FINGERPRINT**: `0f165d30d177857753208fa834f090587c6f56a76d0fb9561f44b384688fd590`
+- **LAST_VERIFIED_UTC**: 2026-12-01T01:29:46.296412+00:00
 ---
 
 **title**: GitHub Copilot CLI command reference
@@ -695,14 +695,14 @@ This restore behavior is temporarily opt-in while its startup dialog is reworked
 
 ## Session picker shortcuts
 
-When the session picker is open (opened via `/resume` or `--continue`):
+When the session picker is open (opened via `/resume` or `--resume`):
 
 | Shortcut | Purpose |
 |----------|---------|
 | <kbd>↑</kbd>/<kbd>↓</kbd> | Move selection up or down. |
 | <kbd>Enter</kbd> | Open the selected session. |
-| `s` | Cycle the sort order: relevance → created → name → last used. |
-| <kbd>Tab</kbd> | Switch between the local and remote tabs. |
+| `s` | Cycle the sort order: relevance → last used → created → name. |
+| <kbd>←</kbd>/<kbd>→</kbd> | Change which sessions are listed, for example **All**, **Local**, or **Remote**. |
 | `x` | Delete the selected session. |
 | <kbd>Esc</kbd> | Close the picker. |
 
@@ -976,7 +976,7 @@ Use `/collect-debug-logs [file|gist|share] [PATH]` to gather debug logs for trou
 | `--connect[=SESSION-ID]`           | Connect directly to a remote session (optionally specify a session ID or task ID). Conflicts with `--resume` and `--continue`. |
 | `--context TIER`.                  | Set the context window tier for tiered-pricing models (overrides the persisted setting and is honored in fresh interactive sessions). Choices: "default", "long_context". |
 | `--config-dir=DIRECTORY`           | This option for setting the configuration directory is deprecated. Use the `COPILOT_HOME` environment variable instead. |
-| `--continue`                       | Resume the most recent session in the current working directory, falling back to the globally most recent session. Conflicts with `--resume`. |
+| `--continue`                       | Resume the most recent session for the current repository and branch, falling back to the current repository, then the current working directory, then the globally most recent session. Conflicts with `--resume`. |
 | `--deny-tool=TOOL ...`             | Tools the CLI does not have permission to use. Will not prompt for permission. For multiple tools, use a quoted, comma-separated list. |
 | `--deny-url=URL ...`               | Deny access to specific URLs or domains, takes precedence over `--allow-url`. For multiple URLs, use a quoted, comma-separated list. |
 | `--disable-builtin-mcps`           | Disable the built-in server set for this run. This does not disable every plugin-provided server. See [Built-in MCP servers](#built-in-mcp-servers) for the affected servers and how to disable computer use. |
@@ -7164,8 +7164,8 @@ Reduce the need for recovery by making the intended outcome observable:
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/monitoring-agents.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/monitoring-agents
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/monitoring-agents.md
-- **SHA256_FINGERPRINT**: `d0f764e11baf0a3ca42058e4a52f4addb8f344de3d39a3fd3e78fb8a2cbfc91f`
-- **LAST_VERIFIED_UTC**: 2026-11-18T20:12:47.606941+00:00
+- **SHA256_FINGERPRINT**: `0f60e2197638b5f3438035e03860e89b842c22f3f190e310a9e8c7211e1dfc13`
+- **LAST_VERIFIED_UTC**: 2026-12-01T01:29:45.791185+00:00
 ---
 
 **MetaDescription**: Monitor GitHub Copilot agents in VS Code with OpenTelemetry traces, metrics, events, and identity controls.
@@ -7390,7 +7390,9 @@ Enable identity capture with ``github.copilot.chat.otel.captureIdentity`` or `CO
 
 By default, no prompt content, responses, or tool arguments are captured. Only metadata like model names, token counts, and durations are included.
 
-To capture full content, enable the ``github.copilot.chat.otel.captureContent`` setting or set `COPILOT_OTEL_CAPTURE_CONTENT=true`. This populates span attributes with full prompt messages, response messages, system prompts, tool schemas, tool arguments, and tool results.
+To capture full prompt, response, and tool content in [Agent Host](/docs/agents/concepts/agent-host.md) sessions, enable the experimental ``chat.agentHost.otel.captureContent`` user setting or set `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true`. For details on capture modes and variable precedence, see [Agent Host content capture](#agent-host-content-capture).
+
+For legacy Local harness `feature(local-harness)` and extension-hosted sessions, enable ``github.copilot.chat.otel.captureContent`` or set `COPILOT_OTEL_CAPTURE_CONTENT=true`.
 
 > [!CAUTION]
 > Content capture can include sensitive information such as code, file contents, and user prompts. Only enable this in trusted environments.
@@ -7406,14 +7408,16 @@ OTel activates when any of the following conditions is true:
 
 ### VS Code settings
 
-Open **Settings** (``Shortcut: workbench.action.openSettings``) and search for `copilot otel`:
+For [Agent Host](/docs/agents/concepts/agent-host.md) sessions, open **Settings** (``Shortcut: workbench.action.openSettings``) and search for `agentHost otel` to configure the experimental `chat.agentHost.otel.*` user settings, including ``chat.agentHost.otel.captureContent`` for content capture.
+
+For legacy Local harness `feature(local-harness)` and extension-hosted sessions, search for `copilot otel`:
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
 | ``github.copilot.chat.otel.enabled`` | boolean | `false` | Enable OTel emission |
 | ``github.copilot.chat.otel.exporterType`` | string | `"otlp-http"` | `otlp-http`, `otlp-grpc`, `console`, or `file` |
 | ``github.copilot.chat.otel.otlpEndpoint`` | string | `"http://localhost:4318"` | OTLP collector endpoint |
-| ``github.copilot.chat.otel.captureContent`` | boolean | `false` | Capture full prompt and response content |
+| ``github.copilot.chat.otel.captureContent`` | boolean | `false` | Capture full prompt and response content for legacy Local harness `feature(local-harness)` and extension-hosted sessions |
 | ``github.copilot.chat.otel.captureIdentity`` | boolean | `false` | Capture the authenticated account name, operating system username, and machine hostname for Local harness `feature(local-harness)` sessions |
 | ``github.copilot.chat.otel.maxAttributeSizeChars`` | integer | `0` | Maximum characters per content attribute (prompts, tool args, tool results). `0` disables truncation. Set a positive value to match your backend's per-attribute size limit. |
 | ``github.copilot.chat.otel.outfile`` | string | `""` | File path for JSON-lines output |
@@ -7421,7 +7425,7 @@ Open **Settings** (``Shortcut: workbench.action.openSettings``) and search for `
 
 ### Environment variables
 
-Environment variables always take precedence over VS Code settings. When your organization mandates OTel configuration through [Copilot managed settings](#manage-otel-configuration-for-your-organization), those managed values override user settings. In the Copilot Chat extension, OTel environment variables can still override managed values.
+Environment variables take precedence over user settings. When your organization mandates OTel configuration through [Copilot managed settings](#manage-otel-configuration-for-your-organization), those managed values override user settings and inherited Agent Host environment variables. In the legacy Copilot Chat extension, OTel environment variables can still override managed values.
 
 | Variable | Default | Description |
 |---|---|---|
@@ -7432,13 +7436,45 @@ Environment variables always take precedence over VS Code settings. When your or
 | `COPILOT_OTEL_PROTOCOL` | | Override OTLP protocol (`grpc` or `http`). Takes precedence over `OTEL_EXPORTER_OTLP_PROTOCOL`. |
 | `OTEL_SERVICE_NAME` | `copilot-chat` | Service name in resource attributes |
 | `OTEL_RESOURCE_ATTRIBUTES` | | Extra resource attributes (`key1=val1,key2=val2`) |
-| `COPILOT_OTEL_CAPTURE_CONTENT` | `false` | Capture full prompt and response content |
+| `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` | `false` | Capture prompt and response content for [Agent Host content capture](#agent-host-content-capture) |
+| `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT` | `NO_CONTENT` | Capture mode for direct Copilot runtime sessions. See [Agent Host content capture](#agent-host-content-capture). |
+| `COPILOT_OTEL_CAPTURE_CONTENT` | `false` | Capture full prompt and response content for legacy Local harness `feature(local-harness)` and extension-hosted sessions |
 | `COPILOT_OTEL_CAPTURE_IDENTITY` | `false` | Capture developer and machine identity for Local harness `feature(local-harness)` sessions |
 | `COPILOT_OTEL_MAX_ATTRIBUTE_SIZE_CHARS` | `0` | Override the max character size for content attributes. `0` disables truncation. Takes precedence over the `maxAttributeSizeChars` setting. |
 | `COPILOT_OTEL_LOG_LEVEL` | `info` | Minimum log level: `trace`, `debug`, `info`, `warn`, or `error`. |
 | `COPILOT_OTEL_FILE_EXPORTER_PATH` | | Write all signals to this file as JSON lines. |
 | `COPILOT_OTEL_HTTP_INSTRUMENTATION` | `false` | Enable HTTP-level OTel instrumentation. |
 | `OTEL_EXPORTER_OTLP_HEADERS` | | Static HTTP headers for the collector. For managed Agent Host sessions, see [dynamic headers](#configure-dynamic-headers). |
+
+#### Agent Host content capture
+
+For sessions that run in a VS Code-managed [Agent Host](/docs/agents/concepts/agent-host.md), content capture uses `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` or the experimental ``chat.agentHost.otel.captureContent`` user setting (default `false`):
+
+* **Enterprise managed settings:** Managed `telemetry.captureContent` or `telemetry.lockCaptureContent` overrides both inherited environment variables and user settings.
+* **Inherited environment:** If `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` is set in the environment that VS Code inherits, it overrides ``chat.agentHost.otel.captureContent``.
+* **User setting:** When `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` is absent from the inherited environment, VS Code sets it to `true` or `false` based on ``chat.agentHost.otel.captureContent``.
+
+When OTel export is enabled for Copilot sessions in a VS Code-managed Agent Host, the Copilot SDK maps that resolved boolean to `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT` (`SPAN_ONLY` when enabled, `NO_CONTENT` when disabled). This overrides any `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT` value inherited from the shell.
+
+When the Copilot runtime reads `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT` directly without a boolean override from VS Code (such as in Copilot CLI terminal sessions or a standalone Agent Host where `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` is unset), it accepts the four capture modes from the [OpenTelemetry GenAI semantic conventions](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md#recording-content-on-attributes):
+
+| Value | Where content is captured |
+|---|---|
+| `NO_CONTENT` | Neither spans nor events (default) |
+| `SPAN_ONLY` | Spans only |
+| `EVENT_ONLY` | Events only |
+| `SPAN_AND_EVENT` | Spans and events |
+
+In those sessions, `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT` takes precedence over the legacy boolean `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT`. When `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT` is unset, setting `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true` enables content capture.
+
+Because `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT` only accepts the four enum values above, setting it to `true` is invalid and disables content capture even when the legacy boolean is set to `true`:
+
+```text
+OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT=true
+OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true
+```
+
+Unset `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT` to use the legacy boolean, or set it to a supported capture mode.
 
 ### Commands
 

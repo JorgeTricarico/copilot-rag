@@ -1,5 +1,19 @@
 # GitHub Copilot Official Changelog Feed
 
+## Claude Opus 4.8 (fast) deprecated on November 30, 2026
+- **Date**: Mon, 30 Nov 2026 21:12:27 +0000
+- **URL**: https://github.blog/changelog/2026-11-30-claude-opus-4-8-fast-deprecated-on-november-30-2026
+
+As of today, November 30, 2026, we have deprecated Claude Opus 4.8 (fast) across all GitHub Copilot experiences (including Copilot Chat, inline edits, ask and agent modes, and code completions)....
+The post Claude Opus 4.8 (fast) deprecated on November 30, 2026 appeared first on The GitHub Blog .
+
+## Automation and more in GitHub Copilot for JetBrains
+- **Date**: Mon, 30 Nov 2026 19:59:59 +0000
+- **URL**: https://github.blog/changelog/2026-11-30-automation-and-more-in-github-copilot-for-jetbrains
+
+This update brings automation, more model options, and expanded change review to GitHub Copilot for JetBrains. It also makes settings easier to navigate and chat sessions more reliable. What’s new...
+The post Automation and more in GitHub Copilot for JetBrains appeared first on The GitHub Blog .
+
 ## Copilot code review billing will default to the organization
 - **Date**: Wed, 25 Nov 2026 22:18:03 +0000
 - **URL**: https://github.blog/changelog/2026-11-25-copilot-code-review-billing-will-default-to-the-organization
@@ -55,17 +69,3 @@ The post GitHub Copilot app, Microsoft Ignite releases appeared first on The Git
 
 GitHub Copilot code review now helps you catch more issues earlier, with less effort. Adaptive matches review depth to each pull request, so routine changes get a quick pass and...
 The post Copilot code review: Adaptive effort, secret detection, and more appeared first on The GitHub Blog .
-
-## MAI Code 2 and MAI Code 2 Flash in GitHub Copilot
-- **Date**: Tue, 17 Nov 2026 18:01:45 +0000
-- **URL**: https://github.blog/changelog/2026-11-17-mai-code-2-and-mai-code-2-flash-in-github-copilot
-
-The next generation of Microsoft AI (MAI) coding models has arrived in GitHub Copilot. Introducing MAI Code 2 and MAI Code 2 Flash, two new models that represent a major...
-The post MAI Code 2 and MAI Code 2 Flash in GitHub Copilot appeared first on The GitHub Blog .
-
-## GitHub Copilot in JetBrains, Ignite releases
-- **Date**: Tue, 17 Nov 2026 18:00:59 +0000
-- **URL**: https://github.blog/changelog/2026-11-17-github-copilot-in-jetbrains-ignite-releases
-
-This update brings remote access, on-device voice dictation, and browser use controls to GitHub Copilot for JetBrains. Copilot users in JetBrains IDEs also get context usage shortcuts, historical diffs, simpler...
-The post GitHub Copilot in JetBrains, Ignite releases appeared first on The GitHub Blog .

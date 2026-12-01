@@ -6,13 +6,24 @@ Follow us on [LinkedIn](https://www.linkedin.com/showcase/vs-code), [X](https://
 
 ---
 
-_Last updated: November 26, 2026_
+_Last updated: November 30, 2026_
 
 Welcome to the 1.149  release of Visual Studio Code.
 
 Happy Coding!
 
 ---
+
+## November 29, 2026
+
+* Dev Container sessions in the Agents window forward your Git configuration, credentials, and SSH and GPG agents, and sessions created from an existing chat inherit its model, permissions, and mode (Experimental). _[#348799: Agents window: create a dev container locally or on a remote host to use as a session environment](https://github.com/microsoft/vscode/issues/348799)_
+
+## November 27, 2026
+
+* Add support for posting pull request comments directly from the Agents window (Experimental). _[#347314: Agents Window: allow commenting on PRs](https://github.com/microsoft/vscode/issues/347314)_
+* Add support for zooming Markdown editor content independently of window zoom. _[#350336: Markdown Editor: support zooming editor content (25%-400%)](https://github.com/microsoft/vscode/issues/350336)_
+* Add support for discovering running Dev Containers opened in editor windows and opening their chats in the Agents window (Experimental). _[#350000: Agents window: list and open the chats of Dev Containers opened in an editor window](https://github.com/microsoft/vscode/issues/350000)_
+* Add support for pinning custom groups and folders in the Agents window sessions list. _[#350668: Agents window: pin custom groups and folders in the sessions list](https://github.com/microsoft/vscode/issues/350668)_
 
 ## November 25, 2026
 
