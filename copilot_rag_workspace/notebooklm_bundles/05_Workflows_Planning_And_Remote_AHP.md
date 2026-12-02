@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 05_Workflows_Planning_And_Remote_AHP
-- **Generado (UTC)**: 2026-12-01T01:30:17.397012+00:00
-- **Total Palabras**: 171,744 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-02T10:26:58.355243+00:00
+- **Total Palabras**: 175,363 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -4627,8 +4627,8 @@ Include the VS Code version, clear reproduction steps, the expected and actual r
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/agents-tutorial.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/agents-tutorial
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/agents-tutorial.md
-- **SHA256_FINGERPRINT**: `72e879df3d88dff7ab72b18e0fb9fae6005077f458a587a28fb7ace389da5bde`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.477152+00:00
+- **SHA256_FINGERPRINT**: `861af19ec23bb3d62c4bb15059f9e2ab5c349ffc760405c57577a51f7277699a`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:48.401102+00:00
 ---
 
 **MetaDescription**: Build an app with AI agents in VS Code and learn editor, browser, and source control workflows.
@@ -4654,6 +4654,8 @@ Get familiar with the VS Code user interface, editing features, and key producti
     If you use GitHub Copilot, learn more about [AI credits and model costs](/docs/agents/concepts/language-models.md#ai-credits-and-model-costs) and [what happens when you reach a limit](/docs/agents/agent-troubleshooting/faq.md#i-reached-my-inline-suggestions-or-ai-credits-limit).
 
 * [Install Git](https://git-scm.com/)
+
+* Trust the `myportfolio` folder when prompted so the agent can create files and run tools.
 
 ## 1. Create a project folder
 
@@ -4694,16 +4696,15 @@ In this part, you open your folder in the Agents window and task an agent to bui
 
 ### Start an agent session
 
+Before you send your first prompt in the Agents window, confirm that you are signed in and select the `myportfolio` folder. Without a selected folder, the agent can answer questions but can't create or edit files in your project.
+
 1. Select **New** at the top of the left sidebar to start a new agent session.
 
     ![Screenshot of starting a new agent session in the redesigned new-session input.](images/agents-quickstart/agent-session-new.png)
 
     The sidebar shows your list of active agent sessions, grouped by workspace. You can use the sessions list to switch between sessions and their workspace context.
 
-    > [!TIP]
-    > If you want to ask a general question, you can also start a chat session that is not tied to a specific workspace.
-
-1. Because the Agents window can operate across different projects, select the `myportfolio` folder you created earlier from the dropdown. This folder becomes the primary execution workspace for the session.
+1. Because the Agents window can operate across different projects, select the `myportfolio` folder you created earlier from the folder dropdown. This folder becomes the primary execution workspace for the session.
 
     If VS Code asks whether you trust the folder, select **Trust**.
 
@@ -4752,13 +4753,13 @@ To preview the generated portfolio in the integrated browser:
 
     ![Screenshot of the portfolio page open in the integrated browser in the Agents window.](images/getting-started/portfolio-integrated-browser.png)
 
-1. Let's make a design change to the page. In the integrated browser, select the **Add Element to Chat** button to enter selection mode.
+1. Let's make a design change to the page. In the integrated browser toolbar, select **Add Element to Chat** to turn on element selection mode.
 
     ![Screenshot of the integrated browser toolbar, highlighting the Add Element to Chat button.](images/getting-started/add-element-to-chat-button.png)
 
-1. Hover over the page and select an element you want to change, for example select the main title.
+1. Hover over the page and click the element you want to change, for example the main title.
 
-    The agent adds the selected element to your prompt as context, including its HTML, CSS, and a screenshot.
+1. Confirm that the selected element appears as a context attachment in the chat input. VS Code includes its HTML, CSS, and a screenshot with your next prompt.
 
 1. In the chat input, enter a prompt that describes the change you want, and press ``Enter``. For example:
 
@@ -4768,33 +4769,35 @@ To preview the generated portfolio in the integrated browser:
 
 1. The agent applies the change to the element you selected. Refresh the page in the integrated browser to see the updates.
 
+    If the preview does not update or a browser tool step times out, refresh the integrated browser tab manually or ask the agent to verify the updated styles in your CSS file.
+
 ### Review and commit the changes
 
-Before you commit the agent's work, review the code changes that the agent applied. The **Changes** panel shows diffs for every file the agent created or modified during its session. To review and commit the file changes:
+Before you commit the agent's work, review the code changes that the agent applied. The **Changes** panel in the right sidebar shows diffs for every file the agent created or modified during its session. To review and commit the file changes directly in the Agents window:
 
-1. Select the **Changes** panel to see the diffs of the files the agent added or modified. Each item also shows change stats and an add/delete/update indicator.
+1. Open the **Changes** panel in the right sidebar (``Shortcut: workbench.view.agentSessions.changesContainer``) to see the list of files the agent added or modified. Each item shows change stats and an add, update, or delete indicator.
 
     ![Screenshot of the Changes panel in the Agents window, showing the list of files changed by the agent.](images/getting-started/changes-panel.png)
 
     For keyboard and screen reader access to the diffs, use the [Accessible Diff Viewer](/docs/configure/accessibility/accessibility.md#diff-editor-accessibility).
 
-1. Open the diff from the `index.html` file and select a block of text to open the inline feedback flow. Enter your feedback and then select **Submit**.
+1. Select `index.html` to open its diff editor, highlight a block of text you want to adjust, enter inline feedback, and then select **Submit**.
 
     ![Screenshot of the inline feedback flow in the diff view, showing a block of text selected for feedback.](images/getting-started/inline-feedback.png)
 
-    Notice that your feedback is added to the chat conversation, and the agent processes it and applies the change to the file. You can continue to provide feedback on other changes in the diff view.
+    Your feedback is sent to the chat conversation, and the agent updates the file. You can repeat this inline feedback flow on any other changed file.
 
-1. From the changes dropdown, select **Uncommitted Changes** to see the changes that have not yet been committed to your Git repository.
+1. From the changes dropdown at the top of the **Changes** panel, select **Uncommitted Changes** to inspect every change that is not yet committed to your Git repository.
 
     Use the changes dropdown to switch between branch changes, uncommitted changes, all changes from the session, and changes made during the last agent turn.
 
     ![Screenshot of the Uncommitted Changes view in the Changes panel, showing the list of files with uncommitted changes.](images/getting-started/uncommitted-changes.png)
 
-1. Now select **Commit Changes** in the **Changes** panel to save the agent's changes to your Git repository.
+1. Select **Commit Changes** in the **Changes** panel to commit the reviewed files to your Git repository.
 
-    VS Code automatically creates a commit message based on the agent's prompt and the changes it made.
+    VS Code generates a commit message based on your prompt and the changes. After committing, the uncommitted changes list and session change stats clear.
 
-    After committing the changes, the branch changes and uncommitted changes are now empty because there are no pending changes. The change stats are also cleared from the session entry in the session list.
+    If you prefer to stage and commit changes manually, you can also use the **Source Control** view or the terminal after selecting **Open in Editor** in the next section.
 
 ## 3. Continue working with agents in the editor
 
@@ -5327,8 +5330,8 @@ For browser capabilities, session isolation, and privacy controls, see [Use brow
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/choose-a-model.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/choose-a-model
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/choose-a-model.md
-- **SHA256_FINGERPRINT**: `88e376e4e988a7835d42ff2d50329ab47d686d48b5b8d2fbfbf740445e9b44fd`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.653684+00:00
+- **SHA256_FINGERPRINT**: `58d44aa48435ab818f23c40577802802f4730e867b7877bbe66d2fe624864ae3`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:48.662669+00:00
 ---
 
 **MetaDescription**: Decide when to use Copilot Fusion, Auto, or an individual model, and compare models on coding tasks to balance quality, time, and cost.
@@ -5376,11 +5379,11 @@ Use this path when you want to focus on the task rather than model selection. In
 
 ![Screenshot of the model picker, showing the Copilot Fusion option.](../images/choose-a-model-guide/model-picker-copilot-fusion.png)
 
-Start with the recommended configuration. See [Fusion setup and effort levels](/docs/agent-customization/language-models.md#use-copilot-fusion) or [Auto configuration](/docs/agent-customization/language-models.md#use-auto-model-selection) for the available options.
+Start with the recommended configuration. See [Fusion setup and effort levels](/docs/agent-customization/automatic-model-selection.md#use-copilot-fusion) or [Auto configuration](/docs/agent-customization/automatic-model-selection.md#use-auto-model-selection) for the available options.
 
 Review the result as you would any AI-generated change. If it meets your needs within your time and credit budget, keep using that approach. Fusion's additional model calls can use more time and AI credits. Compare alternatives if the extra work isn't helping.
 
-If you already prefer different models for recurring tasks, [create a model router](/docs/agent-customization/language-models.md#use-model-routers) `feature(model-routers)` instead. Routers use your own model choices and routing criteria, with optional guidance for each kind of work. Model routers are available in VS Code Insiders for Copilot harness sessions.
+If you already prefer different models for recurring tasks, [create a model router](/docs/agent-customization/automatic-model-selection.md#use-model-routers) `feature(model-routers)` instead. Routers use your own model choices and routing criteria, with optional guidance for each kind of work. Model routers are available in VS Code Insiders for Copilot harness sessions.
 
 ## Choose an individual model
 
@@ -6224,8 +6227,8 @@ Runtime debugging often leaves temporary artifacts behind. Check every modified 
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/delegate-two-tasks.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/delegate-two-tasks
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/delegate-two-tasks.md
-- **SHA256_FINGERPRINT**: `47ad52a83c40e6fea8018e14ea72551b903ff70f2d03217e806b1c1eda75220e`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.660575+00:00
+- **SHA256_FINGERPRINT**: `4441b425d0afd2cb9e8fb7d7b7eaca349e4c2af58ad4b2f6dcc8102f6048639c`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:48.757627+00:00
 ---
 
 **MetaDescription**: Delegate two independent agent tasks in VS Code, review isolated changes, and integrate and test the result.
@@ -6372,7 +6375,7 @@ Use the sessions list to track each task's status. Select a session to inspect i
 * In the Agents window, use the **Changes** view.
 * In the Chat view, opening the task's chat switches the editor to its worktree. Check **Folder Location** and use Source Control to inspect its changes.
 
-Confirm which session and worktree are active before sending feedback or running commands. In the editor, existing terminals keep their working directories when the folder changes. Open a new terminal or check its directory first. For running tasks and debug sessions, review the [location-switching caveats](/docs/agents/run/chat-view.md#switch-between-locations).
+Confirm which session and worktree are active before sending feedback or running commands. In the editor, existing terminals keep their working directories when the folder changes. Open a new terminal or check its directory first. For running tasks and debug sessions, review the [location-switching caveats](/docs/agents/run/chat-view.md#switch-between-your-folder-and-worktrees).
 
 To prioritize tasks waiting for input or review, [triage sessions with Inbox mode](/docs/agents/run/sessions/organize-sessions.md#triage-sessions-with-inbox-mode).
 
@@ -6471,8 +6474,8 @@ You now have one tested change assembled from two independently reviewed tasks, 
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/explore-a-codebase.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/explore-a-codebase
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/explore-a-codebase.md
-- **SHA256_FINGERPRINT**: `26535a02a8378de09876051a1d912d74b85c38faa3576d5e37ae92f3756e98ff`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.686338+00:00
+- **SHA256_FINGERPRINT**: `49cfebb6847b8fab886d668ed7dff769f56315a9f5d7c1d3768c7941fe7dc17e`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:48.754467+00:00
 ---
 
 **MetaDescription**: Explore a codebase with an agent in VS Code, trace a behavior, and verify explanations against source code.
@@ -6498,7 +6501,7 @@ Review the [security guidance for working with agents](/docs/agents/run/security
 Start with one behavior rather than asking the agent to explain the entire repository. A bounded question makes it easier to check whether the explanation is complete.
 
 1. Open the [Chat view](/docs/agents/run/chat-view.md) and start a new chat.
-1. Select **Copilot** from the **Session Target** UI control and select the **Agent** role. Keep **Manual permissions** selected.
+1. Select **Copilot** from the **Session Target** UI control and select the **Ask** role. In the Copilot harness, **Ask** uses read-only tools and can't edit files or run state-changing commands.
 1. Describe the behavior you want to understand. Include an entry point if you know one, such as a route, command, or UI element.
 
 For example, adapt this prompt to an endpoint in your project:
@@ -6508,13 +6511,12 @@ Explain how a request to GET /issues becomes a paginated response in
 this repository. Start with the route registration and follow the
 implementation to the returned response.
 
-Do not edit files, install dependencies, start services, or run project
-code. Cite the files and symbols that support your explanation.
+Cite the files and symbols that support your explanation.
 Separate facts you verified from assumptions and open questions.
 ```
 
 > [!IMPORTANT]
-> A prompt that says not to edit or run code is an instruction, not a permission boundary. Review the session's [permissions](/docs/agents/run/approvals.md) and tool activity. Don't assume that selecting manual permissions requires approval for every file edit.
+> If you switch to the **Agent** role (for example, to run tests later) or use a harness without a read-only role, remember that telling an agent not to edit or run code in a prompt is an instruction, not a permission boundary. Review the session's [permissions](/docs/agents/run/approvals.md) and tool activity. Don't assume that selecting manual permissions requires approval for every file edit.
 
 ## 2. Find the relevant code
 
@@ -6574,7 +6576,7 @@ have been run in this environment.
 
 Compare the assertions with the explanation and project documentation. A test name alone isn't evidence that the test checks the behavior.
 
-If you need runtime confirmation, first review the project's setup instructions and proposed test command. Only run code from a repository you trust, using appropriate local test resources. Record the actual result and any environment limitations. Don't treat an unavailable service or an unexecuted test as a passing check.
+If you need runtime confirmation, first review the project's setup instructions and proposed test command. Only run code from a repository you trust, using appropriate local test resources. Run the test command yourself in the terminal, or switch from **Ask** to **Agent** with manual permissions if you want the agent to run it. Record the actual result and any environment limitations. Don't treat an unavailable service or an unexecuted test as a passing check.
 
 ## 5. Record what you verified
 
@@ -7872,8 +7874,8 @@ To keep the cell that an agent is running in view, enable the ``github.copilot.c
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/optimize-usage.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/optimize-usage
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/optimize-usage.md
-- **SHA256_FINGERPRINT**: `cfff206cc75c5ed66e34d6c21091b4303dc3c8ca9fd55ec039c8c59eb6913579`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.731132+00:00
+- **SHA256_FINGERPRINT**: `eb125bf08a855d83be6d950c7404a1a86c527251e634a3b0d5d0d9dafb61e3f8`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:48.884299+00:00
 ---
 
 **MetaDescription**: Reduce AI credit usage in VS Code with efficient models, scoped tools, and focused context.
@@ -7890,7 +7892,7 @@ The lowest-cost model does not always produce the lowest-cost result. A model th
 
 Follow the [Compare and choose models guide](/docs/agents/guides/choose-a-model.md) to evaluate Fusion, Auto, or explicit models on representative tasks. Compare correctness, reliability, time, and credit consumption, including retries and corrections. For current model capabilities, see the [AI model comparison table](https://docs.github.com/en/copilot/reference/ai-models/model-comparison).
 
-For a low-maintenance default, use **auto model selection** to let VS Code route each request to an efficient model based on task complexity, model health, and availability. For repeatable workflows, configure a preferred model in a [custom agent](/docs/agent-customization/custom-agents.md).
+For a low-maintenance default, use [**auto model selection**](/docs/agent-customization/automatic-model-selection.md#use-auto-model-selection) to let VS Code route each request to an efficient model based on task complexity, model health, and availability. If you already know which models fit different recurring tasks, configure a [model router](/docs/agent-customization/automatic-model-selection.md#use-model-routers) `feature(model-routers)` to route simpler work to lower-cost models automatically. For repeatable workflows, you can also configure a preferred model in a [custom agent](/docs/agent-customization/custom-agents.md).
 
 The model picker in chat shows cost details in the hover menu, including cost per token type and a generic cost tier label (Low, Medium, High). Use the [Agent Debug Logs](/docs/agents/agent-troubleshooting/chat-debug-view.md) to compare token usage, tool calls, errors, and duration across test runs.
 
@@ -8020,8 +8022,8 @@ Use these measurements as an optimization loop:
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/overview.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/overview
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/overview.md
-- **SHA256_FINGERPRINT**: `8183b9aedd2dd78df1f95b48747ebdcc43e1d9adbf5800e8cff6d30bf34d1f36`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.734915+00:00
+- **SHA256_FINGERPRINT**: `48b152064657aff0eac5a8548f7f292154e1515dfc63747042f1416512da6276`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:48.892735+00:00
 ---
 
 **MetaDescription**: Find agent tutorials and guides for VS Code by task, from a first app to testing and project workflows.
@@ -8030,98 +8032,82 @@ Use these measurements as an optimization loop:
 
 Find a tutorial or guide for the task you want to complete with agents in VS Code. Learn with a sample project or apply a workflow to your own codebase.
 
-For help choosing a feature and its first action, use the [AI features cheat sheet](/docs/agents/reference/ai-features-cheat-sheet.md#choose-a-feature).
-
 ## Choose where to start
 
-New to AI coding? Start by exploring your own code without changing it, or use a sample project to practice making and reviewing changes. If you're new to VS Code, [install the editor and open a workspace](/docs/getstarted/overview.md) first.
+New to AI coding? Start by exploring your own code without changing it, or use a sample project to practice making and reviewing changes.
 
 <div class="card-grid">
     <a class="card" href="/docs/agents/guides/explore-a-codebase">
-        <i class="codicon codicon-source-control" aria-hidden="true"></i>
+        <i class="codicon codicon-search" aria-hidden="true"></i>
         <div>
             <p><strong>Explore your own code</strong></p>
-            <p>Ask about a behavior and verify the explanation without changing files.</p>
-            <p>Your repository. Start with a question about code you know.</p>
+            <p>Ask about a behavior in your repository and verify the explanation without changing files.</p>
         </div>
     </a>
     <a class="card" href="/docs/agents/quickstart">
         <i class="codicon codicon-hubot" aria-hidden="true"></i>
         <div>
             <p><strong>Complete your first agent task</strong></p>
-            <p>Quickstart. Build and validate a small web app, then review the changes.</p>
-            <p>Sample project. No runtime or build tools required.</p>
+            <p>Build and validate a small web app in a sample project with no runtime or build tools required.</p>
         </div>
     </a>
     <a class="card" href="/docs/agents/agents-tutorial">
         <i class="codicon codicon-mortar-board" aria-hidden="true"></i>
         <div>
             <p><strong>Build, refine, and commit an app</strong></p>
-            <p>Extended tutorial. Build a portfolio page in the Agents window, refine it in the Chat view, and review and commit your changes.</p>
-            <p>Sample project. Requires Git.</p>
+            <p>Build a portfolio page across the Agents window and Chat view, then commit your changes.</p>
         </div>
     </a>
 </div>
 
-For a change to a single function, [try a focused edit with inline chat](/docs/chat/inline-chat.md#try-a-focused-edit). Compare the result with four expected outputs without starting an agent task.
+* **Already use AI coding tools:** Follow the [experienced-agent fast track](#experienced-agent-fast-track) to bring your workflow to your own repository.
+* **Need a quick single-function edit:** Try a [focused edit with inline chat](/docs/chat/inline-chat.md#try-a-focused-edit) without starting an agent task.
+* **Want a prompt to adapt:** Browse the [prompt examples](/docs/agents/guides/prompt-examples.md) for common coding tasks.
+* **Not sure which AI feature to use:** Check the [AI features cheat sheet](/docs/agents/reference/ai-features-cheat-sheet.md#choose-a-feature) to match a task to its feature and first action.
+* **New to VS Code:** First [install the editor and open a workspace](/docs/getstarted/overview.md).
 
-Already use AI coding tools? Follow the [experienced-agent fast track](#experienced-agent-fast-track) to bring your workflow to VS Code.
-
-Or jump to a task:
-
-* [Work on a project](#work-on-a-project).
-* [Test and validate](#test-and-validate).
-* [Customize and coordinate agents](#customize-and-coordinate-agents).
-* [Improve results and recover](#improve-results-and-recover).
+Each guide below lists the project, agent harness, and interface it uses. Follow the steps in the specified harness and interface, because available tools and customization formats can differ even with the same model.
 
 ## Work on a project
 
-* [Explore a codebase](/docs/agents/guides/explore-a-codebase.md): trace a behavior without editing files and verify explanations against source references. **Setup:** your repository, Copilot in the Chat view.
-
-* [Fix an API bug](/docs/agents/guides/fix-a-bug-with-agents.md): reproduce a pagination bug, add a regression test, and review the fix. **Setup:** sample project, Node.js 22 or later, and Git.
-
-* [Debug a runtime failure](/docs/agents/guides/debug-runtime-failure.md): pair an agent in the Chat view with the debugger, stack traces, and logpoints to confirm a root cause and verify a fix. **Setup:** your repository with a reproducible failure and debugger extension, Copilot in the Chat view.
-
-* [Add a feature](/docs/agents/guides/add-a-feature.md): continue the bug tutorial by adding filtering to the same pagination API, or plan, implement, and test a feature in your own project. **Setup:** the fixed sample or your repository with working tests, Copilot in the Chat view.
-
-* [Refactor safely](/docs/agents/guides/refactor-safely.md): change code structure in reviewable steps while preserving existing behavior. **Setup:** your repository, Copilot in the Chat view.
-
-* [Review a pull request](/docs/agents/guides/review-pull-request.md): inspect a pull request diff, address review comments or failing CI checks in an isolated worktree, verify fixes, and sync the branch. **Setup:** your [product.prodname_github]-backed repository, Copilot in the Agents window.
-
-* [Work with Jupyter notebooks](/docs/agents/guides/notebooks-with-ai.md): create or edit a notebook, run cells, and review results. **Setup:** your data, the Jupyter extension, and a notebook kernel.
+| Guide | What you'll do | Setup |
+|---|---|---|
+| [Explore a codebase](/docs/agents/guides/explore-a-codebase.md) | Trace a behavior without editing files and verify explanations against source references. | Your repository, Copilot in the Chat view. |
+| [Fix an API bug](/docs/agents/guides/fix-a-bug-with-agents.md) | Reproduce a pagination bug, add a regression test, and review the fix. | Sample project (or your repository), Node.js 22 or later, Git, Copilot in the Chat view. |
+| [Debug a runtime failure](/docs/agents/guides/debug-runtime-failure.md) | Pair an agent with the debugger, stack traces, and logpoints to confirm a root cause and verify a fix. | Your repository with a reproducible failure and debugger extension, Copilot in the Chat view. |
+| [Add a feature](/docs/agents/guides/add-a-feature.md) | Add filtering to the sample pagination API, or plan, implement, and test a feature in your own project. | Completed bug sample or your repository with working tests, Copilot in the Chat view. |
+| [Refactor safely](/docs/agents/guides/refactor-safely.md) | Change code structure in reviewable steps while preserving existing behavior. | Your repository, Copilot in the Chat view. |
+| [Review a pull request](/docs/agents/guides/review-pull-request.md) | Inspect a pull request diff, address review comments or failing CI checks in an isolated worktree, verify fixes, and sync the branch. | Your [product.prodname_github]-backed repository, Copilot in the Agents window. |
+| [Work with Jupyter notebooks](/docs/agents/guides/notebooks-with-ai.md) | Create or edit a notebook, run cells, and review results. | Your data, the Jupyter extension, and a notebook kernel. |
 
 If the change is already written, [review uncommitted changes with AI](/docs/sourcecontrol/staging-commits.md#review-code-changes-with-ai) before you commit.
 
 ## Test and validate
 
-Choose the testing workflow that fits your starting point:
+| Guide | What you'll do | Setup |
+|---|---|---|
+| [Add tests to existing code](/docs/agents/guides/test-code-with-ai.md) | Generate and verify tests for existing behavior. | Your repository, Copilot in the Chat view. |
+| [Practice test-driven development](/docs/agents/guides/test-driven-development-guide.md) | Build new behavior test-first with a red-green-refactor loop. | Your repository with working tests, Copilot in the Chat view. |
+| [Validate a web app with browser tools](/docs/agents/guides/browser-agent-testing-guide.md) | Test interactive web UI flows using browser tools. | Sample web app (no build step), Copilot in the Chat view. |
 
-| Goal | Guide | Setup |
-|------|-------|-------|
-| Add tests to existing behavior | [Add tests to existing code](/docs/agents/guides/test-code-with-ai.md) | Your project, Copilot in the Chat view. |
-| Build new behavior test-first (red-green-refactor) | [Practice test-driven development](/docs/agents/guides/test-driven-development-guide.md) | Your repository with working tests, Copilot in the Chat view. |
-| Validate interactive web UI flows | [Validate a web app with browser tools](/docs/agents/guides/browser-agent-testing-guide.md) | Sample web app, Copilot in the Chat view. |
-| Reproduce a defect with a regression test | [Fix an API bug](/docs/agents/guides/fix-a-bug-with-agents.md) | Sample project (or your own repository), Node.js 22 or later, and Git. |
+To reproduce a defect with a regression test, see [Fix an API bug](/docs/agents/guides/fix-a-bug-with-agents.md).
 
 ## Customize and coordinate agents
 
-* [Adapt agents to your project](/docs/agents/guides/customize-copilot-guide.md): start with one project convention the agent keeps missing. Add instructions, then compare the result on the same task. **Setup:** your repository, Copilot, [product.prodname_anthropic_claude_short], or [product.prodname_openai_codex_short].
-
-* [Set up a context engineering workflow](/docs/agents/guides/context-engineering-guide.md): combine custom instructions, Agent Skills, and planning and TDD custom agents for repeatable feature delivery. **Setup:** your repository, Copilot in the Chat view or Agents window.
-
-* [Run independent tasks in parallel](/docs/agents/guides/delegate-two-tasks.md): work in separate Git worktrees, review each result, then integrate and retest. **Setup:** your Git repository, Copilot in the Agents window. Complete one agent task first.
-
-* [Continue a cloud session in your terminal](/docs/agents/cloud-continuity-tutorial.md) `feature(cloud-sessions)`: explore a repository in the cloud, then continue the same session in your terminal. **Setup:** your private repository, cloud session access, and Copilot CLI.
+| Guide | What you'll do | Setup |
+|---|---|---|
+| [Adapt agents to your project](/docs/agents/guides/customize-copilot-guide.md) | Add project instructions for a convention the agent keeps missing, then compare the result on the same task. | Your repository. Works with Copilot, [product.prodname_anthropic_claude_short], or [product.prodname_openai_codex_short]. |
+| [Set up a context engineering workflow](/docs/agents/guides/context-engineering-guide.md) | Combine custom instructions, Agent Skills, and planning and TDD custom agents for repeatable feature delivery. | Your repository, Copilot in the Chat view or Agents window. |
+| [Run independent tasks in parallel](/docs/agents/guides/delegate-two-tasks.md) | Work in separate Git worktrees, review each result, then integrate and retest. Complete one agent task first. | Your Git repository with tests, Copilot in the Agents window. |
+| [Continue a cloud session in your terminal](/docs/agents/cloud-continuity-tutorial.md) `feature(cloud-sessions)` | Explore a repository in the cloud, then continue the same session in your terminal. | Your private repository, cloud session access, and Copilot CLI. |
 
 ## Improve results and recover
 
-* [Compare and choose models](/docs/agents/guides/choose-a-model.md): start with Fusion, Auto, or an individual model, then compare results when you need more evidence. **Use your own repository with working tests.**
-
-* [Get an agent back on track](/docs/agents/guides/get-agent-back-on-track.md): choose whether to steer a request, recover unwanted changes, or reset conversation context.
-
-* [Reduce AI credit usage](/docs/agents/guides/optimize-usage.md): compare model costs and results, focus context, and scope tools to reduce unnecessary usage.
-
-If you already know your task and need a prompt to adapt, browse the [prompt examples](/docs/agents/guides/prompt-examples.md).
+| Guide | What you'll do | Setup |
+|---|---|---|
+| [Compare and choose models](/docs/agents/guides/choose-a-model.md) | Start with Fusion, Auto, or an individual model, then compare results side by side when you need more evidence. | Your repository with working tests, Copilot in the Chat view or Agents window. |
+| [Get an agent back on track](/docs/agents/guides/get-agent-back-on-track.md) | Decide whether to steer a request, recover unwanted changes, or reset conversation context. | Any workspace, Copilot in the Chat view or Agents window. |
+| [Reduce AI credit usage](/docs/agents/guides/optimize-usage.md) | Compare model costs and results, focus context, and scope tools to reduce unnecessary usage. | Any workspace, Copilot in the Chat view or Agents window. |
 
 ## Experienced-agent fast track
 
@@ -8131,15 +8117,9 @@ If you already use AI coding tools but are new to VS Code, bring your workflow t
 
 1. Connect your existing account by following the [setup for your agent harness](/docs/agents/run/agent-harnesses.md#requirements-and-setup), or [connect a model with your own API key](/docs/agent-customization/model-providers.md#bring-your-own-language-model-key).
 
-1. Use the [Chat view](/docs/agents/run/chat-view.md) to work alongside your editor, tests, and debugger, or the [Agents window](/docs/agents/run/agents-window.md) to coordinate tasks across multiple projects.
+1. Choose your starting surface: open the [Agents window](/docs/agents/run/agents-window.md) if you are bringing an existing [product.prodname_anthropic_claude_short] or [product.prodname_openai_codex_short] workflow (such as Claude Code) or want to coordinate tasks across multiple projects. Use the [Chat view](/docs/agents/run/chat-view.md) when you want to work beside your editor, tests, and debugger in a single workspace.
 
 Start with a bounded task: [explore the codebase](/docs/agents/guides/explore-a-codebase.md) or [add a feature](/docs/agents/guides/add-a-feature.md). Check the guide's harness and interface requirements, and [review and validate edits](/docs/agents/run/review-code-edits.md) before you integrate them.
-
-## Match a guide to your setup
-
-* **Project:** check whether the guide uses a sample or your own repository, and which development tools it requires.
-* **Harness:** use the specified harness. Tools and customization formats can differ, even with the same model.
-* **Interface:** follow the steps in the specified Chat view or Agents window.
 
 ## Background and help
 
@@ -8154,17 +8134,17 @@ Start with a bounded task: [explore the codebase](/docs/agents/guides/explore-a-
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/prompt-examples.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/prompt-examples
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/prompt-examples.md
-- **SHA256_FINGERPRINT**: `d135f3236593a2524c4fd3f6d2ca44156a5c233d6e6920d4a1cf018332744fd0`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.747935+00:00
+- **SHA256_FINGERPRINT**: `541a7b9dbad11bcc816411cdafe26634f9527a553ad8c042aff176669f36910e`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:48.895271+00:00
 ---
 
-**MetaDescription**: Use chat prompts in VS Code to explore code, build features, refactor, debug, and test.
+**MetaDescription**: Adapt chat prompts in VS Code to explore code, plan, edit, debug, test, review pull requests, and automate.
 
 # Prompt examples
 
-This article provides example prompts for chat in Visual Studio Code across different scenarios and agents. Use these examples as inspiration to craft effective prompts for your own development tasks.
+This article provides example prompts for chat in Visual Studio Code across common development workflows. Use these examples as templates to adapt to your own repository, goals, and verification commands.
 
-If you are new to using chat in VS Code, learn more about [getting started with chat](/docs/chat/chat-overview.md) or review [best practices for prompt crafting](/docs/agents/best-practices.md).
+If you are new to chat in VS Code, start with the [chat overview](/docs/chat/chat-overview.md) or review [best practices for using AI](/docs/agents/best-practices.md).
 
 <div class="docs-action" data-show-in-doc="false" data-show-in-sidebar="true" title="Get started with agents">
 Follow a hands-on tutorial to build an app with AI agents in VS Code.
@@ -8175,88 +8155,124 @@ Follow a hands-on tutorial to build an app with AI agents in VS Code.
 
 ## Adapt an example to your project
 
-The Chat view examples use the Copilot harness. Select **Ask** for an explanation without edits, or **Agent** when you want the agent to make and verify changes.
+The Chat view examples use the Copilot harness. Select **Ask** for read-only explanations and general coding questions without edits, **Agent** to make and verify changes, or enter `/plan` to create an implementation plan before editing code.
 
 > [!TIP]
 > If you don't see the agent picker, look under **Add Context** (`+`) > **Agent**. To restore the separate picker, uncheck the experimental ``sessions.chat.experimental.agentsPickerInAttachContextMenu`` setting.
 
 Before sending a prompt:
 
-* **Select your context.** Type `#` in the chat input and choose a file, folder, or other item from the picker, or use **Add Context**. Replace sample filenames such as `calculator.test.js` and `styles.css` with files in your project. Available context items depend on your session. See [Add context to chat](/docs/chat/copilot-chat-context.md).
-* **State the expected result.** Adapt the task to your project. For a failure, include the input, expected behavior, and relevant error or test output. Remove secrets from copied output.
+* **Add focused context.** Type `#` in the chat input and select a file, folder, or `#selection`, or use **Add Context** to attach files, images, or [product.prodname_github] issues and pull requests. Replace sample filenames such as `user-service.ts` and `styles.css` with files in your project. Paste URLs, stack traces, or terminal output directly into the prompt. See [Add context to chat](/docs/chat/copilot-chat-context.md).
+* **State the goal, constraints, and verification.** Name the expected behavior, the files or scope to keep unchanged, and the test or build command that proves the result works. Remove secrets from copied logs or output.
+* **Break large tasks into steps.** Plan complex changes first and iterate with follow-up prompts instead of asking for everything in one message.
 * **Review before keeping changes.** Check tool approval requests, inspect the diff, and run the relevant checks. Treat tests that weren't run as unverified.
 
-## General coding and technology questions
+## Understand and explore your codebase
 
-Use the **Ask** agent to get quick answers about coding concepts, technology topics, and general programming questions.
+Use the **Ask** agent to understand how your project works, trace a behavior across files, or locate configuration without editing files. Agents search your workspace automatically when you describe what to look for.
+
+For a guided investigation with source references and verification checks, see [Explore a codebase with an agent](/docs/agents/guides/explore-a-codebase.md).
 
 ```prompt-ask
-What is a linked list?
+Explain how request authentication works in this repository.
+Start from the route or middleware entry point and cite the relevant files
+and functions. Separate verified facts from open questions.
 ```
 
 ```prompt-ask
-Provide 3 ways to implement a search feature in React.
+Where is the database connection configured, and how do local and production
+environments differ? Cite the configuration files without printing secret values.
 ```
 
 ```prompt-ask
-Explain the difference between async/await and promises.
-```
-
-## Understanding and exploring your codebase
-
-Use the **Ask** agent with `#codebase` to understand how your project works, locate specific functionality, or explore code relationships.
-
-For a guided investigation with source references and verification steps, see [Explore a codebase with an agent](/docs/agents/guides/explore-a-codebase.md).
-
-```prompt-ask
-Explain how authentication works in #codebase
+How do I build and run the unit tests for this repository?
+Cite the scripts or configuration files that define those commands.
 ```
 
 ```prompt-ask
-Where is the database connection string configured? #codebase
+Which testing framework and helpers are used in #user-service.test.ts,
+and how are external dependencies mocked?
 ```
 
-```prompt-ask
-How do I build this #codebase?
-```
+## Plan a feature before implementing
 
-```prompt-ask
-Which testing framework is used for #calculator.test.js?
-```
+Use `/plan` when a change spans multiple files or has open design decisions. Review and refine the plan before the agent edits code.
 
-## Code generation and editing
-
-Use **Agent** for multi-file creation and **inline chat** (``Shortcut: inlineChat.start``) for targeted, in-place edits.
-
-For complete workflows in an existing project, see [Add a feature](/docs/agents/guides/add-a-feature.md) and [Refactor without changing behavior](/docs/agents/guides/refactor-safely.md).
+For the full planning and review workflow, see [Plan work with agents](/docs/agents/run/planning.md).
 
 ```prompt
-Add a login button and style it based on #styles.css
+/plan Add cursor-based pagination to the product-list API.
+Follow the existing route and validation conventions and keep the current
+response shape for callers that omit pagination parameters.
+Include test cases for invalid cursors and empty results, and list any open
+decisions I should confirm before implementation.
 ```
 
+After reviewing the proposed plan, send focused feedback to adjust the scope before approving:
+
 ```prompt
-Create a meal-planning web app using React and Node.js
+Keep the existing response format unchanged and exclude UI changes.
+Split the implementation into independently testable steps and add a
+compatibility check for requests without pagination parameters.
 ```
 
+## Edit, generate, and refactor code
+
+Use **Agent** for targeted single-file changes that benefit from tool calls or test verification, as well as scoped multi-file changes. Use **inline chat** (``Shortcut: inlineChat.start``) with `#selection` for quick, in-place edits without leaving the editor.
+
+For end-to-end workflows in an existing repository, see [Add a feature](/docs/agents/guides/add-a-feature.md) and [Refactor without changing behavior](/docs/agents/guides/refactor-safely.md).
+
+With a function selected in the editor, use inline chat (``Shortcut: inlineChat.start``):
+
 ```prompt
-Refactor this code to use async/await
+Refactor #selection to use async and await instead of chained promises.
+Preserve the return type and error-handling behavior, and change only this function.
 ```
 
-## Testing and quality assurance
-
-Use **Agent** to generate tests or fix failing tests. Provide the expected behavior and use the project's existing test framework. For a complete workflow, see [Add tests to existing code](/docs/agents/guides/test-code-with-ai.md).
+For a targeted single-file change with test verification in **Agent**:
 
 ```prompt
-Add unit tests for the attached user service using the existing test framework.
+In #auth-middleware.ts, return HTTP 401 when the session token is expired
+instead of throwing an unhandled error.
+Change only this file and its tests, run the auth test suite, and report
+the test command and results.
+```
+
+For a bounded feature change in **Agent**:
+
+```prompt
+Add an empty-state message to the search results component in #search-results.tsx
+using the existing styles in #styles.css.
+Limit changes to this component and its tests, run the component test suite,
+and summarize what you verified.
+```
+
+For a behavior-preserving refactor in **Agent**:
+
+```prompt
+Extract the request validation logic from #orders-controller.ts into a dedicated
+helper module so it can be reused across routes.
+Preserve existing API responses and status codes. Run the existing order tests
+to confirm behavior is unchanged.
+```
+
+## Test and verify quality
+
+Use **Agent** to generate tests or diagnose failing tests. Provide the expected behavior and use the project's existing test framework. For a complete workflow, see [Add tests to existing code](/docs/agents/guides/test-code-with-ai.md).
+
+```prompt
+Add unit tests for #user-service.ts using the existing test framework.
 Cover normal inputs, empty inputs, and error cases without changing implementation
 code. Run the tests and report the command, results, and anything you couldn't run.
 ```
 
 ```prompt
-Investigate the attached test failure before changing code.
+Investigate this test failure before changing code:
+<paste test output>
+
 Explain whether the cause is test setup, an incorrect expectation, or an
 implementation bug. Propose a fix and wait for my approval before applying it.
-Do not delete assertions, skip tests, or change expected results just to make
+Do not delete assertions, skip tests, or change expected results only to make
 the tests pass.
 ```
 
@@ -8267,33 +8283,50 @@ Apply the agreed fix without changing unrelated code.
 Run the relevant tests and report the command, results, and any tests not run.
 ```
 
-## Debugging and fixing issues
+## Debug and fix issues
 
-Use **Agent** for fixing issues across files, or **Ask** to understand the root cause first.
+Use **Agent** to diagnose and fix issues across files, or **Ask** to trace the root cause before making edits. For pairing chat with breakpoints and logpoints, see [Debug a runtime failure](/docs/agents/guides/debug-runtime-failure.md).
 
 ```prompt
-Investigate the attached compiler or lint errors.
+Investigate this runtime failure without editing any files:
+<paste stack trace or log excerpt>
+
+List the top two or three root-cause hypotheses with exact files and line numbers.
+For each hypothesis, suggest specific breakpoints or logpoints to confirm or rule
+it out in the debugger.
+```
+
+```prompt
+Investigate the compiler and lint errors from running `npm run build` and `npm run lint`.
 Fix the root cause without suppressing diagnostics or changing unrelated code.
-Rerun the command that reported the errors and summarize the remaining failures.
+Rerun both commands and summarize any remaining failures.
 ```
 
 ```prompt-ask
-Explain why the selected function returns undefined for the input I provided.
+Explain why #selection returns undefined for an empty array input.
 Trace the return path without changing files.
 ```
 
-## Working with source control
+## Work with source control and pull requests
 
-Attach the diff you want to discuss. Use **Ask** to summarize changes, draft release documentation, or choose a recovery action before changing Git history.
+Reference uncommitted changes, a branch, a commit SHA, or paste a [product.prodname_github] pull request URL directly in your prompt. Use **Ask** or request a read-only pass before making edits or changing Git history.
+
+For a full pull request review and feedback workflow, see [Review a pull request](/docs/agents/guides/review-pull-request.md).
 
 ```prompt-ask
-Summarize the attached diff. Group the changes by behavior and flag anything
-that needs further review.
+Review the pull request at <paste GitHub PR URL> without editing files.
+Identify logic bugs, missing edge cases, regressions, and missing test coverage.
+Cite exact files and line numbers for each finding.
 ```
 
 ```prompt-ask
-Draft release notes from the attached diff. Focus on user-visible changes
-and flag claims that need verification. Do not edit files.
+Summarize my uncommitted changes in this repository.
+Group the changes by behavior and flag anything that needs further review.
+```
+
+```prompt-ask
+Draft release notes from the commits on this branch compared to main.
+Focus on user-visible changes and flag claims that need verification. Do not edit files.
 ```
 
 Before undoing a commit, establish whether it has been shared and which changes you want to keep:
@@ -8307,56 +8340,112 @@ Do not run commands or change the repository.
 
 Review the [Git undo and discard options](/docs/sourcecontrol/staging-commits.md#undo-or-discard-changes) before taking action.
 
-## Working with external resources
+## Validate a web app with browser tools
 
-Use `#fetch` to reference content from the web or use the GitHub MCP server to search for code examples in public GitHub repositories.
+Use built-in [browser tools](/docs/agents/run/browser-tools.md) in **Agent** so the agent can start your web app, exercise a real user flow in the integrated browser, inspect console errors or visual layout, and verify fixes.
 
 ```prompt
-How do I use the 'useState' hook in react 18? #fetch https://18.react.dev/reference/react/useState#usage
+Start the development server and open the app in the integrated browser.
+Submit the sign-up form with an invalid email, verify the validation message
+appears, then submit valid details and confirm the confirmation screen loads.
+Check for console errors. If any step fails, fix the issue and repeat the flow.
 ```
 
 ```prompt
-Build an API endpoint to fetch address info, use the template from GitHub repo contoso/api-templates
+Open the running app at http://localhost:3000 in the integrated browser and inspect
+the checkout page layout at mobile and desktop widths.
+Report any overlapping elements or broken controls without editing files yet.
+```
+
+## Delegate focused work to subagents
+
+Use [subagents](/docs/agents/run/subagents.md) to run bounded research or code reviews in separate contexts so intermediate steps don't crowd your main conversation.
+
+```prompt
+Use a subagent to investigate how caching works in this repository without
+changing files. Return the relevant file paths, cache invalidation rules, and
+any open questions. Use those findings to propose a plan in the main chat and
+wait for my review before making changes.
 ```
 
 ```prompt
-Recommend extensions for the languages used in this workspace.
-Explain what each adds and do not install anything.
+Use two subagents to review my uncommitted changes without editing files.
+Ask one to check correctness and edge cases, and the other to check test coverage.
+Combine their findings, remove duplicates, and prioritize actionable issues.
 ```
 
-## Terminal and command-line tasks
+## Use web pages and GitHub context
 
-Use [terminal inline chat](/docs/chat/inline-chat.md#use-terminal-inline-chat) to get help with shell commands and terminal operations.
+Paste a documentation URL, issue URL, or pull request URL directly into your prompt, or use **Add Context** (`+`) > **Issue** or **Pull Request**. Review URL approval prompts before allowing external access.
 
 ```prompt
-How do I install npm packages?
+Summarize the breaking changes in https://learn.microsoft.com/en-us/aspnet/core/migration/80-90
+and check whether this repository is affected. Cite matching files without editing code.
 ```
 
 ```prompt
-List the top 5 largest files in the src directory
+Read the requirements in <paste GitHub issue URL> and identify which files in this
+repository need to change. Summarize your proposed approach and list any missing
+acceptance criteria before editing files.
 ```
 
-## Multi-turn conversation examples
+## Configure projects, CI workflows, and run commands
 
-Chat supports follow-up prompts within the same session. Use multi-turn conversations to iterate on results and refine the AI's output.
+Use **Agent** to update project configuration, refine UI styling or app settings, adjust CI workflows, or run build and test scripts and diagnose failures. Review terminal approval requests before running commands that modify your environment.
+
+```prompt
+Update #.github/workflows/ci.yml to cache dependencies and run the lint check
+before unit tests. Keep existing triggers and Node.js versions unchanged,
+and validate the workflow YAML syntax.
+```
+
+```prompt
+Run the project build and type-check scripts defined in #package.json.
+If a step fails, fix only the configuration or code error causing the failure,
+rerun both scripts, and summarize the commands and final exit status.
+```
+
+```prompt
+Update #styles.css so the navigation bar stays on one row at desktop widths
+and collapses cleanly below 768px without overlapping the search input.
+Keep existing theme colors unchanged and explain which rules changed.
+```
+
+## Run terminal tasks
+
+Use [terminal inline chat](/docs/chat/inline-chat.md#use-terminal-inline-chat) (``Shortcut: workbench.action.terminal.chat.start``) to generate shell commands tailored to your terminal and operating system. Review generated commands before selecting **Run**.
+
+```prompt
+List the five largest files in the src directory
+```
+
+```prompt
+Find which process is listening on port 3000
+```
+
+## Iterate in multi-turn conversations
+
+Chat retains context within the same session. Use follow-up prompts to refine requirements, add safeguards, and verify behavior step by step.
 
 **First prompt:**
 
 ```prompt
-Create a REST API with Express.js that has endpoints for users and products
+Create a REST endpoint in Express.js for listing and creating tasks in memory.
+Use TypeScript, keep the implementation in a single module, and return JSON
+responses with explicit status codes.
 ```
 
 **Follow-up prompts:**
 
 ```prompt
-Add input validation and error handling to both endpoints
+Add request body validation and return 400 with field-level error messages
+for missing or invalid fields.
 ```
 
 ```prompt
-Now add unit tests for the validation logic
+Add unit tests covering valid creation, invalid input, and listing tasks.
+Run the test suite and report the results.
 ```
-
-By building on earlier responses, the AI maintains context from the previous steps and generates more coherent code.
 
 ## Schedule follow-up work
 
@@ -8377,20 +8466,10 @@ Save it disabled so I can review the configuration before enabling it.
 
 Review the proposed configuration before confirming creation, then test the automation before enabling its schedule. Normal tool approvals apply to both examples. Local scheduled work requires your computer to be awake and the Agent Host available.
 
-## Tips for crafting effective prompts
-
-* **Be specific**: Include details about what you want to accomplish, the technologies to use, and the expected output format.
-* **Add context**: Select relevant files and symbols with the `#` picker or **Add Context**. Include error output and expected behavior when investigating a failure.
-* **Iterate**: Start with a simple prompt and refine it based on the response. Ask follow-up questions to improve the results.
-* **Break down complex tasks**: Instead of asking for everything at once, break large tasks into smaller, manageable steps.
-
-Learn more about [best practices for crafting prompts](/docs/agents/best-practices.md) and [adding context to your prompts](/docs/chat/copilot-chat-context.md).
-
 ## Related resources
 
-* [Chat overview](/docs/chat/chat-overview.md)
-* [Add context to your chat prompt](/docs/chat/copilot-chat-context.md)
-* [Inline chat](/docs/chat/inline-chat.md)
+* [Best practices for using AI](/docs/agents/best-practices.md)
+* [Agent tutorials and guides](/docs/agents/guides/overview.md)
 * [Copilot Chat Cookbook](https://docs.github.com/en/copilot/example-prompts-for-github-copilot-chat) in the GitHub documentation
 
 
@@ -8540,8 +8619,8 @@ You finish with a smaller or clearer implementation and evidence that the behavi
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/review-pull-request.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/review-pull-request
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/review-pull-request.md
-- **SHA256_FINGERPRINT**: `53c34d783a71bedbf4b00bd1b1f55f61cd1c0f29a81139a9577bd3278ff61f30`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.740173+00:00
+- **SHA256_FINGERPRINT**: `c5a2ede8c3e0209b25855dd84ca23c57b28399963d5e737a27ca3c0d49c34182`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:48.940362+00:00
 ---
 
 **MetaDescription**: Review a pull request, address reviewer comments, and fix failing CI checks with an agent in VS Code.
@@ -8612,9 +8691,9 @@ When you spot an issue in the diff, choose whether you want the agent to edit th
 | Your role | Action in **Changes** | What happens |
 |-----------|-----------------------|--------------|
 | Author updating your own pull request (or an agent-generated branch) | Select lines in the diff, add inline feedback, and select **Submit Feedback**. | Sends all inline comments to the agent, which edits the files in the worktree and resolves each comment. |
-| Reviewer commenting on a teammate's pull request | Select lines in the diff, select **Add Feedback**, and select **Add PR Comment** `feature(agents-window-pr-comments)`. | Publishes the review comment to [product.prodname_github] without changing files or sending a prompt to the agent. |
+| Reviewer commenting on a teammate's pull request | Add a comment on eligible pull request diff lines and select **Add PR Comment** `feature(agents-window-pr-comments)`. | Publishes the review comment to [product.prodname_github] without changing files or sending a prompt to the agent. |
 
-For detailed steps and settings for **Add PR Comment** (``chat.experimental.agentsWindowPRComments``), see [Provide feedback and request revisions](/docs/agents/run/review-code-edits.md#provide-feedback-and-request-revisions).
+For detailed steps, line eligibility, and settings for **Add PR Comment** (``chat.experimental.agentsWindowPRComments``), see [Add pull request review comments](/docs/agents/run/review-code-edits.md#add-pull-request-review-comments).
 
 ## 4. Address review comments and failing CI checks
 
@@ -8993,8 +9072,8 @@ The Local harness is deprecated `feature(local-harness)`. If you already use cus
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/quickstart.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/quickstart
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/quickstart.md
-- **SHA256_FINGERPRINT**: `2623aeff75f2c128f5636a4c2a5f332d2271147e559d7e5b0c2881c24f7aab40`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.815059+00:00
+- **SHA256_FINGERPRINT**: `113131d089ef79f742c0a6d54d1dd16b9da55850c26ced5a4d4ebdcbab8e0cfb`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.023685+00:00
 ---
 
 **MetaDescription**: Build and validate a web app with an AI agent in VS Code, then review and recover changes.
@@ -9013,8 +9092,10 @@ This is the fastest hands-on introduction to agents. The app uses a single HTML 
 
     This quickstart uses Copilot with the recommended session settings shown below. You don't need to compare models or configure additional tools first.
 
+* Trust the project folder when prompted. [Restricted Mode](/docs/editing/workspaces/workspace-trust.md) blocks Copilot setup and prevents agents from editing files or running tools.
+
 > [!NOTE]
-> Requests in this quickstart use AI credits from your Copilot plan. Copilot Free includes a monthly allowance. Open the Copilot status dashboard from the Status Bar to monitor your monthly usage. Learn more about [AI credits and model costs](/docs/agents/concepts/language-models.md#ai-credits-and-model-costs) and [what happens when you reach a limit](/docs/agents/agent-troubleshooting/faq.md#i-reached-my-inline-suggestions-or-ai-credits-limit).
+> Requests in this quickstart use AI credits from your Copilot plan. Both Copilot Free and paid individual plans include a monthly allowance. Open the Copilot status dashboard from the Status Bar to monitor your monthly usage. Learn more about [AI credits and model costs](/docs/agents/concepts/language-models.md#ai-credits-and-model-costs) and [what happens when you reach a limit](/docs/agents/agent-troubleshooting/faq.md#i-reached-my-inline-suggestions-or-ai-credits-limit).
 
 ## 1. Create a project folder
 
@@ -9059,32 +9140,34 @@ If you prefer a dedicated window for agent tasks across projects, follow the **A
     Create a task list web app in a single index.html file with embedded CSS and JavaScript. Let me add, complete, and delete tasks. Save the tasks in local storage so they persist after a page reload. Use no external libraries.
     ```
 
-1. Follow the agent's progress and review each approval request before you accept it.
+1. Follow the agent's progress and review each approval request before you accept it, especially for terminal commands.
 
-    The agent creates the `index.html` file and saves updates as it progresses. Approval prompts appear for actions that aren't covered by your approval settings.
+    The agent creates the `index.html` file and saves updates as it progresses. Approval prompts appear for actions that aren't covered by your approval settings. Choose a one-time approval to allow only the current action, or **Allow in this Session** to permit that action for the rest of the session.
 
     > [!TIP]
-    > At any time you can stop the agent by selecting the **Stop** button in the chat input or steer it in another direction by sending a new prompt.
+    > While a request is running, you can select **Stop**, or open the **Send** dropdown to choose **Steer with Message** or **Stop and Send**. To undo workspace file changes from an earlier turn, hover over that request in chat and select **Restore Checkpoint**.
 
 1. If the agent asks to open the `index.html` file in the integrated browser, select **Allow in this Session**. You can interact with the app directly in the integrated browser in VS Code.
 
     ![Screenshot of interacting with the app in the integrated browser.](images/agents-quickstart/editor-integrated-browser-interaction.png)
 
-The Agents window is a dedicated window for interacting with agents across different projects.
+The Agents window is a dedicated window for interacting with agents across different projects. Make sure you are signed in to GitHub Copilot and select a project folder before sending your first prompt.
 
 1. To open the Agents window, select **Open in Agents** in the title bar of VS Code or run **Chat: Open Agents window** from the Command Palette (``Shortcut: workbench.action.showCommands``).
 
     ![Screenshot of opening the Agents window in VS Code.](images/agents-quickstart/open-agents-window.png)
 
+1. If prompted, complete sign-in before starting a session.
+
 1. Select **New** at the top of the left sidebar to start a new agent session.
 
     ![Screenshot of starting a new agent session in the redesigned new-session input.](images/agents-quickstart/agent-session-new-2.png)
 
-1. Select **This Computer** from the environments dropdown. VS Code lets you connect to agents across different environments, but for this quickstart, you'll use the local environment.
+1. Select **This Computer** from the environments dropdown. VS Code lets you connect to agents across different environments, but for this quickstart, you use the local environment.
 
     ![Screenshot of selecting the local environment for the agent session.](images/agents-quickstart/agent-session-select-environment.png)
 
-1. Because the Agents window can operate across different projects, select the `agent-quickstart` folder you created earlier from the dropdown.
+1. Because the Agents window can operate across different projects, select the `agent-quickstart` folder you created earlier from the folder dropdown before sending a prompt. Without a selected folder, the agent can answer questions but can't create or edit files in your project.
 
     If VS Code asks whether you trust the folder, select **Trust**.
 
@@ -9094,7 +9177,7 @@ The Agents window is a dedicated window for interacting with agents across diffe
     |---------|-------|-------------------|
     | **Session Target** | **Copilot** | Selects the Copilot harness and its tools and workflow for the session. |
     | **Agent** | **Agent** | Uses tools to plan, edit files, run commands, and validate the result. |
-    | **Language model** | **Copilot Fusion** / **Auto** | Automatically selects a model based on task complexity and availability. |
+    | **Language model** | **Auto** | Automatically selects a model based on task complexity and availability. |
     | **Permissions** | **Manual permissions** | Requests your approval for running tools or accessing resources. The agent can make file edits in your project folder. |
 
     ![Screenshot of selecting the Copilot agent harness, Agent role, and Manual permissions in the redesigned new-session input.](images/agents-quickstart/agent-session-select-harness-role-2.png)
@@ -9105,12 +9188,12 @@ The Agents window is a dedicated window for interacting with agents across diffe
     Create a task list web app in a single index.html file with embedded CSS and JavaScript. Let me add, complete, and delete tasks. Save the tasks in local storage so they persist after a page reload. Use no external libraries.
     ```
 
-1. Follow the agent's progress and review each approval request before you accept it.
+1. Follow the agent's progress and review each approval request before you accept it, especially for terminal commands.
 
-    The agent creates the `index.html` file and saves updates as it progresses. Approval prompts appear for actions that aren't covered by your approval settings.
+    The agent creates the `index.html` file and saves updates as it progresses. Approval prompts appear for actions that aren't covered by your approval settings. Choose a one-time approval to allow only the current action, or **Allow in this Session** to permit that action for the rest of the session.
 
     > [!TIP]
-    > At any time you can stop the agent by selecting the **Stop** button in the chat input or steer it in another direction by sending a new prompt.
+    > While a request is running, you can select **Stop**, or open the **Send** dropdown to choose **Steer with Message** or **Stop and Send**. To undo workspace file changes from an earlier turn, hover over that request in chat and select **Restore Checkpoint**.
 
 1. If the agent asks to open the `index.html` file in the integrated browser, select **Allow in this Session**. You can interact with the app directly in the integrated browser in VS Code.
 
@@ -9124,7 +9207,7 @@ The agent might already have launched the integrated browser to validate that th
 
 In the following steps you'll ask the agent to validate the basic functionality of the task list web app.
 
-1. The Chat view indicates it changed one file and shows diff stats. Select it to review the generated code and its diff.
+1. In the Chat view, select the changed `index.html` entry (which shows diff stats) to open the diff editor and inspect the generated HTML, CSS, and JavaScript before keeping the changes.
 
 1. Enter the following prompt to have the agent open the app in the integrated browser and validate its functionality.
 
@@ -9139,9 +9222,11 @@ In the following steps you'll ask the agent to validate the basic functionality 
 
     ![Screenshot of the integrated browser validating the app.](images/agents-quickstart/editor-integrated-browser-validation.png)
 
-1. Open the **Changes** panel in the right sidebar (``Shortcut: workbench.view.agentSessions.changesContainer``) and select `index.html` to review the generated code.
+    If a browser validation step times out, ask the agent to retry, or open `index.html` manually in the integrated browser and complete the checks in Step 4.
 
-    If you're not happy with a specific part of the result, select it in the diff view and enter feedback to send it to the agent.
+1. Open the **Changes** panel in the right sidebar (``Shortcut: workbench.view.agentSessions.changesContainer``) and select `index.html` to open its diff editor and inspect the generated code before keeping the changes.
+
+    If you're not happy with a specific part of the result, select those lines in the diff view and enter feedback to send it to the agent.
 
     ![Screenshot of reviewing the generated code in the Changes panel.](images/agents-quickstart/review-changes-panel.png)
 
@@ -9157,6 +9242,8 @@ In the following steps you'll ask the agent to validate the basic functionality 
 1. Notice how the agent interacts with the integrated browser and autonomously validates different user scenarios.
 
     ![Screenshot of the integrated browser validating the app.](images/agents-quickstart/integrated-browser-validation.png)
+
+    If a browser validation step times out, ask the agent to retry, or open `index.html` manually from the **Files** tab in the integrated browser and complete the checks in Step 4.
 
 For keyboard and screen reader access to the generated diffs, use the [Accessible Diff Viewer](/docs/configure/accessibility/accessibility.md#diff-editor-accessibility).
 
@@ -9186,9 +9273,11 @@ If a follow-up doesn't resolve the problem, use [Get an agent back on track](/do
 
 ## If your screen looks different
 
-* If the **Copilot** harness or **Agent** isn't available, verify your sign-in and review the [agent harness setup requirements](/docs/agents/run/agent-harnesses.md#requirements-and-setup). Your organization's policies might restrict specific agents, models, or tools.
+* **Missing harness or agent**: if the **Copilot** harness or **Agent** isn't available, verify your sign-in and review the [agent harness setup requirements](/docs/agents/run/agent-harnesses.md#requirements-and-setup). Your organization's policies might restrict specific agents, models, or tools.
 
-* If you reach an AI credits limit, review [what remains available and when allowances reset](/docs/agents/agent-troubleshooting/faq.md#i-reached-my-inline-suggestions-or-ai-credits-limit).
+* **Agent stops responding**: select **Stop** to cancel the current turn, check whether a terminal command or approval prompt is waiting for your input, and verify your sign-in if an authorization error appears. For additional recovery steps, see [Get an agent back on track](/docs/agents/guides/get-agent-back-on-track.md).
+
+* **AI credits limit reached**: review [what remains available and when allowances reset](/docs/agents/agent-troubleshooting/faq.md#i-reached-my-inline-suggestions-or-ai-credits-limit).
 
 ## Continue in another interface or application
 
@@ -9917,8 +10006,8 @@ Learn more about the Agent Skills standard at [agentskills.io](https://agentskil
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/reference/ai-features-cheat-sheet.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/reference/ai-features-cheat-sheet
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/reference/ai-features-cheat-sheet.md
-- **SHA256_FINGERPRINT**: `1f3abe0b578254535c55d958eb96a529a10e6883605023f7f0ede59c3b14c801`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.814227+00:00
+- **SHA256_FINGERPRINT**: `200d3cb9f25b299c4db682f335413318f588645f21e77f29bb68b6f62408c8ba`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.071419+00:00
 ---
 
 **MetaDescription**: Choose AI features in VS Code for coding, planning, testing, and reviewing changes.
@@ -9995,6 +10084,7 @@ These commands work in Copilot harness sessions. Type `/` in the chat input to s
 |---|---|
 | `/plan <task>` | Research the task and propose a plan before implementation. |
 | `/compact` | [Summarize earlier conversation context](/docs/agents/run/sessions/manage-sessions.md#compact-conversation-context). |
+| `/clear` | [Archive the current chat and start a new one](/docs/agents/run/sessions/manage-sessions.md#start-a-new-or-related-conversation) in the Chat view. Archived history stays available. |
 | `/fork` | [Copy the conversation with its history](/docs/agents/run/sessions/manage-sessions.md#fork-a-chat-session) to explore another approach. Forking doesn't isolate file changes. |
 | `/automate` | [Create a recurring automation from a completed task or a new idea](/docs/agents/run/automations.md#create-an-automation-from-chat) in the Agents window. |
 | `/<skill-name>` | [Run an installed skill](/docs/agent-customization/agent-skills.md#use-skills-as-slash-commands) by name. |
@@ -10060,8 +10150,8 @@ For unattended repository work, [cloud automations](/docs/agents/run/automations
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/reference/ai-settings.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/reference/ai-settings
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/reference/ai-settings.md
-- **SHA256_FINGERPRINT**: `f7db29c3cb48b09e60fb6704350b503047521471b67ba7b05276d29a6f93bd33`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.824950+00:00
+- **SHA256_FINGERPRINT**: `ba436d5bd1f9169597940f61b0647f64730b74d628edae2b83bbd6282ca6a422`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.109750+00:00
 ---
 
 **MetaDescription**: Configure AI features and agents in Visual Studio Code, including chat, agent sessions, dictation, and accessibility settings.
@@ -10292,10 +10382,9 @@ Use the [session lists](/docs/agents/run/sessions/manage-sessions.md#find-and-re
 
 | Setting and Description | Default |
 |------------------------|---------------|
-| ``workbench.startupEditor`` <br/>Set to `agentSessionsWelcomePage` to show the [sessions welcome page](/docs/agents/run/chat-view.md#view-sessions-on-the-welcome-page) with recent sessions, embedded chat, and quick actions when no editors are restored. | `"welcomePage"` |
 | ``chat.viewSessions.enabled`` <br/>Show the agent sessions list in the Chat view. | `true` |
 | ``chat.viewSessions.orientation`` <br/>Control the layout orientation of the sessions list in the Chat view. | `"sideBySide"` |
-| ``chat.viewSessions.openChatIn`` _(Experimental)_<br/>Choose where selected sessions open in a local Insiders editor window: `chatPanel`, `chatArea`, or `editorArea`. See [chat layout options](/docs/agents/run/chat-view.md#open-session-chats-in-another-area-experimental) for requirements. | `"chatPanel"` |
+| ``chat.viewSessions.openChatIn`` _(Experimental)_<br/>Choose where selected sessions open in a local editor window: `chatPanel`, `chatArea`, or `editorArea`. See [chat layout options](/docs/agents/run/chat-view.md#open-session-chats-in-another-area-experimental) for requirements. | `"chatPanel"` |
 | ``chat.agentSessions.showExternal`` _(Experimental)_<br/>Control which [sessions from supported external applications](/docs/agents/run/sessions/manage-sessions.md#view-sessions-from-other-applications) appear in the session lists. Values are `none`, `recent`, `last24Hours`, `last7Days`, and `last30Days`. Discovery limits still apply. | `"last7Days"` |
 | ``sessions.drafts.enabled`` `feature(agents-window-drafts)`<br/>Save unsent New Session requests as [drafts](/docs/agents/run/agents-window.md#save-and-resume-drafts) in the Agents window when you navigate away. Turning this off hides saved drafts without deleting them. | `false` |
 | ``sessions.sendLater.enabled`` `feature(agents-window-send-later)`<br/>[Schedule requests to send later](/docs/agents/run/automations.md#send-a-request-later) in the Agents window. Requires Automations and a supported local desktop Agent Host. Turning this off doesn't cancel accepted schedules, which remain manageable in Automations. | `false` |
@@ -10306,6 +10395,7 @@ Use the [session lists](/docs/agents/run/sessions/manage-sessions.md#find-and-re
 | ``chat.agentSessions.autoMarkAsDoneMergedSessionsAfterDays`` `feature(automatic-session-cleanup)`<br/>Control the number of inactive days before an eligible session with a merged pull request is [automatically marked as done](/docs/agents/run/sessions/manage-sessions.md#automatically-clean-up-merged-sessions). Set to `0` to disable automatic cleanup. The recommended value is `15`. | `0` |
 | ``chat.agentSessions.autoDeleteMarkedAsDoneMergedSessionsAfterDays`` `feature(automatic-session-cleanup)`<br/>Control the number of days after an eligible session is automatically marked as done before it is permanently deleted. Sessions that you mark as done manually aren't deleted automatically. Set to `0` to disable permanent deletion. The recommended value is `15`. | `0` |
 | ``sessions.showChatTabs`` _(Preview)_<br/>Show each chat as a tab with `multiple`, or show only the active chat as the session view with `single`. | `"multiple"` |
+| ``sessions.splitSizing``<br/>Control how [session panes in the Agents window](/docs/agents/run/agents-window-configuration.md#arrange-sessions-in-a-grid) are sized when a pane opens, moves, or closes. Set to `split` to split the neighbor pane or `distribute` to equalize panes in the affected row or column. | `"split"` |
 | ``chat.agentHost.multipleChatProviders.enabled`` `feature(mixed-harness-chats)`<br/>[Use different harnesses for chats in one session](/docs/agents/run/sessions/manage-sessions.md#use-different-harnesses-in-a-session) in the Agents window, with each chat's own model and permission settings. | `false` |
 | ``chat.agentHost.moveChats.enabled`` _(Experimental)_<br/>[Move chats between sessions or into a new session](/docs/agents/run/sessions/organize-sessions.md#move-chats-between-sessions-experimental) in the Agents window. Moving between harnesses also requires ``chat.agentHost.multipleChatProviders.enabled``. | `true` (Insiders)<br/>`false` (Stable) |
 | ``sessions.chat.compareAgents.enabled``<br/>Enable [model comparison](/docs/agents/run/compare-models.md) for eligible new sessions in the Agents window. Run the same prompt with multiple models in independent chats or isolated worktrees. | `true` |
@@ -10317,7 +10407,7 @@ Use the [session lists](/docs/agents/run/sessions/manage-sessions.md#find-and-re
 | ``sessions.chat.experimental.welcomeName`` _(Experimental)_<br/>Set the name in new-session welcome messages. Leave empty to use the first name from the signed-in GitHub profile when available. | `""` |
 | ``sessions.chat.experimental.welcomeMessages`` _(Experimental)_<br/>Add custom welcome phrases to the defaults with `append`, or use only custom phrases with `replace`. Use `{name}` to position the welcome name in a phrase. | `{"mode": "append", "phrases": []}` |
 | ``chat.editMode.hidden`` <br/>Restore the deprecated Edit mode for multi-file code edits. | `true` |
-| ``chat.agentsControl.enabled`` _(Experimental)_<br/>Enable the [session status indicator](/docs/agents/run/chat-view.md#session-status-indicator-experimental) in the command center. Shows unread and in-progress session badges. | `true` |
+| ``chat.agentsControl.enabled`` _(Experimental)_<br/>Control how the [session status indicator](/docs/agents/run/chat-view.md#session-status-indicator-experimental) appears in the title-bar command center: `hidden`, `badge`, or `compact`. Values other than `hidden` enable ``window.commandCenter``. Unread and in-progress badges require ``chat.viewSessions.enabled``. | `"compact"` |
 | ``sessions.showApplicationBadge`` _(Preview)_<br/>Show the number of unarchived sessions that need attention on the [application icon](/docs/agents/run/agents-window-configuration.md#monitor-sessions-from-the-application-icon-preview). | `true` (Insiders)<br/>`false` (Stable) |
 | ``chat.agentSessions.appearanceTools.enabled``<br/>Enable the agent tools and built-in skill for [generating and setting chat backgrounds](/docs/chat/chat-overview.md#generate-a-chat-background) in the Agents window. Disabling the setting doesn't remove existing backgrounds or affect manual background controls. | `true` |
 | ``chat.agentSessions.preferredDarkBackgroundImageLayout`` _(Experimental)_<br/>Control the [chat background image layout](/docs/chat/chat-overview.md#customize-the-agents-window-chat-background) in the Agents window when using a dark color theme. | `"repeat"` |
@@ -10325,7 +10415,9 @@ Use the [session lists](/docs/agents/run/sessions/manage-sessions.md#find-and-re
 | ``chat.unifiedAgentsBar.enabled`` _(Experimental)_<br/>Replace the command center search box with a unified chat and search control. | `false` |
 | ``sessions.editor.wordWrap`` _(Experimental)_<br/>Control [how code editors in the Agents window wrap long lines](/docs/agents/run/agents-window-configuration.md#configure-word-wrap-for-code-editors). Values are `off`, `on`, and `inherit`. | `"inherit"` |
 | ``sessions.diffEditor.wordWrap`` _(Experimental)_<br/>Control [how diff editors in the **Changes** view wrap long lines](/docs/agents/run/review-code-edits.md#configure-word-wrap-in-diff-editors). Values are `off`, `on`, and `inherit`. | `"inherit"` |
-| ``chat.experimental.agentsWindowPRComments`` `feature(agents-window-pr-comments)`<br/>Show **Add PR Comment** when you [add range comments while reviewing agent changes](/docs/agents/run/review-code-edits.md#add-pull-request-review-comments). | `false` |
+| ``sessions.changes.testFilePatterns``<br/>Configure glob patterns that identify test files for [Separate Test Files](/docs/agents/run/review-code-edits.md#separate-test-files) in the Agents window **Changes** view. Uses the same `{ "<glob>": boolean }` map format as ``files.exclude``. Set a default pattern key to `false` to disable it. | Built-in test globs |
+| ``chat.experimental.agentsWindowPRComments`` `feature(agents-window-pr-comments)`<br/>Show **Add PR Comment** when you [add pull request review comments while reviewing agent changes](/docs/agents/run/review-code-edits.md#add-pull-request-review-comments). | `false` |
+| ``chat.experimental.agentsWindowEditorComments`` _(Experimental)_<br/>Show agent feedback and [pull request review comments](/docs/agents/run/review-code-edits.md#add-pull-request-review-comments) in the Agents window with the standard editor comment control instead of the inline feedback box. | `false` |
 | ``sessions.useWorktree`` _(Insiders)_<br/>Control whether **New Worktree** is selected when no previous code-isolation choice has been saved. After you start a session, the saved choice applies across workspaces instead. | `true` |
 | ``chat.automations.enabled``<br/>Show [Automations](/docs/agents/run/automations.md) in the Agents window and dispatch local scheduled tasks. Turning this off hides entry points and stops local dispatch, not active triggers on GitHub. | `true` |
 | ``chat.automations.cloud.enabled`` `feature(cloud-automations)`<br/>Manage [cloud automations](/docs/agents/run/automations.md#create-an-automation) in eligible private GitHub repositories. Turning this off hides cloud controls but doesn't stop existing GitHub schedules or event triggers. | `true` |
@@ -10351,8 +10443,13 @@ Use the [session lists](/docs/agents/run/sessions/manage-sessions.md#find-and-re
 | ``chat.copilot.localModel.enabled`` `feature(on-device-models)`<br/>Offer [on-device models](/docs/agent-customization/model-providers.md#use-on-device-models) to download and run on this device with llama.cpp. Changes restart the local Copilot runtime after active turns finish. | `false` |
 | ``chat.copilot.localModel.useInAuto`` `feature(on-device-models)`<br/>Enable Auto to route turns to the active on-device model, with cloud fallback. Changes take effect immediately. | `false` |
 | ``chat.copilot.localModel.llamaServerPath`` `feature(on-device-models)`<br/>Specify the absolute path to a user-installed `llama-server` executable. VS Code doesn't install llama.cpp. | `""` |
+| ``chat.copilot.modelRouter.enabled`` `feature(model-routers)`<br/>Offer [model routers](/docs/agent-customization/automatic-model-selection.md#use-model-routers) from `~/.agents/model-routers/` in Copilot sessions on desktop, and show the **Model Routers** tab in the Language Models editor. | `false` |
+| ``chat.copilot.modelRouter.decisionModel`` `feature(model-routers)`<br/>Specify the Copilot decision model ID used to pick a [model router](/docs/agent-customization/automatic-model-selection.md#use-model-routers) route for each turn. Requires ``chat.copilot.modelRouter.enabled``. Leave empty to use the default decision model. | `"gpt-6-luna-decisions"` |
 | ``chat.agentHost.devContainer.enabled``<br/>Show **Use Dev Container** for eligible local folders and folders on SSH, Tunnel, or WSL hosts, and [run sessions in the project's Dev Container](/docs/agents/run/dev-containers.md). | `true` |
-| ``chat.agentHost.devContainer.environments.enabled`` _(Experimental)_<br/>[Create standalone Dev Containers](/docs/agents/run/dev-containers.md#create-a-container-without-a-project-experimental) from Remote Environments on this computer or connected SSH, Tunnel, or WSL hosts with Docker. Requires ``chat.agentHost.devContainer.enabled`` and ``chat.remoteAgentHostsEnabled``. | `false` |
+| ``chat.agentHost.devContainer.containerEngine`` _(Experimental)_<br/>Choose `docker`, `wslc` (Windows hosts), or `ask` for [new Dev Containers](/docs/agents/run/dev-containers.md#choose-a-container-engine-experimental). With `ask`, interactive creation prompts when both engines are available. If the selected engine is unavailable, the other available engine is used. Existing containers keep their engine. | `"docker"` |
+| ``chat.agentHost.devContainer.credentialForwarding.enabled`` _(Experimental)_<br/>[Copy your Git configuration and forward your Git credentials, SSH agent, and GPG agent](/docs/agents/run/dev-containers.md#git-configuration-and-credentials) to unsandboxed Dev Container sessions in the Agents window. Sandboxed sessions receive only your Git user name and email. Turning this off closes active forwarded connections immediately. Turning it on applies the next time a Dev Container connects. | `true` |
+| ``chat.agentHost.devContainer.discovery.enabled`` _(Experimental)_<br/>[Discover running folder Dev Containers](/docs/agents/run/dev-containers.md#continue-chats-from-dev-container-editor-windows) on this computer and connected SSH, Tunnel, or WSL hosts in Remote Environments and auto-connect trusted folders so their chats appear in the Agents window. Never starts stopped containers. Requires ``chat.agentHost.devContainer.enabled`` and ``chat.remoteAgentHostsEnabled``. | `false` |
+| ``chat.agentHost.devContainer.environments.enabled`` _(Experimental)_<br/>[Create standalone Dev Containers](/docs/agents/run/dev-containers.md#create-a-container-without-a-project-experimental) from Remote Environments on this computer or connected SSH, Tunnel, or WSL hosts with Docker or, on Windows hosts, WSL containers. Requires ``chat.agentHost.devContainer.enabled`` and ``chat.remoteAgentHostsEnabled``. | `false` |
 | ``chat.agentHost.devContainer.handoff.enabled`` _(Experimental)_<br/>Let agents [create a Dev Container and continue a task in a new session inside it](/docs/agents/run/dev-containers.md#ask-the-agent-to-continue-in-a-new-container-experimental). Requires ``chat.agentHost.devContainer.environments.enabled`` and also provides the remote session tools. | `false` |
 | ``chat.agentHost.devContainer.stateVolume.enabled`` `feature(dev-container-state-volume)`<br/>[Preserve user and agent state across Dev Container rebuilds](/docs/devcontainers/create-dev-container.md#preserve-chat-sessions-across-rebuilds) in the Agents window with a per-container volume. Applies to newly created containers, not existing ones. | `false` |
 | ``chat.agentHost.cloudSandbox.enabled`` `feature(cloud-sessions)`<br/>Create and discover [cloud sessions](/docs/agents/run/cloud-sandbox-sessions.md). In the Agents window, use cloud sessions instead of the Copilot cloud agent workflow on [product.prodname_github] Actions for new **Cloud** sessions. Requires ``chat.remoteAgentHostsEnabled`` and service access. | `false` |
@@ -11669,8 +11766,8 @@ Use **Add Context** or drag items into chat to attach other context, such as ima
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/agent-sandboxing.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/agent-sandboxing
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/agent-sandboxing.md
-- **SHA256_FINGERPRINT**: `3cce0c93bbd9f713484deeb4b8a4a72fa05fb5da0ff97b2a1cf73d6875767556`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.844479+00:00
+- **SHA256_FINGERPRINT**: `6a0f15446b5a6d6b16c88cb0d716eda61c23d6f70248d8c33341897c005ef5e2`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.216148+00:00
 ---
 
 **MetaDescription**: Configure file system and network isolation for Copilot agents and troubleshoot sandbox failures.
@@ -11774,7 +11871,11 @@ Administrators should use [Copilot managed sandbox settings](/docs/enterprise/ma
 
 ### Use sandboxing in Dev Containers
 
-When sandboxing is on for a new [Dev Container session](/docs/agents/run/dev-containers.md), VS Code adds Docker options that let the sandbox run inside the container. A default container doesn't have all of these capabilities. Recreate an existing container with sandboxing on if it was started without them.
+Terminal sandboxing isn't supported inside [WSL containers](/docs/agents/run/dev-containers.md#choose-a-container-engine-experimental). Use Docker if your task requires sandboxing inside a Dev Container.
+
+When sandboxing is on for a new [Dev Container session that uses Docker](/docs/agents/run/dev-containers.md), VS Code adds Docker options that let the sandbox run inside the container. A default container doesn't have all of these capabilities. Recreate an existing container with sandboxing on if it was started without them.
+
+Sandboxed Dev Container sessions receive only your Git `user.name` and `user.email`, not forwarded Git credentials, SSH agent, or GPG agent. Because sessions in a container share its Agent Host environment, enabling sandboxing on any session in that container withholds credential forwarding from all sessions on that host. See [Git configuration and credentials](/docs/agents/run/dev-containers.md#git-configuration-and-credentials).
 
 > [!CAUTION]
 > These Docker options relax the container's isolation from the host. Commands that the agent runs still run inside the sandbox, but other processes in the container don't gain that protection automatically.
@@ -12112,8 +12213,8 @@ Don't assume that sandbox capabilities are identical across implementations. Use
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/agents-window-configuration.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/agents-window-configuration
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/agents-window-configuration.md
-- **SHA256_FINGERPRINT**: `7a2133f48e8db3168f5713c1c329b94f6aef59074d6e534052f90476db6ee143`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.884125+00:00
+- **SHA256_FINGERPRINT**: `05396dc176bca86a2f313eec9bb4e3b0fa979b7df736e9af10e103db93ce4bf9`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.252947+00:00
 ---
 
 **MetaDescription**: Configure accounts, models, layout, settings, extensions, and editors in the Agents window.
@@ -12226,13 +12327,25 @@ To hide the sessions sidebar, select **Toggle Sidebar** in the top-left corner o
 
 To keep two sessions visible, right-click a session in the list and select **Open to the Side**. To start another session without replacing the current pane, hold ``Alt`` (``Option`` on macOS) and select **New Session**.
 
-Drag a session to the top, bottom, left, or right edge of another session to create a horizontal or vertical split. A placement preview shows where the session appears.
+Drag a session to the top, bottom, left, or right edge of another session to create a horizontal or vertical split. Drag a session onto the middle of another pane to swap places if it is already open in the grid, or replace the pane otherwise. A placement preview shows where the session appears.
 
 <video src="../images/agents-window/sessions-grid.mp4" title="Video showing agent sessions arranged in a grid in the Agents window." autoplay loop controls muted></video>
 
 Only one pane is active at a time. Selecting another session in the list replaces an unpinned active view.
 
-When multiple panes are visible, use the session header's **Session Layout** menu to arrange or resize them. **Maximize** expands one pane, and **Restore Size** returns to the grid. These actions are separate from **Session Layout**.
+Use the session header's **Session Layout** menu (available with multiple panes or a single session with split chats) or the following keyboard shortcuts to arrange and resize panes:
+
+| Action | Shortcut | Behavior |
+|--------|----------|----------|
+| Move pane | ``Shortcut: sessions.moveSessionLeft``, ``Shortcut: sessions.moveSessionRight``, ``Shortcut: sessions.moveSessionUp``, ``Shortcut: sessions.moveSessionDown`` | Swap the focused pane with its neighbor (including detached chats), keeping grid shape and pane sizes. |
+| Dock pane | ``Shortcut: sessions.dockSessionLeft``, ``Shortcut: sessions.dockSessionRight``, ``Shortcut: sessions.dockSessionUp``, ``Shortcut: sessions.dockSessionDown`` | Dock the focused pane beside its neighbor, changing the grid shape or stacking side-by-side panes. |
+| Reset sizes | ``Shortcut: sessions.evenSessionSizes`` | Give all session panes and split chat groups equal sizes without changing their arrangement. |
+| Maximize or restore | ``Shortcut: sessions.chatCompositeBar.toggleMaximize`` | Expand the focused pane to fill the grid, or restore its size. Also available from **Maximize** and **Restore Size** in the session header. |
+
+To control how pane sizes adjust automatically as panes open, move, or close, configure ``sessions.splitSizing``:
+
+* `split` (default): A new pane takes half of the pane it opens next to, and closing a pane gives its space to a neighbor.
+* `distribute`: Panes in the affected row or column get equal sizes automatically. Saved layouts keep their sizes.
 
 ### Open chats in separate windows
 
@@ -12344,15 +12457,15 @@ Unread sessions still in progress aren't counted. Reading or archiving a session
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/agents-window.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/agents-window
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/agents-window.md
-- **SHA256_FINGERPRINT**: `38c88c1f84145ca43cb1e43e165830e5f362c00e7ee8cff3c5b4ddf8d6fc42de`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.863411+00:00
+- **SHA256_FINGERPRINT**: `38d9523dc3441fd391e699615b9d132e1c9563b2cc2cbd708a87a467c148b92d`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.282555+00:00
 ---
 
 **MetaDescription**: Start and manage parallel agent sessions, review changes, and finish pull requests in the Agents window.
 
 # Use the Agents window
 
-The Agents window provides an agent-first interface in Visual Studio Code for delegating and coordinating tasks across projects. Run independent tasks in parallel, monitor their progress, and review results in one place. Use [chat in the editor](/docs/agents/run/chat-view.md) when you want to collaborate with an agent alongside the code you're editing or debugging.
+The Agents window provides an agent-first interface in Visual Studio Code for delegating tasks, switching between concurrent sessions, and tracking multi-day work within a single repository or across projects. Run independent tasks in parallel, monitor their progress, and review results in one place. Use [chat in the editor](/docs/agents/run/chat-view.md) when you want to collaborate with an agent alongside the code you're editing or debugging.
 
 This guide follows the workflow from choosing where an agent makes changes to monitoring, validating, and integrating its work. Start with one task, then add independent tasks as needed. If you're new to agent-assisted coding, first complete the [agents quickstart](/docs/agents/quickstart.md).
 
@@ -12456,7 +12569,7 @@ To schedule a one-time request for a later time instead of sending it immediatel
 
 ## Work with multiple sessions
 
-You can run multiple agent sessions in parallel, either in the same project or across different projects. Each session has its own conversation and task context, so you can delegate independent work and review one result while another session continues. For example, one session can implement a feature in one project while another investigates a bug in a different project.
+You can run multiple agent sessions in parallel, either in the same repository or across different projects. Each session keeps its own conversation and task context, so you can switch between active tasks, review one result while another session continues, and return to ongoing work across multiple days. For example, one session can implement a feature in a separate worktree while another investigates a bug or tracks a pull request review in the same repository.
 
 Use separate sessions for independent tasks you want to track and review separately. For related conversations you want to keep together, [work with multiple chats in a session](#work-with-multiple-chats-in-a-session).
 
@@ -12470,7 +12583,7 @@ Use the sessions list to check status and change statistics. Select a session to
 * While it works, check that its changes stay within the task's scope. Send corrections to that session, not another task's conversation.
 * When it finishes, [review and validate the result](#review-and-finish-an-agent-session). A completed response isn't proof that the task is correct.
 
-Confirm the [active session](#understand-the-active-session) before sending feedback or running commands. For steering and stopping requests, see [Use chat](/docs/chat/chat-overview.md). To group, pin, or prioritize sessions that need attention, see [Organize and triage sessions](/docs/agents/run/sessions/organize-sessions.md).
+Confirm the [active session](#understand-the-active-session) before sending feedback or running commands. For steering and stopping requests, see [Use chat](/docs/chat/chat-overview.md). For multi-day or high-volume work, use [Inbox mode, pinning, and custom groups](/docs/agents/run/sessions/organize-sessions.md) to keep ongoing sessions visible and triage what needs your attention next.
 
 ## Review and finish an agent session
 
@@ -13903,8 +14016,8 @@ When you turn off an extension, its last-known canvas entries might remain visib
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/chat-view.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/chat-view
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/chat-view.md
-- **SHA256_FINGERPRINT**: `f614439bbb5598c2735cf1fd42b7a13224f8e9326b0eb56e3bb31ece760413f9`
-- **LAST_VERIFIED_UTC**: 2026-11-25T07:44:02.289996+00:00
+- **SHA256_FINGERPRINT**: `68b30e5c425739cb2bd556e79e87d1335bc2b580c25329e2fab4d690536bc909`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.387454+00:00
 ---
 
 **MetaDescription**: Use AI beside your code in the Chat view, ask questions, run agents, and choose a layout.
@@ -13913,7 +14026,7 @@ When you turn off an extension, its last-known canvas entries might remain visib
 
 The Chat view runs agents beside your code in the main Visual Studio Code window. Use it when you want to collaborate over code in the current workspace while keeping the editor, debugger, tests, terminals, extensions, and notebooks available alongside the conversation.
 
-Start with a question about your project, ask for a change when you're ready, and inspect the result alongside your code. This article shows how to start a session, work with the agent, and arrange chat around your editor. To compare this approach with coordinating tasks in the [Agents window](/docs/agents/run/agents-window.md), see [Choose how you work](/docs/agents/overview.md#choose-how-you-work).
+Start with a question about your project, ask for a change when you're ready, and inspect the result alongside your code. This article shows how to open the Chat view, start a session, customize the layout around your editor, and isolate parallel tasks in worktrees. To compare this approach with coordinating tasks in the [Agents window](/docs/agents/run/agents-window.md), see [Choose how you work](/docs/agents/overview.md#choose-how-you-work).
 
 <div class="docs-action" data-show-in-doc="false" data-show-in-sidebar="true" title="Get started with agents">
 Follow a hands-on tutorial to build an app with AI agents in VS Code.
@@ -13929,42 +14042,126 @@ Follow a hands-on tutorial to build an app with AI agents in VS Code.
     * For models provided by GitHub Copilot, [set up GitHub Copilot in VS Code](/docs/setup/copilot.md).
     * To use [product.prodname_anthropic_claude], [product.prodname_openai_codex], or your own model credentials for supported workflows, review the [agent harness authentication options](/docs/agents/run/agent-harnesses.md#requirements-and-setup) and [language model setup](/docs/agent-customization/language-models.md).
 
+> [!NOTE]
+> [product.prodname_anthropic_claude_short] and [product.prodname_openai_codex_short] harnesses are disabled when [Copilot enterprise-managed settings apply](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability), unless your administrator explicitly permits them. Contact the IT team that deployed the settings to discuss access.
+
 ## Open the Chat view
 
 The Chat view opens in the Secondary Side Bar, next to your editor. To open the Chat view, use one of the following methods:
 
-* Select the **Chat** menu in the VS Code title bar, and then select **Open Chat**.
+* Select the **Toggle Chat** icon in the VS Code title bar, or open its dropdown menu and select **Open Chat**.
 
 * Use the keyboard shortcut ``Shortcut: workbench.action.chat.open``.
 
 * Run `code chat` from the command line to start chat from outside VS Code. Learn more about [starting chat from the command line](/docs/configure/command-line.md#start-chat-from-the-command-line).
 
-## Start a session
+## Interface overview
 
-> [!NOTE]
-> Claude and Codex harnesses are disabled when [Copilot enterprise-managed settings apply](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability), unless your administrator explicitly permits them. Contact the IT team that deployed the settings to discuss access.
+The Chat view keeps the agent beside your code so you can prompt, inspect diffs, and edit in the same window. Each session is a saved conversation for a task in the current workspace, so you can leave and return later. Sessions from other workspaces aren't listed here. Use the [Agents window](/docs/agents/run/agents-window.md) to work across projects.
+
+The Chat view has three main areas:
+
+* **Sessions list**: at the top or side of the view, where you find, switch between, and manage sessions for the current workspace. Learn more about [finding and resuming sessions](/docs/agents/run/sessions/manage-sessions.md#find-and-resume-a-session).
+
+* **Chat conversation**: in the center, where you read responses, inspect tool activity, and open changed files.
+
+* **Chat input**: at the bottom, where you enter prompts, attach context, and configure how the session runs.
+
+At narrower widths, the sessions list appears when no conversation is open and switches to the conversation once you select or start a chat. Widen the view to show both side by side.
+
+![Screenshot showing the Chat view in side-by-side layout with the sessions list, conversation, and chat input controls.](../images/chat-view/chat-view-overview-202611301.png)
+
+> [!TIP]
+> To inspect a chat response with a keyboard or screen reader, run **Open Accessible View** (``Shortcut: editor.action.accessibleView``). Learn more about the [Accessible View](/docs/configure/accessibility/accessibility.md#accessible-view).
+
+## Start a session
 
 1. Open the project you want to work on and select **New Chat** (`+`) or press ``Shortcut: workbench.action.chat.newChat``.
 
-1. Before you send the first prompt, choose a **Session Target**, **Agent**, **Language model**, and **Permissions** in the chat input. Available choices depend on your account, installed providers, and organization policies.
+1. Keep the default input settings to start right away, or adjust the controls at the bottom of the chat input before sending your first prompt. Available choices depend on your account, installed providers, and organization policies.
 
-    For a first coding task, follow the [agents quickstart](/docs/agents/quickstart.md) with **Copilot**, **Agent**, **Auto**, and **Manual permissions**. To use another setup, [compare agent harnesses](/docs/agents/run/agent-harnesses.md#compare-agent-harnesses).
+    | Control | Example value | What it chooses |
+    |---------|---------------|-----------------|
+    | **Session Target** | **Copilot** | The [agent harness](/docs/agents/run/agent-harnesses.md#compare-agent-harnesses) (the runtime, tools, and workflow around the model). |
+    | **Agent** | **Agent** | The built-in or custom agent role that determines how requests are handled. |
+    | **Language model** | **Auto** or **Copilot Fusion** | The AI model used for responses. **Auto** picks a model for you. |
+    | **Permissions** | **Manual permissions** | Whether tool actions and terminal commands ask for your approval before running. |
 
-1. Enter a question or describe the task, and press ``Shortcut: workbench.action.chat.submit``.
+    For a first coding task, follow the [agents quickstart](/docs/agents/quickstart.md) with **Copilot**, **Agent**, **Auto**, and **Manual permissions**.
 
-### Start a Copilot CLI session
+1. Enter a question or describe the task, and press ``Shortcut: workbench.action.chat.submit``. For example, start with a read-only question about your workspace:
 
-To start a new GitHub Copilot CLI conversation from the editor, use one of these options:
+    ```prompt
+    Explain how authentication works in this project and list the key files.
+    ```
 
-* Open the **GitHub Copilot CLI** terminal profile.
-* Run **Chat: New Copilot CLI Session** from the Command Palette (``Shortcut: workbench.action.showCommands``).
-* Enter `copilot` in an integrated terminal.
+Once a session is running, use [chat interaction controls](/docs/chat/chat-overview.md) to attach context, steer or stop requests, and navigate responses, and see [Review and revert agent changes](/docs/agents/run/review-code-edits.md) to inspect diffs or keep and undo edits. In a [remote workspace](/docs/remote/remote-overview.md), the session uses that project's remote files and tools automatically.
 
-If the CLI isn't installed, `copilot` offers to install it. You can also add the command to PATH during [macOS configuration](/docs/setup/mac.md#configure-path-with-vs-code) or [Windows setup](/docs/setup/windows.md#set-up-the-copilot-command).
+## Customize the Chat view layout
 
-The new session appears in the sessions list. To continue an existing conversation instead, use [Resume in Terminal](/docs/agents/run/sessions/manage-sessions.md#use-copilot-cli-from-the-terminal), where available.
+You can open chats in several places within the main VS Code window:
 
-If you already have a conversation running in the CLI, [continue it in the Chat view](/docs/agents/run/sessions/manage-sessions.md#continue-a-cli-session-in-vs-code-experimental) with `/code` (Experimental).
+* **Side bar** (default): select **New Chat** (`+`) > **New Chat**, or run the **Chat: New Chat** command. Best for keeping chat visible alongside your code.
+
+* **Editor tab**: select **New Chat** (`+`) > **New Chat Editor**, or run the **Chat: New Chat Editor** command. Best for giving chat more space or comparing sessions side by side.
+
+* **Separate window**: select **New Chat** (`+`) > **New Chat Window**, or run the **Chat: New Chat Window** command. Best for multi-monitor setups.
+
+You can also adjust the Chat view within the workbench:
+
+* **Maximize or restore**: select **Maximize Secondary Side Bar** in the Chat view title bar to expand chat across the window, or select it again to restore the previous size.
+* **Hide while work runs**: press ``Shortcut: workbench.action.toggleAuxiliaryBar`` to hide or show the Secondary Side Bar without interrupting an active session.
+* **Move the view**: drag the **Chat** view tab to the Primary Side Bar or Panel to dock it where you prefer.
+
+### Sessions list layout
+
+Use the orientation toggle in the top-right corner of the **Sessions** header or ``chat.viewSessions.orientation`` to switch how the sessions list appears:
+
+* **Stacked** (`stacked`): The sessions list displays above the chat input when no conversation is open. Select a session to open it, then use the back button to return to the list.
+* **Side by Side** (`sideBySide`, default): The sessions list stays visible next to the conversation when the view is wide enough, falling back to stacked when narrow.
+
+To hide or show the list, right-click in an empty chat and toggle **Show Sessions**, or configure ``chat.viewSessions.enabled``. For filters, session actions, and switching between nested chats within a multi-chat session, see [Manage agent sessions](/docs/agents/run/sessions/manage-sessions.md).
+
+### Open session chats in another area (Experimental)
+
+By default, selecting a session opens its conversation inside the Chat view. To open conversations in another area of a local editor window instead, select **More Actions** (`...`) > **Show Chat In** in the Chat view title bar, or configure ``chat.viewSessions.openChatIn``:
+
+* **Chat Panel** (`chatPanel`, default): Open the conversation in the Chat view.
+* **Chat Area** (`chatArea`): Open the conversation in a dedicated chat area beside the Chat view, which then shows only the sessions list. Requires ``chat.viewSessions.orientation`` set to `sideBySide`.
+* **Editor Area** (`editorArea`): Open the conversation as an editor tab, revealing an already-open tab when selected again. In VS Code Insiders, new chats also open as editors and the Chat view shows only the sessions list.
+
+Switch back to `chatPanel` to return to the default layout or work with [legacy Local harness](/docs/agents/run/agent-harnesses.md) sessions.
+
+### Session status indicator (Experimental)
+
+Use ``chat.agentsControl.enabled`` to control how the agent status indicator appears in the title-bar command center so you can check sessions without switching views:
+
+* `compact` (default): Replaces the command center search box with a compact agent status indicator and unified chat control.
+* `badge`: Shows the agent status as a badge next to the command center.
+* `hidden`: Hides the agent status indicator from the title bar.
+
+Any value other than `hidden` automatically enables ``window.commandCenter``. Showing unread and in-progress session counts also requires ``chat.viewSessions.enabled``.
+
+![Screenshot showing the compact agent status indicator highlighted in the title-bar command center.](../images/chat-view/chat-view-status-indicator-2026113001.png)
+
+When sessions have unread replies or running agents, status badges appear inside the indicator:
+
+* Select the **unread sessions badge** to filter the sessions list to conversations with new messages.
+* Select the **in-progress sessions badge** to filter to sessions with running agents.
+* Select the **Toggle Chat** dropdown icon for chat and session management options.
+
+## Continue in another interface
+
+When you want to coordinate work across projects, move from the editor window to the Agents window without restarting supported tasks:
+
+* **Hand off the active session**: For a supported Copilot session, select **More Actions** (`...`) > **Open in Agents Window** in the Chat view title bar.
+* **Open the workspace in the Agents window**: Select **Open in Agents** in the application title bar, then select an existing supported session from the sessions list.
+
+Review the [supported session types and continuation steps](/docs/agents/run/sessions/manage-sessions.md#continue-between-the-chat-view-and-agents-window) first: [legacy Local harness](/docs/agents/run/agent-harnesses.md) sessions and sessions from the [product.prodname_openai_codex] extension remain editor-only.
+
+To work from a terminal instead, [start a Copilot CLI session](/docs/agents/run/sessions/manage-sessions.md#start-a-copilot-cli-session) or [continue a CLI session in VS Code](/docs/agents/run/sessions/manage-sessions.md#continue-a-cli-session-in-vs-code-experimental).
+
+You can also keep using [inline suggestions](/docs/editing/ai-powered-suggestions.md) as you type, or use [inline chat](/docs/chat/inline-chat.md) for a focused edit. These approaches complement the conversation rather than replace it.
 
 ## Work in separate worktrees
 
@@ -13981,114 +14178,32 @@ This workflow requires VS Code Insiders, a single local Git folder with at least
 
 If the **Work in Parallel** callout appears, choose **Use New Worktree** to separate the task's changes, or **Continue in Folder** to share the folder. Later new chats use your answer as their default.
 
-### Switch between locations
+### Switch between your folder and worktrees
 
-Open a chat from the sessions list to work in its location. Explorer and Source Control show that location's files, changes, and branch. To switch locations directly, select **Folder Location** in the Status Bar, then choose the original folder or an entry under **Worktrees**. Check the location and branch before editing or committing.
+With editor worktree support enabled, a single editor window switches between your original project folder and any session worktree. Explorer and Source Control always show the files, changes, and Git branch for the active folder or worktree.
+
+You can switch in two ways:
+
+* **Switch from a chat**: Open a chat from the sessions list to switch the editor to that chat's folder or worktree.
+* **Switch from the Status Bar**: Select **Folder Location** in the Status Bar and choose your original folder or an entry under **Worktrees**. The Chat view reopens the last unarchived chat used there.
+
+Check the active folder or worktree in the Status Bar before editing files or committing changes.
 
 ![Screenshot showing the Folder Location menu with two worktrees and the current worktree identified in the menu and Status Bar.](../images/chat-view/editor-worktree-location-2026112301.png)
 
+Switching between your folder and a worktree only changes what the editor shows. It doesn't merge changes. When a task is ready, [review and integrate the worktree changes](/docs/agents/run/worktrees.md#review-and-integrate-changes), and [clean up inactive worktrees](/docs/agents/run/worktrees.md#clean-up-session-worktrees) when you no longer need them.
+
 > [!IMPORTANT]
-> Existing terminals keep their working directories when the editor changes location. Check a terminal's directory before running commands, or open a new terminal in the current location. A user-initiated location switch asks you to stop affected debug sessions and tasks with **Stop and Switch**. Automatic location changes can leave them running in the previous location.
-
-Switching locations doesn't integrate changes. When the task is ready, [review and integrate the worktree changes](/docs/agents/run/worktrees.md#review-and-integrate-changes).
-
-To reclaim disk space afterward, run **Chat: Open Worktree Cleanup** without leaving the editor window. Follow [Clean up session worktrees](/docs/agents/run/worktrees.md#clean-up-session-worktrees) to review what is preserved before removing worktrees.
-
-## Work with the agent
-
-Keep the code and its checks beside the conversation as you work:
-
-1. **Provide relevant context**: Point to the files, symbols, or behavior you want to discuss, and describe the outcome you need. Learn how to [add context to a request](/docs/chat/copilot-chat-context.md).
-
-1. **Ask for an explanation or a change**: For example, ask where a behavior is implemented before requesting a fix. Follow the [codebase exploration guide](/docs/agents/guides/explore-a-codebase.md) for a read-only task, or the [add a feature guide](/docs/agents/guides/add-a-feature.md) to plan and implement a change in your own project.
-
-1. **Review and steer the work**: Inspect the agent's responses, proposed actions, and changes while using your editor, terminal, debugger, and tests. In a Copilot harness session, expand the working set `feature(editor-working-set)` above the chat input to review tracked edits and use **Keep** or **Undo**. Edits are already saved; **Keep** clears their pending-review state. You can also select a changed file in the response to inspect its diff. For revisions, approvals, and sending a correction while work is running, see [Use chat](/docs/chat/chat-overview.md).
-
-1. **Validate before integrating**: Check the agent's test results and run the relevant checks yourself. See [Review AI-generated code edits](/docs/agents/run/review-code-edits.md) for feedback, checkpoints, and recovery.
-
-The Copilot working set works without Git, but only lists changes made through tracked edit tools, not terminal commands. Review other changed files separately. See [review controls by harness and interface](/docs/agents/run/review-code-edits.md#configure-review-controls) for the complete workflow.
-
-To show a changed-files summary after each request, enable ``chat.checkpoints.showFileChanges``. Supported tools depend on your harness and installed extensions. For example, you can [work with Jupyter notebooks](/docs/agents/guides/notebooks-with-ai.md) with the required tools installed. In a [remote workspace](/docs/remote/remote-overview.md), the session uses that project's remote context and tools.
-
-If your project is on another machine, see [Work in a remote workspace](/docs/agents/run/remote-agent-sessions.md#work-in-a-remote-workspace). To make sessions on this machine reachable from other clients, see [Make a host available for remote access](/docs/agents/run/remote-agent-sessions.md#make-a-host-available-for-remote-access).
-
-## Continue in another interface
-
-When you want to coordinate work across projects, select **Open in Agents** in the application title bar, then select your existing supported session from the sessions list. You don't have to start the task again. Review the [supported session types and continuation steps](/docs/agents/run/sessions/manage-sessions.md#continue-between-the-chat-view-and-agents-window) first: Local sessions and sessions from the OpenAI Codex extension remain editor-only.
-
-You can also keep using [inline suggestions](/docs/editing/ai-powered-suggestions.md) as you type, or use [inline chat](/docs/chat/inline-chat.md) for a focused edit. These approaches complement the conversation rather than replace it.
-
-## Layout options
-
-With the default chat layout, the Chat view offers several options within the main VS Code window. Choose the layout that best fits your workflow:
-
-* **Side bar** (default): select **New Chat (+)** > **New Chat**, or run the **Chat: New Chat** command. Best for keeping chat visible alongside your code.
-
-* **Editor tab**: select **New Chat (+)** > **New Chat Editor**, or run the **Chat: New Chat Editor** command. Best for giving chat more space or comparing sessions side by side.
-
-* **Separate window**: select **New Chat (+)** > **New Chat Window**, or run the **Chat: New Chat Window** command. Best for multi-monitor setups.
-
-### Open session chats in another area (Experimental)
-
-In VS Code Insiders, use ``chat.viewSessions.openChatIn`` to choose where conversations open when you select a session in a local editor window:
-
-* `chatPanel` (default): Open the conversation in the Chat view.
-* `chatArea`: Open the conversation in a dedicated chat area beside the Chat view, keeping it separate from your code editors.
-* `editorArea`: Open the conversation as an editor tab. Selecting an already-open session reveals its tab.
-
-Keep ``chat.viewSessions.orientation`` set to `sideBySide`. With either alternate layout, the Chat view shows the sessions list rather than the open conversation.
-
-Use `chatPanel` to return to the default layout or work with Local harness sessions.
-
-## Interface overview
-
-The Chat view keeps the agent next to your code, so you can prompt, review, and edit in the same window. With the default chat layout, it has the following main areas:
-
-1. **Sessions list**: at the top of the view, where you can view and manage your sessions for the current workspace. Learn more about the [sessions list](/docs/agents/run/sessions/manage-sessions.md#find-and-resume-a-session).
-
-1. **Chat conversation**: in the center, where you see the conversation history and the agent's responses, including the changes it makes to your code.
-
-1. **Chat input**: at the bottom, where you type prompts and configure the session with the **Session Target**, **Agent**, **Language model**, and **Permissions** controls.
-
-![Screenshot showing the Chat view with the sessions list, conversation, and chat input.](../images/agents-overview/chat-view-expanded.png)
-
-> [!TIP]
-> To inspect a chat response with a keyboard or screen reader, run **Open Accessible View** (``Shortcut: editor.action.accessibleView``). Learn more about the [Accessible View](/docs/configure/accessibility/accessibility.md#accessible-view).
-
-### Sessions list layout
-
-With the default chat layout, use the toggle control in the top-right corner of the Chat view to switch between two layouts:
-
-* **Compact**: The sessions list and conversation share the same panel. Select a session to open it, then use the back button to return to the list.
-* **Side-by-side**: The sessions list stays visible next to the conversation. Select a session to open its details. Use ``chat.viewSessions.orientation`` to configure the orientation.
-
-To hide or show the list, right-click in an empty chat and toggle **Show Sessions**, or use ``chat.viewSessions.enabled``. For filters and session actions, see [Find and resume a session](/docs/agents/run/sessions/manage-sessions.md#find-and-resume-a-session).
-
-### Switch chats within a session
-
-With a harness that supports multiple chats, a session can contain a main chat and nested sessions. In the **Sessions** view, expand the main chat row and select a nested session to open its conversation.
-
-You can continue nested sessions created in the Agents window without starting a new conversation. For creation steps, navigation options, and interface-specific controls, see [Run multiple chats in a session](/docs/agents/run/sessions/manage-sessions.md#run-multiple-chats-in-a-session).
-
-## Session status indicator (Experimental)
-
-Use ``chat.agentsControl.enabled`` to show a session status indicator in the title-bar command center. It provides access to sessions without switching views.
-
-![Screenshot showing the session status indicator in the command center with unread and in-progress badges.](../images/agents-overview/agent-status-indicator-v2.png)
-
-* Select the **unread sessions badge** to filter the sessions list to conversations with new messages.
-* Select the **in-progress sessions badge** to filter to sessions with running agents.
-* Select the **sparkle icon** for chat and session management options.
-
-## View sessions on the welcome page
-
-Set ``workbench.startupEditor`` to `agentSessionsWelcomePage` to show recent sessions, an embedded chat widget for new tasks, and quick actions on the welcome page at startup. The startup page opens when no editors are restored from the previous session.
+> Switching the editor to another folder or worktree doesn't move running terminals, tasks, or debug sessions:
+>
+> * **Terminals**: Existing terminals keep their previous working directory. Check a terminal's directory before running commands, or open a new terminal after switching.
+> * **Debug sessions and tasks**: When you switch manually by opening a chat or selecting **Folder Location**, VS Code prompts you to stop affected debug sessions and tasks with **Stop and Switch**. When the editor switches automatically (for example, right after a new chat creates its worktree), existing debug sessions and tasks can remain running in the previous folder.
 
 ## Next steps
 
-* [Chat interaction controls](/docs/chat/chat-overview.md) - send and steer requests, add context, and navigate a conversation.
-* [Manage agent sessions](/docs/agents/run/sessions/manage-sessions.md) - organize, archive, and fork sessions.
-* [Use the Agents window](/docs/agents/run/agents-window.md) - work with agents across multiple projects.
+* [Work with chat messages and responses](/docs/chat/chat-overview.md): send and steer requests, add context, and navigate a conversation.
+* [Manage agent sessions](/docs/agents/run/sessions/manage-sessions.md): organize, archive, fork, and continue sessions across interfaces.
+* [Use the Agents window](/docs/agents/run/agents-window.md): work with agents across multiple projects.
 
 
 ---
@@ -14224,8 +14339,8 @@ The service manages cloud resources separately from the session list. Preserve w
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/compare-models.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/compare-models
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/compare-models.md
-- **SHA256_FINGERPRINT**: `b3c53450232a6000369a4afc4676a11ed7c54dee745e8a99a0bd34dc1b4328b7`
-- **LAST_VERIFIED_UTC**: 2026-11-25T07:44:02.321859+00:00
+- **SHA256_FINGERPRINT**: `1b068baae0e336f90e78fe1242c1102882c0720eec6658bb6f4d43f1fd756ffd`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.403600+00:00
 ---
 
 **MetaDescription**: Compare model responses and code changes side by side in the Agents window, then continue with the strongest result.
@@ -14261,7 +14376,7 @@ Model comparison is on by default. If **Compare Models** isn't shown for an elig
 
 1. Add between two and 10 models.
 
-    Choose from the models available to your agent harnesses. When available, you can mix Copilot, [product.prodname_anthropic_claude], and [product.prodname_openai_codex] attempts. [Copilot Fusion](/docs/agent-customization/language-models.md#use-copilot-fusion) and its supported effort tiers are also available. **Auto** isn't available for comparisons.
+    Choose from the models available to your agent harnesses. When available, you can mix Copilot, [product.prodname_anthropic_claude], and [product.prodname_openai_codex] attempts. [Copilot Fusion](/docs/agent-customization/automatic-model-selection.md#use-copilot-fusion) and its supported effort tiers are also available. **Auto** isn't available for comparisons.
 
     For models that support thinking effort, add the same model more than once and select a different effort for each attempt.
 
@@ -14354,8 +14469,8 @@ Each attempt, judge evaluation, and synthesis is separate model work. Consider t
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/dev-containers.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/dev-containers
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/dev-containers.md
-- **SHA256_FINGERPRINT**: `b87b70a3d46137887cd75f4d7f2f22fb5e5f218e607086670986c23892493c8f`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.926234+00:00
+- **SHA256_FINGERPRINT**: `19a1eb2ca8fd6b537b2a91d1fbe6dd315d3bf15e6a5749ea2a186d0b1a472f41`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.450219+00:00
 ---
 
 **MetaDescription**: Run agent sessions inside project or standalone Dev Containers on this computer or a remote host in VS Code.
@@ -14370,11 +14485,33 @@ Choose the starting point that fits your task:
 * [Create a container without a project](#create-a-container-without-a-project-experimental) for a fresh Ubuntu workspace.
 * [Ask the agent to continue in a new container](#ask-the-agent-to-continue-in-a-new-container-experimental) to hand off a task to a new session.
 
+## Choose a container engine (Experimental)
+
+On Windows, use [WSL containers](https://learn.microsoft.com/windows/wsl/wsl-container) instead of Docker to run Dev Containers in the Agents window. WSL containers are part of Windows Subsystem for Linux (WSL). Their `wslc` CLI runs Linux containers without requiring Docker Desktop.
+
+Install **one** of the following container engines on the host that runs the container, with its CLI on `PATH`. Docker isn't required when you use WSL containers (`wslc`).
+
+* [Install and run Docker](/docs/devcontainers/containers.md#installation).
+* On Windows, use WSL 2.9.3 or later, which includes `wslc`.
+
+Choose the engine for new containers with ``chat.agentHost.devContainer.containerEngine``:
+
+* `docker` (default): Prefer Docker.
+* `wslc`: Prefer WSL containers on Windows.
+* `ask`: Prompt you to choose when you create a container interactively and both engines are available.
+
+If the preferred engine isn't available on the host, the other available engine is used. Existing containers keep their engine, so changing the setting doesn't migrate them or prompt you to choose again when you reconnect.
+
+WSL containers run on Windows hosts. A WSL distribution used as a remote host is a Linux host and still requires Docker.
+
+> [!IMPORTANT]
+> Terminal sandboxing isn't supported inside WSL containers. If your task requires [sandboxing in Dev Containers](/docs/agents/run/agent-sandboxing.md#use-sandboxing-in-dev-containers), use Docker.
+
 ## Use your project's Dev Container
 
 Before starting:
 
-* [Install and run Docker](/docs/devcontainers/containers.md#installation) on the host that contains the folder, with its CLI on `PATH`.
+* [Set up a container engine](#choose-a-container-engine-experimental) on the host that contains the folder.
 * Add a [Dev Container configuration](/docs/devcontainers/create-dev-container.md) at `.devcontainer/devcontainer.json` or `.devcontainer.json`.
 * For remote folders, [configure the connection](/docs/agents/run/remote-agent-sessions.md) to a host that supports Dev Container sessions.
 
@@ -14390,11 +14527,22 @@ Idle containers stop after five minutes when no session is working, waiting for 
 
 Restarting an existing container is different from rebuilding or replacing it. To keep container-stored chat sessions across replacements, enable ``chat.agentHost.devContainer.stateVolume.enabled`` before creating the container. See [Preserve chat sessions across rebuilds](/docs/devcontainers/create-dev-container.md#preserve-chat-sessions-across-rebuilds) `feature(dev-container-state-volume)`, especially the warning about the first rebuild of an existing container.
 
+### Continue chats from Dev Container editor windows
+
+To continue a supported chat that you started in an editor window opened with **Dev Containers: Reopen in Container**, select **Open in Agents Window** from the Chat view **...** menu. The Agents window connects to the running container and opens that chat. This works for folders on this computer or on a connected SSH, Tunnel, or WSL host that use the folder's default Dev Container configuration. Containers without a source folder (such as volume or cloned repository containers) aren't supported, and containers using another configuration file or Docker host open the source folder instead.
+
+To discover and list chats from running folder Dev Containers automatically in the Agents window, enable the experimental ``chat.agentHost.devContainer.discovery.enabled`` setting (off by default, requires ``chat.agentHost.devContainer.enabled`` and ``chat.remoteAgentHostsEnabled``):
+
+* Running folder Dev Containers on this computer and on connected SSH, Tunnel, or WSL hosts appear in the **Dev Containers** group of **Manage Remote Environments**. For a remote host, connect to that host first.
+* Running containers for folders you already trust connect automatically so their chats appear in the sessions list. Discovery never starts a stopped container.
+* If you disconnect a container, it stays disconnected across refreshes until you select **Connect** (which prompts for folder trust if needed) or the container stops.
+* Only containers using the folder's default Dev Container configuration are discovered.
+
 ## Create a container without a project (Experimental)
 
-Create a standalone Ubuntu container when you need a fresh workspace without an existing project folder or `devcontainer.json`. Its files stay in a Docker volume on the machine that runs the container.
+Create a standalone Ubuntu container when you need a fresh workspace without an existing project folder or `devcontainer.json`. Its files stay in a container volume on the machine that runs the container.
 
-Before starting, [install and run Docker](/docs/devcontainers/containers.md#installation) on the intended host, with its CLI on `PATH`. For a remote host, [connect to it](/docs/agents/run/remote-agent-sessions.md) first. For WSL, Docker must be available inside the distribution.
+Before starting, [set up a container engine](#choose-a-container-engine-experimental) on the intended host. For a remote host, [connect to it](/docs/agents/run/remote-agent-sessions.md) first.
 
 Enable ``chat.agentHost.devContainer.environments.enabled``, which is off by default. Keep ``chat.agentHost.devContainer.enabled`` and ``chat.remoteAgentHostsEnabled`` enabled.
 
@@ -14410,9 +14558,9 @@ Enable ``chat.agentHost.devContainer.environments.enabled``, which is off by def
 Standalone containers persist independently of their sessions. The idle timeout and session cleanup described for project-configured containers don't apply. Disconnecting or marking a session as done doesn't delete the container's files.
 
 > [!CAUTION]
-> To remove a standalone container, use **Delete** on its row in **Remote Environments**. This deletes the container and its Docker volumes, including workspace files. Save any work you need elsewhere first. Sessions that ran in the deleted container can no longer continue.
+> To remove a standalone container, use **Delete** on its row in **Remote Environments**. This deletes the container and its volumes, including workspace files. Save any work you need elsewhere first. Sessions that ran in the deleted container can no longer continue.
 
-To edit or debug the workspace in the main editor window, select **Open in Editor** to open the container workspace and continue a supported session. This requires the Dev Containers extension pre-release, version 0.478.0 or later. For a container on WSL, **Open in Editor** is available only when this computer's Docker engine can access the environment's volume, such as with a shared Docker Desktop engine. A separate Docker engine running only inside WSL isn't supported.
+For a container that uses Docker, select **Open in Editor** to edit or debug the workspace in the main editor window and continue a supported session. This requires the Dev Containers extension pre-release, version 0.478.0 or later. For a container on WSL, **Open in Editor** is available only when this computer's Docker engine can access the environment's volume, such as with a shared Docker Desktop engine. A separate Docker engine running only inside WSL isn't supported.
 
 ## Ask the agent to continue in a new container (Experimental)
 
@@ -14425,9 +14573,24 @@ Create a Dev Container on this computer for a Python command-line tool,
 then continue implementing the tool in a new session there.
 ```
 
-Review the container host and the new-session approval before proceeding. By default, the agent creates the container on the current session's host when it supports containers, otherwise on this computer. Name a connected host in your request when its location matters.
+Review the container host and the **Create Remote Session** approval before proceeding. The approval shows the model and reasoning effort that the new session inherits from the current chat. By default, the agent creates the container on the current session's host when it supports containers, otherwise on this computer. Name a connected host in your request when its location matters.
 
-The agent starts a new session in the container and links to it from the original conversation. It passes a task summary, not the full conversation history, and doesn't copy the original project's files into the new workspace. The container appears in **Remote Environments** and follows the same persistence and deletion rules as a manually created standalone container.
+The agent starts a new session in the container and links to it from the original conversation. Unless you ask for a different model, the new session inherits the current chat's model and model options (such as reasoning effort and context window) when the target agent offers that model, and otherwise falls back to the host default. It also inherits the current chat's permissions and mode where supported, falling back to default permissions and interactive mode instead of remembered new-session selections. The agent passes a task summary rather than the full conversation history and doesn't copy the original project's files into the new workspace. The container appears in **Remote Environments** and follows the same persistence and deletion rules as a manually created standalone container.
+
+## Git configuration and credentials
+
+By default, Dev Container sessions in the Agents window without terminal sandboxing receive your Git setup from the computer running the client, similar to [sharing Git credentials in the Dev Containers extension](/remote/advancedcontainers/sharing-git-credentials.md):
+
+* The Agent Host copies your Git configuration when the container doesn't already have its own, and removes unavailable local editors, credential helpers, or signing programs automatically.
+* The Agent Host forwards your Git credentials, SSH agent, and GPG agent to processes it starts so `git push`, private HTTPS or SSH operations, and signed commits work without re-authenticating inside the container.
+* For Dev Containers running on an SSH, Tunnel, or WSL host, the Git identity, configuration, and credentials come from the computer running the client rather than the remote container host.
+
+The Agent Host doesn't forward Docker credentials, displays, or ports.
+
+To disable Git configuration, credential, SSH agent, and GPG agent forwarding for unsandboxed Dev Containers, turn off ``chat.agentHost.devContainer.credentialForwarding.enabled`` (Experimental, on by default). When this setting is off, Dev Container sessions receive only your Git `user.name` and `user.email`. Turning the setting off closes active forwarded connections immediately, and turning it back on takes effect the next time a Dev Container connects.
+
+> [!NOTE]
+> Sessions with [terminal sandboxing](/docs/agents/run/agent-sandboxing.md#use-sandboxing-in-dev-containers) receive only your Git `user.name` and `user.email`. Because all sessions in a container share its Agent Host environment, turning sandboxing on for any session in that container withholds Git credentials, SSH agent, and GPG agent forwarding from all sessions on that host.
 
 ## Related resources
 
@@ -14838,8 +15001,8 @@ VS Code provides commands to view and manage local memory files in Local harness
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/move-to-copilot.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/move-to-copilot
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/move-to-copilot.md
-- **SHA256_FINGERPRINT**: `76c734d6da0f436acca223ee4bfa566a0d2af4e4f7920ae778347efd3b8d0a67`
-- **LAST_VERIFIED_UTC**: 2026-11-11T05:26:59.443660+00:00
+- **SHA256_FINGERPRINT**: `105ce83289b24387b0ed2a688bf3db2f9a667bf916ebf92dbe6f9db4930c356f`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.518370+00:00
 ---
 
 **MetaDescription**: Move from the deprecated Local harness to Copilot in VS Code before February 2027.
@@ -14862,7 +15025,7 @@ An agent's ability to complete a task depends on more than the model you choose.
 With the Copilot harness, you can:
 
 * Run builds, tests, and other agent commands within the file system and network boundaries you configure with [local sandboxing](/docs/agents/run/agent-sandboxing.md).
-* Let [Copilot Fusion](/docs/agent-customization/language-models.md#use-copilot-fusion) choose models and coordinate drafting and review for your task.
+* Let [Copilot Fusion](/docs/agent-customization/automatic-model-selection.md#use-copilot-fusion) choose models and coordinate drafting and review for your task.
 * Delegate tasks across projects in the [Agents window](/docs/agents/run/agents-window.md), then continue the same session in the editor when you want to edit, debug, or test. Both interfaces stay in sync.
 * Spend less time approving routine tool calls with [assisted permissions](/docs/agents/run/approvals.md#permission-levels). Calls that the risk assessment doesn't approve still come to you for confirmation.
 * Delegate work to a [cloud sandbox](/docs/agents/run/cloud-sandbox-sessions.md) `feature(cloud-sessions)` and close your laptop. Reconnect later to review progress and continue the task.
@@ -15037,7 +15200,7 @@ Start a Copilot harness session, then use the starting steps below. The linked g
 | Feature | Get started |
 |---------|-------------|
 | [Local sandboxing](/docs/agents/run/agent-sandboxing.md#turn-on-sandboxing-where-commands-run) | Set ``chat.agent.sandbox.enabled`` to `on` on the execution host. Start a new session and run `/sandbox policy` to check the restrictions. |
-| [Copilot Fusion](/docs/agent-customization/language-models.md#use-copilot-fusion) | Select **Copilot Fusion** in the model picker, then choose an available effort level. |
+| [Copilot Fusion](/docs/agent-customization/automatic-model-selection.md#use-copilot-fusion) | Select **Copilot Fusion** in the model picker, then choose an available effort level. |
 | [Assisted permissions](/docs/agents/run/approvals.md#permission-levels) | Open the permissions picker in the chat input and select **Assisted permissions**. |
 | [Copilot connectors](/docs/agent-customization/copilot-connectors.md#connect-a-service) `feature(copilot-connectors)` | Run **Chat: Open Customizations**, select **Browse**, and choose **Copilot Connectors**. Select a service and choose **Connect**, then review and authorize its access. |
 | [Canvases](/docs/agents/run/canvases.md#prerequisites) `feature(canvases)` | Turn on ``chat.canvases.enabled``, start a new session, and send a message. Install a canvas-providing plugin from **Browse** > **Canvases**, then ask the agent to open its canvas. |
@@ -15289,8 +15452,8 @@ These options apply to the built-in Plan agent in Local harness `feature(local-h
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/remote-agent-sessions.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/remote-agent-sessions
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/remote-agent-sessions.md
-- **SHA256_FINGERPRINT**: `3f0ea20eb5a8eac7b2b13276edf260793ba4b8651a1420d0ff2a31eb7dbb8b00`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.904276+00:00
+- **SHA256_FINGERPRINT**: `968c48f02566609c54f1e852f53b13bb28d6cce837f950fe6b74a2735afbbd39`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.530414+00:00
 ---
 
 **MetaDescription**: Continue agent work from another machine or start tasks on a remote host with VS Code.
@@ -15514,7 +15677,7 @@ In the installed Agents window, discovering a machine doesn't connect to it for 
 
 Use the Remote Environments editor in the installed Agents window to find and manage your remote machines in one place. This editor is optional; you don't need to open it to follow the connection steps above.
 
-You can also [create and manage standalone Dev Containers](/docs/agents/run/dev-containers.md#create-a-container-without-a-project-experimental) here, on this computer or a connected host. Unlike a connection to an existing machine, each standalone container provides a new workspace with its files in a Docker volume.
+You can also [create and manage standalone Dev Containers](/docs/agents/run/dev-containers.md#create-a-container-without-a-project-experimental) here, on this computer or a connected host. Unlike a connection to an existing machine, each standalone container provides a new workspace with its files in a container volume. See the [container engine requirements](/docs/agents/run/dev-containers.md#choose-a-container-engine-experimental) for Docker and WSL containers.
 
 The **This Computer** section manages how this computer is shared. It requires ``sessions.chat.experimental.remoteEnvironmentsThisComputer``, which is on by default. With the default sharing controls, choose **[copilot.github_environments_caps]** (when available), **Dev Tunnels**, or **Off**, or select **Rename Sharing Name** to change the name other clients see. Alternatively, [use the Experimental sharing setup form](#share-this-computer-with-the-setup-form-experimental) to choose a method before applying it. Local sessions continue to run on this computer whether sharing is on or off.
 
@@ -15676,7 +15839,9 @@ The agent can discover connected hosts, start remote sessions, inspect their sta
 
 For repository work, specify an existing trusted folder on the target machine, either directly or in a new Git worktree. The tools don't clone or copy the coordinating session's workspace to the remote machine. If you don't specify a workspace, the remote session starts without one.
 
-Normal approval requirements still apply to delegated work and messages. Review the selected host, folder, and worktree before you approve a tool call, especially when the agent uses automatic placement.
+Normal approval requirements still apply to delegated work and messages. Review the selected host, folder, worktree, and inherited model shown in the approval prompt before proceeding, especially when the agent uses automatic placement.
+
+Unless the agent requests a different model, the remote session inherits the originating chat's model and model options (such as reasoning effort and context window) when the target agent offers that model, and otherwise uses the host default. If the originating chat uses a model router, it passes on the resolved model and options. The remote session also inherits the originating chat's permissions and mode where supported (across different agents, only default and allow-all permissions map). Unsupported settings fall back to default permissions and interactive mode rather than remembered new-session selections. Host policies still apply, and delegation rejects hosts that start only in autopilot unless the originating chat uses autopilot.
 
 Keep the coordinating Agents window open and connected while delegated work runs so messages can flow between sessions. A remote session's final response isn't forwarded automatically. Ask the remote agent to send the result back to the originating chat, as in the example above.
 
@@ -15730,8 +15895,8 @@ For host connectivity or missing sessions, start with the [common checks](#troub
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/review-code-edits.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/review-code-edits
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/review-code-edits.md
-- **SHA256_FINGERPRINT**: `841fc215881e3342ae3c4171e8a84aef33e4eba02120cd29f4d11cc3bfc63a02`
-- **LAST_VERIFIED_UTC**: 2026-11-19T20:14:43.270685+00:00
+- **SHA256_FINGERPRINT**: `0fbb5185743e4b9df94142bd5e06e48d8378be48f582c70b60f96e7479cd3d64`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.624645+00:00
 ---
 
 **MetaDescription**: Review and undo agent edits in Visual Studio Code with working sets, diffs, and checkpoints.
@@ -15843,6 +16008,64 @@ This setting is independent of [word wrap in code editors](/docs/agents/run/agen
 
 To change it from a diff editor, select **More Actions** (**...**) > **Word Wrap**.
 
+#### Separate test files
+
+To review implementation code before tests in the Agents window, select **Separate Test Files** from the **Toggle Details** dropdown, the **Files View** submenu, or the **Changes** view title menu.
+
+* Matching test files group into a collapsible **Test Files** section with a file count badge in list view, tree view, floating details, and modal diff sidebars.
+* In multi-repository sessions, test files group within each repository.
+* The **Changes** multi-file diff editor reorders diffs to match, placing test diffs after source files.
+
+Test files are matched with ``sessions.changes.testFilePatterns``, which uses the same `{ "<glob>": boolean }` format as ``files.exclude``. Patterns match each changed file's path relative to its session folder, and VS Code merges keys across Default, User, and Workspace settings.
+
+The built-in defaults cover common test folders and naming conventions:
+
+```json
+"sessions.changes.testFilePatterns": {
+    "**/{test,tests,__tests__,Tests}/**": true,
+    "**/*.{test,spec}.*": true,
+    "**/{test_*,*_test,conftest}.py": true,
+    "**/*_test.{go,rs,c,cc,cpp}": true,
+    "**/*_{spec,test}.rb": true,
+    "**/*.Tests/**": true,
+    "**/*{Test,Tests}.{cs,java,kt,php,swift}": true
+}
+```
+
+To extend patterns for a language while keeping all built-in defaults, add new glob entries set to `true` in User or Workspace `settings.json`:
+
+```json
+"sessions.changes.testFilePatterns": {
+    "**/*.e2e.ts": true,
+    "**/*.integration.ts": true,
+    "**/*_bench.go": true
+}
+```
+
+To override a language's default pattern, set the exact default key to `false` and add your replacement pattern set to `true`. For example, to match only `*_test.py` files in Python instead of `test_*.py` and `conftest.py`:
+
+```json
+"sessions.changes.testFilePatterns": {
+    "**/{test_*,*_test,conftest}.py": false,
+    "**/*_test.py": true
+}
+```
+
+When a language shares a brace-grouped default key, disabling that key turns it off for every extension in the group. Re-add the other extensions you want to keep alongside your replacement pattern:
+
+```json
+"sessions.changes.testFilePatterns": {
+    "**/*_test.{go,rs,c,cc,cpp}": false,
+    "**/*_test.{rs,c,cc,cpp}": true,
+    "**/*_{test,integration}.go": true
+}
+```
+
+> [!NOTE]
+> * Setting a pattern to `false` disables that exact default key rather than acting as a negative exclusion rule. For example, `"**/foo.test.ts": false` doesn't exclude `foo.test.ts` from `"**/*.{test,spec}.*": true`.
+> * Files inside `test`, `tests`, `__tests__`, or `Tests` folders still match `"**/{test,tests,__tests__,Tests}/**": true` even if you disable a language's filename pattern. Set that folder pattern to `false` to opt out of folder-based matching.
+> * Language-specific `[languageId]` setting blocks don't apply to ``sessions.changes.testFilePatterns``. Target languages by file extension or folder path in User or Workspace settings instead.
+
 ## Provide feedback and request revisions
 
 You can ask the agent to revise its work from any review workflow. Send a follow-up prompt, edit the files directly, or provide inline feedback in the Agents window.
@@ -15863,19 +16086,25 @@ The agent reads your comments, makes the requested edits, and resolves each comm
 
 `feature(agents-window-pr-comments)`
 
-In the Agents window, publish review comments to a session's open GitHub pull request when it uses the Copilot or Claude harness, or the [experimental Codex integration](/docs/agents/run/agent-harnesses.md#codex).
+In the Agents window, publish review comments to a session's open [product.prodname_github] pull request when it uses the Copilot or Claude harness, or the [experimental Codex integration](/docs/agents/run/agent-harnesses.md#codex).
 
 1. Enable the ``chat.experimental.agentsWindowPRComments`` setting.
 
-1. Open a changed file from the **Changes** view and select a range of code.
+1. Open a changed file from the **Changes** view.
 
-1. Select **Add Feedback** and enter your comment.
+1. Start a comment on lines that are part of the pull request diff, and enter your comment:
 
-1. Select **Add PR Comment** to publish the review comment. If the session is associated with multiple pull requests, the action identifies the target as `owner/repository#number`.
+    * With the default inline feedback input, select a range of code in the diff and enter your comment in the inline feedback box.
+    * With the experimental editor comment control (``chat.experimental.agentsWindowEditorComments``), select **+** in the editor gutter on a line or selection and enter your comment.
 
-The selected range must contain only lines that are part of the pull request diff. If the range isn't eligible, VS Code reports that a pull request comment can't be added to the line.
+1. Select **Add PR Comment** to publish the review comment. If the session is associated with multiple pull requests, select the target pull request (`owner/repository#number`).
 
-**Add PR Comment** publishes the comment to GitHub and doesn't send it to the agent. To request a code change, add the comment as feedback and select **Submit Feedback**.
+Only lines that are part of the pull request diff are eligible for pull request comments. With ``chat.experimental.agentsWindowEditorComments`` enabled, **Add PR Comment** appears only on eligible lines, and other lines offer only **Add Feedback**. With the default inline feedback input, selecting **Add PR Comment** on an ineligible range reports that a pull request comment can't be added to the line.
+
+> [!NOTE]
+> When ``chat.experimental.agentsWindowEditorComments`` is enabled and another comment provider such as the [[product.prodname_github] Pull Requests extension](/docs/sourcecontrol/github.md) handles commenting on that line, VS Code hides **Add PR Comment** inside the Agent Feedback thread. Use the extension's commenting option from the editor gutter instead.
+
+**Add PR Comment** publishes the comment to [product.prodname_github] and doesn't send it to the agent. To request a code change, add the comment as feedback and select **Submit Feedback**.
 
 ### Get a second opinion with Rubber Duck
 
@@ -16120,8 +16349,8 @@ Administrators should follow [Manage AI settings in enterprise environments](/do
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/sessions/manage-sessions.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/sessions/manage-sessions
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/sessions/manage-sessions.md
-- **SHA256_FINGERPRINT**: `7cd41099a79c5ff40c42795fc6a82d08cb0b817166f957f58367234f86b1458c`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.910021+00:00
+- **SHA256_FINGERPRINT**: `bd3e82551279b9442edef92d2589b2ed08bf950a3b3972cf5bc9106991d2987a`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.596778+00:00
 ---
 
 **MetaDescription**: Find, continue, organize, and finish agent sessions in VS Code without losing track of ongoing work.
@@ -16155,6 +16384,9 @@ If the list isn't visible in the Chat view, right-click in an empty chat and sel
 
 With [editor worktree support](/docs/agents/run/chat-view.md#work-in-separate-worktrees) `feature(editor-worktrees)` enabled, opening a chat can also switch the editor's folder location to that chat's worktree. Check **Folder Location** in the Status Bar before editing or running commands.
 
+> [!TIP]
+> When returning to a session after a day or more, check the current Git branch and pending changes before sending a follow-up. [Pin ongoing multi-day sessions](/docs/agents/run/sessions/organize-sessions.md#pin-and-group-sessions) so they stay at the top of your list, and run `/compact` if earlier history is stale or noisy.
+
 ### Find a missing session
 
 Check these items before creating a replacement session:
@@ -16177,9 +16409,11 @@ For a supported Copilot session with a project:
 * **From the Agents window**: Select **Open in Editor** in the title bar. The editor opens the project with the session available in the Chat view.
 * **From the Chat view**: Select **Open in Agents Window** from the view's **...** menu.
 
-From an SSH, WSL, or tunnel editor window, opening the Agents window selects the same remote and folder. For remote Dev Containers, it selects the source folder on that remote.
+From an SSH, WSL, or tunnel editor window, opening the Agents window selects the same remote and folder.
 
-Supported tunnel connections can also reopen the same session in either window. For SSH, WSL, and project Dev Containers, switching windows currently opens the folder without continuing the session. For [standalone Dev Containers](/docs/agents/run/dev-containers.md#create-a-container-without-a-project-experimental), **Open in Editor** can open the workspace and continue a supported session when the extension and Docker requirements are met.
+Supported tunnel connections can also reopen the same session in either window. From a Dev Container editor window, **Open in Agents Window** opens a supported chat from the running container when it uses the folder's default configuration. See [continue chats from Dev Container editor windows](/docs/agents/run/dev-containers.md#continue-chats-from-dev-container-editor-windows) for fallback cases and automatic discovery. For SSH and WSL windows, and when you select **Open in Editor** from a project Dev Container, switching windows opens the folder without continuing the session.
+
+For [standalone Dev Containers](/docs/agents/run/dev-containers.md#create-a-container-without-a-project-experimental), **Open in Editor** can open the workspace and continue a supported session. This requires the Dev Containers extension pre-release, version 0.478.0 or later. For a container on WSL, the action is available only when this computer's Docker engine can access the environment's volume, as with a shared Docker Desktop engine. A separate Docker engine running only inside WSL isn't supported by this action.
 
 To change the harness instead, see [Continue with a different harness](/docs/agents/run/agent-harnesses.md#continue-with-a-different-harness).
 
@@ -16210,7 +16444,17 @@ For an external [product.prodname_openai_codex_short] session, only one applicat
 
 If the session's context menu includes **Resume in Terminal**, select it to continue in GitHub Copilot CLI. Not every harness or session type provides this action. Otherwise, continue in a supported VS Code interface.
 
-To begin a separate terminal conversation, [start a new CLI session](/docs/agents/run/chat-view.md#start-a-copilot-cli-session). Starting a new CLI session doesn't resume an existing conversation.
+#### Start a Copilot CLI session
+
+To begin a separate GitHub Copilot CLI conversation from the editor without resuming an existing session, use one of these options:
+
+* Open the **GitHub Copilot CLI** terminal profile.
+* Run **Chat: New Copilot CLI Session** from the Command Palette (``Shortcut: workbench.action.showCommands``).
+* Enter `copilot` in an integrated terminal.
+
+If the CLI isn't installed, `copilot` offers to install it. You can also add the command to PATH during [macOS configuration](/docs/setup/mac.md#configure-path-with-vs-code) or [Windows setup](/docs/setup/windows.md#set-up-the-copilot-command).
+
+The new session appears in the sessions list. Starting a new CLI session doesn't resume an existing conversation.
 
 ### Continue a CLI session in VS Code (Experimental)
 
@@ -16247,10 +16491,11 @@ Choose a conversation based on whether you need the discussion so far:
 | Your goal | Action |
 |---|---|
 | Continue the same task | [Resume the existing conversation](#find-and-resume-a-session). |
+| Stay on the same task with less history | [Compact conversation context](#compact-conversation-context) with `/compact`. |
 | Start related work with fresh context | [Create a nested session](#run-multiple-chats-in-a-session), where supported. |
 | Explore another approach using the discussion so far | [Fork the conversation](#fork-a-chat-session). |
 | Ask a question without adding it to the main conversation | [Start a side chat](#ask-side-questions), where supported. |
-| Begin unrelated work | [Start a new session](#start-an-agent-session). |
+| Begin unrelated work | [Start a new session](#start-an-agent-session), or run `/clear` in the Chat view to archive the current chat and start a new one. |
 
 > [!IMPORTANT]
 > Separate conversations don't isolate file changes. Conversations using the same folder or worktree can edit the same files. Choose **New Worktree** for a nested or top-level session, where supported, when changes must stay separate.
@@ -16363,7 +16608,7 @@ Right-click a nested session and select **Open as Editor** for an editor tab, or
 
 Side chats also appear beneath their parent in the sessions list. Use the Agents window to view [read-only subagent chats](/docs/agents/run/subagents.md#agents-window).
 
-For optional ways to keep track of work, configure [application icon badges (Preview)](/docs/agents/run/agents-window-configuration.md#monitor-sessions-from-the-application-icon-preview), the [title-bar status indicator (Experimental)](/docs/agents/run/chat-view.md#session-status-indicator-experimental), or the [sessions welcome page](/docs/agents/run/chat-view.md#view-sessions-on-the-welcome-page).
+For optional ways to keep track of work, configure [application icon badges (Preview)](/docs/agents/run/agents-window-configuration.md#monitor-sessions-from-the-application-icon-preview) or the [title-bar status indicator (Experimental)](/docs/agents/run/chat-view.md#session-status-indicator-experimental).
 
 To have an agent create sessions, read another conversation's context, or send follow-up messages, see [Coordinate work across sessions with tools](/docs/agents/run/tools.md#coordinate-work-across-sessions).
 
@@ -16382,7 +16627,7 @@ For manual compaction in Local, Copilot, or [product.prodname_anthropic_claude_s
 * Type `/compact`, optionally adding what to retain, such as `/compact focus on the database schema decisions`.
 * Select the context window control, then **Compact Conversation**.
 
-For a fresh conversation instead of a summary, [start a nested session or a new session](#start-a-new-or-related-conversation). Neither clears saved files, custom instructions, or persistent memory. To undo code changes, [review and revert them](/docs/agents/run/review-code-edits.md).
+For a fresh conversation instead of a summary, [start a nested session or a new session](#start-a-new-or-related-conversation). In the Chat view, you can also enter `/clear` to archive the current chat and immediately open a new chat using the same session target. In the Agents window, select **New Session** to start fresh and **Mark as Done** when you finish the earlier session. None of these actions revert saved files, custom instructions, or persistent memory. To undo code changes, [review and revert them](/docs/agents/run/review-code-edits.md).
 
 Stable context and forks can preserve prompt caching to reduce cost and latency. Learn about [AI credit usage](/docs/agents/guides/optimize-usage.md) and use the [Cache Explorer](/docs/agents/agent-troubleshooting/cache-explorer.md) to investigate cache hits.
 

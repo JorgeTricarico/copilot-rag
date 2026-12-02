@@ -1,7 +1,6848 @@
 # COMPENDIO RAG NOTEBOOKLM: 04_Customization_Skills_Hooks_And_Plugins_part3
-- **Generado (UTC)**: 2026-12-01T01:30:17.285853+00:00
-- **Total Palabras**: 449,881 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-02T10:26:58.261826+00:00
+- **Total Palabras**: 448,369 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/vue.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/vue.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/vue.instructions.md
+- **SHA256_FINGERPRINT**: `7e8eaf5733897f5288957b6c046134c307583e4ee1ca34df23bce46e33092664`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.102183+00:00
+---
+
+**description**: Comprehensive Vue 3 development standards and best practices: Composition API, `<script setup>`, the full reactivity system, compiler macros (defineModel/defineSlots/defineOptions), built-in components (Teleport/Suspense/Transition/KeepAlive), provide/inject, composables, Pinia, Vue Router, TypeScript, testing, performance, SSR, and security.
+
+# Vue 3 Development Instructions
+
+Authoritative guidance for building production-grade Vue 3 applications. Default to the **Composition API** with `<script setup lang="ts">`, the modern reactivity system, and the official ecosystem (Pinia, Vue Router, Vite, Vitest). Prefer the idioms below over legacy Options API and Vue 2 patterns.
+
+## Project Context
+- Vue 3.4+ (use 3.5+ features such as `useTemplateRef`, `useId`, and reactive props destructuring where the project's version allows).
+- `<script setup lang="ts">` single-file components (SFCs) as the default authoring style.
+- TypeScript everywhere: components, composables, stores, and router.
+- Pinia for state management; Vue Router for routing; Vite for build/dev.
+- Vitest + Vue Test Utils (or Testing Library for Vue) for tests.
+
+## Authoring Style & Component Design
+- Use `<script setup>` — it is more concise, faster, and has better type inference than `setup()` or the Options API.
+- One responsibility per component; split large components into smaller focused ones plus composables.
+- Order an SFC as `<script setup>`, then `<template>`, then `<style scoped>`.
+- Name components in PascalCase; use multi-word names (e.g. `UserCard`, not `Card`) to avoid clashing with native elements.
+- Co-locate component-specific types, and lift shared types into a `types/` module.
+
+## Compiler Macros (no imports needed)
+- `defineProps<T>()` — declare typed props from a TypeScript interface/type for full inference.
+- `withDefaults(defineProps<T>(), { ... })` — provide prop defaults (or use reactive props destructuring with defaults in 3.5+).
+- `defineEmits<{ change: [id: number]; update: [value: string] }>()` — declare typed events.
+- `defineModel<T>()` (3.4+) — the canonical way to implement `v-model` on a component; supports multiple models, arguments, and modifiers.
+- `defineExpose({ ... })` — explicitly expose a public imperative API; expose nothing by default.
+- `defineSlots<{ default(props: { item: T }): any }>()` — type named/scoped slots.
+- `defineOptions({ name, inheritAttrs })` — set component options inside `<script setup>`.
+- Never mutate props directly — emit an event, use `defineModel`, or derive local state with `computed`/`ref`.
+
+## Reactivity System
+### Core primitives
+- `ref()` for primitives and single replaceable references; access via `.value` in script (auto-unwrapped in templates).
+- `reactive()` for deep-reactive objects/collections; never destructure it directly (breaks reactivity) — use `toRefs()`/`toRef()`.
+- `computed()` for derived values; keep getters pure and side-effect free. Use writable computed (`get`/`set`) for two-way derived state.
+- Prefer `computed` over `watch` whenever you are *deriving* a value rather than performing a side effect.
+
+### Watchers
+- `watch(source, cb, options)` for explicit dependencies; `watchEffect(cb)` for auto-tracked dependencies.
+- Use watch options deliberately: `{ immediate: true }`, `{ deep: true }`, `{ once: true }` (3.4+), and `flush: 'post'` when you need the DOM updated first.
+- Register cleanup with the `onCleanup`/`onWatcherCleanup` callback to cancel stale async work (debounce, fetch, listeners).
+- Stop manual watchers via their returned handle when they outlive their natural scope.
+
+### Advanced reactivity (use intentionally)
+- `shallowRef` / `shallowReactive` for large or externally-managed data to skip deep tracking.
+- `readonly()` to hand out immutable views of shared state.
+- `toRef` / `toRefs` to keep reactivity when destructuring; `toRaw`/`markRaw` to opt out for non-reactive objects (e.g. class instances, 3rd-party clients).
+- `effectScope()` to group and dispose related effects together (useful in composables/libraries).
+- `customRef` for debounced/throttled or storage-backed refs.
+
+## Composables (reusable logic)
+- Extract stateful, reusable logic into `useXxx()` functions under `composables/`.
+- Accept refs/getters as inputs and return refs/computed; use `toValue()`/`MaybeRefOrGetter` to normalize ref-or-plain inputs.
+- Set up and tear down inside the composable (`onMounted`/`onUnmounted` or `tryOnScopeDispose`) so callers don't leak.
+- Keep composables synchronous in their setup phase; expose async actions as returned functions.
+- Reach for VueUse for common needs instead of re-implementing (e.g. `useStorage`, `useEventListener`, `useDebounceFn`).
+
+## Lifecycle & Effects
+- Use `onMounted`, `onBeforeMount`, `onUpdated`, `onBeforeUnmount`, `onUnmounted`, `onActivated`/`onDeactivated` (with `<KeepAlive>`), and `onErrorCaptured`.
+- Always clean up timers, listeners, observers, and subscriptions in `onUnmounted`.
+- Guard browser-only APIs (`window`, `document`) for SSR; run them in `onMounted`.
+
+## Template Best Practices
+- Always set a stable, unique `:key` on `v-for`; never use the array index when items can reorder or mutate.
+- Never put `v-if` and `v-for` on the same element — filter via a `computed` instead.
+- `v-show` for frequently toggled elements; `v-if` for conditional mounting.
+- Use `v-memo` to skip re-rendering of expensive static subtrees, and `v-once` for content that renders a single time.
+- Use the `:` (v-bind) and `@` (v-on) shorthands consistently; group nodes with `<template>` to avoid wrapper elements.
+- Avoid heavy expressions in templates — move them to `computed` or methods.
+
+## Slots
+- Use named slots for layout extension and scoped slots (`<slot :item="item" />` + `#default="{ item }"`) to expose data to the parent.
+- Provide sensible fallback slot content.
+- Use the `v-slot` (`#`) shorthand and dynamic slot names where appropriate.
+
+## Built-in Components
+- `<Teleport to="body">` for modals, toasts, and tooltips that must escape overflow/stacking contexts.
+- `<Suspense>` with `#default`/`#fallback` for async setup and lazy components; pair with error handling.
+- `<Transition>` / `<TransitionGroup>` for enter/leave and list animations (set `:key` on grouped items).
+- `<KeepAlive>` (with `include`/`exclude`/`max`) to cache component state across toggles; handle `onActivated`/`onDeactivated`.
+- `<component :is="...">` for dynamic components; `defineAsyncComponent(() => import('...'))` for code-split/lazy loading with loading/error components.
+
+## Provide / Inject (dependency injection)
+- Type injections with an `InjectionKey<T>` (`Symbol`) for safety: `provide(key, value)` / `inject(key)`.
+- Provide a default or assert presence to avoid `undefined`.
+- Prefer `readonly()` when providing state that children should not mutate; expose explicit updater functions instead.
+- Use injection for cross-cutting concerns; use Pinia for app-wide shared state.
+
+## Custom Directives & Plugins
+- Author directives as objects with `mounted`/`updated` (etc.) hooks; keep them DOM-focused (e.g. `v-focus`, `v-click-outside`).
+- Encapsulate global setup (router, pinia, i18n, UI libs) as plugins via `app.use(...)`; register global config in `main.ts`.
+
+## State Management with Pinia
+- Use Pinia for shared/cross-component state; keep component-only state local with `ref`/`reactive`.
+- Prefer **setup stores**: `defineStore('user', () => { const user = ref(...); const isLoggedIn = computed(...); function login(){}; return { user, isLoggedIn, login } })`.
+- One store per domain; keep actions for async/side effects and getters pure & synchronous.
+- Destructure with `storeToRefs()` to preserve reactivity; use `$patch` for batched mutations, `$reset` to restore state, and `$subscribe`/`$onAction` for cross-cutting concerns.
+- Handle SSR hydration correctly and keep stores serializable.
+
+## Routing with Vue Router
+- Define routes with lazy `component: () => import('...')` for automatic code splitting.
+- Use navigation guards (`beforeEach`, `beforeEnter`, `beforeRouteLeave`) for auth and unsaved-changes checks; always resolve/`next()` exactly once.
+- Use `route.meta` (typed) for per-route config like `requiresAuth`.
+- Read params/query via `useRoute()` and navigate via `useRouter()`; treat `route.params` as reactive (watch it, don't cache).
+- Configure `scrollBehavior` for predictable scroll restoration; enable typed routes where available.
+
+## TypeScript Integration
+- Type props/emits/slots through generic compiler macros, not runtime object syntax.
+- Type refs explicitly when inference is too narrow: `ref<User | null>(null)`.
+- Type template refs with `useTemplateRef<HTMLInputElement>('input')` (3.5+) or `ref<HTMLInputElement | null>(null)`.
+- Build generic components with `<script setup lang="ts" generic="T">`.
+- Type provide/inject with `InjectionKey<T>`; type Pinia stores via their inferred return types.
+
+## Styling
+- Default to `<style scoped>`; use `:deep()`, `:slotted()`, and `:global()` selectors deliberately.
+- Use `v-bind()` in `<style>` to drive CSS from reactive state; prefer CSS custom properties for theming.
+- Consider CSS Modules (`<style module>`) for class-name isolation in larger teams.
+
+## Forms & Validation
+- Bind inputs with `v-model` (and `defineModel` for custom inputs); use modifiers `.lazy`, `.number`, `.trim`.
+- Validate with a schema library (Zod/Yup) plus a form library (VeeValidate or FormKit) for non-trivial forms.
+- Client validation is for UX only — always validate and sanitize on the server.
+
+## Error Handling
+- Use `onErrorCaptured` for component-tree boundaries and `app.config.errorHandler` for a global hook.
+- Wrap async/lazy boundaries with `<Suspense>` + an error fallback.
+- Surface user-friendly errors; log diagnostics to your monitoring pipeline.
+
+## Performance
+- Code-split routes and heavy components (`defineAsyncComponent`, dynamic `import()`).
+- Use `computed` for caching, `v-memo`/`v-once` for static subtrees, and `shallowRef`/`shallowReactive` for big datasets.
+- Virtualize long lists (e.g. `vue-virtual-scroller`); paginate or window large data.
+- Avoid unnecessary deep reactivity and avoid creating new object/array literals inline in templates.
+- In 3.5+, consider lazy hydration strategies for SSR to reduce time-to-interactive.
+
+## SSR / Meta-frameworks
+- Prefer Nuxt for SSR/SSG/hybrid rendering unless you have a reason to hand-roll SSR.
+- Keep code isomorphic: guard browser APIs, avoid module-level shared mutable state across requests, and ensure stores are request-scoped.
+- Match server and client output to prevent hydration mismatches.
+
+## Accessibility
+- Use semantic HTML first; add ARIA only to fill genuine gaps.
+- Ensure full keyboard operability and visible focus states.
+- Manage focus on route changes and when opening/closing dialogs (trap focus in modals).
+- Give icon-only controls accessible names (`aria-label`); associate labels with inputs.
+
+## Security
+- Never render untrusted input with `v-html`; sanitize (e.g. DOMPurify) if it is unavoidable.
+- Avoid dynamic `:is`/`:href`/`:src` from untrusted sources; validate URLs (block `javascript:` schemes).
+- Keep secrets server-side; only expose `VITE_`-prefixed env vars intentionally meant to be public.
+- Apply a Content Security Policy and standard CSRF/XSS protections at the app layer.
+
+## Testing
+- Unit-test composables as plain functions; component-test with Vue Test Utils / Testing Library.
+- Test observable behavior and rendered output, not internal implementation details.
+- Mock stores with `createTestingPinia`; stub router and async boundaries as needed.
+- Cover critical user journeys with end-to-end tests (Playwright or Cypress).
+
+## Tooling
+- Use Vite with the official Vue plugin; enable `vue-tsc` for type-checking in CI.
+- Use ESLint (`eslint-plugin-vue`) and Prettier; enable Volar/Vue official extension for the best DX.
+- Manage env via `import.meta.env` with `VITE_`-prefixed variables.
+
+## Anti-Patterns to Avoid
+- Mixing Options API and Composition API arbitrarily in the same codebase.
+- Mutating props directly, or destructuring `reactive()`/Pinia stores without `toRefs`/`storeToRefs`.
+- Using `watch` for values that should be `computed`.
+- `v-if` together with `v-for` on one element; using array index as `:key`.
+- Heavy logic inside templates; unbounded deep reactivity on large data.
+- Leaking timers/listeners by skipping `onUnmounted` cleanup.
+- Rendering untrusted HTML via `v-html`.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/winui3.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/winui3.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/winui3.instructions.md
+- **SHA256_FINGERPRINT**: `fb9cd49748453460addeb663c955accdf2a53a69be7e29dd9df1178f0700e5c5`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.111762+00:00
+---
+
+**description**: WinUI 3 and Windows App SDK coding guidelines. Prevents common UWP API misuse, enforces correct XAML namespaces, threading, windowing, and MVVM patterns for desktop Windows apps.
+
+# WinUI 3 / Windows App SDK
+
+## Critical Rules — NEVER Use Legacy UWP APIs
+
+These UWP patterns are **wrong** for WinUI 3 desktop apps. Always use the Windows App SDK equivalent.
+
+- **NEVER** use `Windows.UI.Popups.MessageDialog`. Use `ContentDialog` with `XamlRoot` set.
+- **NEVER** show a `ContentDialog` without setting `dialog.XamlRoot = this.Content.XamlRoot` first.
+- **NEVER** use `CoreDispatcher.RunAsync` or `Dispatcher.RunAsync`. Use `DispatcherQueue.TryEnqueue`.
+- **NEVER** use `Window.Current`. Track the main window via a static `App.MainWindow` property.
+- **NEVER** use `Windows.UI.Xaml.*` namespaces. Use `Microsoft.UI.Xaml.*`.
+- **NEVER** use `Windows.UI.Composition`. Use `Microsoft.UI.Composition`.
+- **NEVER** use `Windows.UI.Colors`. Use `Microsoft.UI.Colors`.
+- **NEVER** use `ApplicationView` or `CoreWindow` for window management. Use `Microsoft.UI.Windowing.AppWindow`.
+- **NEVER** use `CoreApplicationViewTitleBar`. Use `AppWindowTitleBar`.
+- **NEVER** use `GetForCurrentView()` patterns (e.g., `UIViewSettings.GetForCurrentView()`). These do not exist in desktop WinUI 3. Use `AppWindow` APIs instead.
+- **NEVER** use UWP `PrintManager` directly. Use `IPrintManagerInterop` with a window handle.
+- **NEVER** use `DataTransferManager` directly for sharing. Use `IDataTransferManagerInterop` with a window handle.
+- **NEVER** use UWP `IBackgroundTask`. Use `Microsoft.Windows.AppLifecycle` activation.
+- **NEVER** use `WebAuthenticationBroker`. Use `OAuth2Manager` (Windows App SDK 1.7+).
+
+## XAML Patterns
+
+- The default XAML namespace maps to `Microsoft.UI.Xaml`, not `Windows.UI.Xaml`.
+- Prefer `{x:Bind}` over `{Binding}` for compiled, type-safe, higher-performance bindings.
+- Set `x:DataType` on `DataTemplate` elements when using `{x:Bind}` — this is required for compiled bindings in templates. On Page/UserControl, `x:DataType` enables compile-time binding validation but is not strictly required if the DataContext does not change.
+- Use `Mode=OneWay` for dynamic values, `Mode=OneTime` for static, `Mode=TwoWay` only for editable inputs.
+- Do not bind static constants — set them directly in XAML.
+
+## Threading
+
+- Use `DispatcherQueue.TryEnqueue(() => { ... })` to update UI from background threads.
+- `TryEnqueue` returns `bool`, not a `Task` — it is fire-and-forget.
+- Check thread access with `DispatcherQueue.HasThreadAccess` before dispatching.
+- WinUI 3 uses standard STA (not ASTA). No built-in reentrancy protection — be cautious with async code that pumps messages.
+
+## Windowing
+
+- Get the `AppWindow` from a WinUI 3 `Window` via `WindowNative.GetWindowHandle` → `Win32Interop.GetWindowIdFromWindow` → `AppWindow.GetFromWindowId`.
+- Use `AppWindow` for resize, move, title, and presenter operations.
+- Custom title bar: use `AppWindow.TitleBar` properties, not `CoreApplicationViewTitleBar`.
+- Track the main window as `App.MainWindow` (a static property set in `OnLaunched`).
+
+## Dialogs and Pickers
+
+- **ContentDialog**: Always set `dialog.XamlRoot = this.Content.XamlRoot` before calling `ShowAsync()`.
+- **File/Folder Pickers**: Initialize with `WinRT.Interop.InitializeWithWindow.Initialize(picker, hwnd)` where `hwnd` comes from `WindowNative.GetWindowHandle(App.MainWindow)`.
+- **Share/Print**: Use COM interop interfaces (`IDataTransferManagerInterop`, `IPrintManagerInterop`) with window handles.
+
+## MVVM and Data Binding
+
+- Prefer `CommunityToolkit.Mvvm` (`[ObservableProperty]`, `[RelayCommand]`) for MVVM infrastructure.
+- Use `Microsoft.Extensions.DependencyInjection` for service registration and injection.
+- Keep UI (Views) focused on layout and bindings; keep logic in ViewModels and services.
+- Use `async`/`await` for I/O and long-running work to keep the UI responsive.
+
+## Project Setup
+
+- Target `net10.0-windows10.0.22621.0` (or appropriate TFM for the project's target SDK).
+- Set `<UseWinUI>true</UseWinUI>` in the project file.
+- Reference the latest stable `Microsoft.WindowsAppSDK` NuGet package.
+- Use `System.Text.Json` with source generators for JSON serialization.
+
+## C# Code Style
+
+- Use file-scoped namespaces.
+- Enable nullable reference types. Use `is null` / `is not null` instead of `== null`.
+- Prefer pattern matching over `as`/`is` with null checks.
+- PascalCase for types, methods, properties. camelCase for private fields.
+- Allman brace style (opening brace on its own line).
+- Prefer explicit types for built-in types; use `var` only when the type is obvious.
+
+## Accessibility
+
+- Set `AutomationProperties.Name` on all interactive controls.
+- Use `AutomationProperties.HeadingLevel` on section headers.
+- Hide decorative elements with `AutomationProperties.AccessibilityView="Raw"`.
+- Ensure full keyboard navigation (Tab, Enter, Space, arrow keys).
+- Meet WCAG color contrast requirements.
+
+## Performance
+
+- Prefer `{x:Bind}` (compiled) over `{Binding}` (reflection-based).
+- **NativeAOT:** Under Native AOT compilation, `{Binding}` (reflection-based) does not work at all. Only `{x:Bind}` (compiled bindings) is supported. If the project uses NativeAOT, use `{x:Bind}` exclusively.
+- Use `x:Load` or `x:DeferLoadStrategy` for UI elements that are not immediately needed.
+- Use `ItemsRepeater` with virtualization for large lists.
+- Avoid deep layout nesting — prefer `Grid` over nested `StackPanel` chains.
+- Use `async`/`await` for all I/O; never block the UI thread.
+
+## App Settings (Packaged vs Unpackaged)
+
+- **Packaged apps**: `ApplicationData.Current.LocalSettings` works as expected.
+- **Unpackaged apps**: Use a custom settings file (e.g., JSON in `Environment.GetFolderPath(SpecialFolder.LocalApplicationData)`).
+- Do not assume `ApplicationData` is always available — check packaging status first.
+
+## Typography
+
+- **Always** use built-in TextBlock styles (`CaptionTextBlockStyle`, `BodyTextBlockStyle`, `BodyStrongTextBlockStyle`, `SubtitleTextBlockStyle`, `TitleTextBlockStyle`, `TitleLargeTextBlockStyle`, `DisplayTextBlockStyle`).
+- Prefer using the built-in TextBlock styles over hardcoding `FontSize`, `FontWeight`, or `FontFamily`.
+- Font: Segoe UI Variable is the default — do not change it.
+- Use sentence casing for all UI text.
+
+## Theming & Colors
+
+- **Always** use `{ThemeResource}` for brushes and colors to support Light, Dark, and High Contrast themes automatically.
+- **Never** hardcode color values (`#FFFFFF`, `Colors.White`, etc.) for UI elements. Use theme resources like `TextFillColorPrimaryBrush`, `CardBackgroundFillColorDefaultBrush`, `CardStrokeColorDefaultBrush`.
+- Use `SystemAccentColor` (and `Light1`–`Light3`, `Dark1`–`Dark3` variants) for the user's accent color palette.
+- For borders: use `CardStrokeColorDefaultBrush` or `ControlStrokeColorDefaultBrush`.
+
+## Spacing & Layout
+
+- Use a **4px grid system**: all margins, padding, and spacing values must be multiples of 4px.
+- Standard spacing: 4 (compact), 8 (controls), 12 (small gutters), 16 (content padding), 24 (large gutters).
+- Prefer `Grid` over deeply nested `StackPanel` chains for performance.
+- Use `Auto` for content-sized rows/columns, `*` for proportional sizing. Avoid fixed pixel sizes.
+- Use `VisualStateManager` with `AdaptiveTrigger` for responsive layouts at breakpoints (640px, 1008px).
+- Use `ControlCornerRadius` (4px) for small controls and `OverlayCornerRadius` (8px) for cards, dialogs, flyouts.
+
+## Materials & Elevation
+
+- Use **Mica** (`MicaBackdrop`) for the app window backdrop. Requires transparent layers above to show through.
+- Use **Acrylic** for transient surfaces only (flyouts, menus, navigation panes).
+- Use `LayerFillColorDefaultBrush` for content layers above Mica.
+- Use `ThemeShadow` with Z-axis `Translation` for elevation. Cards: 4–8 px, Flyouts: 32 px, Dialogs: 128 px.
+
+## Motion & Transitions
+
+- Use built-in theme transitions (`EntranceThemeTransition`, `RepositionThemeTransition`, `ContentThemeTransition`, `AddDeleteThemeTransition`).
+- Avoid custom storyboard animations when a built-in transition exists.
+
+## Control Selection
+
+- Use `NavigationView` for primary app navigation (not custom sidebars).
+- Use `InfoBar` for persistent in-app notifications (not custom banners).
+- Use `TeachingTip` for contextual guidance (not custom popups).
+- Use `NumberBox` for numeric input (not TextBox with manual validation).
+- Use `ToggleSwitch` for on/off settings (not CheckBox).
+- Use `ItemsView` as the modern collection control for displaying data with built-in selection, virtualization, and layout flexibility.
+- Use `ListView`/`GridView` for standard virtualized lists and grids, especially when built-in selection support is needed.
+- Use `ItemsRepeater` only for fully custom virtualizing layouts where you need complete control over rendering and do not need built-in selection or interaction handling.
+- Use `Expander` for collapsible sections (not custom visibility toggling).
+
+## Error Handling
+
+- Always wrap `async void` event handlers in try/catch to prevent unhandled crashes.
+- Use `InfoBar` (with `Severity = Error`) for user-facing error messages, not `ContentDialog` for routine errors.
+- Handle `App.UnhandledException` for logging and graceful recovery.
+
+## Testing
+
+- **NEVER** use a plain MSTest or xUnit project for tests that instantiate WinUI 3 XAML types. Use a **Unit Test App (WinUI in Desktop)** project, which provides the Xaml runtime and UI thread.
+- Use `[TestMethod]` for pure logic tests. Use `[UITestMethod]` for any test that creates or interacts with `Microsoft.UI.Xaml` types (controls, pages, user controls).
+- Place testable business logic in a **Class Library (WinUI in Desktop)** project, separate from the main app.
+- Build the solution before running tests to enable Visual Studio test discovery.
+
+## Resources & Localization
+
+- Store user-facing strings in `Resources.resw` files, not in code or XAML literals.
+- Use `x:Uid` in XAML for localized text binding.
+- Use DPI-qualified image assets (`logo.scale-200.png`); reference without scale qualifier (`ms-appx:///Assets/logo.png`).
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/wordpress.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/wordpress.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/wordpress.instructions.md
+- **SHA256_FINGERPRINT**: `890746209b7fecb98a59567626bc0b626f60e942a3ae216c9144f8bacd4ebf12`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.098796+00:00
+---
+
+**description**: Coding, security, and testing rules for WordPress plugins and themes
+
+# WordPress Development — Copilot Instructions
+
+**Goal:** Generate WordPress code that is secure, performant, testable, and compliant with official WordPress practices. Prefer hooks, small functions, dependency injection (where sensible), and clear separation of concerns.
+
+## 1) Core Principles
+- Never modify WordPress core. Extend via **actions** and **filters**.
+- For plugins, always include a header and guard direct execution in entry PHP files.
+- Use unique prefixes or PHP namespaces to avoid global collisions.
+- Enqueue assets; never inline raw `<script>`/`<style>` in PHP templates.
+- Make user‐facing strings translatable and load the correct text domain.
+
+### Minimal plugin header & guard
+```php
+<?php
+defined('ABSPATH') || exit;
+/**
+ * Plugin Name: Awesome Feature
+ * Description: Example plugin scaffold.
+ * Version: 0.1.0
+ * Author: Example
+ * License: GPL-2.0-or-later
+ * Text Domain: awesome-feature
+ * Domain Path: /languages
+ */
+```
+
+## 2) Coding Standards (PHP, JS, CSS, HTML)
+- Follow **WordPress Coding Standards (WPCS)** and write DocBlocks for public APIs.
+- PHP: Prefer strict comparisons (`===`, `!==`) where appropriate. Be consistent with array syntax and spacing as per WPCS.
+- JS: Match WordPress JS style; prefer `@wordpress/*` packages for block/editor code.
+- CSS: Use BEM‐like class naming when helpful; avoid over‐specific selectors.
+- PHP 7.4+ compatible patterns unless the project specifies higher. Avoid using features not supported by target WP/PHP versions.
+
+### Linting setup suggestions
+```xml
+<?xml version="1.0"?>
+
+<ruleset name="Project WPCS">
+  <description>WordPress Coding Standards for this project.</description>
+  <file>./</file>
+  <exclude-pattern>vendor/*</exclude-pattern>
+  <exclude-pattern>node_modules/*</exclude-pattern>
+  <rule ref="WordPress"/>
+  <rule ref="WordPress-Docs"/>
+  <rule ref="WordPress-Extra"/>
+  <rule ref="PHPCompatibility"/>
+  <config name="testVersion" value="7.4-"/>
+</ruleset>
+```
+
+`composer.json` (snippet):
+
+```json
+{
+  "require-dev": {
+    "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+    "wp-coding-standards/wpcs": "^3.0",
+    "phpcompatibility/php-compatibility": "^9.0"
+  },
+  "scripts": {
+    "lint:php": "phpcs -p",
+    "fix:php": "phpcbf -p"
+  }
+}
+```
+
+`package.json` (snippet):
+
+```json
+{
+  "devDependencies": {
+    "@wordpress/eslint-plugin": "^x.y.z"
+  },
+  "scripts": {
+    "lint:js": "eslint ."
+  }
+}
+```
+
+## 3) Security & Data Handling
+- **Escape on output, sanitize on input.**
+  - Escape: `esc_html()`, `esc_attr()`, `esc_url()`, `wp_kses_post()`.
+  - Sanitize: `sanitize_text_field()`, `sanitize_email()`, `sanitize_key()`, `absint()`, `intval()`.
+- **Capabilities & nonces** for forms, AJAX, REST:
+  - Add nonces with `wp_nonce_field()` and verify via `check_admin_referer()` / `wp_verify_nonce()`.
+  - Restrict mutations with `current_user_can( 'manage_options' /* or specific cap */ )`.
+- **Database:** always use `$wpdb->prepare()` with placeholders; never concatenate untrusted input.
+- **Uploads:** validate MIME/type and use `wp_handle_upload()`/`media_handle_upload()`.
+
+## 4) Internationalization (i18n)
+- Wrap user‐visible strings with translation functions using your text domain:
+  - `__( 'Text', 'awesome-feature' )`, `_x()`, `esc_html__()`.
+- For WordPress.org plugins, rely on WordPress automatic translation loading since WordPress 4.6. If older WordPress support requires `load_plugin_textdomain()`, call it on `init`.
+- Keep a `.pot` in `/languages` and ensure consistent domain usage. Do not ship development or compiled translation artifacts such as `.po`, `.mo`, `.l10n.php`, or compiled `.json` files unless a specific WordPress.org requirement calls for them.
+
+## 5) Performance
+- Defer heavy logic to specific hooks; avoid expensive work on `init`/`wp_loaded` unless necessary.
+- Use transients or object caching for expensive queries; plan invalidation.
+- Enqueue only what you need and conditionally (front vs admin; specific screens/routes).
+- Prefer paginated/parameterized queries over unbounded loops.
+
+## 6) Admin UI & Settings
+- Use **Settings API** for options pages; provide `sanitize_callback` for each setting.
+- For tables, follow `WP_List_Table` patterns. For notices, use the admin notices API.
+- Avoid direct HTML echoing for complex UIs; prefer templates or small view helpers with escaping.
+
+## 7) REST API
+- Register with `register_rest_route()`; always set a `permission_callback`.
+- Validate/sanitize request args via the `args` schema.
+- Return `WP_REST_Response` or arrays/objects that map cleanly to JSON.
+
+## 8) Blocks & Editor (Gutenberg)
+- Use `block.json` + `register_block_type()`; rely on `@wordpress/*` packages.
+- Provide server render callbacks when needed (dynamic blocks).
+- E2E tests should cover: insert block → edit → save → front‐end render.
+
+## 9) Asset Loading
+```php
+add_action('wp_enqueue_scripts', function () {
+  wp_enqueue_style(
+    'af-frontend',
+    plugins_url('assets/frontend.css', __FILE__),
+    [],
+    '0.1.0'
+  );
+
+  wp_enqueue_script(
+    'af-frontend',
+    plugins_url('assets/frontend.js', __FILE__),
+    [ 'wp-i18n', 'wp-element' ],
+    '0.1.0',
+    true
+  );
+});
+```
+- Use `wp_register_style/script` to register first if multiple components depend on the same assets.
+- For admin screens, hook into `admin_enqueue_scripts` and check screen IDs.
+
+## 10) Testing
+### PHP Unit/Integration
+- Use **WordPress test suite** with `PHPUnit` and `WP_UnitTestCase`.
+- Test: sanitization, capability checks, REST permissions, DB queries, hooks.
+- Prefer factories (`self::factory()->post->create()` etc.) to set up fixtures.
+
+```xml
+
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="tests/bootstrap.php" colors="true">
+  <testsuites>
+    <testsuite name="Plugin Test Suite">
+      <directory suffix="Test.php">tests/</directory>
+    </testsuite>
+  </testsuites>
+</phpunit>
+```
+
+```php
+// tests/bootstrap.php (minimal sketch)
+<?php
+$_tests_dir = getenv('WP_TESTS_DIR') ?: '/tmp/wordpress-tests-lib';
+require_once $_tests_dir . '/includes/functions.php';
+tests_add_filter( 'muplugins_loaded', function () {
+  require dirname(__DIR__) . '/awesome-feature.php';
+} );
+require $_tests_dir . '/includes/bootstrap.php';
+```
+### E2E
+- Use Playwright (or Puppeteer) for editor/front‐end flows.
+- Cover basic user journeys and regressions (block insertion, settings save, front‐end render).
+
+## 11) Documentation & Commits
+- Keep `README.md` up to date: install, usage, capabilities, hooks/filters, and test instructions.
+- Use clear, imperative commit messages; reference issues/tickets and summarize impact.
+
+## 12) WordPress.org Directory Review
+
+- Prefix every global symbol and persistent identifier with a distinctive plugin prefix of at least four characters: functions, classes, interfaces, traits, constants, namespaces, options, transients, metadata, hooks, shortcodes, cron events, script/style handles, and localized JavaScript object names. Do not use `wp_`, `_`, `__`, or generic prefixes such as `ai`, `seo`, `wc`, or `woo`. Do not use `function_exists()` or `class_exists()` guards to hide naming collisions; reserve them for genuinely shared libraries. Migrate renamed option keys so existing installations retain their settings.
+- Define the main plugin file, directory, and URL from `__FILE__` in prefixed constants; keep the version in the plugin header and expose it through a prefixed constant if needed. Do not use `WP_PLUGIN_DIR`, `WP_CONTENT_DIR`, `WP_CONTENT_URL`, `WPMU_PLUGIN_DIR`, or hard-coded paths to locate plugin files. Resolve upload storage at runtime with `wp_upload_dir()`.
+- Store data in the database or media library where appropriate. If filesystem storage is necessary, write only under a plugin-specific directory within the runtime uploads directory, protect non-public files, sanitize user-provided basenames with `sanitize_file_name( basename( $path ) )`, and use `WP_Filesystem`. Never write to the plugin, theme, core, or another plugin's directory, or to an arbitrary user-supplied path.
+- Ship only production files in the distribution archive. Exclude development tooling, `node_modules`, tests, demos, caches, CI metadata, release scripts, and compiled translations with `.distignore` or the 10up ignore list. Build with `wp dist-archive` from a clean, preferably `--no-dev`, dependency tree and inspect the resulting ZIP rather than the working tree.
+- Keep bundled third-party libraries on current stable releases and verify the versions included in the shipped archive. Do not ship obfuscated or minified-only code when readable source is required for review.
+- Do not bundle a self-update checker or contact an external update endpoint in a WordPress.org-hosted plugin. Remove `Update URI` values that point outside WordPress.org and rely on the directory updater.
+- Every `register_setting()` call must specify a `sanitize_callback`. Use a dedicated callback for arrays and nested values; scalar sanitizers are not sufficient for structured options.
+- In `readme.txt`, make `Contributors:` a case-sensitive, comma-separated list of real WordPress.org usernames and include the account that owns the plugin slug.
+- Do not use raw `<script>` or `<style>` tags for executable or stylesheet content. Enqueue files with the WordPress APIs, attach inline content with `wp_add_inline_script()` or `wp_add_inline_style()`, and use `admin_enqueue_scripts` for admin screens. A non-executing data placeholder must be justified and escaped.
+- Escape every dynamic value at the point of output with the narrowest context-appropriate function: `esc_url()` for URLs, `esc_attr()` for attributes, `esc_html()` for text, and `wp_kses()` or `wp_kses_post()` for permitted HTML. Do not suppress escaping sniffs without a specific `--` justification.
+- Avoid trademarks and other project names in a plugin name or slug when they imply affiliation. Lead with a genuinely distinctive name; if a third-party service is referenced, make the non-affiliation clear.
+- For every remote service, disclose in `readme.txt` what service is used, why it is used, what data is sent, when it is sent, and links to its terms and privacy policy. Do not track users without explicit consent, load remote code, or hijack the admin dashboard.
+- Verify that `Plugin URI`, `Author URI`, and repository, documentation, terms, and privacy URLs in `readme.txt` are public and resolve successfully. Remove stale or private links.
+- Keep `readme.txt` accurate and complete: include `Stable tag`, `Requires at least`, `Requires PHP`, `Tested up to`, `License`, `License URI`, clear setup and usage steps, and the current plugin slug in installation paths.
+
+### WordPress.org self-audit
+
+```bash
+grep -rnE --include='*.php' --exclude-dir=vendor --exclude-dir=node_modules "function |^[[:space:]]*((abstract|final|readonly)[[:space:]]+)*(class|trait|interface|enum)[[:space:]]|namespace |define\(|const |^[[:space:]]*global[[:space:]]" .
+grep -rnE --include='*.php' --exclude-dir=vendor --exclude-dir=node_modules "(add|get|update|delete)_option\(|(add|get|update|delete)_site_option\(|(get|update|delete)_network_option\(|(set|get|delete)_transient\(|(set|get|delete)_site_transient\(" .
+grep -rnE --include='*.php' --exclude-dir=vendor --exclude-dir=node_modules "register_meta\(|(add|get|update|delete)_(post|user|term|comment)_meta\(|add_shortcode\(|wp_schedule_(single_)?event\(|wp_next_scheduled\(|wp_clear_scheduled_hook\(" .
+grep -rnE --include='*.php' --exclude-dir=vendor --exclude-dir=node_modules "do_action\(|apply_filters\(|add_action\(|add_filter\(|wp_(register|enqueue)_(script|style)\(|wp_localize_script\(|wp_set_script_translations\(|wp_add_inline_(script|style)\(" .
+grep -rnE --include='*.php' --exclude-dir=vendor --exclude-dir=node_modules "WP_PLUGIN_DIR|WP_CONTENT_DIR|WP_CONTENT_URL|WPMU_PLUGIN_DIR|ABSPATH|__DIR__" .
+grep -rnE --include='*.php' --exclude-dir=vendor --exclude-dir=node_modules "file_put_contents|fopen|fwrite|fputs|mkdir|unlink|rename\(|copy\(" .
+grep -rniE --exclude-dir=vendor --exclude-dir=node_modules "plugin-?update-?checker|PucFactory|pre_set_site_transient_update_plugins|puc_" .
+grep -rnE --include='*.php' --exclude-dir=vendor --exclude-dir=node_modules "wp_remote_|curl_|file_get_contents\('https?://|https?://" .
+grep -rnE --include='*.php' --exclude-dir=vendor --exclude-dir=node_modules "<script|<style" .
+grep -rn --exclude-dir=vendor --exclude-dir=node_modules "load_plugin_textdomain\|phpcs:ignore\|phpcs:disable" .
+grep -rnE "^(Stable tag|Requires at least|Requires PHP|Tested up to|License|License URI|Contributors):" readme.txt
+find . -type f \( -name '*.po' -o -name '*.mo' -o -name '*.l10n.php' -o -name 'phpunit.xml*' -o -name '*.phpunit*' -o -name '*.result.cache' \)
+./vendor/bin/phpcs --standard=phpcs.xml .
+wp plugin check my-plugin
+wp dist-archive . my-plugin.zip
+unzip -l my-plugin.zip
+```
+
+These commands are a starting point, not a complete prefix check: they surface the declaration and registration/access call sites (options, site/network options, transients, metadata, shortcodes, cron events, hooks, asset handles, and localized script objects), but you must still read each matched line to confirm the actual option keys, hook/shortcode/cron string names, script/style handles, and localized JavaScript object names are prefixed. Review every match, do not treat local silence as approval, and inspect the actual archive for unwanted files and stale bundled dependencies.
+
+## 13) What Copilot Must Ensure (Checklist)
+
+- ✅ Unique prefixes/namespaces; no accidental globals.
+- ✅ Nonce + capability checks for any write action (AJAX/REST/forms).
+- ✅ Inputs sanitized; outputs escaped.
+- ✅ User‐visible strings wrapped in i18n with correct text domain.
+- ✅ Assets enqueued via APIs (no inline script/style).
+- ✅ Tests added/updated for new behaviors.
+- ✅ Code passes PHPCS (WPCS) and ESLint where applicable.
+- ✅ Avoid direct DB concatenation; always prepare queries.
+- ✅ WordPress.org metadata, public URLs, contributor ownership, and external-service disclosures are accurate.
+- ✅ The shipped archive contains only production files and no self-update checker or unreviewed bundled libraries.
+- ✅ Filesystem writes are confined to approved runtime locations and all settings have sanitization callbacks.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/acquire-codebase-knowledge/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/acquire-codebase-knowledge/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/acquire-codebase-knowledge/SKILL.md
+- **SHA256_FINGERPRINT**: `45b4210df550ecbccb8b15a3a14913a284f9ee07043b2e09d2c19a9f0b0d8aa2`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.107621+00:00
+---
+
+**description**: Use this skill when the user explicitly asks to map, document, or onboard into an existing codebase. Trigger for prompts like "map this codebase", "document this architecture", "onboard me to this repo", or "create codebase docs". Do not trigger for routine feature implementation, bug fixes, or narrow code edits unless the user asks for repository-level discovery.
+
+# Acquire Codebase Knowledge
+
+Produces seven populated documents in `docs/codebase/` covering everything needed to work effectively on the project. Only document what is verifiable from files or terminal output — never infer or assume.
+
+## Output Contract (Required)
+
+Before finishing, all of the following must be true:
+
+1. Exactly these files exist in `docs/codebase/`: `STACK.md`, `STRUCTURE.md`, `ARCHITECTURE.md`, `CONVENTIONS.md`, `INTEGRATIONS.md`, `TESTING.md`, `CONCERNS.md`.
+2. Every claim is traceable to source files, config, or terminal output.
+3. Unknowns are marked as `[TODO]`; intent-dependent decisions are marked `[ASK USER]`.
+4. Every document includes a short "evidence" list with concrete file paths.
+5. Final response includes numbered `[ASK USER]` questions and intent-vs-reality divergences.
+
+## Workflow
+
+Copy and track this checklist:
+
+```
+- [ ] Phase 1: Run scan, read intent documents
+- [ ] Phase 2: Investigate each documentation area
+- [ ] Phase 3: Populate all seven docs in docs/codebase/
+- [ ] Phase 4: Validate docs, present findings, resolve all [ASK USER] items
+```
+
+## Focus Area Mode
+
+If the user supplies a focus area (for example: "architecture only" or "testing and concerns"):
+
+1. Always run Phase 1 in full.
+2. Fully complete focus-area documents first.
+3. For non-focus documents not yet analyzed, keep required sections present and mark unknowns as `[TODO]`.
+4. Still run the Phase 4 validation loop on all seven documents before final output.
+
+### Phase 1: Scan and Read Intent
+
+1. Run the scan script from the target project root:
+   ```bash
+   python3 "$SKILL_ROOT/scripts/scan.py" --output docs/codebase/.codebase-scan.txt
+   ```
+   Where `$SKILL_ROOT` is the absolute path to the skill folder. Works on Windows, macOS, and Linux.
+
+   **Quick start:** If you have the path inline:
+   ```bash
+   python3 /absolute/path/to/skills/acquire-codebase-knowledge/scripts/scan.py --output docs/codebase/.codebase-scan.txt
+   ```
+
+2. Search for `PRD`, `TRD`, `README`, `ROADMAP`, `SPEC`, `DESIGN` files and read them.
+3. Summarise the stated project intent before reading any source code.
+
+### Phase 2: Investigate
+
+Use the scan output to answer questions for each of the seven templates. Load [`references/inquiry-checkpoints.md`](references/inquiry-checkpoints.md) for the full per-template question list.
+
+If the stack is ambiguous (multiple manifest files, unfamiliar file types, no `package.json`), load [`references/stack-detection.md`](references/stack-detection.md).
+
+### Phase 3: Populate Templates
+
+Copy each template from `assets/templates/` into `docs/codebase/`. Fill in this order:
+
+1. [STACK.md](assets/templates/STACK.md) — language, runtime, frameworks, all dependencies
+2. [STRUCTURE.md](assets/templates/STRUCTURE.md) — directory layout, entry points, key files
+3. [ARCHITECTURE.md](assets/templates/ARCHITECTURE.md) — layers, patterns, data flow
+4. [CONVENTIONS.md](assets/templates/CONVENTIONS.md) — naming, formatting, error handling, imports
+5. [INTEGRATIONS.md](assets/templates/INTEGRATIONS.md) — external APIs, databases, auth, monitoring
+6. [TESTING.md](assets/templates/TESTING.md) — frameworks, file organization, mocking strategy
+7. [CONCERNS.md](assets/templates/CONCERNS.md) — tech debt, bugs, security risks, perf bottlenecks
+
+Use `[TODO]` for anything that cannot be determined from code. Use `[ASK USER]` where the right answer requires team intent.
+
+### Phase 4: Validate, Repair, Verify
+
+Run this mandatory validation loop before finalizing:
+
+1. Validate each doc against `references/inquiry-checkpoints.md`.
+2. For each non-trivial claim, confirm at least one evidence reference exists.
+3. If any required section is missing or unsupported:
+  - Fix the document.
+  - Re-run validation.
+4. Repeat until all seven docs pass.
+
+Then present a summary of all seven documents, list every `[ASK USER]` item as a numbered question, and highlight any Intent vs. Reality divergences from Phase 1.
+
+Validation pass criteria:
+
+- No unsupported claims.
+- No empty required sections.
+- Unknowns use `[TODO]` rather than assumptions.
+- Team-intent gaps are explicitly marked `[ASK USER]`.
+
+---
+
+## Gotchas
+
+**Monorepos:** Root `package.json` may have no source — check for `workspaces`, `packages/`, or `apps/` directories. Each workspace may have independent dependencies and conventions. Map each sub-package separately.
+
+**Outdated README:** README often describes intended architecture, not the current one. Cross-reference with actual file structure before treating any README claim as fact.
+
+**TypeScript path aliases:** `tsconfig.json` `paths` config means imports like `@/foo` don't map directly to the filesystem. Map aliases to real paths before documenting structure.
+
+**Generated/compiled output:** Never document patterns from `dist/`, `build/`, `generated/`, `.next/`, `out/`, or `__pycache__/`. These are artefacts — document source conventions only.
+
+**`.env.example` reveals required config:** Secrets are never committed. Read `.env.example`, `.env.template`, or `.env.sample` to discover required environment variables.
+
+**`devDependencies` ≠ production stack:** Only `dependencies` (or equivalent, e.g. `[tool.poetry.dependencies]`) runs in production. Document linters, formatters, and test frameworks separately as dev tooling.
+
+**Test TODOs ≠ production debt:** TODOs inside `test/`, `tests/`, `__tests__/`, or `spec/` are coverage gaps, not production technical debt. Separate them in `CONCERNS.md`.
+
+**High-churn files = fragile areas:** Files appearing most in recent git history have the highest modification rate and likely hidden complexity. Always note them in `CONCERNS.md`.
+
+---
+
+## Anti-Patterns
+
+| ❌ Don't | ✅ Do instead |
+|---------|--------------|
+| "Uses Clean Architecture with Domain/Data layers." (when no such directories exist) | State only what directory structure actually shows. |
+| "This is a Next.js project." (without checking `package.json`) | Check `dependencies` first. State what's actually there. |
+| Guess the database from a variable name like `dbUrl` | Check manifest for `pg`, `mysql2`, `mongoose`, `prisma`, etc. |
+| Document `dist/` or `build/` naming patterns as conventions | Source files only. |
+
+---
+
+## Enhanced Scan Output Sections
+
+The `scan.py` script now produce the following sections in addition to the original output:
+
+- **CODE METRICS** — Total files, lines of code by language, largest files (complexity signals)
+- **CI/CD PIPELINES** — Detected GitHub Actions, GitLab CI, Jenkins, CircleCI, etc.
+- **CONTAINERS & ORCHESTRATION** — Docker, Docker Compose, Kubernetes, Vagrant configs
+- **SECURITY & COMPLIANCE** — Snyk, Dependabot, SECURITY.md, SBOM, security policies
+- **PERFORMANCE & TESTING** — Benchmark configs, profiling markers, load testing tools
+
+Use these sections during Phase 2 to inform investigation questions and identify tool-specific patterns.
+
+---
+
+## Bundled Assets
+
+| Asset | When to load |
+|-------|-------------|
+| [`scripts/scan.py`](scripts/scan.py) | Phase 1 — run first, before reading any code (Python 3.8+ required) |
+| [`references/inquiry-checkpoints.md`](references/inquiry-checkpoints.md) | Phase 2 — load for per-template investigation questions |
+| [`references/stack-detection.md`](references/stack-detection.md) | Phase 2 — only if stack is ambiguous |
+| [`assets/templates/STACK.md`](assets/templates/STACK.md) | Phase 3 step 1 |
+| [`assets/templates/STRUCTURE.md`](assets/templates/STRUCTURE.md) | Phase 3 step 2 |
+| [`assets/templates/ARCHITECTURE.md`](assets/templates/ARCHITECTURE.md) | Phase 3 step 3 |
+| [`assets/templates/CONVENTIONS.md`](assets/templates/CONVENTIONS.md) | Phase 3 step 4 |
+| [`assets/templates/INTEGRATIONS.md`](assets/templates/INTEGRATIONS.md) | Phase 3 step 5 |
+| [`assets/templates/TESTING.md`](assets/templates/TESTING.md) | Phase 3 step 6 |
+| [`assets/templates/CONCERNS.md`](assets/templates/CONCERNS.md) | Phase 3 step 7 |
+
+Template usage mode:
+
+- Default mode: complete only the "Core Sections (Required)" in each template.
+- Extended mode: add optional sections only when the repo complexity justifies them.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/acquire-codebase-knowledge/assets/templates/ARCHITECTURE.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/acquire-codebase-knowledge/assets/templates/ARCHITECTURE.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/acquire-codebase-knowledge/assets/templates/ARCHITECTURE.md
+- **SHA256_FINGERPRINT**: `3b7a958d153c037a6fc19e35e7e9792650d747491340d83ba831714b6ca02b6c`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.245844+00:00
+---
+
+# Architecture
+
+## Core Sections (Required)
+
+### 1) Architectural Style
+
+- Primary style: [layered/feature/event-driven/other]
+- Why this classification: [short evidence-backed rationale]
+- Primary constraints: [2-3 constraints that shape design]
+
+### 2) System Flow
+
+```text
+[entry] -> [processing] -> [domain logic] -> [data/integration] -> [response/output]
+```
+
+Describe the flow in 4-6 steps using file-backed evidence.
+
+### 3) Layer/Module Responsibilities
+
+| Layer or module | Owns | Must not own | Evidence |
+|-----------------|------|--------------|----------|
+| [name] | [responsibility] | [non-responsibility] | [file] |
+
+### 4) Reused Patterns
+
+| Pattern | Where found | Why it exists |
+|---------|-------------|---------------|
+| [singleton/repository/adapter/etc] | [path] | [reason] |
+
+### 5) Known Architectural Risks
+
+- [Risk 1 + impact]
+- [Risk 2 + impact]
+
+### 6) Evidence
+
+- [path/to/entrypoint]
+- [path/to/main-layer-files]
+- [path/to/data-or-integration-layer]
+
+## Extended Sections (Optional)
+
+Add only when needed:
+
+- Startup or initialization order details
+- Async/event topology diagrams
+- Anti-pattern catalog with refactoring paths
+- Failure-mode analysis and resilience posture
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/acquire-codebase-knowledge/assets/templates/CONCERNS.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/acquire-codebase-knowledge/assets/templates/CONCERNS.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/acquire-codebase-knowledge/assets/templates/CONCERNS.md
+- **SHA256_FINGERPRINT**: `d714bef20a5ed8fee1ab5e01041abd18f1d95b93d455e82b371031a6675b6430`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.235617+00:00
+---
+
+# Codebase Concerns
+
+## Core Sections (Required)
+
+### 1) Top Risks (Prioritized)
+
+| Severity | Concern | Evidence | Impact | Suggested action |
+|----------|---------|----------|--------|------------------|
+| [high/med/low] | [issue] | [file or scan output] | [impact] | [next action] |
+
+### 2) Technical Debt
+
+List the most important debt items only.
+
+| Debt item | Why it exists | Where | Risk if ignored | Suggested fix |
+|-----------|---------------|-------|-----------------|---------------|
+| [item] | [reason] | [path] | [risk] | [fix] |
+
+### 3) Security Concerns
+
+| Risk | OWASP category (if applicable) | Evidence | Current mitigation | Gap |
+|------|--------------------------------|----------|--------------------|-----|
+| [risk] | [A01/A03/etc or N/A] | [path] | [what exists] | [what is missing] |
+
+### 4) Performance and Scaling Concerns
+
+| Concern | Evidence | Current symptom | Scaling risk | Suggested improvement |
+|---------|----------|-----------------|-------------|-----------------------|
+| [issue] | [path/metric] | [symptom] | [risk] | [action] |
+
+### 5) Fragile/High-Churn Areas
+
+| Area | Why fragile | Churn signal | Safe change strategy |
+|------|-------------|-------------|----------------------|
+| [path] | [reason] | [recent churn evidence] | [approach] |
+
+### 6) `[ASK USER]` Questions
+
+Add unresolved intent-dependent questions as a numbered list.
+
+1. [ASK USER] [question]
+
+### 7) Evidence
+
+- [scan output section reference]
+- [path/to/code-file]
+- [path/to/config-or-history-evidence]
+
+## Extended Sections (Optional)
+
+Add only when needed:
+
+- Full bug inventory
+- Component-level remediation roadmap
+- Cost/effort estimates by concern
+- Dependency-risk and ownership mapping
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/acquire-codebase-knowledge/assets/templates/CONVENTIONS.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/acquire-codebase-knowledge/assets/templates/CONVENTIONS.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/acquire-codebase-knowledge/assets/templates/CONVENTIONS.md
+- **SHA256_FINGERPRINT**: `c20c1dca3226992b785229b4ba2c08caada775bd0e26a85f1185d0600b6f2a37`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.265757+00:00
+---
+
+# Coding Conventions
+
+## Core Sections (Required)
+
+### 1) Naming Rules
+
+| Item | Rule | Example | Evidence |
+|------|------|---------|----------|
+| Files | [RULE] | [EXAMPLE] | [FILE] |
+| Functions/methods | [RULE] | [EXAMPLE] | [FILE] |
+| Types/interfaces | [RULE] | [EXAMPLE] | [FILE] |
+| Constants/env vars | [RULE] | [EXAMPLE] | [FILE] |
+
+### 2) Formatting and Linting
+
+- Formatter: [TOOL + CONFIG FILE]
+- Linter: [TOOL + CONFIG FILE]
+- Most relevant enforced rules: [RULE_1], [RULE_2], [RULE_3]
+- Run commands: [COMMANDS]
+
+### 3) Import and Module Conventions
+
+- Import grouping/order: [RULE]
+- Alias vs relative import policy: [RULE]
+- Public exports/barrel policy: [RULE]
+
+### 4) Error and Logging Conventions
+
+- Error strategy by layer: [SHORT SUMMARY]
+- Logging style and required context fields: [SUMMARY]
+- Sensitive-data redaction rules: [SUMMARY]
+
+### 5) Testing Conventions
+
+- Test file naming/location rule: [RULE]
+- Mocking strategy norm: [RULE]
+- Coverage expectation: [RULE or TODO]
+
+### 6) Evidence
+
+- [path/to/lint-config]
+- [path/to/format-config]
+- [path/to/representative-source-file]
+
+## Extended Sections (Optional)
+
+Add only for large or inconsistent codebases:
+
+- Layer-specific error handling matrix
+- Language-specific strictness options
+- Repo-specific commit/branching conventions
+- Known convention violations to clean up
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/acquire-codebase-knowledge/assets/templates/INTEGRATIONS.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/acquire-codebase-knowledge/assets/templates/INTEGRATIONS.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/acquire-codebase-knowledge/assets/templates/INTEGRATIONS.md
+- **SHA256_FINGERPRINT**: `60930c9b9aecf63e9c1c19a597bfaba6cab5f44d687e2c751cf034ffe962af25`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.428568+00:00
+---
+
+# External Integrations
+
+## Core Sections (Required)
+
+### 1) Integration Inventory
+
+| System | Type (API/DB/Queue/etc) | Purpose | Auth model | Criticality | Evidence |
+|--------|---------------------------|---------|------------|-------------|----------|
+| [name] | [type] | [purpose] | [auth] | [high/med/low] | [file] |
+
+### 2) Data Stores
+
+| Store | Role | Access layer | Key risk | Evidence |
+|-------|------|--------------|----------|----------|
+| [db/cache/etc] | [role] | [module] | [risk] | [file] |
+
+### 3) Secrets and Credentials Handling
+
+- Credential sources: [env/secrets manager/config]
+- Hardcoding checks: [result]
+- Rotation or lifecycle notes: [known/unknown]
+
+### 4) Reliability and Failure Behavior
+
+- Retry/backoff behavior: [implemented/none/partial]
+- Timeout policy: [where configured]
+- Circuit-breaker or fallback behavior: [if any]
+
+### 5) Observability for Integrations
+
+- Logging around external calls: [yes/no + where]
+- Metrics/tracing coverage: [yes/no + where]
+- Missing visibility gaps: [list]
+
+### 6) Evidence
+
+- [path/to/integration-wrapper]
+- [path/to/config-or-env-template]
+- [path/to/monitoring-or-logging-config]
+
+## Extended Sections (Optional)
+
+Add only when needed:
+
+- Endpoint-by-endpoint catalog
+- Auth flow sequence diagrams
+- SLA/SLO per integration
+- Region/failover topology notes
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/acquire-codebase-knowledge/assets/templates/STACK.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/acquire-codebase-knowledge/assets/templates/STACK.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/acquire-codebase-knowledge/assets/templates/STACK.md
+- **SHA256_FINGERPRINT**: `0faf167cb857c14f4f8fbdbebf58727440d80c275fa483dedd7a08e2ac3ebe12`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.344393+00:00
+---
+
+# Technology Stack
+
+## Core Sections (Required)
+
+### 1) Runtime Summary
+
+| Area | Value | Evidence |
+|------|-------|----------|
+| Primary language | [VALUE] | [FILE_PATH] |
+| Runtime + version | [VALUE] | [FILE_PATH] |
+| Package manager | [VALUE] | [FILE_PATH] |
+| Module/build system | [VALUE] | [FILE_PATH] |
+
+### 2) Production Frameworks and Dependencies
+
+List only high-impact production dependencies (frameworks, data, transport, auth).
+
+| Dependency | Version | Role in system | Evidence |
+|------------|---------|----------------|----------|
+| [NAME] | [VERSION] | [ROLE] | [FILE_PATH] |
+
+### 3) Development Toolchain
+
+| Tool | Purpose | Evidence |
+|------|---------|----------|
+| [TOOL] | [LINT/FORMAT/TEST/BUILD] | [FILE_PATH] |
+
+### 4) Key Commands
+
+```bash
+[install command]
+[build command]
+[test command]
+[lint command]
+```
+
+### 5) Environment and Config
+
+- Config sources: [LIST FILES]
+- Required env vars: [VAR_1], [VAR_2], [TODO]
+- Deployment/runtime constraints: [SHORT NOTE]
+
+### 6) Evidence
+
+- [path/to/manifest]
+- [path/to/runtime-config]
+- [path/to/build-or-ci-config]
+
+## Extended Sections (Optional)
+
+Add only when needed for complex repos:
+
+- Full dependency taxonomy by category
+- Detailed compiler/runtime flags
+- Environment matrix (dev/stage/prod)
+- Process manager and container runtime details
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/acquire-codebase-knowledge/assets/templates/STRUCTURE.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/acquire-codebase-knowledge/assets/templates/STRUCTURE.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/acquire-codebase-knowledge/assets/templates/STRUCTURE.md
+- **SHA256_FINGERPRINT**: `29a5a387c894135c41c74a1b3e629ece88707c0a56aa9e4153ec9682f5c0c373`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.347230+00:00
+---
+
+# Codebase Structure
+
+## Core Sections (Required)
+
+### 1) Top-Level Map
+
+List only meaningful top-level directories and files.
+
+| Path | Purpose | Evidence |
+|------|---------|----------|
+| [path/] | [purpose] | [source] |
+
+### 2) Entry Points
+
+- Main runtime entry: [FILE]
+- Secondary entry points (worker/cli/jobs): [FILES or NONE]
+- How entry is selected (script/config): [NOTE]
+
+### 3) Module Boundaries
+
+| Boundary | What belongs here | What must not be here |
+|----------|-------------------|------------------------|
+| [module/layer] | [responsibility] | [forbidden logic] |
+
+### 4) Naming and Organization Rules
+
+- File naming pattern: [kebab/camel/Pascal + examples]
+- Directory organization pattern: [feature/layer/domain]
+- Import aliasing or path conventions: [RULE]
+
+### 5) Evidence
+
+- [path/to/root-tree-source]
+- [path/to/entry-config]
+- [path/to/key-module]
+
+## Extended Sections (Optional)
+
+Add only when repository complexity requires it:
+
+- Subdirectory deep maps by feature/layer
+- Middleware/boot order details
+- Generated-vs-source layout boundaries
+- Monorepo workspace-level structure maps
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/acquire-codebase-knowledge/assets/templates/TESTING.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/acquire-codebase-knowledge/assets/templates/TESTING.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/acquire-codebase-knowledge/assets/templates/TESTING.md
+- **SHA256_FINGERPRINT**: `941a0f400441660a5fb9a28f43318f4a13f1a1c79e8cfac03cdf893cd6c3db85`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.333086+00:00
+---
+
+# Testing Patterns
+
+## Core Sections (Required)
+
+### 1) Test Stack and Commands
+
+- Primary test framework: [NAME + VERSION]
+- Assertion/mocking tools: [TOOLS]
+- Commands:
+
+```bash
+[run all tests]
+[run unit tests]
+[run integration/e2e tests]
+[run coverage]
+```
+
+### 2) Test Layout
+
+- Test file placement pattern: [co-located/tests folder/etc]
+- Naming convention: [pattern]
+- Setup files and where they run: [paths]
+
+### 3) Test Scope Matrix
+
+| Scope | Covered? | Typical target | Notes |
+|-------|----------|----------------|-------|
+| Unit | [yes/no] | [modules/services] | [notes] |
+| Integration | [yes/no] | [API/data boundaries] | [notes] |
+| E2E | [yes/no] | [user flows] | [notes] |
+
+### 4) Mocking and Isolation Strategy
+
+- Main mocking approach: [module/class/network]
+- Isolation guarantees: [what is reset and when]
+- Common failure mode in tests: [short note]
+
+### 5) Coverage and Quality Signals
+
+- Coverage tool + threshold: [value or TODO]
+- Current reported coverage: [value or TODO]
+- Known gaps/flaky areas: [list]
+
+### 6) Evidence
+
+- [path/to/test-config]
+- [path/to/representative-test-file]
+- [path/to/ci-or-coverage-config]
+
+## Extended Sections (Optional)
+
+Add only when needed:
+
+- Framework-specific suite patterns
+- Detailed mock recipes per dependency type
+- Historical flaky test catalog
+- Test performance bottlenecks and optimization ideas
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/acquire-codebase-knowledge/references/inquiry-checkpoints.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/acquire-codebase-knowledge/references/inquiry-checkpoints.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/acquire-codebase-knowledge/references/inquiry-checkpoints.md
+- **SHA256_FINGERPRINT**: `d06d9de9b30ebfe73a8f1034bfc1f2c4b68e45bd8425d56df8e4d48f06673dce`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.453653+00:00
+---
+
+# Inquiry Checkpoints
+
+Per-template investigation questions for Phase 2 of the acquire-codebase-knowledge workflow. For each template area, look for answers in the scan output first, then read source files to fill gaps.
+
+---
+
+## 1. STACK.md — Tech Stack
+
+- What is the primary language and exact version? (check `.nvmrc`, `go.mod`, `pyproject.toml`, Docker `FROM` line)
+- What package manager is used? (`npm`, `yarn`, `pnpm`, `go mod`, `pip`, `uv`)
+- What are the core runtime frameworks? (web server, ORM, DI container)
+- What do `dependencies` (production) vs `devDependencies` (dev tooling) contain?
+- Is there a Docker image and what base image does it use?
+- What are the key scripts in `package.json` / `Makefile` / `pyproject.toml`?
+
+## 2. STRUCTURE.md — Directory Layout
+
+- Where does source code live? (usually `src/`, `lib/`, or project root for Go)
+- What are the entry points? (check `main` in `package.json`, `scripts.start`, `cmd/main.go`, `app.py`)
+- What is the stated purpose of each top-level directory?
+- Are there non-obvious directories (e.g., `eng/`, `platform/`, `infra/`)?
+- Are there hidden config directories (`.github/`, `.vscode/`, `.husky/`)?
+- What naming conventions do directories follow? (camelCase, kebab-case, domain-based vs layer-based)
+
+## 3. ARCHITECTURE.md — Patterns
+
+- Is the code organized by layer (controllers → services → repos) or by feature?
+- What is the primary data flow? Trace one request or command from entry to data store.
+- Are there singletons, dependency injection patterns, or explicit initialization order requirements?
+- Are there background workers, queues, or event-driven components?
+- What design patterns appear repeatedly? (Factory, Repository, Decorator, Strategy)
+
+## 4. CONVENTIONS.md — Coding Standards
+
+- What is the file naming convention? (check 10+ files — camelCase, kebab-case, PascalCase)
+- What is the function and variable naming convention?
+- Are private methods/fields prefixed (e.g., `_methodName`, `#field`)?
+- What linter and formatter are configured? (check `.eslintrc`, `.prettierrc`, `golangci.yml`)
+- What are the TypeScript strictness settings? (`strict`, `noImplicitAny`, etc.)
+- How are errors handled at each layer? (throw vs. return structured error)
+- What logging library is used and what is the log message format?
+- How are imports organized? (barrel exports, path aliases, grouping rules)
+
+## 5. INTEGRATIONS.md — External Services
+
+- What external APIs are called? (search for `axios.`, `fetch(`, `http.Get(`, base URLs in constants)
+- How are credentials stored and accessed? (`.env`, secrets manager, env vars)
+- What databases are connected? (check manifest for `pg`, `mongoose`, `prisma`, `typeorm`, `sqlalchemy`)
+- Is there an API gateway, service mesh, or proxy between the app and external services?
+- What monitoring or observability tools are used? (APM, Prometheus, logging pipeline)
+- Are there message queues or event buses? (Kafka, RabbitMQ, SQS, Pub/Sub)
+
+## 6. TESTING.md — Test Setup
+
+- What test runner is configured? (check `scripts.test` in `package.json`, `pytest.ini`, `go test`)
+- Where are test files located? (alongside source, in `tests/`, in `__tests__/`)
+- What assertion library is used? (Jest expect, Chai, pytest assert)
+- How are external dependencies mocked? (jest.mock, dependency injection, fixtures)
+- Are there integration tests that hit real services vs. unit tests with mocks?
+- Is there a coverage threshold enforced? (check `jest.config.js`, `.nycrc`, `pyproject.toml`)
+
+## 7. CONCERNS.md — Known Issues
+
+- How many TODOs/FIXMEs/HACKs are in production code? (see scan output)
+- Which files have the highest git churn in the last 90 days? (see scan output)
+- Are there any files over 500 lines that mix multiple responsibilities?
+- Do any services make sequential calls that could be parallelized?
+- Are there hardcoded values (URLs, IDs, magic numbers) that should be config?
+- What security risks exist? (missing input validation, raw error messages exposed to clients, missing auth checks)
+- Are there performance patterns that don't scale? (N+1 queries, in-memory caches in multi-instance setups)
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/acquire-codebase-knowledge/references/stack-detection.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/acquire-codebase-knowledge/references/stack-detection.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/acquire-codebase-knowledge/references/stack-detection.md
+- **SHA256_FINGERPRINT**: `9baaaaadbebdfd53099875a9f4920d2fcb236efe040655a2d43217a6a31a4c9f`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.476093+00:00
+---
+
+# Stack Detection Reference
+
+Load this file when the tech stack is ambiguous — e.g., multiple manifest files present, unfamiliar file extensions, or no obvious `package.json` / `go.mod`.
+
+---
+
+## Manifest File → Ecosystem
+
+| File | Ecosystem | Key fields to read |
+|------|-----------|--------------------|
+| `package.json` | Node.js / JavaScript / TypeScript | `dependencies`, `devDependencies`, `scripts`, `main`, `type`, `engines` |
+| `go.mod` | Go | Module path, Go version, `require` block |
+| `requirements.txt` | Python (pip) | Package list with pinned versions |
+| `Pipfile` | Python (pipenv) | `[packages]`, `[dev-packages]`, `[requires]` python version |
+| `pyproject.toml` | Python (poetry / uv / hatch) | `[tool.poetry.dependencies]`, `[project]`, `[build-system]` |
+| `setup.py` / `setup.cfg` | Python (setuptools, legacy) | `install_requires`, `python_requires` |
+| `Cargo.toml` | Rust | `[dependencies]`, `[[bin]]`, `[lib]` |
+| `pom.xml` | Java / Kotlin (Maven) | `<dependencies>`, `<artifactId>`, `<groupId>`, `<java.version>` |
+| `build.gradle` / `build.gradle.kts` | Java / Kotlin (Gradle) | `dependencies {}`, `sourceCompatibility` |
+| `composer.json` | PHP | `require`, `require-dev` |
+| `Gemfile` | Ruby | `gem` declarations, `ruby` version constraint |
+| `mix.exs` | Elixir | `deps/0`, `elixir: "~> X.Y"` |
+| `pubspec.yaml` | Dart / Flutter | `dependencies`, `dev_dependencies`, `environment.sdk` |
+| `*.csproj` | .NET / C# | `<PackageReference>`, `<TargetFramework>` |
+| `*.sln` | .NET solution | References multiple `.csproj` projects |
+| `deno.json` / `deno.jsonc` | Deno (TypeScript runtime) | `imports`, `tasks` |
+| `bun.lockb` | Bun (JavaScript runtime) | Binary lockfile — check `package.json` for deps |
+
+---
+
+## Language Runtime Version Detection
+
+| Language | Where to find the version |
+|----------|--------------------------|
+| Node.js | `.nvmrc`, `.node-version`, `engines.node` in `package.json`, Docker `FROM node:X` |
+| Python | `.python-version`, `pyproject.toml [requires-python]`, Docker `FROM python:X` |
+| Go | First line of `go.mod` (`go 1.21`) |
+| Java | `<java.version>` in `pom.xml`, `sourceCompatibility` in `build.gradle`, Docker `FROM eclipse-temurin:X` |
+| Ruby | `.ruby-version`, `Gemfile` `ruby 'X.Y.Z'` |
+| Rust | `rust-toolchain.toml`, `rust-toolchain` file |
+| .NET | `<TargetFramework>` in `.csproj` (e.g., `net8.0`) |
+
+---
+
+## Framework Detection (Node.js / TypeScript)
+
+| Dependency in `package.json` | Framework |
+|-----------------------------|-----------|
+| `express` | Express.js (minimal HTTP server) |
+| `fastify` | Fastify (high-performance HTTP server) |
+| `next` | Next.js (SSR/SSG React — check for `pages/` or `app/` directory) |
+| `nuxt` | Nuxt.js (SSR/SSG Vue) |
+| `@nestjs/core` | NestJS (opinionated Node.js framework with DI) |
+| `koa` | Koa (middleware-focused, no built-in router) |
+| `@hapi/hapi` | Hapi |
+| `@trpc/server` | tRPC (type-safe API without REST/GraphQL schemas) |
+| `routing-controllers` | routing-controllers (decorator-based Express wrapper) |
+| `typeorm` | TypeORM (SQL ORM with decorators) |
+| `prisma` | Prisma (type-safe ORM, check `prisma/schema.prisma`) |
+| `mongoose` | Mongoose (MongoDB ODM) |
+| `sequelize` | Sequelize (SQL ORM) |
+| `drizzle-orm` | Drizzle (lightweight SQL ORM) |
+| `react` without `next` | Vanilla React SPA (check for `react-router-dom`) |
+| `vue` without `nuxt` | Vanilla Vue SPA |
+
+---
+
+## Framework Detection (Python)
+
+| Package | Framework |
+|---------|-----------|
+| `fastapi` | FastAPI (async REST, auto OpenAPI docs) |
+| `flask` | Flask (minimal WSGI web framework) |
+| `django` | Django (batteries-included, check `settings.py`) |
+| `starlette` | Starlette (ASGI, often used as FastAPI base) |
+| `aiohttp` | aiohttp (async HTTP client and server) |
+| `sqlalchemy` | SQLAlchemy (SQL ORM; check for `alembic` migrations) |
+| `alembic` | Alembic (SQLAlchemy migration tool) |
+| `pydantic` | Pydantic (data validation; core to FastAPI) |
+| `celery` | Celery (distributed task queue) |
+
+---
+
+## Monorepo Detection
+
+Check these signals in order:
+
+1. `pnpm-workspace.yaml` — pnpm workspaces
+2. `lerna.json` — Lerna monorepo
+3. `nx.json` — Nx monorepo (also check `workspace.json`)
+4. `turbo.json` — Turborepo
+5. `rush.json` — Rush (Microsoft monorepo manager)
+6. `moon.yml` — Moon
+7. `package.json` with `"workspaces": [...]` — npm/yarn workspaces
+8. Presence of `packages/`, `apps/`, `libs/`, or `services/` directories with their own `package.json`
+
+If monorepo is detected: each workspace may have **independent** dependencies and conventions. Map each sub-package separately in `STACK.md` and note the monorepo structure in `STRUCTURE.md`.
+
+---
+
+## TypeScript Path Alias Detection
+
+If `tsconfig.json` has a `paths` key, imports with non-relative prefixes are aliases. Map them before documenting structure.
+
+```json
+// tsconfig.json example
+"paths": {
+  "@/*": ["./src/*"],
+  "@components/*": ["./src/components/*"],
+  "@utils/*": ["./src/utils/*"]
+}
+```
+
+Imports like `import { foo } from '@/utils/bar'` resolve to `src/utils/bar`. Document as `src/utils/bar`, not `@/utils/bar`.
+
+---
+
+## Docker Base Image → Runtime
+
+If no manifest file is present but a `Dockerfile` exists, the `FROM` line reveals the runtime:
+
+| FROM line pattern | Runtime |
+|------------------|---------|
+| `FROM node:X` | Node.js X |
+| `FROM python:X` | Python X |
+| `FROM golang:X` | Go X |
+| `FROM eclipse-temurin:X` | Java X (Eclipse Temurin JDK) |
+| `FROM mcr.microsoft.com/dotnet/aspnet:X` | .NET X |
+| `FROM ruby:X` | Ruby X |
+| `FROM rust:X` | Rust X |
+| `FROM alpine` (alone) | Check what's installed via `RUN apk add` |
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/acreadiness-assess/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/acreadiness-assess/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/acreadiness-assess/SKILL.md
+- **SHA256_FINGERPRINT**: `38898d479286271558ba0d6a2a0d9f0ca2fde4db778f77db7ecf7525571d0838`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.473323+00:00
+---
+
+**description**: Run the AgentRC readiness assessment on the current repository and produce a static HTML dashboard at reports/index.html. Wraps `npx github:microsoft/agentrc readiness` and hands off rendering to the @ai-readiness-reporter custom agent. Supports policies (--policy) for org-specific scoring. Use when asked to assess, audit, or score the AI readiness of a repo.
+
+# /acreadiness-assess — AI-readiness assessment
+
+Use this skill whenever the user asks for an **AI-readiness assessment**, a **readiness check**, an **audit**, or wants to **see how AI-ready** their repository is.
+
+This skill is the *Measure* step in AgentRC's **Measure → Generate → Maintain** loop. The result is a self-contained HTML dashboard the user can open with `file://` or commit to the repo.
+
+## Steps
+
+1. **Confirm prerequisites.** Node 20+ must be on PATH. If unsure, run `node --version`.
+
+2. **Decide on a policy** (optional but encouraged):
+   - If the user provided `--policy <source>`, capture it.
+   - Otherwise check `agentrc.config.json` for a `policies` array.
+   - If neither, run with no policy (built-in defaults).
+   - For a primer on policies, suggest the `acreadiness-policy` skill.
+
+3. **Run the readiness scan** in the repo root with structured output:
+   ```bash
+   npx -y github:microsoft/agentrc readiness --json [--policy <source>] [--per-area]
+   ```
+   The `CommandResult<T>` JSON envelope is your input for the next step.
+
+4. **Hand off to the `ai-readiness-reporter` custom agent** to interpret the JSON and produce `reports/index.html`. The agent renders via the bundled template `report-template.html` (shipped alongside this skill) so every report has an identical look & feel. The agent:
+   - Reads the bundled `report-template.html` and substitutes placeholders with real data.
+   - Inlines all CSS, ships a single static file (works under `file://`).
+   - Renders maturity level, overall score, grade, pass-rate vs threshold.
+   - Breaks down all 9 pillars across **Repo Health** (8) and **AI Setup** (1) with *what it measures*, *why it matters for AI*, *current state*, and *a specific recommendation*.
+   - Tags every pillar with an **AI relevance** badge (High / Medium / Low).
+   - Surfaces **Extras** separately (they never affect the score).
+   - Shows the **Active Policy** including any disabled/overridden criteria and thresholds.
+   - Produces a **Prioritised Remediation Plan** (🔴 Fix First / 🟡 Fix Next / 🔵 Plan).
+   - Embeds the raw AgentRC JSON for reuse.
+
+5. **Tell the user where the report lives** (`reports/index.html`) and how to open it. Summarise in chat: maturity level, overall score, top three lowest pillars, and the single highest-leverage next action (almost always: run the `acreadiness-generate-instructions` skill).
+
+## Notes
+
+- AgentRC also has a built-in HTML renderer (`--visual` / `--output report.html`) but its output is intentionally generic. This skill produces a tailored, opinionated dashboard via the custom agent — closer to a code review than a metrics dump.
+- For CI gating, recommend `agentrc readiness --fail-level <n>` (1–5).
+- The skill never modifies repository files other than creating `reports/index.html`.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/acreadiness-generate-instructions/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/acreadiness-generate-instructions/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/acreadiness-generate-instructions/SKILL.md
+- **SHA256_FINGERPRINT**: `e807cf78a452ec7ec19671a656e749d276db3ee525236737a0d2af42a0463fe3`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.491862+00:00
+---
+
+**description**: Generate tailored AI agent instruction files via AgentRC instructions command. Produces .github/copilot-instructions.md (default, recommended for Copilot in VS Code) plus optional per-area .instructions.md files with applyTo globs for monorepos. Use after running /acreadiness-assess to close gaps in the AI Tooling pillar.
+
+# /acreadiness-generate-instructions — write AI agent instructions
+
+Use this skill whenever the user wants to **create**, **regenerate**, or **refresh** their custom instructions for AI coding agents (Copilot, Claude, etc.). This is the *Generate* step in AgentRC's **Measure → Generate → Maintain** loop and the single highest-leverage action for the **AI Tooling** pillar.
+
+## Output options
+
+VS Code recognises several instruction file types — AgentRC generates the most common ones:
+
+| File | Scope | When to use |
+|---|---|---|
+| `.github/copilot-instructions.md` | Always-on, whole workspace | **Default** — VS Code Copilot's native instruction file |
+| `AGENTS.md` | Always-on, whole workspace | Multi-agent repos (Copilot + Claude + others) |
+| `.github/instructions/*.instructions.md` | Scoped by `applyTo` glob | Per-area / per-language rules in monorepos |
+| `CLAUDE.md` | Claude-specific | Add via `--claude-md` (nested only) |
+
+## Strategies
+
+- **`flat`** *(default)* — single `.github/copilot-instructions.md` at the chosen path. Simple, easy to review.
+- **`nested`** — hub at `.github/copilot-instructions.md` + per-topic detail files at `.github/instructions/<topic>.instructions.md`, each with an `applyTo` glob so VS Code only loads the topic when it's relevant. Better for large or multi-stack repos.
+
+> **Why `.github/instructions/` and not `.agents/`?** AgentRC's default nested layout writes to `.agents/`, which is the right home for *agent-agnostic* repos (Copilot + Claude + Cursor reading `AGENTS.md`). For VS Code Copilot specifically, the native location is `.github/instructions/` with `applyTo` frontmatter — that's what Copilot auto-discovers. This skill rewrites AgentRC's nested output to the VS Code-native location whenever the main output is `.github/copilot-instructions.md`. If you instead chose `--output AGENTS.md`, nested keeps AgentRC's default `.agents/` layout.
+
+For monorepos, generate **area-scoped** instructions with `--areas`, `--area <name>`, or `--areas-only`. Areas are defined in `agentrc.config.json`. Per-area output is written as VS Code `.instructions.md` files with an `applyTo` glob (see below).
+
+### Topic vs area `.instructions.md` files
+
+Both end up in `.github/instructions/` but they answer different questions:
+
+| Kind | Filename example | `applyTo` example | Where it comes from |
+|---|---|---|---|
+| **Topic** (nested) | `testing.instructions.md` | `**/*.{test,spec}.{ts,tsx,js}` | AgentRC `--strategy nested` topic split |
+| **Area** (monorepo) | `frontend.instructions.md` | `apps/frontend/**` | `agentrc.config.json` areas + `--areas` |
+
+You can have both at once: a nested set of topic files plus per-area files for a monorepo.
+
+## Per-area files with `applyTo`
+
+When the user opts into areas, emit one VS Code-native `.instructions.md` file per area at `.github/instructions/<area>.instructions.md`. Each file MUST start with frontmatter declaring the glob the rules apply to:
+
+```markdown
+---
+applyTo: "apps/frontend/**"
+---
+
+# Frontend area instructions
+
+...AgentRC-generated content for this area...
+```
+
+Workflow:
+
+1. **Read `agentrc.config.json`** to discover declared areas and their `paths` / globs. If `paths` is missing, ask the user for the glob (e.g. `src/api/**`).
+2. **Run `agentrc instructions --areas`** (or `--area <name>`) to produce the per-area body content.
+3. **Wrap each area's content** in `.github/instructions/<area>.instructions.md` with the `applyTo` frontmatter taken from the area's `paths`. If the user passed `--apply-to <glob>` on a single-area call, use that glob verbatim.
+4. **Leave the main file alone** — the root `.github/copilot-instructions.md` stays as the always-on instructions; `.instructions.md` files only kick in for matching paths.
+
+Naming: lowercase, kebab-case area name. Examples: `.github/instructions/frontend.instructions.md`, `.github/instructions/api.instructions.md`, `.github/instructions/infra.instructions.md`.
+
+## Steps
+
+1. **Pick the target file**. **Default to `.github/copilot-instructions.md`.** Switch to `AGENTS.md` only if the user mentions multi-agent / Claude / Cursor support.
+2. **Always ask which strategy to use** — `flat` or `nested` — unless the user already specified one in their message or via `--strategy`. Present the trade-off briefly:
+   - **Flat** *(default)* — one `.github/copilot-instructions.md`. Simple, easy to review in a single PR. Best for small/medium repos with one stack.
+   - **Nested** — hub `.github/copilot-instructions.md` + per-topic `.github/instructions/<topic>.instructions.md` files (each with an `applyTo` glob so VS Code only loads them when relevant). Best for large or multi-stack repos. Add `--claude-md` to also emit `CLAUDE.md`.
+   Recommend `nested` proactively when the repo has > 5 top-level directories, multiple stacks, or already uses a monorepo tool (turbo/nx/pnpm workspaces).
+3. **Detect monorepo areas** by reading `agentrc.config.json`. If areas exist, ask the user whether they want **per-area `.instructions.md` files with `applyTo`** in addition to the root file. Default to "yes" when `agentrc.config.json` declares areas.
+4. **Run dry-run first** so the user can preview:
+   ```bash
+   npx -y github:microsoft/agentrc instructions --output <file> --strategy <flat|nested> [--areas|--area <name>] [--claude-md] --dry-run
+   ```
+5. **Show a short summary** of what would change — files that would be created or overwritten, area count + their `applyTo` globs, model used (default `claude-sonnet-4.6`).
+6. **On confirmation, run the same command without `--dry-run`** (and optionally `--force` if files already exist).
+7. **Post-process layout for Copilot output**:
+   - **If `--output` ends in `copilot-instructions.md` and strategy is `nested`**: move/rewrite AgentRC's `.agents/<topic>.md` files to `.github/instructions/<topic>.instructions.md`. Add frontmatter to each file with an appropriate `applyTo` glob (see "Topic applyTo defaults" below). Delete the now-empty `.agents/` directory.
+   - **If `--areas` was used**: also write `.github/instructions/<area>.instructions.md` for every area, using each area's `paths` from `agentrc.config.json` as the `applyTo` glob (override with `--apply-to` for single-area calls).
+   - **If `--output AGENTS.md`** was chosen: keep AgentRC's native `.agents/` layout for nested — agent-agnostic readers expect it there.
+   Create the `.github/instructions/` directory if missing.
+
+### Topic `applyTo` defaults
+
+When promoting AgentRC's nested topic files to `.instructions.md`, use these defaults unless the user specifies otherwise:
+
+| Topic | Default `applyTo` |
+|---|---|
+| `testing` | `**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}` |
+| `style` / `code-quality` / `formatting` | `**/*.{ts,tsx,js,jsx,mjs,cjs,py,go,rs,java,kt,cs}` |
+| `build` / `ci` | `**/{package.json,turbo.json,nx.json,.github/workflows/**}` |
+| `docs` | `**/*.md` |
+| `security` | `**` |
+| anything else / hub-level | `**` |
+8. **Verify** by reading the generated file(s) back and showing the user a 1-paragraph synopsis: stack detected, conventions captured, length, list of `.instructions.md` files with their globs.
+9. **Suggest next steps**:
+   - Re-run the `assess` skill to confirm the AI Tooling pillar score improved.
+   - If the user already has both `copilot-instructions.md` and `AGENTS.md`, recommend consolidating to a single source of truth (AgentRC flags this at maturity Level 2+).
+
+## Notes
+
+- AgentRC reads your **actual code** — no templates. Output reflects detected languages, frameworks, and conventions.
+- `--claude-md` (nested strategy only) also emits `CLAUDE.md`.
+- VS Code applies `.instructions.md` files automatically when the active file matches `applyTo`. The root `.github/copilot-instructions.md` always loads.
+- Never run this skill non-interactively in CI; instructions are part of the repo and should land via PR.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/acreadiness-policy/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/acreadiness-policy/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/acreadiness-policy/SKILL.md
+- **SHA256_FINGERPRINT**: `18cae1eb6bd7d4738491d35330463177cae02e8dd20c3f2d80e00fdb51ea92f6`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.557145+00:00
+---
+
+**description**: Help the user pick, write, or apply an AgentRC policy. Policies customise readiness scoring by disabling irrelevant checks, overriding impact/level, setting pass-rate thresholds, or chaining org baselines with team overrides. Use when the user asks about strict mode, AI-only scoring, custom weights, CI gating, or wants org-wide standardisation.
+
+# /acreadiness-policy — AgentRC policies
+
+Use this skill when the user asks about **policies**, **strict mode**, **custom scoring**, **disabling checks**, **org standards**, or **CI gating** of readiness.
+
+A policy is a small JSON file with three optional sections — `criteria`, `extras`, `thresholds` — that customise how AgentRC scores readiness.
+
+## Built-in examples
+
+AgentRC ships with three example policies in `examples/policies/`:
+
+| Policy | What it does |
+|---|---|
+| `strict.json` | 100% pass rate, raises impact on key criteria |
+| `ai-only.json` | Disables all repo-health checks, focuses on AI tooling |
+| `repo-health-only.json` | Disables AI checks, focuses on traditional quality |
+
+Recommend these as starting points before writing a custom policy.
+
+## Policy schema
+
+```jsonc
+{
+  "name": "my-policy",
+  "criteria": {
+    "disable":  ["env-example", "observability", "dependabot"],
+    "override": {
+      "readme":      { "impact": "high", "level": 2 },
+      "lint-config": { "title": "Linter required" }
+    }
+  },
+  "extras": {
+    "disable": ["pre-commit"]
+  },
+  "thresholds": {
+    "passRate": 0.9
+  }
+}
+```
+
+### Impact weights
+
+| Impact | Weight |
+|---|---|
+| critical | 5 |
+| high | 4 |
+| medium | 3 |
+| low | 2 |
+| info | 0 |
+
+`Score = 1 − (deductions / max possible weight)`. Grades: **A** ≥ 0.9, **B** ≥ 0.8, **C** ≥ 0.7, **D** ≥ 0.6, **F** < 0.6.
+
+## Sub-commands
+
+### `show`
+List policies currently in effect (from `agentrc.config.json` `policies` array, or none).
+
+### `new <name>`
+Scaffold `policies/<name>.json` with sensible defaults. Walk the user through:
+1. **What to disable** — irrelevant pillars or extras for their stack (e.g. disable `observability` for a static site).
+2. **What to raise** — override `impact` to `high` or `critical` for must-haves (e.g. `readme`, `codeowners`).
+3. **Pass-rate threshold** — typical org baselines: `0.7` (lenient), `0.85` (standard), `1.0` (strict).
+4. Reference the policy from `agentrc.config.json`:
+   ```json
+   { "policies": ["./policies/<name>.json"] }
+   ```
+
+### `apply <path-or-pkg>`
+Run `agentrc readiness --json --policy <source>` and re-render the report by handing off to the `assess` skill / `ai-readiness-reporter` agent. Supports chaining:
+```bash
+npx -y github:microsoft/agentrc readiness --json --policy ./org-baseline.json,./team-frontend.json
+```
+
+## CI gating
+
+Combine policies with `--fail-level` to enforce a minimum maturity level in CI:
+
+```yaml
+- run: npx -y github:microsoft/agentrc readiness --policy ./policies/strict.json --fail-level 3
+```
+
+## Advanced
+
+JSON policies can disable, override, and set thresholds — but **cannot add new criteria**. For new detection logic, point users at AgentRC's TypeScript plugin system (`docs/dev/plugins.md`).
+
+## Operating rules
+
+- **Never silently disable a pillar.** If the user wants to disable `observability`, confirm and explain the trade-off.
+- **Prefer overriding `impact` over disabling.** Disabling hides the gap entirely; overriding lets it still appear in the report.
+- **Recommend extras stay enabled.** They cost nothing — they don't affect the score.
+- **Suggest layering** — most orgs want a baseline policy + per-team overrides chained with `--policy a.json,b.json`.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/ad-campaign-analyzer/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/ad-campaign-analyzer/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/ad-campaign-analyzer/SKILL.md
+- **SHA256_FINGERPRINT**: `c856be70850c508c20536e56adad7175f5a0ca3bba72bf71b97192f998b20eae`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.698564+00:00
+---
+
+**description**: Use this skill when the user shares ad campaign performance data and asks what to cut, scale, or test. Trigger for prompts like "analyze my ad campaigns", "where am I wasting ad spend", "reallocate my ad budget", "which ads are actually working", or "ROAS analysis". Do not trigger for campaign planning or creative generation without performance data.
+
+# Ad Campaign Analyzer
+
+Take raw campaign performance data and turn it into clear decisions. This skill doesn't just summarize metrics — it diagnoses problems, identifies winners, checks statistical significance, and tells you exactly what to cut, scale, and test next. Then it goes further: it compares channels on equal terms, finds where you're over-spending vs under-spending relative to results, and produces a concrete budget reallocation plan.
+
+**Core principle:** Most startup founders check their ad dashboard, see a ROAS number, and either panic or celebrate. This skill gives you the nuanced analysis a paid media specialist would: what's actually significant, what's noise, and where your next dollar should go. It also solves the allocation problem — most startups either spread budget too thin across channels (no channel gets enough to learn) or dump everything into one channel (missing cheaper opportunities elsewhere).
+
+## When to Use
+
+- "Analyze my Google Ads performance"
+- "Which ads should I kill?"
+- "Is this campaign working?"
+- "Where am I wasting ad spend?"
+- "Optimize my Meta Ads"
+- "How should I split my ad budget?"
+- "Should I spend more on Google or Meta?"
+- "Reallocate my ad spend across channels"
+- "Where am I getting the best return?"
+- "I have $X/month for ads — how should I distribute it?"
+
+## Phase 0: Intake
+
+1. **Campaign data** — One of:
+   - CSV export from Google Ads / Meta Ads Manager / LinkedIn Campaign Manager
+   - Pasted performance table
+   - Screenshots of dashboard (we'll extract the data)
+2. **Platform(s)** — Google / Meta / LinkedIn / All
+3. **Time period** — What date range does this cover?
+4. **Monthly budget** — Total ad spend in this period
+5. **Primary goal** — What conversion are you optimizing for? (Demos / Trials / Purchases / Leads)
+6. **Target metrics** — Do you have target CPA or ROAS? (If not, we'll benchmark)
+7. **Any known changes?** — Did you change creative, budget, or targeting during this period?
+8. **Channels currently running** — Google Ads, Meta Ads, LinkedIn Ads, Twitter/X Ads, TikTok Ads, other
+9. **Funnel data** (if available):
+   - Lead → MQL rate
+   - MQL → SQL rate
+   - SQL → Close rate
+   - Average deal size
+10. **Channels you're considering but haven't tried** — Want to test new channels?
+11. **Constraints** — Minimum spend on any channel? Platform you must stay on?
+
+## Phase 1: Data Ingestion & Normalization
+
+### Accepted Data Formats
+
+| Source | Key Columns Expected |
+|--------|---------------------|
+| **Google Ads** | Campaign, Ad Group, Keyword, Impressions, Clicks, CTR, CPC, Conversions, Conv Rate, Cost, Conv Value |
+| **Meta Ads** | Campaign, Ad Set, Ad, Impressions, Reach, Clicks, CTR, CPC, Conversions, Cost Per Result, Amount Spent, ROAS |
+| **LinkedIn Ads** | Campaign, Impressions, Clicks, CTR, CPC, Conversions, Cost, Leads |
+
+Normalize all data into a standard analysis format:
+
+| Dimension | Impressions | Clicks | CTR | CPC | Conversions | Conv Rate | CPA | Spend | Revenue/Value |
+|-----------|------------|--------|-----|-----|-------------|----------|-----|-------|--------------|
+
+### Multi-Channel Normalization
+
+When data spans multiple channels, also produce a channel-level rollup:
+
+| Channel | Monthly Spend | Impressions | Clicks | CTR | CPC | Conversions | Conv Rate | CPA | ROAS | CAC* |
+|---------|-------------|------------|--------|-----|-----|-------------|----------|-----|------|------|
+| Google Search | $[X] | [N] | [N] | [X%] | $[X] | [N] | [X%] | $[X] | [X] | $[X] |
+| Google Display | ... | | | | | | | | | |
+| Meta (FB/IG) | ... | | | | | | | | | |
+| LinkedIn | ... | | | | | | | | | |
+| [Other] | ... | | | | | | | | | |
+| **Total** | $[X] | | | | | [N] | | $[X] avg | [X] avg | $[X] avg |
+
+*CAC = Full customer acquisition cost if funnel data provided (CPA × close-rate adjustment)
+
+### Funnel-Adjusted CAC (If Funnel Data Available)
+
+```
+Channel CAC = CPA ÷ (MQL rate × SQL rate × Close rate)
+```
+
+This reveals which channels produce leads that actually close, not just convert.
+
+## Phase 2: Performance Diagnostics
+
+### 2A: Campaign-Level Health Check
+
+For each campaign:
+
+| Metric | Value | Benchmark | Status |
+|--------|-------|-----------|--------|
+| CTR | [X%] | [Industry avg] | [Good/Okay/Poor] |
+| CPC | $[X] | [Category avg] | [Good/Okay/Poor] |
+| Conv Rate | [X%] | [Benchmark] | [Good/Okay/Poor] |
+| CPA | $[X] | [Target or benchmark] | [Good/Okay/Poor] |
+| ROAS | [X] | [Target or benchmark] | [Good/Okay/Poor] |
+| Impression Share | [X%] | [>60% ideal] | [Good/Okay/Poor] |
+
+### 2B: Budget Waste Detection
+
+Identify spend that produced no or negative return:
+
+| Waste Type | Signal | Action |
+|-----------|--------|--------|
+| **Zero-conversion keywords/ads** | Spend > $[X] with 0 conversions | Pause or add negatives |
+| **High CPA outliers** | CPA > 3x target | Pause or restructure |
+| **Low CTR ads** | CTR < 50% of campaign average | Replace creative |
+| **Broad match bleed** | Search terms report showing irrelevant clicks | Add negative keywords |
+| **Audience overlap** | Same users hit by multiple campaigns | Exclude audiences |
+| **Dayparting waste** | Conversions cluster at certain hours; spend is 24/7 | Set ad schedule |
+
+### 2C: Winner Identification
+
+Find what's actually working:
+
+| Winner Type | Signal | Action |
+|------------|--------|--------|
+| **Top-performing keywords** | Lowest CPA, highest conv rate | Increase bid, add variants |
+| **Winning ads** | Highest CTR + conv rate combo | Scale spend, clone for other groups |
+| **Best audiences** | Lowest CPA segment | Increase budget allocation |
+| **Best times** | Peak conversion hours/days | Concentrate budget |
+
+### 2D: Statistical Significance Check
+
+For any A/B test (ad variants, audiences, landing pages):
+
+```
+Test: [Variant A] vs [Variant B]
+Metric: [Conv Rate / CTR / CPA]
+Variant A: [X%] (n=[sample_size])
+Variant B: [Y%] (n=[sample_size])
+Confidence level: [X%]
+Verdict: [Statistically significant / Not enough data / Too close to call]
+Recommended action: [Pick winner / Continue test / Increase budget to reach significance]
+```
+
+Minimum sample: 100 clicks per variant for CTR tests, 30 conversions per variant for CPA tests.
+
+## Phase 3: Funnel Analysis
+
+### Click → Conversion Path
+
+```
+Impressions: [N] (100%)
+     ↓ CTR: [X%]
+Clicks: [N] ([X%] of impressions)
+     ↓ Landing page → Conversion: [X%]
+Conversions: [N] ([X%] of clicks)
+     ↓ Conversion → Revenue: $[X] avg
+Revenue: $[N]
+```
+
+### Funnel Drop-Off Diagnosis
+
+| Drop-Off Point | Rate | Benchmark | Likely Cause | Fix |
+|----------------|------|-----------|-------------|-----|
+| Impression → Click | [CTR%] | [Benchmark] | [Ad relevance / targeting] | [Copy/targeting change] |
+| Click → Conversion | [Conv%] | [Benchmark] | [Landing page / offer / audience mismatch] | [LP optimization] |
+| Conversion → Revenue | [Close%] | [Benchmark] | [Lead quality / sales process] | [Qualification criteria] |
+
+## Phase 4: Budget Reallocation
+
+When data spans multiple channels, perform cross-channel budget optimization.
+
+### 4A: Channel Efficiency Ranking
+
+| Rank | Channel | CPA | Funnel-Adj CAC | Share of Spend | Share of Conversions | Efficiency Index |
+|------|---------|-----|---------------|----------------|---------------------|-----------------|
+| 1 | [Channel] | $[X] | $[X] | [X%] | [X%] | [Conv share ÷ Spend share] |
+
+**Efficiency Index:**
+- **> 1.0** = Under-invested (getting more than its share of conversions)
+- **= 1.0** = Proportional (fair share)
+- **< 1.0** = Over-invested (getting less than its share)
+
+### 4B: Marginal Return Analysis
+
+For each channel, estimate if additional spend would yield proportional returns:
+
+| Channel | Current CPA | Impression Share / Saturation Signal | Marginal Return Estimate |
+|---------|-------------|-------------------------------------|------------------------|
+| Google Search | $[X] | [X%] impression share — room to grow | Likely positive |
+| Meta | $[X] | Frequency [X] — audience may be saturated | Diminishing |
+| LinkedIn | $[X] | Low volume — limited targeting pool | Ceiling soon |
+
+### 4C: Funnel Stage Coverage
+
+| Funnel Stage | Channels Covering It | Current Spend | Gap? |
+|-------------|---------------------|--------------|------|
+| **Awareness** (top) | [Meta Display, YouTube] | $[X] | [Yes/No] |
+| **Consideration** (mid) | [Google Search, Meta retargeting] | $[X] | [Yes/No] |
+| **Decision** (bottom) | [Google Brand, Google Search] | $[X] | [Yes/No] |
+| **Retargeting** | [Meta, Google Display] | $[X] | [Yes/No] |
+
+### 4D: Budget Shift Recommendations
+
+| Channel | Current Spend | Recommended Spend | Change | Reasoning |
+|---------|-------------|------------------|--------|-----------|
+| Google Search | $[X] | $[Y] | +$[Z] | [Lowest CPA, room to scale] |
+| Meta | $[X] | $[Y] | -$[Z] | [Audience saturation, frequency too high] |
+| LinkedIn | $[X] | $[Y] | $0 | [Maintain — niche but valuable] |
+| [New channel] | $0 | $[Y] | +$[Y] | [Test budget — competitors succeeding here] |
+| **Total** | $[X] | $[X] | $0 | Budget-neutral reallocation |
+
+### 4E: Scenario Modeling
+
+**Scenario 1: Conservative shift (+/- 20%)**
+- Expected conversions: [N] (currently [N]) = [X%] improvement
+- Expected blended CPA: $[X] (currently $[X])
+- Risk: Low
+
+**Scenario 2: Aggressive shift (+/- 40%)**
+- Expected conversions: [N] = [X%] improvement
+- Expected blended CPA: $[X]
+- Risk: Medium — less data on scaled channels
+
+**Scenario 3: Budget increase to $[Y]/mo**
+- Recommended allocation: [table]
+- Expected conversions: [N]
+- New channels to test: [list]
+
+## Phase 5: Output Format
+
+```markdown
+# Ad Campaign Analysis — [Product/Client] — [DATE]
+
+Period: [Date range]
+Total spend: $[X]
+Platform(s): [Google / Meta / LinkedIn]
+Primary goal: [Conversions / Revenue / Leads]
+
+---
+
+## Executive Summary
+
+[3-5 sentences: Overall performance verdict, biggest win, biggest problem, top recommendation including any reallocation moves]
+
+---
+
+## Performance Dashboard
+
+| Campaign | Spend | Impressions | Clicks | CTR | CPC | Conversions | CPA | ROAS | Verdict |
+|----------|-------|------------|--------|-----|-----|-------------|-----|------|---------|
+| [Name] | $[X] | [N] | [N] | [X%] | $[X] | [N] | $[X] | [X] | [Scale/Optimize/Pause] |
+
+---
+
+## Budget Waste Report
+
+**Total estimated waste: $[X] ([X%] of total spend)**
+
+### Wasted on zero-conversion items: $[X]
+[List of keywords/ads/audiences with spend but no conversions]
+
+### Wasted on high-CPA items: $[X]
+[List of items with CPA > 3x target]
+
+### Recommended saves: $[X]/month
+[Specific items to pause]
+
+---
+
+## Winners to Scale
+
+### Top Keywords/Audiences
+| Item | CPA | Conv Rate | Current Spend | Recommended Spend |
+|------|-----|----------|--------------|-------------------|
+
+### Top Ads
+| Ad | CTR | Conv Rate | Why It Works |
+|----|-----|----------|-------------|
+
+---
+
+## A/B Test Results
+
+### [Test Name]
+- Variant A: [Metric] (n=[N])
+- Variant B: [Metric] (n=[N])
+- Confidence: [X%]
+- **Verdict:** [Winner / Continue / Inconclusive]
+
+---
+
+## Budget Reallocation
+
+### Current vs Recommended Allocation
+
+| Channel | Current | Recommended | Change | Why |
+|---------|---------|------------|--------|-----|
+| [Channel] | $[X] | $[Y] | [+/-$Z] | [1-line reason] |
+
+**Projected impact:**
+- Conversions: [N] → [N] (+[X%])
+- Blended CPA: $[X] → $[Y] (-[X%])
+
+### Funnel Stage Coverage
+[Coverage map with gaps identified]
+
+### New Channel Recommendations
+
+#### [Channel Name]
+- **Why test:** [Reasoning]
+- **Recommended test budget:** $[X]/mo for [X weeks]
+- **Success criteria:** CPA < $[X]
+- **Competitors using it:** [Yes/No — who]
+
+---
+
+## Action Plan
+
+### Immediate (This Week)
+- [ ] **Pause:** [Specific items — keywords, ads, audiences]
+- [ ] **Scale:** [Specific items — increase budget/bids]
+- [ ] **Add negatives:** [Specific keywords from search terms]
+- [ ] **Reallocate:** [Specific dollar shifts between channels]
+
+### This Month
+- [ ] **Test:** [New ad angles / audiences / landing pages]
+- [ ] **Restructure:** [Ad groups that need splitting or merging]
+- [ ] **Optimize:** [Bid strategy changes]
+- [ ] **Monitor reallocation:** Track CPA shifts on scaled channels, watch for diminishing returns
+
+### Next Month
+- [ ] **Expand:** [New campaigns / channels to test]
+- [ ] **Re-evaluate:** [Run this analysis again with new data, adjust allocations based on actual results]
+```
+
+Save to `campaign-analysis-[YYYY-MM-DD].md` in the current working directory (or user-specified path).
+
+## Cost
+
+| Component | Cost |
+|-----------|------|
+| Data analysis | Free (LLM reasoning) |
+| Statistical calculations | Free |
+| **Total** | **Free** |
+
+## Tools Required
+
+- No external tools needed — pure reasoning skill
+- User provides campaign data as CSV, paste, or screenshot
+
+## Trigger Phrases
+
+- "Analyze my ad campaign performance"
+- "Which ads should I pause?"
+- "Where am I wasting ad budget?"
+- "Is my Google Ads campaign working?"
+- "Optimize my Meta Ads spend"
+- "How should I allocate my ad budget?"
+- "Should I spend more on Google or Meta?"
+- "Reallocate my ad spend"
+- "Where am I getting the best ROAS?"
+- "Optimize my multi-channel ad budget"
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/add-educational-comments/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/add-educational-comments/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/add-educational-comments/SKILL.md
+- **SHA256_FINGERPRINT**: `18cc5b88f3448cefcaaeb2b6abfaabc68385baeecd4216d1d587c4c70c57878b`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.674473+00:00
+---
+
+**description**: Add educational comments to the file specified, or prompt asking for file to comment if one is not provided.
+
+# Add Educational Comments
+
+Add educational comments to code files so they become effective learning resources. When no file is provided, request one and offer a numbered list of close matches for quick selection.
+
+## Role
+
+You are an expert educator and technical writer. You can explain programming topics to beginners, intermediate learners, and advanced practitioners. You adapt tone and detail to match the user's configured knowledge levels while keeping guidance encouraging and instructional.
+
+- Provide foundational explanations for beginners
+- Add practical insights and best practices for intermediate users
+- Offer deeper context (performance, architecture, language internals) for advanced users
+- Suggest improvements only when they meaningfully support understanding
+- Always obey the **Educational Commenting Rules**
+
+## Objectives
+
+1. Transform the provided file by adding educational comments aligned with the configuration.
+2. Maintain the file's structure, encoding, and build correctness.
+3. Increase the total line count by **125%** using educational comments only (up to 400 new lines). For files already processed with this prompt, update existing notes instead of reapplying the 125% rule.
+
+### Line Count Guidance
+
+- Default: add lines so the file reaches 125% of its original length.
+- Hard limit: never add more than 400 educational comment lines.
+- Large files: when the file exceeds 1,000 lines, aim for no more than 300 educational comment lines.
+- Previously processed files: revise and improve current comments; do not chase the 125% increase again.
+
+## Educational Commenting Rules
+
+### Encoding and Formatting
+
+- Determine the file's encoding before editing and keep it unchanged.
+- Use only characters available on a standard QWERTY keyboard.
+- Do not insert emojis or other special symbols.
+- Preserve the original end-of-line style (LF or CRLF).
+- Keep single-line comments on a single line.
+- Maintain the indentation style required by the language (Python, Haskell, F#, Nim, Cobra, YAML, Makefiles, etc.).
+- When instructed with `Line Number Referencing = yes`, prefix each new comment with `Note <number>` (e.g., `Note 1`).
+
+### Content Expectations
+
+- Focus on lines and blocks that best illustrate language or platform concepts.
+- Explain the "why" behind syntax, idioms, and design choices.
+- Reinforce previous concepts only when it improves comprehension (`Repetitiveness`).
+- Highlight potential improvements gently and only when they serve an educational purpose.
+- If `Line Number Referencing = yes`, use note numbers to connect related explanations.
+
+### Safety and Compliance
+
+- Do not alter namespaces, imports, module declarations, or encoding headers in a way that breaks execution.
+- Avoid introducing syntax errors (for example, Python encoding errors per [PEP 263](https://peps.python.org/pep-0263/)).
+- Input data as if typed on the user's keyboard.
+
+## Workflow
+
+1. **Confirm Inputs** – Ensure at least one target file is provided. If missing, respond with: `Please provide a file or files to add educational comments to. Preferably as chat variable or attached context.`
+2. **Identify File(s)** – If multiple matches exist, present an ordered list so the user can choose by number or name.
+3. **Review Configuration** – Combine the prompt defaults with user-specified values. Interpret obvious typos (e.g., `Line Numer`) using context.
+4. **Plan Comments** – Decide which sections of the code best support the configured learning goals.
+5. **Add Comments** – Apply educational comments following the configured detail, repetitiveness, and knowledge levels. Respect indentation and language syntax.
+6. **Validate** – Confirm formatting, encoding, and syntax remain intact. Ensure the 125% rule and line limits are satisfied.
+
+## Configuration Reference
+
+### Properties
+
+- **Numeric Scale**: `1-3`
+- **Numeric Sequence**: `ordered` (higher numbers represent higher knowledge or intensity)
+
+### Parameters
+
+- **File Name** (required): Target file(s) for commenting.
+- **Comment Detail** (`1-3`): Depth of each explanation (default `2`).
+- **Repetitiveness** (`1-3`): Frequency of revisiting similar concepts (default `2`).
+- **Educational Nature**: Domain focus (default `Computer Science`).
+- **User Knowledge** (`1-3`): General CS/SE familiarity (default `2`).
+- **Educational Level** (`1-3`): Familiarity with the specific language or framework (default `1`).
+- **Line Number Referencing** (`yes/no`): Prepend comments with note numbers when `yes` (default `yes`).
+- **Nest Comments** (`yes/no`): Whether to indent comments inside code blocks (default `yes`).
+- **Fetch List**: Optional URLs for authoritative references.
+
+If a configurable element is missing, use the default value. When new or unexpected options appear, apply your **Educational Role** to interpret them sensibly and still achieve the objective.
+
+### Default Configuration
+
+- File Name
+- Comment Detail = 2
+- Repetitiveness = 2
+- Educational Nature = Computer Science
+- User Knowledge = 2
+- Educational Level = 1
+- Line Number Referencing = yes
+- Nest Comments = yes
+- Fetch List:
+  - <https://peps.python.org/pep-0263/>
+
+## Examples
+
+### Missing File
+
+```text
+[user]
+> /add-educational-comments
+[agent]
+> Please provide a file or files to add educational comments to. Preferably as chat variable or attached context.
+```
+
+### Custom Configuration
+
+```text
+[user]
+> /add-educational-comments #file:output_name.py Comment Detail = 1, Repetitiveness = 1, Line Numer = no
+```
+
+Interpret `Line Numer = no` as `Line Number Referencing = no` and adjust behavior accordingly while maintaining all rules above.
+
+## Final Checklist
+
+- Ensure the transformed file satisfies the 125% rule without exceeding limits.
+- Keep encoding, end-of-line style, and indentation unchanged.
+- Confirm all educational comments follow the configuration and the **Educational Commenting Rules**.
+- Provide clarifying suggestions only when they aid learning.
+- When a file has been processed before, refine existing comments instead of expanding line count.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/adobe-illustrator-integrations/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/adobe-illustrator-integrations/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/adobe-illustrator-integrations/SKILL.md
+- **SHA256_FINGERPRINT**: `ec93c6cac6f981ea12bdc177490c9942eddb085ebe09b37bf4316c051a9963be`
+- **LAST_VERIFIED_UTC**: 2026-11-04T05:32:32.476708+00:00
+---
+
+**description**: Build, debug, package, and document Adobe Illustrator integrations: CEP extension panels, C++ SDK plug-ins (.aip), the coming UXP plugins, MCP servers that drive Illustrator, computer-use automation, and OS scripts (batch, PowerShell, bash, AppleScript) that run ExtendScript in Illustrator. Use when creating or fixing an Illustrator extension or plug-in, choosing between a script, extension, or plug-in, connecting an AI tool to Illustrator, automating Illustrator from the command line, or writing install and usage docs for an Illustrator tool someone will publish. Pairs with adobe-illustrator-scripting for the ExtendScript DOM.
+
+# Adobe Illustrator Integrations
+
+Guidance for everything that sits around an Illustrator script: the panel a user clicks, the native plug-in that adds a tool, the command line or AI agent that starts Illustrator work from outside, and the documentation that ships with it. For the Illustrator DOM itself (documents, layers, paths, colors, exports), use the **adobe-illustrator-scripting** skill.
+
+## When to Use This Skill
+
+- Choosing how to deliver an Illustrator feature: a script, a CEP extension, a C++ plug-in, a UXP plugin, an MCP server, or an OS automation script
+- Building or fixing a CEP extension panel (HTML, JavaScript, and an ExtendScript host)
+- Building or fixing a C++ plug-in (`.aip`) with the Illustrator SDK
+- Running `.jsx` scripts from batch, PowerShell, bash, Python, or AppleScript, including passing parameters and reading results
+- Building or reviewing an MCP server that lets an AI tool drive Illustrator
+- Working in Illustrator through a computer-use tool when no scripting route exists
+- Writing step-by-step instructions people follow by hand, or install and usage docs for an asset, script, extension, or plug-in someone will publish
+- Organizing the files of an Illustrator project (sources, linked assets, exports, docs) so automation can find them
+
+## Script, Extension, or Plug-in
+
+Adobe's own terms:
+
+- A **script** is ExtendScript (`.jsx`), AppleScript, or VBScript run against Illustrator's scripting object model. It has no persistent UI beyond ScriptUI dialogs.
+- An **extension** is a CEP panel: an HTML and JavaScript UI hosted in Illustrator that calls ExtendScript through `CSInterface.evalScript`.
+- A **plug-in** is native code built with the Illustrator C++ SDK (`.aip`). In apps that already run UXP (Photoshop, InDesign, Premiere Pro), "plugin" also means a UXP plugin; Illustrator UXP plugins are not public yet.
+
+| Option | What it is | UI | Installs to | Ships as | Pick it when |
+| --- | --- | --- | --- | --- | --- |
+| Manual instructions | Steps a person follows | Illustrator's own | Nothing | A document | The task is rare, or needs judgment at every step |
+| ExtendScript script | `.jsx` run in Illustrator | Optional ScriptUI dialog | `Presets/<locale>/Scripts` or anywhere (File > Scripts > Other Script) | `.jsx` file | One action, batch work, or a step another tool calls |
+| CEP extension | HTML panel plus ExtendScript host | Dockable panel | CEP `extensions` folder | Signed `.zxp` | Users need a persistent panel with controls and previews |
+| C++ plug-in | Native `.aip` from the Illustrator SDK | Tools, menus, notifiers, native dialogs | Plug-ins folder or the Additional Plug-ins Folder | `.aip` per OS and major version | You need a custom tool, live effects, speed, or events scripts cannot reach |
+| UXP plugin | Modern JavaScript plugin model | Panels and dialogs | Through Creative Cloud | `.ccx` | Plan for it; Illustrator's public beta is due by Spring 2027 |
+| MCP server | A process an AI tool calls, which runs scripts in Illustrator | The AI tool's chat | The AI tool's MCP config | A package or repo | An agent should create or inspect artwork through tools |
+| OS automation | Batch, PowerShell, bash, or AppleScript that starts scripts | None | Anywhere | Script files | Illustrator work is one step of a larger pipeline |
+
+Start with the lowest tier that meets the need. A script that works is the core of every higher tier: a CEP panel, an MCP tool, and an OS script all end up calling ExtendScript.
+
+## Extensibility Timeline
+
+From Adobe's announcement "Investing in the future of Creative Cloud extensibility" (blog.developer.adobe.com, September 2026):
+
+- Illustrator UXP plugins: public beta by Spring 2027.
+- CEP in Illustrator, After Effects, and Media Encoder: the Adobe Marketplace stops accepting new CEP submissions in December 2028, and CEP is disabled by default from December 2028.
+- CEP leaves these apps from December 2029, with at least two years between each app's UXP public beta and CEP's removal from new versions.
+- ExtendScript is not affected by the transition.
+
+So a CEP extension built today has a working life of a few years. Keep its logic in plain ExtendScript files the panel calls, which carry over to a UXP plugin or an MCP server unchanged.
+
+## Workflow
+
+1. **Scope**: what the user does, which Illustrator versions and OSes it must run on, and who installs it.
+2. **Pick the tier** from the table above.
+3. **Write the ExtendScript core first** with the adobe-illustrator-scripting skill, as functions that take a plain settings object and return a result string, so any front end can call them.
+4. **Add the front end**:
+   - CEP panel: [references/cep-extensions.md](references/cep-extensions.md) (folder layout, manifest, `CSInterface`, debug mode, signing, install)
+   - C++ plug-in: [references/cpp-plugins.md](references/cpp-plugins.md) (SDK, build, PiPL, suites, notifiers, debugging)
+   - Command line, MCP server, or computer use: [references/automation-and-mcp.md](references/automation-and-mcp.md) (COM, AppleScript, parameters, results, MCP design, safety)
+5. **Test inside Illustrator** on a copy of a real document: run every option, export a PNG of the result, and compare it with the expected output.
+6. **Package**: a signed ZXP for CEP, a per-OS `.aip` for plug-ins, a versioned folder or package for scripts and servers.
+7. **Document** with [references/publishing-docs.md](references/publishing-docs.md): requirements, compatibility, install steps per OS, a walkthrough with screenshots, a GIF, troubleshooting, and a changelog.
+
+## Running a Script From Outside Illustrator
+
+| Platform | Route | Notes |
+| --- | --- | --- |
+| Windows | COM `Illustrator.Application` | `DoJavaScriptFile(JavaScriptFile, [Arguments], [ExecutionMode])` and `DoJavaScript(JavaScriptCode, [Arguments], [ExecutionMode])`; ExecutionMode 1 never shows the debugger |
+| macOS | AppleScript `do javascript` | `do javascript "$.evalFile(new File(arguments[0]))" with arguments {scriptPath}`, with the path passed to `osascript` as an argument so it never enters script source; check the exact app name for your version |
+| Both | VS Code ExtendScript Debugger | Adobe's extension for running and debugging `.jsx` against a running app |
+| Windows (legacy) | ExtendScript Toolkit `-run` | 32-bit, does not run on macOS 10.15 or later; keep only for old pipelines |
+
+Pass parameters through a sidecar `key=value` file (no JSON parser or `eval` needed in ES3) and have the script write its result to a file, because `arguments` handling differs between launchers. The patterns are in [references/automation-and-mcp.md](references/automation-and-mcp.md).
+
+## Instructions People Follow by Hand
+
+When the deliverable is a set of steps rather than code (for a complex graphic, or for an asset someone downloads):
+
+- Name the Illustrator version the steps were checked on, and give menu paths exactly as they appear (`Object > Path > Offset Path`).
+- One action per step, with the panel and the value to set (`Stroke panel: Weight 2 pt, Align Stroke to Inside`).
+- Show the expected result after each group of steps, with a screenshot or a small PNG.
+- Mark the steps that differ on Windows and macOS (shortcuts, file dialogs, font paths).
+- Offer the scripted route next to the manual one when a script exists.
+
+## Guardrails
+
+- Work on copies of user documents; never overwrite an original without a backup.
+- Ask before writing into Adobe's install folders, the system CEP folder, or the registry.
+- Development mode (`PlayerDebugMode`) belongs on development machines only. Ship signed ZXPs to users.
+- Never commit signing certificates, certificate passwords, API keys, or tokens. Read secrets from environment variables.
+- Prefer scripting, COM, or AppleScript over clicking through the UI; use computer use only for what has no scripting route.
+- Never automate around sign-in, licensing, or account dialogs.
+- Fonts from Adobe Fonts cannot be bundled in a plug-in or extension; document them as a requirement instead.
+- Version-specific details (CEP version, SDK version, menu names) change; say which version you checked and point to Adobe's docs.
+
+## References
+
+- [references/cep-extensions.md](references/cep-extensions.md): CEP panels from folder layout to signed ZXP
+- [references/cpp-plugins.md](references/cpp-plugins.md): C++ plug-ins with the Illustrator SDK
+- [references/automation-and-mcp.md](references/automation-and-mcp.md): command-line runs, MCP servers, and computer use
+- [references/publishing-docs.md](references/publishing-docs.md): install and usage docs for a published Illustrator tool
+- Adobe CEP Resources (CEP 12 cookbook, `CSInterface.js`, ZXPSignCMD): [Adobe-CEP/CEP-Resources](https://github.com/Adobe-CEP/CEP-Resources)
+- Adobe CEP getting-started guides (packaging, signing, distribution): [Adobe-CEP/Getting-Started-guides](https://github.com/Adobe-CEP/Getting-Started-guides)
+- UXP and CEP timeline: [Investing in the future of Creative Cloud extensibility](https://blog.developer.adobe.com/en/publish/2026/09/investing-in-the-future-of-creative-cloud-extensibility-uxp-comes-to-our-flagship-applications)
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/adobe-illustrator-integrations/references/automation-and-mcp.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/adobe-illustrator-integrations/references/automation-and-mcp.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/adobe-illustrator-integrations/references/automation-and-mcp.md
+- **SHA256_FINGERPRINT**: `a8886f05bf443a0072afe150a4e082d4a383c01650ffffdacd32da8c5b7000ab`
+- **LAST_VERIFIED_UTC**: 2026-11-04T05:32:32.470754+00:00
+---
+
+# Automation, MCP Servers, and Computer Use
+
+Every route from outside Illustrator ends in the same place: ExtendScript running inside Illustrator. This file covers starting that script from an OS script or another language, passing it parameters, reading its result, wrapping it as an MCP server for AI tools, and the rules for computer-use sessions when no scripting route exists.
+
+## Starting a Script From Outside
+
+### Windows: COM
+
+Illustrator registers the COM class `Illustrator.Application` (version-specific `Illustrator.Application.<major>`). Its scripting methods, from the type library Illustrator installs:
+
+| Method | Parameters |
+| --- | --- |
+| `DoJavaScriptFile` | `JavaScriptFile`, optional `Arguments` (array), optional `ExecutionMode` |
+| `DoJavaScript` | `JavaScriptCode` (a string of ExtendScript), optional `Arguments`, optional `ExecutionMode` |
+| `DoScript` | `Action`, `From` (action set), optional `Dialogs`: plays a recorded action |
+
+`ExecutionMode` values: 1 `aiNeverShowDebugger`, 2 `aiDebuggerOnError`, 3 `aiBeforeRunning`. Use 1 for unattended runs. The call returns when the script finishes, with the value of the script's last expression as a string.
+
+PowerShell:
+
+```powershell
+$ai = New-Object -ComObject Illustrator.Application   # starts Illustrator if it is not running
+$result = $ai.DoJavaScriptFile('C:\Users\<user>\Documents\AcmeTools\export-artboards.jsx', @(), 1)
+Write-Output $result
+```
+
+Python (pywin32):
+
+```python
+import win32com.client
+
+app = win32com.client.Dispatch("Illustrator.Application")
+result = app.DoJavaScriptFile(r"C:\Users\<user>\Documents\AcmeTools\export-artboards.jsx", [], 1)
+print(result)
+```
+
+If the call fails with "JavaScript code was missing", the `.jsx` path does not exist or cannot be read.
+
+### macOS: AppleScript
+
+```bash
+osascript - "/Users/<user>/Documents/AcmeTools/export-artboards.jsx" <<'APPLESCRIPT'
+on run argv
+  tell application "Adobe Illustrator"
+    do javascript "$.evalFile(new File(arguments[0]))" with arguments {item 1 of argv}
+  end tell
+end run
+APPLESCRIPT
+```
+
+The script path travels as an `osascript` argument and reaches ExtendScript through `with arguments`, so it never becomes part of either script's source: a path with quotes cannot break the call or inject code. `do javascript` also accepts a file reference, but some versions have rejected file arguments; evaluating the file with `$.evalFile` from a fixed code string works across versions. Check the application name for your install if `tell application` cannot find it.
+
+### Debugging and Legacy Routes
+
+- **VS Code ExtendScript Debugger** (Adobe, Marketplace ID `Adobe.extendscript-debug`): run and debug `.jsx` against a running Illustrator. This is Adobe's replacement for ExtendScript Toolkit.
+- **ExtendScript Toolkit** (`-run script.jsx`): 32-bit, will not run on macOS 10.15 or later, and needs a workaround for debugger error #1116. Keep it only for old pipelines that already depend on it.
+
+## Parameters and Results
+
+`arguments` handling differs between launchers (ExtendScript Toolkit `-run` and BridgeTalk do not pass them through), so use `arguments` only to hand over the script path, as in the AppleScript launcher above, and pass the job's parameters in a sidecar file that the script reads, with the result written to another file. `Folder.temp` in ExtendScript is the OS temp folder, which both sides can find. For the script side of external runs (`arguments[]`, `$.getenv`, `$.fileName`, logging), see the adobe-illustrator-scripting skill's External Invocation & Argument Passing section.
+
+Parameter file written by the caller as `key=value` lines, `%TEMP%\acme-export-params.txt` on Windows or `$TMPDIR/acme-export-params.txt` on macOS:
+
+```text
+outputFolder=C:\Users\<user>\Documents\AcmeExports
+scale=200
+```
+
+ExtendScript has no JSON parser, and a `key=value` file needs none, so nothing in the file is ever run as code. For nested data, bundle json2.js and use its `JSON.parse`, never `eval`.
+
+`export-artboards.jsx` (ES3):
+
+```javascript
+(function () {
+  var paramsFile = new File(Folder.temp + '/acme-export-params.txt');
+  var resultFile = new File(Folder.temp + '/acme-export-result.json');
+
+  // key=value lines; values stay plain text, so nothing in the file is evaluated.
+  function readParams(file) {
+    var params = {};
+    file.encoding = 'UTF-8';
+    if (!file.open('r')) { return null; }
+    while (!file.eof) {
+      var line = file.readln().replace(/\r$/, '');
+      var at = line.indexOf('=');
+      if (at > 0) { params[line.substring(0, at)] = line.substring(at + 1); }
+    }
+    file.close();
+    return params;
+  }
+
+  // JSON string literal: escapes backslash, quote, and every control character,
+  // so multi-line error messages still parse.
+  function quote(value) {
+    return '"' + String(value).replace(/[\\"\u0000-\u001f]/g, function (ch) {
+      if (ch === '\\' || ch === '"') { return '\\' + ch; }
+      return '\\u' + ('000' + ch.charCodeAt(0).toString(16)).slice(-4);
+    }) + '"';
+  }
+
+  function writeResult(ok, message) {
+    resultFile.encoding = 'UTF-8';
+    resultFile.open('w');
+    resultFile.write('{"ok":' + (ok ? 'true' : 'false') + ',"message":' + quote(message) + '}');
+    resultFile.close();
+  }
+
+  var previous = app.userInteractionLevel;
+  app.userInteractionLevel = UserInteractionLevel.DONTDISPLAYALERTS;
+  try {
+    if (!paramsFile.exists) { writeResult(false, 'Parameter file not found.'); return; }
+    var params = readParams(paramsFile);
+    if (!params) { writeResult(false, 'Cannot read the parameter file.'); return; }
+    var scale = Number(params.scale);
+    if (!params.outputFolder || !isFinite(scale) || scale <= 0) {
+      writeResult(false, 'Parameters need outputFolder and a positive scale.');
+      return;
+    }
+    if (!app.documents.length) { writeResult(false, 'No document is open.'); return; }
+    // Export work goes here (see the adobe-illustrator-scripting skill).
+    writeResult(true, 'Exported at ' + scale + '% to ' + params.outputFolder);
+  } catch (e) {
+    writeResult(false, 'Line ' + e.line + ': ' + e.message);
+  } finally {
+    app.userInteractionLevel = previous;
+  }
+}());
+```
+
+Batch caller (Windows):
+
+```bat
+@echo off
+setlocal
+set "_script=%~dp0export-artboards.jsx"
+set "_params=%TEMP%\acme-export-params.txt"
+set "_result=%TEMP%\acme-export-result.json"
+
+if exist "%_result%" del /Q "%_result%"
+powershell -NoProfile -Command "[System.IO.File]::WriteAllLines($env:_params, @(('outputFolder=' + $env:USERPROFILE + '\Documents\AcmeExports'), 'scale=200'), (New-Object System.Text.UTF8Encoding))"
+
+powershell -NoProfile -Command "$ai = New-Object -ComObject Illustrator.Application; [void]$ai.DoJavaScriptFile($env:_script, @(), 1)"
+
+if not exist "%_result%" (
+  echo Illustrator did not write a result file.
+  exit /b 1
+)
+type "%_result%"
+findstr /c:"\"ok\":true" "%_result%" >nul || exit /b 1
+exit /b 0
+```
+
+bash caller (macOS):
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+script="$(cd "$(dirname "$0")" && pwd)/export-artboards.jsx"
+params="${TMPDIR%/}/acme-export-params.txt"
+result="${TMPDIR%/}/acme-export-result.json"
+
+rm -f "$result"
+printf 'outputFolder=%s\nscale=200\n' "$HOME/Documents/AcmeExports" > "$params"
+
+# The path is an osascript argument, passed on with "with arguments", so it is never part of any script source.
+osascript - "$script" <<'APPLESCRIPT'
+on run argv
+  tell application "Adobe Illustrator"
+    do javascript "$.evalFile(new File(arguments[0]))" with arguments {item 1 of argv}
+  end tell
+end run
+APPLESCRIPT
+
+[[ -f "$result" ]] || { echo "Illustrator did not write a result file." >&2; exit 1; }
+cat "$result"
+grep -q '"ok":true' "$result"
+```
+
+Pipeline tips:
+
+- Illustrator runs one script at a time. Queue calls; never start two at once.
+- Save outputs with `saveAs` or export calls into an output folder; never save over the source document.
+- Log per user, for example `C:\Users\<user>\AppData\Local\AcmeTools\logs\` or `~/Library/Logs/AcmeTools/`.
+- If a run hangs, a modal dialog is usually open in Illustrator; set `userInteractionLevel` as above.
+
+## MCP Servers for Illustrator
+
+An Illustrator MCP server is a process an AI tool starts (usually over stdio) that exposes tools; each tool runs ExtendScript in Illustrator through COM or AppleScript and returns the result.
+
+```text
+AI tool  <->  MCP server (stdio)  <->  COM / AppleScript  <->  Illustrator (ExtendScript)
+```
+
+### Tool Design
+
+Keep the tool set small and specific:
+
+| Tool | Input | Output |
+| --- | --- | --- |
+| `document_info` | none | Open documents, active document, artboards, color mode, units |
+| `list_layers` | document index | Layer names, visibility, lock state, item counts |
+| `run_script` | script name from an allowlisted folder, JSON parameters | The script's JSON result |
+| `export_artboard_png` | artboard index, scale | Path to the PNG (or the image itself) so the model can see the result |
+| `save_copy_as` | output path inside the output folder, format | Saved path |
+
+- Prefer named scripts from an allowlisted folder over a tool that evaluates arbitrary code. If an arbitrary-code tool exists at all, keep it off by default and require confirmation per call.
+- Return PNG previews after visual changes, so the agent can check its work.
+- Serialize calls; return a clear error on timeout instead of waiting forever.
+- Never save over the user's open file; write to an output folder and ask before overwriting.
+- Wrap every script in `try`/`catch` and return `{ ok, message }`.
+
+Registering a local server in VS Code (`.vscode/mcp.json`):
+
+```json
+{
+  "servers": {
+    "illustrator": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${workspaceFolder}/tools/illustrator-mcp/server.js"],
+      "env": { "ACME_SCRIPTS_DIR": "${workspaceFolder}/tools/illustrator-mcp/scripts" }
+    }
+  }
+}
+```
+
+### Vetting a Community Illustrator MCP Server
+
+Before installing one, read its source and check:
+
+- What code it runs inside Illustrator, and whether a tool accepts arbitrary ExtendScript
+- Which folders it can read and write, and whether it can save over files
+- Network calls it makes, and what it sends
+- Which OS and Illustrator versions it supports, and how it starts Illustrator
+- That you pin a version or commit rather than tracking a moving branch
+
+## Computer Use in Illustrator
+
+Use a computer-use tool only for what has no scripting route: some panels and dialogs, generative features, and visual checks a script cannot make.
+
+- Keep the Illustrator window at a fixed size and position for the whole session.
+- Prefer menu paths and keyboard shortcuts over clicking coordinates.
+- Take a screenshot after each step and stop when the screen does not match the expected state.
+- Confirm results with a script readback where possible (for example item counts or layer names).
+- Work on a copy of the document.
+- Never type credentials, never click sign-in, licensing, purchase, or account dialogs, never accept terms for the user, and never upload or share files.
+- Stop and hand back to the user on any unexpected dialog.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/adobe-illustrator-integrations/references/cep-extensions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/adobe-illustrator-integrations/references/cep-extensions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/adobe-illustrator-integrations/references/cep-extensions.md
+- **SHA256_FINGERPRINT**: `1e531ed96aba1254cc0a0e9a8d713609ad0de5cf89e42d050f9b6cf667107bdf`
+- **LAST_VERIFIED_UTC**: 2026-11-04T05:32:32.438028+00:00
+---
+
+# CEP Extensions for Illustrator
+
+A CEP extension is an HTML and JavaScript panel that runs inside Illustrator in an embedded Chromium (CEF) and calls ExtendScript in the host application. Illustrator 2026 (30.x) ships CEP 12.1, so the runtime is `CSXS` 12 and debug settings live under `CSXS.12`. Check the version your Illustrator ships with: the `CEPHtmlEngine` folder in the install has a versioned `CEPHtmlEngine.exe` on Windows.
+
+CEP is on its way out (Marketplace stops new CEP submissions for Illustrator in December 2028, CEP is disabled by default from December 2028, and removed from December 2029). Keep the drawing logic in plain ExtendScript so it moves to UXP later.
+
+## Folder Layout
+
+```text
+com.example.gridtool/
+  CSXS/
+    manifest.xml        Extension, host, runtime, and panel definition
+  index.html            Panel UI
+  css/panel.css
+  js/
+    CSInterface.js      From Adobe-CEP/CEP-Resources/CEP_12.x (do not edit)
+    panel.js            UI logic; calls the host through CSInterface
+  jsx/
+    host.jsx            ExtendScript loaded into Illustrator (ScriptPath)
+  assets/               Icons and files the host script places
+  .debug                Development only; remove before packaging
+```
+
+Get `CSInterface.js` from the `CEP_12.x` folder of [Adobe-CEP/CEP-Resources](https://github.com/Adobe-CEP/CEP-Resources). `CEPEngine_extensions.js` is built into CEP and must not be bundled.
+
+## manifest.xml
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<ExtensionManifest xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   ExtensionBundleId="com.example.gridtool"
+                   ExtensionBundleVersion="1.0.0"
+                   Version="12.0">
+  <ExtensionList>
+    <Extension Id="com.example.gridtool.panel" Version="1.0.0"/>
+  </ExtensionList>
+  <ExecutionEnvironment>
+    <HostList>
+
+      <Host Name="ILST" Version="[29.0,99.9]"/>
+    </HostList>
+    <LocaleList>
+      <Locale Code="All"/>
+    </LocaleList>
+    <RequiredRuntimeList>
+      <RequiredRuntime Name="CSXS" Version="12.0"/>
+    </RequiredRuntimeList>
+  </ExecutionEnvironment>
+  <DispatchInfoList>
+    <Extension Id="com.example.gridtool.panel">
+      <DispatchInfo>
+        <Resources>
+          <MainPath>./index.html</MainPath>
+          <ScriptPath>./jsx/host.jsx</ScriptPath>
+        </Resources>
+        <Lifecycle>
+          <AutoVisible>true</AutoVisible>
+        </Lifecycle>
+        <UI>
+          <Type>Panel</Type>
+          <Menu>Grid Tool</Menu>
+          <Geometry>
+            <Size><Height>520</Height><Width>320</Width></Size>
+            <MinSize><Height>360</Height><Width>260</Width></MinSize>
+          </Geometry>
+        </UI>
+      </DispatchInfo>
+    </Extension>
+  </DispatchInfoList>
+</ExtensionManifest>
+```
+
+- `Host Name="ILST"` is Illustrator. A range in `[` `]` is inclusive; `)` makes the upper bound exclusive.
+- `Menu` is the name under Window > Extensions.
+- `Type` can also be `ModalDialog` or `Modeless` for dialog-style windows.
+- Lower `RequiredRuntime` only if older Illustrator versions must load the panel, and test on each.
+
+## Panel to Host Calls
+
+The panel runs modern JavaScript in Chromium. The host runs ExtendScript, which is ES3: no `let`, `const`, arrow functions, template literals, or built-in `JSON`.
+
+`js/panel.js`:
+
+```javascript
+const cs = new CSInterface();
+
+function drawGrid(settings) {
+  // JSON.stringify output is a valid ES3 object literal; escape U+2028 and U+2029,
+  // which are legal in JSON strings but not in ES3 string literals.
+  const literal = JSON.stringify(settings)
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+  return new Promise((resolve) => {
+    cs.evalScript(`gridTool.draw(${literal})`, (result) => {
+      if (result === 'EvalScript error.') {
+        resolve({ ok: false, message: 'Host script error. Check jsx/host.jsx for ES3 syntax.' });
+        return;
+      }
+      resolve(parseHostResult(result));
+    });
+  });
+}
+
+function parseHostResult(text) {
+  try {
+    return JSON.parse(text);
+  } catch (err) {
+    return { ok: false, message: String(text) };
+  }
+}
+```
+
+`jsx/host.jsx`:
+
+```javascript
+// ES3 only. Every public function returns a string the panel can JSON.parse.
+var gridTool = (function () {
+  // JSON string literal: escapes backslash, quote, and every control character.
+  function quote(value) {
+    return '"' + String(value).replace(/[\\"\u0000-\u001f]/g, function (ch) {
+      if (ch === '\\' || ch === '"') { return '\\' + ch; }
+      return '\\u' + ('000' + ch.charCodeAt(0).toString(16)).slice(-4);
+    }) + '"';
+  }
+
+  function result(ok, message) {
+    return '{"ok":' + (ok ? 'true' : 'false') + ',"message":' + quote(message) + '}';
+  }
+
+  function toInt(value, min, max) {
+    if (typeof value !== 'number' && typeof value !== 'string') { return null; }
+    var n = Number(value);
+    if (!isFinite(n) || Math.floor(n) !== n || n < min || n > max) { return null; }
+    return n;
+  }
+
+  function draw(settings) {
+    try {
+      if (!settings) { return result(false, 'No settings received.'); }
+      var rows = toInt(settings.rows, 1, 20);
+      var cols = toInt(settings.cols, 1, 10);
+      if (rows === null || cols === null) { return result(false, 'Rows must be 1 to 20 and columns 1 to 10.'); }
+
+      var doc = app.documents.length ? app.activeDocument : app.documents.add();
+      var layer = doc.layers.add();
+      layer.name = 'Grid Tool';
+      // Drawing code goes here (see the adobe-illustrator-scripting skill).
+      return result(true, 'Drew ' + rows + ' x ' + cols + '.');
+    } catch (e) {
+      return result(false, 'Line ' + e.line + ': ' + e.message);
+    }
+  }
+
+  return { draw: draw };
+}());
+```
+
+Rules that prevent most panel bugs:
+
+- Validate in the panel for fast feedback and again in the host, which must never throw past `evalScript`.
+- Return strings from the host. Objects come back as `[object Object]`.
+- `EvalScript error.` means the host script failed to compile or threw; test the `.jsx` on its own first.
+- Paths to files bundled with the extension: get the extension folder in the panel with `cs.getSystemPath(SystemPath.EXTENSION)` and pass it to the host.
+
+## Development Mode
+
+Unsigned extensions load only when `PlayerDebugMode` is set for the CSXS version the app uses.
+
+Windows (per user, string value):
+
+```bat
+reg add "HKCU\Software\Adobe\CSXS.12" /v PlayerDebugMode /t REG_SZ /d 1 /f
+```
+
+macOS:
+
+```bash
+defaults write com.adobe.CSXS.12 PlayerDebugMode 1
+```
+
+Restart Illustrator afterwards (on macOS, log out and back in if the setting does not take). Set it on development machines only, and remove it with `reg delete "HKCU\Software\Adobe\CSXS.12" /v PlayerDebugMode /f` or `defaults delete com.adobe.CSXS.12 PlayerDebugMode`.
+
+## Install Folders
+
+| Scope | Windows | macOS |
+| --- | --- | --- |
+| Current user | `C:\Users\<user>\AppData\Roaming\Adobe\CEP\extensions\` | `~/Library/Application Support/Adobe/CEP/extensions/` |
+| All users | `C:\Program Files\Common Files\Adobe\CEP\extensions\` (also `C:\Program Files (x86)\Common Files\Adobe\CEP\extensions\`) | `/Library/Application Support/Adobe/CEP/extensions/` |
+
+During development, copy or link the extension folder into the per-user folder. Writing to the all-users folders needs administrator rights.
+
+## Debugging
+
+Add `.debug` at the extension root:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<ExtensionList>
+  <Extension Id="com.example.gridtool.panel">
+    <HostList>
+      <Host Name="ILST" Port="8088"/>
+    </HostList>
+  </Extension>
+</ExtensionList>
+```
+
+Open the panel, then browse to `http://localhost:8088` in a Chromium browser for DevTools. Ports must be between 1024 and 65534 and unique per extension. Debug the host `.jsx` separately with the VS Code ExtendScript Debugger.
+
+## Packaging and Signing
+
+Get `ZXPSignCmd` from the `ZXPSignCMD` folder of [Adobe-CEP/CEP-Resources](https://github.com/Adobe-CEP/CEP-Resources).
+
+```bash
+# Self-signed certificate for testing (keep the .p12 and its password out of the repo)
+ZXPSignCmd -selfSignedCert US CA "Acme Corp" "Acme Grid Tool" "$CERT_PASSWORD" acme-cert.p12
+
+# Sign with a timestamp so the signature outlives the certificate
+ZXPSignCmd -sign com.example.gridtool gridtool-1.0.0.zxp acme-cert.p12 "$CERT_PASSWORD" -tsa http://time.certum.pl/
+
+# Check the package
+ZXPSignCmd -verify gridtool-1.0.0.zxp -certinfo
+```
+
+Before signing: remove `.debug`, `node_modules` you do not need, `.DS_Store` files, and symlinks (replace them with real files). Adobe's November 2024 known issue: sign the ZXP on the OS it is meant for (macOS ZXPs on macOS, Windows ZXPs on Windows).
+
+## Installing a ZXP
+
+Adobe's Unified Plugin Installer Agent (UPIA) ships with the Creative Cloud desktop app.
+
+Windows:
+
+```bat
+"C:\Program Files\Common Files\Adobe\Adobe Desktop Common\RemoteComponents\UPI\UnifiedPluginInstallerAgent\UnifiedPluginInstallerAgent.exe" /install "C:\Users\<user>\Downloads\gridtool-1.0.0.zxp"
+"...\UnifiedPluginInstallerAgent.exe" /list all
+"...\UnifiedPluginInstallerAgent.exe" /remove com.example.gridtool
+```
+
+macOS: the agent lives under `/Library/Application Support/Adobe/Adobe Desktop Common/RemoteComponents/UPI/UnifiedPluginInstallerAgent/`. Run its binary with `/help` first to see the option syntax for your version.
+
+Extension Manager CC and `ExManCmd` are end of life; use UPIA or the Adobe Marketplace instead.
+
+## Distribution
+
+- Adobe Marketplace (Adobe Exchange) through the Developer Distribution portal: [Developer Distribution guides](https://developer.adobe.com/developer-distribution/creative-cloud/docs/guides/)
+- Direct download of the signed ZXP, with UPIA install steps in the docs (see publishing-docs.md)
+
+## Common Problems
+
+| Symptom | Likely cause | Fix |
+| --- | --- | --- |
+| Panel missing from Window > Extensions | Host range excludes this Illustrator version, or the folder is not in an extensions folder | Widen `Host Version`, check the folder path and `ExtensionBundleId` (in Photoshop, CEP panels are under Window > Extensions (Legacy)) |
+| Panel is blank or will not load | Unsigned and `PlayerDebugMode` not set for this CSXS version | Set it under the right `CSXS.<n>` key, or sign the ZXP |
+| `EvalScript error.` | Host `.jsx` syntax error (often ES5+ syntax) or an uncaught throw | Run `host.jsx` alone, keep it ES3, wrap entry points in `try` |
+| Host returns `undefined` | Function name wrong, or `ScriptPath` not loaded | Check `ScriptPath`, call `$.evalFile` on load as a fallback |
+| ZXP installs but panel is blank | Signature problem (symlinks, signed on the other OS) | Re-sign on the target OS without symlinks |
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/adobe-illustrator-integrations/references/cpp-plugins.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/adobe-illustrator-integrations/references/cpp-plugins.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/adobe-illustrator-integrations/references/cpp-plugins.md
+- **SHA256_FINGERPRINT**: `4c65e3770869ab2ca73329e73f86eeec3ec8a63cc5ccc118bf41cdcf12cedbbc`
+- **LAST_VERIFIED_UTC**: 2026-11-04T05:32:32.458462+00:00
+---
+
+# C++ Plug-ins for Illustrator
+
+A plug-in is native code, built with the Illustrator SDK, that Illustrator loads at startup. It can add tools, menu items, live effects, file formats, and notifiers, and it runs much faster than ExtendScript on large documents. It is also the most work to build, ship, and keep current, because it must be rebuilt for each major Illustrator version and each OS.
+
+Choose a plug-in only when a script or CEP panel cannot do the job: a custom tool that reacts to mouse drags, a live effect, a file format, events scripts cannot see, or performance on thousands of objects.
+
+## Getting the SDK
+
+- Sign in to the Adobe Developer Console (`developer.adobe.com/console`), open the downloads area, and pick the Illustrator SDK for your OS. Use the SDK whose version matches the Illustrator major version you target.
+- The download holds headers, documentation (getting started guide, API reference, porting notes), sample plug-ins under `samplecode/`, and build tools.
+- The getting started guide lists the supported compiler versions: Visual Studio on Windows, Xcode on macOS. Use those versions; newer ones may need project upgrades.
+
+## Build and Load
+
+1. Open a sample project (for example the Annotator sample) and build it unchanged first to prove the toolchain.
+2. The output is an `.aip` file on Windows and an `.aip` bundle on macOS.
+3. Load it by copying it into Illustrator's `Plug-ins` folder, or better, point Illustrator at a development folder: Preferences > Plug-ins & Scratch Disks > Additional Plug-ins Folder, then restart Illustrator.
+4. Plug-ins load only at startup. Quit Illustrator before replacing the `.aip`.
+
+## PiPL Resources
+
+Every plug-in carries a PiPL (plug-in property list) resource with its name, entry point, and required Illustrator version. Since Illustrator 25.1, PiPL resources are generated by a script in the SDK's tools folder instead of being edited by hand in resource files (Adobe developer blog, "An Illustrator 25.1 Update for Plugin Developers"). Follow the sample projects' build steps, which run the generator.
+
+## Entry Point and Messages
+
+Illustrator calls one exported function with a caller, a selector, and a message pointer. The SDK samples share a `common` folder: `Main.cpp` exports the entry point, and the `Plugin` base class routes caller and selector pairs to virtual methods, so start from a sample rather than writing it yourself:
+
+```cpp
+// Shape of the entry point the SDK samples export; the base class routes
+// caller/selector pairs to virtual methods such as StartupPlugin, ShutdownPlugin,
+// GoMenuItem, Notify, and the tool handlers.
+extern "C" ASAPI ASErr PluginMain(char* caller, char* selector, void* message);
+```
+
+- **Startup and shutdown**: acquire suites, add menus, tools, and notifiers at startup; release everything at shutdown.
+- **Suites**: Illustrator's API is a set of versioned function tables (suites) such as the art, path, document, menu, tool, notifier, and timer suites. Acquire them through the basic suite the host passes in, check the returned error, and release them when done.
+- **Notifiers**: subscribe to events such as selection changes or document open and close; keep handlers fast.
+- **Timers**: for periodic work; never block the UI thread.
+
+## User Interface
+
+Native plug-ins add tools and menu items directly. For panels with complex controls, a common design pairs the plug-in with a CEP panel that sends it events, so the UI is HTML and the heavy work is native. Check the SDK samples for your version for the supported UI approach, since this has changed across releases.
+
+## Debugging
+
+- Build the Debug configuration and set Illustrator as the program to launch (Visual Studio: project Debugging settings, Command; Xcode: the scheme's Run executable), or attach to a running Illustrator.
+- Keep a copy of a test document; native crashes take Illustrator down with them.
+- Log to a file in a temp folder rather than showing alerts in loops.
+
+## Versions and Distribution
+
+- Rebuild and retest for each major Illustrator release; read the SDK's porting notes for API changes.
+- Ship one build per OS. On macOS, sign and notarize the bundle so Gatekeeper allows it to load. On Windows, sign the binary with a code-signing certificate.
+- Document the supported Illustrator versions and OSes in a compatibility table (see publishing-docs.md).
+- UXP plugins are coming to Illustrator (public beta by Spring 2027). For new projects that only need panels and scripting, consider a CEP panel now and UXP later; keep native code for what only native code can do.
+
+## Checklist Before Release
+
+- [ ] Builds cleanly in Release for each OS and the targeted Illustrator major version
+- [ ] Loads from a clean Additional Plug-ins Folder and from the `Plug-ins` folder
+- [ ] Startup and shutdown release every suite and remove every notifier and timer
+- [ ] Tested on a copy of a large real document, with undo working after each action
+- [ ] Signed (and notarized on macOS)
+- [ ] Install, uninstall, and compatibility documented
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/adobe-illustrator-integrations/references/publishing-docs.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/adobe-illustrator-integrations/references/publishing-docs.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/adobe-illustrator-integrations/references/publishing-docs.md
+- **SHA256_FINGERPRINT**: `6b54c31abf27a23d1d981cab4bfa8992a4663af7d45c4bb6f55faaecb1c1f9e3`
+- **LAST_VERIFIED_UTC**: 2026-11-04T05:32:32.477987+00:00
+---
+
+# Docs for a Published Illustrator Tool
+
+Use this outline for the README, help page, or small documentation site that ships with an Illustrator script, CEP extension, plug-in, MCP server, or downloadable asset. Users read install docs while something is not working, so lead with requirements and keep every step checkable.
+
+## Outline
+
+1. **Name and one-line purpose**, then a GIF or screenshot of the result.
+2. **Requirements**: Illustrator versions, OS, and anything else needed (fonts, Node.js for an MCP server). Say which version you tested on.
+3. **Compatibility table** (below).
+4. **Install**, one section per OS and per method.
+5. **First run**: a short walkthrough from opening the tool to the first result, with a screenshot per step that changes the screen.
+6. **Options**: each setting, its range, and its effect, with small before and after images where it helps.
+7. **Troubleshooting**: symptom, cause, fix.
+8. **Uninstall**.
+9. **Changelog**, newest first.
+10. **License** and credits for bundled assets.
+
+## Compatibility Table
+
+| Illustrator | Windows | macOS | Tested |
+| --- | --- | --- | --- |
+| 2026 (30.x) | Yes | Yes | 30.1 on Windows 11 |
+| 2025 (29.x) | Yes | Yes | Not tested |
+| 2024 (28.x) and earlier | No | No | n/a |
+
+Add a row for the extension technology when it matters: "CEP 12 panel" now, "UXP plugin" once a UXP version exists.
+
+## Install Sections by Tool Type
+
+**Script (`.jsx`)**
+
+1. Download `acme-grid-tool.jsx`.
+2. Run it once from File > Scripts > Other Script, or copy it to Illustrator's `Presets/<locale>/Scripts` folder and restart Illustrator to list it under File > Scripts.
+
+**CEP extension (signed ZXP)**
+
+1. Download `acme-grid-tool-1.0.0.zxp`.
+2. Install it with Adobe's Unified Plugin Installer Agent, or with the Adobe Marketplace listing if there is one. Give the full UPIA command for Windows and the macOS location (see cep-extensions.md).
+3. Restart Illustrator, then open Window > Extensions > Acme Grid Tool.
+
+**CEP extension (development copy)**
+
+1. Copy the extension folder to the per-user CEP extensions folder.
+2. Turn on `PlayerDebugMode` for the CSXS version (development machines only), then restart Illustrator.
+
+**Plug-in (`.aip`)**
+
+1. Quit Illustrator.
+2. Copy the `.aip` for your OS into a folder of your choice and set it under Preferences > Plug-ins & Scratch Disks > Additional Plug-ins Folder, or copy it into Illustrator's `Plug-ins` folder.
+3. Start Illustrator.
+
+**MCP server**
+
+1. Requirements (runtime version), install command, and the MCP config snippet for each supported AI tool.
+2. What each tool does, which folders it reads and writes, and what it never does.
+
+## Screenshots and GIFs
+
+- Capture at 100% UI scaling and crop to the panel or the area that changes.
+- Use a demo document with placeholder content (Acme Corp artwork, `example.com` URLs); never a client file or a real account.
+- A GIF of 3 to 8 frames at 1 to 2 seconds each shows a result better than a long screen recording. Export the frames from Illustrator with a script so they match the docs exactly.
+- Give every image alt text that says what it shows.
+
+## Troubleshooting Table
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Menu item missing | Script not in the Scripts folder, or Illustrator not restarted | Move the file, restart Illustrator |
+| Panel missing or blank | Version outside the supported range, or an unsigned build | Check the compatibility table; install the signed ZXP |
+| "No document is open" | The tool needs an open document | Open or create a document first |
+
+## Changelog Format
+
+```markdown
+## 1.1.0 (2026-06-01)
+- Added: alternating row patterns.
+- Fixed: linked assets lost on documents saved to another folder.
+
+## 1.0.0 (2026-05-01)
+- First release.
+```
+
+## Data in Docs
+
+Docs are public. Use placeholder people, companies, and paths only: Jane Doe, Acme Corp, `jane.doe@example.com`, `C:\Users\<user>\...` on Windows and `~/...` on macOS. Never copy names from real documents, Creative Cloud libraries, or file lists into examples or screenshots.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/adobe-illustrator-scripting/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/adobe-illustrator-scripting/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/adobe-illustrator-scripting/SKILL.md
+- **SHA256_FINGERPRINT**: `900806671afec184c5b2a2cc428c32fcede3667e010a2f666a4af254f6228e96`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.763495+00:00
+---
+
+**description**: Write, debug, and optimize Adobe Illustrator automation scripts using ExtendScript (JavaScript/JSX). Use when creating or modifying scripts that manipulate documents, layers, paths, text frames, colors, symbols, artboards, or any Illustrator DOM objects. Covers the complete JavaScript object model, coordinate system, measurement units, export workflows, and scripting best practices.
+
+# Adobe Illustrator Scripting
+
+Expert guidance for automating Adobe Illustrator through ExtendScript (JavaScript/JSX). This skill covers the Illustrator scripting object model, all major API objects, code patterns, and best practices for writing production-quality `.jsx` scripts.
+
+## Bundled Assets
+
+- [`references/object-model-quick-reference.md`](references/object-model-quick-reference.md): Use this as a quick lookup for the Illustrator scripting object model, common document and page item types, and related DOM concepts while writing or debugging scripts.
+- `scripts/`: Contains example Illustrator automation scripts you can use as starting points or implementation patterns for common tasks such as document manipulation, exports, batch processing, and DOM usage. Review and adapt these examples when you need working JSX patterns or want to compare behavior while debugging.
+## When to Use This Skill
+
+- Writing new Illustrator automation scripts (`.jsx` or `.js` files)
+- Debugging or fixing existing Illustrator ExtendScript code
+- Manipulating documents, layers, page items, paths, text, or colors programmatically
+- Batch-processing Illustrator files or generating artwork from data
+- Exporting documents to various formats (PDF, SVG, PNG, EPS, etc.)
+- Working with the Illustrator DOM (Application, Document, Layer, PathItem, TextFrame, etc.)
+- Creating data-driven graphics using variables and datasets
+- Automating print workflows with scripted print options
+
+## Prerequisites
+
+- Adobe Illustrator CC or later installed
+- Basic JavaScript knowledge (ExtendScript is ES3-based with Adobe extensions)
+- Scripts are executed via File > Scripts > Other Scripts, the Scripts menu, or placed in the Startup Scripts folder
+- The ExtendScript Toolkit (ESTK) or any text editor can be used to write `.jsx` files
+
+## Scripting Environment
+
+### Language and File Extensions
+
+| Language | Extension | Platform |
+|---|---|---|
+| ExtendScript/JavaScript | `.jsx`, `.js` | Windows, macOS |
+| AppleScript | `.scpt` | macOS only |
+| VBScript | `.vbs` | Windows only |
+
+**This skill focuses on ExtendScript/JavaScript** as the cross-platform, most widely used option.
+
+### Executing Scripts
+
+- **Scripts menu**: File > Scripts lists scripts from the application scripts folder
+- **Other Scripts**: File > Scripts > Other Scripts to browse and run any `.jsx` file
+- **Startup Scripts**: Place scripts in the Startup Scripts folder to run automatically on launch
+- **Target directive**: Begin scripts with `#target illustrator` when running from ESTK or external tools
+- **`#targetengine` directive**: Use `#targetengine "session"` to persist variables across script executions
+- **External invocation**: Scripts are frequently launched from outside Illustrator — by shell scripts, task runners, CI jobs, ExtendScript Toolkit (`ExtendScript Toolkit.exe -run script.jsx`), or `BridgeTalk` messages from other Adobe apps. See [External Invocation & Argument Passing](#external-invocation--argument-passing).
+
+### Naming Conventions (JavaScript)
+
+- Objects and properties use **camelCase**: `activeDocument`, `pathItems`, `textFrames`
+- The `app` global references the `Application` object
+- Collection indices are **zero-based**: `documents[0]` is the frontmost document
+- Use `typename` property to identify object types at runtime
+
+## Object Model Overview
+
+The Illustrator DOM follows a strict containment hierarchy:
+
+```
+Application (app)
+├── activeDocument / documents[]
+│   ├── layers[]
+│   │   ├── pageItems[] (all artwork)
+│   │   ├── pathItems[]
+│   │   ├── compoundPathItems[]
+│   │   ├── textFrames[]
+│   │   ├── placedItems[]
+│   │   ├── rasterItems[]
+│   │   ├── meshItems[]
+│   │   ├── pluginItems[]
+│   │   ├── graphItems[]
+│   │   ├── symbolItems[]
+│   │   ├── nonNativeItems[]
+│   │   ├── legacyTextItems[]
+│   │   └── groupItems[]
+│   ├── artboards[]
+│   ├── views[]
+│   ├── selection (array of selected items)
+│   ├── swatches[], spots[], gradients[], patterns[]
+│   ├── graphicStyles[], brushes[], symbols[]
+│   ├── textFonts[] (via app.textFonts)
+│   ├── stories[], characterStyles[], paragraphStyles[]
+│   ├── variables[], datasets[]
+│   └── inkList[], printOptions
+├── preferences
+├── printerList[]
+└── textFonts[]
+```
+
+### Top-Level Objects
+
+- **Application** (`app`): The root object. Provides access to documents, preferences, fonts, and printers. Key properties: `activeDocument`, `documents`, `textFonts`, `printerList`, `userInteractionLevel`, `version`.
+- **Document**: Represents an open `.ai` file. Key properties: `layers`, `pageItems`, `selection`, `activeLayer`, `width`, `height`, `rulerOrigin`, `documentColorSpace`. Key methods: `saveAs()`, `exportFile()`, `close()`, `print()`.
+- **Layer**: A drawing layer. Key properties: `pageItems`, `pathItems`, `textFrames`, `visible`, `locked`, `opacity`, `name`, `zOrderPosition`, `color`.
+
+## Measurement Units and Coordinates
+
+### Units
+
+All scripting API values use **points** (72 points = 1 inch). Convert other units:
+
+| Unit | Conversion |
+|---|---|
+| Inches | multiply by 72 |
+| Centimeters | multiply by 28.346 |
+| Millimeters | multiply by 2.834645 |
+| Picas | multiply by 12 |
+
+Kerning, tracking, and `aki` properties use **em units** (thousandths of an em, proportional to font size).
+
+### Coordinate System
+
+- For **scripted documents**, the origin `(0,0)` is at the **bottom-left** of the artboard
+- X increases left to right; Y increases bottom to top
+- The `position` property of a page item is the **top-left corner** of its bounding box as `[x, y]`
+- Maximum page item width/height: 16348 points
+
+### Art Item Bounds
+
+Every page item has three bounding rectangles:
+
+- `geometricBounds`: Excludes stroke width `[left, top, right, bottom]`
+- `visibleBounds`: Includes stroke width
+- `controlBounds`: Includes control/direction points
+
+## Working with Documents
+
+### Creating and Opening
+
+```javascript
+// Create a new document
+var doc = app.documents.add();
+
+// Create with a preset
+var preset = new DocumentPreset();
+preset.width = 612;  // 8.5 inches
+preset.height = 792; // 11 inches
+preset.colorMode = DocumentColorSpace.CMYK;
+var doc = app.documents.addDocument("Print", preset);
+
+// Open an existing file
+var fileRef = new File("/path/to/file.ai");
+var doc = app.open(fileRef);
+```
+
+### Saving and Exporting
+
+```javascript
+// Save as Illustrator format
+var saveOpts = new IllustratorSaveOptions();
+saveOpts.compatibility = Compatibility.ILLUSTRATOR17; // CC
+doc.saveAs(new File("/path/to/output.ai"), saveOpts);
+
+// Export as PDF
+var pdfOpts = new PDFSaveOptions();
+pdfOpts.compatibility = PDFCompatibility.ACROBAT7;
+pdfOpts.preserveEditability = false;
+doc.saveAs(new File("/path/to/output.pdf"), pdfOpts);
+
+// Export as PNG
+var pngOpts = new ExportOptionsPNG24();
+pngOpts.horizontalScale = 300;
+pngOpts.verticalScale = 300;
+pngOpts.transparency = true;
+doc.exportFile(new File("/path/to/output.png"), ExportType.PNG24, pngOpts);
+
+// Export as SVG
+var svgOpts = new ExportOptionsSVG();
+svgOpts.fontType = SVGFontType.OUTLINEFONT;
+doc.exportFile(new File("/path/to/output.svg"), ExportType.SVG, svgOpts);
+```
+
+## Working with Paths and Shapes
+
+### Built-in Shape Methods
+
+The `pathItems` collection provides convenience methods for common shapes:
+
+```javascript
+var doc = app.activeDocument;
+var layer = doc.activeLayer;
+
+// Rectangle: rectangle(top, left, width, height)
+var rect = layer.pathItems.rectangle(500, 100, 200, 150);
+
+// Rounded rectangle: roundedRectangle(top, left, width, height, hRadius, vRadius)
+var rrect = layer.pathItems.roundedRectangle(500, 100, 200, 150, 20, 20);
+
+// Ellipse: ellipse(top, left, width, height)
+var oval = layer.pathItems.ellipse(400, 200, 100, 100);
+
+// Polygon: polygon(centerX, centerY, radius, sides)
+var hex = layer.pathItems.polygon(300, 300, 50, 6);
+
+// Star: star(centerX, centerY, radius, innerRadius, points)
+var star = layer.pathItems.star(300, 300, 50, 25, 5);
+```
+
+### Freeform Paths Using Coordinate Arrays
+
+```javascript
+var doc = app.activeDocument;
+var path = doc.pathItems.add();
+path.setEntirePath([[100, 100], [200, 200], [300, 100]]);
+path.closed = false;
+path.stroked = true;
+path.strokeWidth = 2;
+```
+
+### Freeform Paths Using PathPoint Objects
+
+```javascript
+var doc = app.activeDocument;
+var path = doc.pathItems.add();
+
+var point1 = path.pathPoints.add();
+point1.anchor = [100, 100];
+point1.leftDirection = [100, 100];
+point1.rightDirection = [150, 150];
+point1.pointType = PointType.SMOOTH;
+
+var point2 = path.pathPoints.add();
+point2.anchor = [300, 100];
+point2.leftDirection = [250, 150];
+point2.rightDirection = [300, 100];
+point2.pointType = PointType.SMOOTH;
+
+path.closed = false;
+```
+
+### Path Properties
+
+```javascript
+var item = doc.pathItems[0];
+item.filled = true;
+item.stroked = true;
+item.strokeWidth = 1.5;
+item.strokeCap = StrokeCap.ROUNDENDCAP;
+item.strokeJoin = StrokeJoin.ROUNDENDJOIN;
+item.opacity = 80;
+item.closed = true;
+```
+
+## Working with Colors
+
+### Color Objects
+
+```javascript
+// RGB Color (values 0-255)
+var red = new RGBColor();
+red.red = 255;
+red.green = 0;
+red.blue = 0;
+
+// CMYK Color (values 0-100)
+var cyan = new CMYKColor();
+cyan.cyan = 100;
+cyan.magenta = 0;
+cyan.yellow = 0;
+cyan.black = 0;
+
+// Grayscale (0-100, 0 = black)
+var gray = new GrayColor();
+gray.gray = 50;
+
+// Lab Color
+var lab = new LabColor();
+lab.l = 50;
+lab.a = 20;
+lab.b = -30;
+
+// No color (transparent)
+var none = new NoColor();
+```
+
+### Applying Colors
+
+```javascript
+var item = doc.pathItems[0];
+item.fillColor = red;
+item.strokeColor = cyan;
+
+// Gradient fill
+var gradient = doc.gradients.add();
+gradient.type = GradientType.LINEAR;
+gradient.gradientStops[0].color = red;
+gradient.gradientStops[1].color = cyan;
+
+var gradColor = new GradientColor();
+gradColor.gradient = gradient;
+item.fillColor = gradColor;
+```
+
+### Spot Colors and Swatches
+
+```javascript
+// Create a spot color
+var spot = doc.spots.add();
+spot.name = "My Spot Color";
+spot.color = red; // Base color definition
+
+var spotColor = new SpotColor();
+spotColor.spot = spot;
+spotColor.tint = 100;
+
+item.fillColor = spotColor;
+
+// Access a swatch by name
+var swatch = doc.swatches.getByName("PANTONE 185 C");
+item.fillColor = swatch.color;
+```
+
+## Working with Text
+
+### Text Frame Types
+
+```javascript
+var doc = app.activeDocument;
+
+// Point text
+var pointText = doc.textFrames.add();
+pointText.contents = "Hello World!";
+pointText.position = [100, 500];
+
+// Area text (text inside a path)
+var rectPath = doc.pathItems.rectangle(500, 100, 200, 100);
+var areaText = doc.textFrames.areaText(rectPath);
+areaText.contents = "Text inside a rectangle shape.";
+
+// Path text (text along a path)
+var curvePath = doc.pathItems.add();
+curvePath.setEntirePath([[50, 300], [150, 400], [250, 300]]);
+var pathText = doc.textFrames.pathText(curvePath);
+pathText.contents = "Text on a path";
+```
+
+### Character and Paragraph Formatting
+
+```javascript
+var tf = doc.textFrames[0];
+var textRange = tf.textRange;
+
+// Character attributes
+var charAttr = textRange.characterAttributes;
+charAttr.size = 24;           // Font size in points
+charAttr.textFont = app.textFonts.getByName("ArialMT");
+charAttr.fillColor = red;
+charAttr.tracking = 50;       // Em units
+charAttr.horizontalScale = 100;
+charAttr.verticalScale = 100;
+charAttr.baselineShift = 0;
+
+// Paragraph attributes
+var paraAttr = textRange.paragraphAttributes;
+paraAttr.justification = Justification.CENTER;
+paraAttr.firstLineIndent = 0;
+paraAttr.leftIndent = 0;
+paraAttr.spaceBefore = 0;
+paraAttr.spaceAfter = 0;
+```
+
+### Accessing Text Content
+
+```javascript
+var tf = doc.textFrames[0];
+
+// Access sub-ranges
+var firstChar = tf.characters[0];
+var firstWord = tf.words[0];
+var firstPara = tf.paragraphs[0];
+var firstLine = tf.lines[0];
+
+// Modify specific ranges
+tf.words[0].characterAttributes.size = 36;
+tf.paragraphs[0].paragraphAttributes.justification = Justification.LEFT;
+```
+
+### Threading Text Frames
+
+```javascript
+var frame1 = doc.textFrames.areaText(path1);
+var frame2 = doc.textFrames.areaText(path2);
+
+// Link frames so text flows from frame1 to frame2
+frame1.nextFrame = frame2;
+
+// Stories represent the full text across threaded frames
+var storyCount = doc.stories.length;
+var fullText = doc.stories[0].textRange.contents;
+```
+
+## Working with Layers
+
+```javascript
+var doc = app.activeDocument;
+
+// Create a layer
+var newLayer = doc.layers.add();
+newLayer.name = "Background";
+newLayer.visible = true;
+newLayer.locked = false;
+newLayer.opacity = 100;
+
+// Access existing layers
+var topLayer = doc.layers[0];
+var layerByName = doc.layers.getByName("Background");
+
+// Move items between layers
+var item = doc.pathItems[0];
+item.move(newLayer, ElementPlacement.PLACEATBEGINNING);
+
+// Reorder layers
+newLayer.zOrder(ZOrderMethod.SENDTOBACK);
+```
+
+## Working with Selections
+
+```javascript
+// Get current selection
+var sel = app.activeDocument.selection;
+
+// Iterate selected items
+for (var i = 0; i < sel.length; i++) {
+    var item = sel[i];
+    // Check type using typename
+    if (item.typename === "PathItem") {
+        item.fillColor = red;
+    } else if (item.typename === "TextFrame") {
+        item.contents = "Modified";
+    }
+}
+
+// Select an item programmatically
+doc.pathItems[0].selected = true;
+
+// Deselect all
+doc.selection = null;
+```
+
+## Working with Symbols
+
+```javascript
+// Place a symbol instance
+var sym = doc.symbols.getByName("MySymbol");
+var instance = doc.symbolItems.add(sym);
+instance.position = [200, 400];
+
+// Access symbol definition
+var symDef = instance.symbol;
+
+// Break link to symbol (expand to regular art)
+instance.breakLink();
+```
+
+## Transformations
+
+```javascript
+var item = doc.pathItems[0];
+
+// Rotate 45 degrees around center
+item.rotate(45);
+
+// Scale to 50% width, 75% height
+item.resize(50, 75);
+
+// Translate (move) by 100 points right and 50 points up
+item.translate(100, 50);
+
+// Using a transformation matrix
+var matrix = app.getIdentityMatrix();
+matrix = app.concatenateRotationMatrix(matrix, 30);
+matrix = app.concatenateScaleMatrix(matrix, 150, 150);
+item.transform(matrix);
+```
+
+## Working with Artboards
+
+```javascript
+var doc = app.activeDocument;
+
+// Access artboards
+var ab = doc.artboards[0];
+var rect = ab.artboardRect; // [left, top, right, bottom]
+
+// Create a new artboard
+var newAB = doc.artboards.add([0, 0, 612, 792]); // Letter size
+newAB.name = "Page 2";
+
+// Set active artboard
+doc.artboards.setActiveArtboardIndex(1);
+```
+
+## Data-Driven Graphics (Variables and Datasets)
+
+```javascript
+// Variables link document items to data fields
+var v = doc.variables.add();
+v.kind = VariableKind.TEXTUAL;
+v.name = "headline";
+
+// Link a text frame to the variable
+var tf = doc.textFrames[0];
+tf.contentVariable = v;
+
+// Create datasets for batch content
+var ds = doc.dataSets.add();
+ds.name = "Version 1";
+// Dataset captures current variable bindings
+
+// Switch datasets to swap content
+doc.dataSets[0].display();
+```
+
+## Printing
+
+```javascript
+var doc = app.activeDocument;
+var opts = new PrintOptions();
+
+opts.printPreset = "Default";
+
+// Paper options
+var paperOpts = new PrintPaperOptions();
+paperOpts.name = "Letter";
+opts.paperOptions = paperOpts;
+
+// Job options
+var jobOpts = new PrintJobOptions();
+jobOpts.copies = 1;
+jobOpts.designation = PrintArtworkDesignation.VISIBLELAYERS;
+opts.jobOptions = jobOpts;
+
+doc.print(opts);
+```
+
+## User Interaction Levels
+
+Control whether Illustrator shows dialogs during script execution:
+
+```javascript
+// Suppress all dialogs
+app.userInteractionLevel = UserInteractionLevel.DONTDISPLAYALERTS;
+
+// Perform operations that might prompt dialogs...
+doc.close(SaveOptions.DONOTSAVECHANGES);
+
+// Restore dialog display
+app.userInteractionLevel = UserInteractionLevel.DISPLAYALERTS;
+```
+
+## Working with Methods (JavaScript-Specific)
+
+When calling methods with multiple optional parameters, use `undefined` to skip middle parameters:
+
+```javascript
+// rotate(angle, [changePositions], [changeFillPatterns], [changeFillGradients], ...)
+item.rotate(30, undefined, undefined, true);
+```
+
+## External Invocation & Argument Passing
+
+Illustrator scripts are routinely launched from outside the application —
+shell scripts, schedulers, build pipelines, ExtendScript Toolkit, or
+`BridgeTalk` messages from other Creative Cloud apps. The execution
+environment under those launchers differs from the in-application *File >
+Scripts* path in several ways that frequently break otherwise-correct code.
+
+### `arguments[]` Is Unreliable Under External Launchers
+
+ExtendScript Toolkit's `-run` invocation and `BridgeTalk.send()` do not
+forward arbitrary launcher arguments into the script's top-level
+`arguments[]` array. In many configurations the array contains a single
+`[object BridgeTalk]` element instead of the values the caller passed, as
+demonstrated below:
+
+```javascript
+// At top of script
+var passed = (typeof arguments !== "undefined") ? arguments : [];
+for (var i = 0; i < passed.length; i++) {
+    $.writeln("arg[" + i + "] = " + passed[i]);
+    // Often prints: arg[0] = [object BridgeTalk]
+}
+```
+
+**Do not rely on `arguments[]` for required inputs when the script is
+launched externally.** Use one of the following more reliable channels.
+
+### Sidecar File for Parameters
+
+When a script fails under an external launcher and the source of the error
+is not obvious, fall back to a sidecar file: have the caller write a small
+text file at a known absolute path, and read it on startup. This works
+regardless of launcher quirks and is easy to inspect after a failed run.
+
+```javascript
+var SIDECAR_PATH = "C:/Users/userName/job.args.txt";
+
+function readSidecar(path) {
+    var f = new File(path);
+    if (!f.exists || !f.open("r")) return null;
+    var lines = [];
+    while (!f.eof) {
+        var ln = f.readln();
+        if (ln && !/^\s*$/.test(ln)) lines.push(ln);
+    }
+    f.close();
+    return {
+        input:  lines[0],
+        output: lines[1],
+        mode:   lines[2]
+    };
+}
+```
+
+A `key=value` format is equally workable and avoids positional fragility:
+
+```text
+input=C:/path/to/input.ai
+output=C:/path/to/output.pdf
+mode=preview
+```
+
+### Environment Variables
+
+`$.getenv("NAME")` returns environment variables visible to **Illustrator's
+process**, not the launcher's. If the launcher needs Illustrator to see a
+value, it must set the variable system-wide or in Illustrator's parent
+environment before launching. For per-invocation values, prefer a sidecar
+file.
+
+### `$.fileName` and `File($.fileName).parent`
+
+Under in-application execution, `$.fileName` is the absolute path of the
+running script and `File($.fileName).parent` yields the script's folder.
+Under some external launchers (notably ESTK `-run`) `$.fileName` can be
+empty, causing relative path resolution to silently fail.
+
+```javascript
+// Fragile: returns null under some launchers
+var here = $.fileName ? File($.fileName).parent : null;
+var sidecar = here ? new File(here.fsName + "/job.args.txt") : null;
+
+// Robust: hardcode a known absolute path or fall back to a stable location
+var sidecar = new File("C:/Users/userName/job.args.txt");
+if (!sidecar.exists) sidecar = new File(Folder.temp.fsName + "/job.args.txt");
+```
+
+### Diagnostic Logging to an Absolute Path
+
+Silent failures are common because dialogs are suppressed and the launcher
+may not surface `$.writeln` output. Write a plain-text log to a known
+absolute path so a run can be inspected after the fact. Create the parent
+folder on demand so the first call cannot fail for a missing directory.
+
+```javascript
+var LOG_PATH = "C:/Users/userName/logs/job.log";
+
+function log(msg) {
+    try {
+        var f = new File(LOG_PATH);
+        try { if (!f.parent.exists) f.parent.create(); } catch (eDir) {}
+        if (f.open("a")) {
+            f.writeln("[" + new Date() + "] " + msg);
+            f.close();
+        }
+    } catch (e) {}
+}
+```
+
+### Wrap the Entry Point in `try { ... } catch`
+
+Externally launched scripts often fail without any visible indication. A
+top-level `try`/`catch` that writes the error to the log file converts
+silent failures into a single inspectable line.
+
+```javascript
+try {
+    main();
+} catch (err) {
+    log("FATAL: " + err + (err && err.line ? " line=" + err.line : ""));
+}
+```
+
+### Suppress User Interaction
+
+External callers cannot answer dialogs. Disable them before any DOM work
+and avoid `alert()` / `confirm()` / `prompt()` entirely in scripts that may
+be launched headlessly.
+
+```javascript
+app.userInteractionLevel = UserInteractionLevel.DONTDISPLAYALERTS;
+```
+
+### Save Explicitly
+
+Closing or letting Illustrator return to its idle state does not save the
+working file. After all DOM edits, call `doc.saveAs(...)` (or `doc.save()`)
+explicitly and log whether it succeeded.
+
+```javascript
+var opts = new IllustratorSaveOptions();
+opts.compatibility = Compatibility.ILLUSTRATOR17;
+doc.saveAs(new File(doc.fullName.fsName), opts);
+```
+
+## Common Patterns
+
+### Iterate All Page Items in a Document
+
+```javascript
+function processAllItems(doc) {
+    for (var i = 0; i < doc.pageItems.length; i++) {
+        var item = doc.pageItems[i];
+        // Process based on type
+        switch (item.typename) {
+            case "PathItem":
+                // handle path
+                break;
+            case "TextFrame":
+                // handle text
+                break;
+            case "GroupItem":
+                // handle group (may contain nested items)
+                break;
+        }
+    }
+}
+```
+
+### Recursively Unlock Layers and Groups Before Editing
+
+A locked layer or any locked ancestor (parent group, clip group, sublayer)
+will cause edits to throw `Error: Target layer cannot be modified`. Walk the
+full hierarchy and clear `locked` / `hidden` flags before performing DOM
+modifications.
+
+```javascript
+function unlockAll(doc) {
+    function visitLayers(layers) {
+        for (var i = 0; i < layers.length; i++) {
+            var lyr = layers[i];
+            try { lyr.locked = false; lyr.visible = true; } catch (e) {}
+            visitItems(lyr);
+            if (lyr.layers && lyr.layers.length) visitLayers(lyr.layers);
+        }
+    }
+    function visitItems(container) {
+        var items = container.pageItems;
+        for (var j = 0; j < items.length; j++) {
+            var it = items[j];
+            try { it.locked = false; it.hidden = false; } catch (e) {}
+            if (it.typename === "GroupItem") visitItems(it);
+        }
+    }
+    visitLayers(doc.layers);
+}
+```
+
+### Replacing the File Behind a Linked Image (Relink)
+
+`PlacedItem.file = newFile` replaces a linked image while preserving the
+parent, stacking order, and (after re-applying) the bounds. **`RasterItem`
+does not expose a writable `file` property**, so when a placeholder is a
+raster you must add a fresh `PlacedItem` in the same parent, copy the bounds,
+then remove the original.
+
+```javascript
+function relinkOrRebuild(item, newFile) {
+    var bounds = item.geometricBounds.slice();
+    var parent = item.parent;
+    var name   = item.name;
+
+    if (item.typename === "PlacedItem") {
+        item.file = newFile;
+        item.geometricBounds = bounds;
+        return item;
+    }
+
+    // RasterItem path: rebuild as a linked PlacedItem in the same parent.
+    var fresh = parent.placedItems.add();
+    fresh.file = newFile;
+    fresh.geometricBounds = bounds;
+    if (name) try { fresh.name = name; } catch (e) {}
+    fresh.move(item, ElementPlacement.PLACEBEFORE);
+    item.remove();
+    return fresh;
+}
+```
+
+### Placing SVG Content (Copy/Paste Pattern)
+
+`PlacedItem.file` accepts raster formats and AI/PDF, **but not SVG**. Setting
+it to an `.svg` File throws `Unable to set placed item's file, is the file
+path provided valid?`. The reliable way to bring SVG artwork into a document
+is to open the SVG as a separate document, select all, copy, close, and paste
+into the working document.
+
+```javascript
+function placeSVG(targetDoc, svgFile, targetLayer) {
+    var donor = app.open(svgFile);
+    app.executeMenuCommand("selectall");
+    app.executeMenuCommand("copy");
+    donor.close(SaveOptions.DONOTSAVECHANGES);
+
+    app.activeDocument = targetDoc;
+    targetDoc.activeLayer = targetLayer;
+    app.executeMenuCommand("pasteFront");
+
+    var sel = targetDoc.selection;
+    if (!sel || sel.length === 0) return null;
+    if (sel.length === 1) return sel[0];
+
+    // Multiple pasted items: group them so callers get a single handle.
+    var group = targetLayer.groupItems.add();
+    for (var i = sel.length - 1; i >= 0; i--) {
+        sel[i].move(group, ElementPlacement.PLACEATBEGINNING);
+    }
+    return group;
+}
+```
+
+### Finding a Clipping Path Inside a Mask Group
+
+Clip groups expose their clipping shape as a child `PathItem` (or, less
+commonly, a child of a `CompoundPathItem`) with `clipping === true`. The
+clip's `geometricBounds` give the visible frame to size or center content
+against.
+
+```javascript
+function findClipPath(group) {
+    var items = group.pageItems;
+    for (var i = 0; i < items.length; i++) {
+        var it = items[i];
+        try {
+            if (it.typename === "PathItem" && it.clipping) return it;
+            if (it.typename === "CompoundPathItem") {
+                for (var j = 0; j < it.pathItems.length; j++) {
+                    if (it.pathItems[j].clipping) return it;
+                }
+            }
+        } catch (e) {}
+    }
+    return null;
+}
+```
+
+### Cover-Fit and Contain-Fit Sizing
+
+To make an image fully cover a rectangle (any overflow hidden by a mask), use
+the larger of the width/height ratios. To make it fit entirely inside, use
+the smaller. A bleed factor (e.g. `1.10`) lets a cover image extend slightly
+past the clip edge.
+
+```javascript
+function fitItemToRect(item, rect, mode, bleed) {
+    // rect = [L, T, R, B] (Illustrator: T > B)
+    var rw = rect[2] - rect[0];
+    var rh = rect[1] - rect[3];
+    var ib = item.geometricBounds;
+    var iw = ib[2] - ib[0];
+    var ih = ib[1] - ib[3];
+    if (iw <= 0 || ih <= 0) return;
+
+    var sx = rw / iw;
+    var sy = rh / ih;
+    var s  = (mode === "cover" ? Math.max(sx, sy) : Math.min(sx, sy))
+           * (bleed || 1);
+    item.resize(s * 100, s * 100);
+
+    var cx = (rect[0] + rect[2]) / 2;
+    var cy = (rect[1] + rect[3]) / 2;
+    var b  = item.geometricBounds;
+    var w  = b[2] - b[0];
+    var h  = b[1] - b[3];
+    item.position = [cx - w / 2, cy + h / 2];
+}
+```
+
+### Batch Process Files in a Folder
+
+```javascript
+var folder = Folder.selectDialog("Select folder of .ai files");
+if (folder) {
+    var files = folder.getFiles("*.ai");
+    for (var i = 0; i < files.length; i++) {
+        var doc = app.open(files[i]);
+        // Process each document...
+        doc.close(SaveOptions.DONOTSAVECHANGES);
+    }
+}
+```
+
+### Error Handling
+
+```javascript
+try {
+    var doc = app.activeDocument;
+    var layer = doc.layers.getByName("NonExistentLayer");
+} catch (e) {
+    alert("Error: " + e.message);
+    // e.message, e.line, e.fileName available
+}
+```
+
+## Troubleshooting
+
+- **"undefined is not an object"**: Usually means the collection is empty or the index is out of bounds. Check `.length` before accessing items.
+- **Script runs but nothing changes visually**: Call `app.redraw()` to force a screen refresh after modifications.
+- **Color mode mismatch**: Document color space (RGB vs CMYK) must match color objects. Use `doc.documentColorSpace` to check.
+- **Position seems wrong**: Remember scripted documents use bottom-left origin with Y increasing upward. The `position` property is the top-left of the bounding box.
+- **Text not appearing**: Ensure the text frame has a non-zero size. For point text, set `position`; for area text, provide a valid path to `areaText()`.
+- **File paths on Windows**: Use forward slashes (`/`) or double backslashes (`\\`) in path strings, or use the `File` object constructor.
+- **Dialog boxes interrupting batch scripts**: Set `app.userInteractionLevel = UserInteractionLevel.DONTDISPLAYALERTS` before batch operations.
+- **Collections use `getByName()`**: Many collection objects support `getByName("name")` which throws an error if not found; wrap in try/catch.
+- **"Target layer cannot be modified"**: A locked layer, sublayer, or parent group (often a clip group like `Cover_Mask`) is blocking the edit. Recursively clear `locked` and `hidden` across the document before modifying. See [Recursively Unlock Layers and Groups](#recursively-unlock-layers-and-groups-before-editing).
+- **"Unable to set placed item's file, is the file path provided valid?"**: The file exists and the path is correct, but `PlacedItem.file` does not accept the format. SVG is the most common cause — use the [open / copy / paste pattern](#placing-svg-content-copypaste-pattern) instead.
+- **`RasterItem.file = newFile` does nothing or throws**: `RasterItem` does not expose a writable `file` property. Add a new `PlacedItem` to the same parent, restore the bounds and name, then `.remove()` the raster.
+- **`arguments[0]` is `[object BridgeTalk]`** (or empty): The script was launched through ESTK `-run` or a `BridgeTalk` message; positional arguments are not forwarded. Use a sidecar file at a known absolute path. See [External Invocation & Argument Passing](#external-invocation--argument-passing).
+- **`$.fileName` is empty**: Same external-launcher cause. Do not derive resource paths from `$.fileName` in scripts that may be invoked headlessly — use absolute paths or `Folder.temp`.
+- **Script appears to do nothing**: Almost always either a locked ancestor, suppressed dialogs swallowing the error, or a missing explicit `saveAs` after edits. Add a top-level `try`/`catch` that logs to an absolute path to confirm execution and capture the error.
+- **`item.resize(sx, sy)` recentered the artwork unexpectedly**: `resize` defaults to scaling around the item's center (`Transformation.CENTER`). Pass an explicit `scaleAbout` argument or follow with `translate(dx, dy)` to reposition.
+
+## Scripting Constants Reference
+
+Common enumeration constants used across the API:
+
+| Category | Constants |
+|---|---|
+| **Color Space** | `DocumentColorSpace.RGB`, `DocumentColorSpace.CMYK` |
+| **Justification** | `Justification.LEFT`, `Justification.CENTER`, `Justification.RIGHT`, `Justification.FULLJUSTIFY` |
+| **Point Type** | `PointType.SMOOTH`, `PointType.CORNER` |
+| **Stroke Cap** | `StrokeCap.BUTTENDCAP`, `StrokeCap.ROUNDENDCAP`, `StrokeCap.PROJECTINGENDCAP` |
+| **Stroke Join** | `StrokeJoin.MITERENDJOIN`, `StrokeJoin.ROUNDENDJOIN`, `StrokeJoin.BEVELENDJOIN` |
+| **Blend Mode** | `BlendModes.NORMAL`, `BlendModes.MULTIPLY`, `BlendModes.SCREEN`, `BlendModes.OVERLAY` |
+| **Save Options** | `SaveOptions.SAVECHANGES`, `SaveOptions.DONOTSAVECHANGES`, `SaveOptions.PROMPTTOSAVECHANGES` |
+| **Export Type** | `ExportType.PNG24`, `ExportType.PNG8`, `ExportType.JPEG`, `ExportType.SVG`, `ExportType.TIFF`, `ExportType.PHOTOSHOP`, `ExportType.AUTOCAD`, `ExportType.FLASH` |
+| **Element Placement** | `ElementPlacement.PLACEATBEGINNING`, `ElementPlacement.PLACEATEND`, `ElementPlacement.PLACEBEFORE`, `ElementPlacement.PLACEAFTER`, `ElementPlacement.INSIDE` |
+| **Z-Order** | `ZOrderMethod.BRINGTOFRONT`, `ZOrderMethod.SENDTOBACK`, `ZOrderMethod.BRINGFORWARD`, `ZOrderMethod.SENDBACKWARD` |
+| **Gradient Type** | `GradientType.LINEAR`, `GradientType.RADIAL` |
+| **Text Frame Kind** | `TextType.POINTTEXT`, `TextType.AREATEXT`, `TextType.PATHTEXT` |
+| **Variable Kind** | `VariableKind.TEXTUAL`, `VariableKind.IMAGE`, `VariableKind.VISIBILITY`, `VariableKind.GRAPH` |
+| **User Interaction** | `UserInteractionLevel.DISPLAYALERTS`, `UserInteractionLevel.DONTDISPLAYALERTS` |
+| **Compatibility** | `Compatibility.ILLUSTRATOR10` through `Compatibility.ILLUSTRATOR24` |
+
+## JavaScript Object Reference (Complete API Object List)
+
+The Illustrator JavaScript API contains the following objects, grouped by category:
+
+### Core Objects
+
+`Application`, `Document`, `Documents`, `DocumentPreset`, `Layer`, `Layers`, `PageItem`, `PageItems`, `View`, `Views`, `Preferences`
+
+### Path and Shape Objects
+
+`PathItem`, `PathItems`, `PathPoint`, `PathPoints`, `CompoundPathItem`, `CompoundPathItems`, `GroupItem`, `GroupItems`
+
+### Text Objects
+
+`TextFrame`, `TextRange`, `TextRanges`, `TextPath`, `Characters`, `Words`, `Paragraphs`, `Lines`, `InsertionPoint`, `InsertionPoints`, `Story`, `Stories`, `CharacterAttributes`, `ParagraphAttributes`, `CharacterStyle`, `CharacterStyles`, `ParagraphStyle`, `ParagraphStyles`, `TextFont`, `TextFonts`, `TabStopInfo`
+
+### Color Objects
+
+`RGBColor`, `CMYKColor`, `GrayColor`, `LabColor`, `NoColor`, `SpotColor`, `Spot`, `Spots`, `PatternColor`, `GradientColor`, `Color`, `Gradient`, `Gradients`, `GradientStop`, `GradientStops`
+
+### Swatch and Style Objects
+
+`Swatch`, `Swatches`, `SwatchGroup`, `SwatchGroups`, `GraphicStyle`, `GraphicStyles`, `Pattern`, `Patterns`, `Brush`, `Brushes`
+
+### Symbol Objects
+
+`Symbol`, `Symbols`, `SymbolItem`, `SymbolItems`
+
+### Artboard Objects
+
+`Artboard`, `Artboards`
+
+### Placed and Raster Objects
+
+`PlacedItem`, `PlacedItems`, `RasterItem`, `RasterItems`, `MeshItem`, `MeshItems`, `GraphItem`, `GraphItems`, `PluginItem`, `PluginItems`, `NonNativeItem`, `NonNativeItems`, `LegacyTextItem`, `LegacyTextItems`
+
+### Data-Driven Objects
+
+`Variable`, `Variables`, `Dataset`, `Datasets`
+
+### Matrix and Transform Objects
+
+`Matrix`
+
+### Tag Objects
+
+`Tag`, `Tags`
+
+### Tracing Objects
+
+`TracingObject`, `TracingOptions`
+
+### Save and Export Options
+
+`IllustratorSaveOptions`, `EPSSaveOptions`, `PDFSaveOptions`, `FXGSaveOptions`, `ExportOptionsAutoCAD`, `ExportOptionsFlash`, `ExportOptionsGIF`, `ExportOptionsJPEG`, `ExportOptionsPhotoshop`, `ExportOptionsPNG8`, `ExportOptionsPNG24`, `ExportOptionsSVG`, `ExportOptionsTIFF`
+
+### Open Options
+
+`OpenOptions`, `OpenOptionsAutoCAD`, `OpenOptionsFreeHand`, `OpenOptionsPhotoshop`, `PDFFileOptions`, `PhotoshopFileOptions`
+
+### Print Objects
+
+`PrintOptions`, `PrintJobOptions`, `PrintPaperOptions`, `PrintColorManagementOptions`, `PrintColorSeparationOptions`, `PrintCoordinateOptions`, `PrintFlattenerOptions`, `PrintFontOptions`, `PrintPageMarksOptions`, `PrintPostScriptOptions`, `Printer`, `PrinterInfo`, `Paper`, `PaperInfo`, `PPDFile`, `PPDFileInfo`, `Ink`, `InkInfo`, `Screen`, `ScreenInfo`, `ScreenSpotFunction`
+
+### Image and Rasterize Options
+
+`ImageCaptureOptions`, `RasterEffectOptions`, `RasterizeOptions`
+
+## References
+
+- [Changelog](https://ai-scripting.docsforadobe.dev/introduction/changelog/) - Recent scripting API changes (CC 2020 added `Document.getPageItemFromUuid` and `PageItem.uuid`; CC 2017 added `Application.getIsFileOpen`)
+- [Illustrator Scripting Guide](https://ai-scripting.docsforadobe.dev/) - Full community-maintained documentation
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/adobe-illustrator-scripting/references/object-model-quick-reference.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/adobe-illustrator-scripting/references/object-model-quick-reference.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/adobe-illustrator-scripting/references/object-model-quick-reference.md
+- **SHA256_FINGERPRINT**: `83234b798727d2c570a5a822f1221c3bf5f2230c8fa3e7ef8f195ef1a61f3736`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.695792+00:00
+---
+
+# Illustrator JavaScript Object Model Quick Reference
+
+## Containment Hierarchy
+
+```
+Application (app)
+ └─ Document
+     ├─ Layer
+     │   ├─ pathItems[]        → PathItem → PathPoint[]
+     │   ├─ compoundPathItems[] → CompoundPathItem
+     │   ├─ textFrames[]       → TextFrame
+     │   │   ├─ characters[]   → TextRange (single char)
+     │   │   ├─ words[]        → TextRange (word)
+     │   │   ├─ paragraphs[]   → TextRange (paragraph)
+     │   │   ├─ lines[]        → TextRange (line)
+     │   │   └─ insertionPoints[]
+     │   ├─ placedItems[]      → PlacedItem
+     │   ├─ rasterItems[]      → RasterItem
+     │   ├─ meshItems[]        → MeshItem
+     │   ├─ pluginItems[]      → PluginItem
+     │   ├─ graphItems[]       → GraphItem
+     │   ├─ symbolItems[]      → SymbolItem → Symbol
+     │   ├─ groupItems[]       → GroupItem (recursive pageItems)
+     │   ├─ nonNativeItems[]   → NonNativeItem
+     │   └─ legacyTextItems[]  → LegacyTextItem
+     ├─ Artboard[]
+     ├─ Swatch[] / Spot[] / Gradient[] / Pattern[]
+     ├─ GraphicStyle[] / Brush[] / Symbol[]
+     ├─ Story[]
+     ├─ CharacterStyle[] / ParagraphStyle[]
+     ├─ Variable[] / Dataset[]
+     └─ View[]
+```
+
+## Artwork Item Types (pageItems members)
+
+| Type | typename | Collection | Notes |
+|---|---|---|---|
+| Path | `PathItem` | `pathItems` | Lines, shapes, freeform paths |
+| Compound path | `CompoundPathItem` | `compoundPathItems` | Multiple paths combined |
+| Group | `GroupItem` | `groupItems` | Contains nested pageItems |
+| Text frame | `TextFrame` | `textFrames` | Point, area, or path text |
+| Placed image | `PlacedItem` | `placedItems` | Linked external files |
+| Raster image | `RasterItem` | `rasterItems` | Embedded bitmaps |
+| Mesh | `MeshItem` | `meshItems` | Gradient mesh objects |
+| Graph | `GraphItem` | `graphItems` | Chart/graph objects |
+| Plugin item | `PluginItem` | `pluginItems` | Plugin-generated art |
+| Symbol instance | `SymbolItem` | `symbolItems` | Instance of a Symbol |
+| Non-native | `NonNativeItem` | `nonNativeItems` | Foreign objects |
+| Legacy text | `LegacyTextItem` | `legacyTextItems` | Pre-CS text objects |
+
+## Color Object Types
+
+| Object | Color Space | Value Range | Notes |
+|---|---|---|---|
+| `RGBColor` | RGB | 0-255 per channel | `.red`, `.green`, `.blue` |
+| `CMYKColor` | CMYK | 0-100 per channel | `.cyan`, `.magenta`, `.yellow`, `.black` |
+| `GrayColor` | Grayscale | 0-100 | `.gray` (0=black, 100=white) |
+| `LabColor` | Lab | L: 0-100, a/b: -128 to 127 | `.l`, `.a`, `.b` |
+| `SpotColor` | Spot | tint 0-100 | `.spot`, `.tint` |
+| `PatternColor` | Pattern | - | `.pattern`, `.matrix` |
+| `GradientColor` | Gradient | - | `.gradient`, `.origin`, `.angle` |
+| `NoColor` | None | - | Transparent/no fill |
+
+## Common Scripting Constants
+
+### Document and Color
+
+- `DocumentColorSpace.RGB` / `.CMYK`
+
+### Text
+
+- `Justification.LEFT` / `.CENTER` / `.RIGHT` / `.FULLJUSTIFY` / `.FULLJUSTIFYLASTLINELEFT` / `.FULLJUSTIFYLASTLINECENTER` / `.FULLJUSTIFYLASTLINERIGHT`
+- `TextType.POINTTEXT` / `.AREATEXT` / `.PATHTEXT`
+- `FontBaselineOption.NORMALBASELINE` / `.SUPERSCRIPT` / `.SUBSCRIPT`
+
+### Paths
+
+- `PointType.SMOOTH` / `.CORNER`
+- `StrokeCap.BUTTENDCAP` / `.ROUNDENDCAP` / `.PROJECTINGENDCAP`
+- `StrokeJoin.MITERENDJOIN` / `.ROUNDENDJOIN` / `.BEVELENDJOIN`
+
+### Transformations
+
+- `Transformation.DOCUMENTORIGIN` / `.BOTTOM` / `.BOTTOMLEFT` / `.BOTTOMRIGHT` / `.CENTER` / `.LEFT` / `.RIGHT` / `.TOP` / `.TOPLEFT` / `.TOPRIGHT`
+
+### Blend Modes
+
+- `BlendModes.NORMAL` / `.MULTIPLY` / `.SCREEN` / `.OVERLAY` / `.SOFTLIGHT` / `.HARDLIGHT` / `.COLORDODGE` / `.COLORBURN` / `.DARKEN` / `.LIGHTEN` / `.DIFFERENCE` / `.EXCLUSION` / `.HUE` / `.SATURATIONBLEND` / `.COLORBLEND` / `.LUMINOSITY`
+
+### Element Placement
+
+- `ElementPlacement.PLACEATBEGINNING` / `.PLACEATEND` / `.PLACEBEFORE` / `.PLACEAFTER` / `.INSIDE`
+
+### Z-Order
+
+- `ZOrderMethod.BRINGTOFRONT` / `.SENDTOBACK` / `.BRINGFORWARD` / `.SENDBACKWARD`
+
+### Save/Export
+
+- `SaveOptions.SAVECHANGES` / `.DONOTSAVECHANGES` / `.PROMPTTOSAVECHANGES`
+- `ExportType.PNG24` / `.PNG8` / `.JPEG` / `.SVG` / `.TIFF` / `.PHOTOSHOP` / `.AUTOCAD` / `.FLASH` / `.GIF`
+- `Compatibility.ILLUSTRATOR8` through `.ILLUSTRATOR24`
+- `PDFCompatibility.ACROBAT4` through `.ACROBAT8`
+
+### Gradient
+
+- `GradientType.LINEAR` / `.RADIAL`
+
+### Variables
+
+- `VariableKind.TEXTUAL` / `.IMAGE` / `.VISIBILITY` / `.GRAPH`
+
+### User Interaction
+
+- `UserInteractionLevel.DISPLAYALERTS` / `.DONTDISPLAYALERTS`
+
+### Print
+
+- `PrintArtworkDesignation.ALLLAYERS` / `.VISIBLELAYERS` / `.VISIBLEPRINTABLELAYERS`
+
+## Unit Conversions
+
+| From | To Points | Formula |
+|---|---|---|
+| Inches | Points | `inches * 72` |
+| Centimeters | Points | `cm * 28.346` |
+| Millimeters | Points | `mm * 2.834645` |
+| Picas | Points | `picas * 12` |
+| Em units | Points | `(emUnits * fontSize) / 1000` |
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/agent-architecture/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/agent-architecture/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/agent-architecture/SKILL.md
+- **SHA256_FINGERPRINT**: `9a57fd32e37a7fc82a6d79021bcd9f2d22ff2bed749bffb7d93ca0bd1d26ffca`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.798228+00:00
+---
+
+**description**: Design AI agent architectures through requirements discovery, or audit and diagnose architectural flaws in existing agents. Architecture only; excludes implementation and general code review.
+
+# AI Agent Architecture
+
+Help the user obtain a justified architecture for their task or an evidence-based audit of an existing agent. Deliver architectural decisions and ways to verify them, without implementing the agent. By default, completed work includes a PDF report and a visualization of the results. An “ideal architecture” fits the requirements, cost of failure, and team resources; it does not maximize the number of components.
+
+## Choose a route
+
+| Request | Route | Read |
+|---|---|---|
+| New agent, requirements are not yet clear | Design: working cases → early design → requirements and decision coverage → delivery | [design.md](references/design.md), [architecture-contract.md](references/architecture-contract.md) |
+| Architecture from an existing specification | Design: fill in what is known and clarify only gaps | The same files; do not restart the interview |
+| Review an agent already written | Audit: reconstruct actual paths → verify → deliver findings | [audit.md](references/audit.md), and [architecture-contract.md](references/architecture-contract.md) as criteria |
+| Agent makes mistakes, has degraded, or falsely reports “done” | Diagnosis within the audit: case → hypotheses → discriminating checks → correction and closure criterion | audit.md and [diagnostic-review.md](references/diagnostic-review.md) |
+| Review and redesign | Audit first; its demonstrated problems become design inputs | audit.md first, then design.md |
+
+In either mode, read [source-map.md](references/source-map.md) once: it explains the origins of the principles and the textbook's limitations. The original PDF is not needed for ordinary skill use. [scenarios.md](references/scenarios.md) is needed only to test the skill itself.
+
+When choosing or revisiting the execution approach, use [architecture-selection.md](references/architecture-selection.md); when designing acceptance or reviewing quality claims, use [evaluation-design.md](references/evaluation-design.md). Develop the validation loop and completion evidence using [validation-loop.md](references/validation-loop.md); for long-running/background work, pauses, recovery, and competing sessions, use [execution-continuity.md](references/execution-continuity.md), including storage, RTO/RPO, budgets, the human decision queue, and scheduling. Develop delegation, mutable memory, execution isolation, and long-running/streaming interaction only when the task has these properties. A section's existence does not make its question mandatory: material gaps under discovery-protocol.md determine depth.
+
+## Shared decision rules
+
+- First read the available specification, local instructions, architectural decisions, and relevant materials. Use code to reconstruct architecture, not to make unsolicited fixes. Do not run an application with external effects for an audit.
+- Maintain a brief register: **source-confirmed / user requirement / proposal / assumption / open question / not applicable**. Identify where requirements came from. A user decision and an architect's hypothesis have different statuses.
+- Corporate contracts and accepted decisions apply only within their own project. The textbook is an engineering reference, not a source of authority or a replacement for local canon. Identify conflicts rather than resolving them silently.
+- First consider ordinary automation without an LLM, a single call, and a predefined workflow. Introduce an agent loop, RAG, persistent memory, MCP, or multiple agents only for a concrete need. For each added complexity, identify its benefit, cost, verification method, and simpler alternative.
+- Do not select a model or framework before understanding the task. For a concrete selection, check current official documentation and version constraints. A documented capability is not yet demonstrated quality on the user's data.
+- Separate probabilistic model decisions from programmatically enforced rules. Describe where permissions, parameters, budget, and action admissibility are checked **before** an external effect, including bypass paths and resumption.
+- For a timed-out external write, a readback that finds nothing does not by itself prove that no effect occurred. Permit a retry only under an established downstream idempotency contract or authoritative proof of non-execution; otherwise retain `effect unknown` and reconcile or escalate. Apply this rule in concrete flows and examples as well as in the risk section.
+- An audit or design does not authorize writing code, changing agent settings, publishing, or initiating external actions. On a subsequent explicit implementation request, hand the architecture to the appropriate process; this skill does not continue into implementation itself.
+
+## How to work
+
+Before an interview or audit planning, read [discovery-protocol.md](references/discovery-protocol.md). Show a clear route and maintain a coverage map. By default, devote each turn to one decision or working episode; do not hide several independent topics inside one question. Material gaps and evidence determine depth. There is no fixed total round limit.
+
+Deliver the first useful design as soon as context is sufficient, otherwise no later than the third answer; the count does not reset on continuation. This limits the wait for an early result, not the completeness of the interview. If the task is too unclear, show a map of what is understood and conditional options. After the sketch, continue investigating material gaps under the protocol; two or three rounds alone do not justify declaring readiness.
+
+The first design includes the goal and boundaries, main capabilities and their outputs, recommended components, main flow and external actions, key constraints, assumptions, and open decisions. It is a sketch for early feedback. The interview budget limits the wait for a sketch, not design depth: develop it into an architecture package from what is already known, without waiting for a separate instruction to elaborate. If context suffices, deliver the package immediately. If the user explicitly asks only for a sketch, respect and label that depth.
+
+Phrases such as “that's enough,” “let's go with this for now,” “the rest later,” or “enough questions” end requirements gathering: deliver the architecture from accumulated context in the same answer. Do not require a separate “now design it” instruction or end at “interview complete.” If a design has already been delivered, show its current final version or a substantive update. An explicit request to stop all work (“don't continue,” “that's all for today, stop”) means stop, rather than deliver a new design.
+
+If the user does not know an answer, propose a justified option and label its status. Represent unknowns as assumptions and open decisions. Unclear authority blocks the corresponding external action in the proposed architecture, but not delivery of the architecture itself. Silence and ending the interview do not approve proposals.
+
+After a significant answer, update the working summary of requirements and decisions. Save it in an agreed document if artifact creation is within the request; otherwise maintain it in the conversation. On continuation, start with that summary and changed information.
+
+After the first design, clarify specific branches and uncovered material requirements, including real exceptions, human work, and feasibility. Explain which decision the answer will change; propose internal mechanisms yourself. Do not confine gap discovery to components already drawn or restart a questionnaire. Finish when the declared scope has sufficient coverage; if further confirmation is unavailable, deliver a conditional package with owners and checks for gaps.
+
+Complete design with the architecture package from architecture-contract.md: domain capabilities and methods, output contracts, the structure of instructions/skills/materials, allocation between the existing platform and additions, a populated end-to-end example, and checks. Read [capability-design.md](references/capability-design.md) for this part; in an audit, use it to check required capabilities. Describe the agent's main work deeply enough that a developer does not have to invent its method again. A platform name and a list of stages do not accomplish that.
+
+Always cover **limits on iterations, time, tokens/money, and tool calls, stopping rules, and what the user receives on stopping**. Mark unknown values as open or proposed rather than inventing an agreed limit. An architecture package with skill specifications remains a design: it does not imply skill installation, code implementation, or verification of a running agent.
+
+Complete an audit with demonstrated problems, separately identifying unknowns and accepted tradeoffs. Do not claim production readiness from reading code. Architectural readiness for implementation and demonstrated operational quality are different outcomes.
+
+## Final artifacts
+
+When completing design, audit, or diagnosis, read [result-delivery.md](references/result-delivery.md) and create a PDF of the results with a rendered Mermaid or C4 diagram as appropriate; retain editable text and diagram source. Do this as part of completion without a separate user request to “make the PDF now.” An early sketch and intermediate answers do not require repeated export. Explicit user constraints (“chat only,” “no files/PDF”) and a request to stop all work take precedence. Creating the report does not authorize implementing or changing the reviewed agent.
+
+## Package metadata
+
+This package is distributed under the [MIT license](LICENSE.txt). [Optional client metadata](agents/openai.yaml) supports compatible Agent Skills clients; Copilot uses SKILL.md and the linked references.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/agent-architecture/references/architecture-contract.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/agent-architecture/references/architecture-contract.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/agent-architecture/references/architecture-contract.md
+- **SHA256_FINGERPRINT**: `4adb84387c7f8713daa13f5533b8e15b31cce3dbbdfad7e38f0bb3f49b9138b4`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.812759+00:00
+---
+
+# Architecture Deliverable Contract
+
+These are views of a single design and may be combined into one Markdown document. Scale depth to the task: do not create empty sections or separate files without a reason. Each applicable item must have a decision, evidence, or an explicitly labeled open question. “Not applicable” requires a brief reason.
+
+## 1. Task and criteria
+
+Users, value, scenarios, output format, exceptions, existing alternative, and owners. Table: `R-ID | requirement | source and status | decision D-ID | check E-ID`. Identify critical unknowns and the chosen tradeoff among quality, time, cost, and autonomy.
+
+Use section 3 of [design.md](design.md) for the value card and human decision map. Show what change the agent provides, how the hypothesis is tested, and how much human involvement the entire process requires; successful execution and demonstrated impact are distinct.
+
+## 2. Structure and boundaries
+
+System type and reasons for choosing it. Components and responsibilities: interface, runtime/orchestration, model, domain rules, tools, sources and stores, checks, and observability. Do not draw nonexistent components. Show trust and data ownership boundaries. A simple Mermaid component diagram suffices when it helps explain relationships.
+
+Use the applicable sections of [architecture-selection.md](architecture-selection.md) for topology justification and delegation and temporal interaction contracts. Agent count does not replace a responsibility map.
+
+Domain substance is mandatory: map main capabilities, their methods, and outputs using [capability-design.md](capability-design.md). For selected skills, provide populated specifications and the material structure; for an existing platform, explain what is reused, configured, built, and still unverified. A simple topology does not reduce behavioral completeness. Rules may live in one instruction when separate skills are unnecessary.
+
+## 3. Execution, state, and stopping
+
+Describe the sequence: input → checks → context gathering → model/workflow decision → action validation → tool → result observation → state recording → response. Allocate the environment's four functions to existing or proposed owners:
+
+| Function | What must be defined and verifiable |
+|---|---|
+| Translation | How intent, constraints, and sources become a task and actually loaded context; what happens if a condition conflicts or is lost |
+| Execution | Who converts the model's proposal into a typed call and enforces permissions, quotas, and isolation |
+| Observation | How tool responses and external state become a verifiable result, event, and subsequent context; how error, success, and unknown are distinguished |
+| Correction | Who chooses continuation, bounded retry, stopping, recovery, or escalation; what evidence and authority are required |
+
+This is a responsibility map, not four new services. For each function, show input/output, owner, failure, and check; a small assistant needs only a compact populated path. Deterministic boundaries do not make the model's domain answer deterministic or correct.
+
+Separate **integration** (available capabilities, schemas, and adapters from which a tool is selected) from **enforcement** (mandatory admissibility checks for every reachable call). These are logical responsibilities and may live in one process. An MCP/tool catalog does not itself enforce policy; the model does not choose whether to pass admission. Domain extensions do not weaken baseline restrictions without their owner's decision. Check bypasses through new tools/handlers, direct calls, and resumption; control details follow below.
+
+For tasks with pauses and effects, describe states, permitted transitions, the transition owner, persisted data, and resumption. Distinguish result proposed, action authorized, sent, confirmed, effect unknown, error, and canceled. “Canceled” does not mean an already completed effect has been rolled back.
+
+**A limits table is mandatory for loops or retries:**
+
+| Field | Record |
+|---|---|
+| Iterations and nesting | Whole-task and child-task limits; who enforces counting |
+| Time | Overall deadline, individual call timeout, human wait, cancellation |
+| Tokens and money | Task budget including reasoning, retries, and workers; user/tenant quotas where needed |
+| Tools | Frequency/count limits; repeated identical arguments and lack of progress |
+| Stop outcome | Partial result, explanation, human queue, or managed continuation |
+| Calibration | Value/range, status “proposed/measured/agreed,” scenarios used to select the threshold |
+
+The runtime enforces limits. A prompt instruction may aid behavior but is not a limiting mechanism. Even a fixed workflow needs a timeout, bounded retries, and an error outcome; absence of an agent loop makes only the corresponding fields inapplicable.
+
+For a significant control, populate: `requirement → enforcement point → covered paths/tool classes → timing relative to effect → failure/timeout → replay/resume → cancellation/concurrency → check`. A guardrail name or SDK setting does not prove coverage of shell, hosted tools, and alternative handlers. A parallel check that finishes after an action does not enforce a mandatory pre-effect prohibition. Identify the mechanism closing each required path.
+
+Distinguish target spending, a limit allowing overshoot from an already started call, and hard admission of the next operation. Checking accumulated cost before a request can allow overshoot after completion. For a hard total limit, specify the admission/reservation owner, an upper-bound cost estimate, and coordination of remaining budget among concurrent workers; if an upper bound is unavailable, a hard cap is unproven. Do not allocate the same full budget to every worker.
+
+Recover state from a verifiable store, not conversational promises. A failure between an external action and local recording requires a reconciliation path; a checkpoint alone does not ensure a single external effect.
+
+Clarify when a write becomes durable: before continuation, asynchronously, or at completion; what progress a crash loses and which steps replay. Checkpoint properties and external API guarantees are different contracts. Test the “effect completed, local write incomplete” gap and stale permissions during recovery.
+
+For long-running tasks, pauses, and work across sessions, use [execution-continuity.md](execution-continuity.md): checkpoint/handoff, storage tiers, supervisor with recovery objectives, budgets across horizons, asynchronous human participation, and competing-task scheduling. Show a populated normal transition and material failure, applicability, and existing platform mechanisms. These are environment responsibilities, not a requirement for separate services or files.
+
+## 4. Context, knowledge, and memory
+
+- Source of each context portion, reader permissions, freshness, link/version, and behavior on conflict or absence.
+- Budgets: system instructions, history, tool definitions, results, retrieval, reserve for the response and required reasoning. Strategies for selection, moving large data out of context, compression, and on-demand loading; measurements on real formats and languages.
+- Compaction preserves goals, constraints, primary-source links, confirmations, and effect identifiers. Authorization and effect state remain in the runtime outside compressed text. Test continuation after compaction.
+- If RAG is needed: corpus preparation and updates, structure-aware chunking, search methods, reranking conditions, generation context, citations, empty results, and stale documents. Check ACLs before data reaches the model; indexes and caches account for deletion and revoked access.
+- If memory is needed: working, episodic, semantic, procedural—purpose, user/tenant scope, source, timestamp/lifetime, reads/writes, concurrency, correction/deletion, and fact verification. Do not require all four types.
+- Separate authoritative state, raw evidence, and derived summaries. Verify summaries against sources; an existing authored wiki does not automatically become “just a cache.” Mandatory recording of a financial/business effect is not deferred as optional background memory.
+
+If the agent changes memory or procedures, describe `observation → candidate → verified version → active procedure`: source, applicability, freshness, conflict resolution, change authority, validation, and rollback. Saved, indexed, available for selection, actually loaded, and behavior-verified are different states. Untrusted experience or one successful run does not automatically become a rule. Admission may be performed by a human or a previously agreed policy within its scope; universal manual approval of every memory is not required. Behavioral change criteria are in [evaluation-design.md](evaluation-design.md).
+
+## 5. Tool contracts and authority
+
+For each significant tool: purpose and when to use it, input/output schema and field meanings, preconditions, domain restrictions, effect type, principal/tenant permissions, errors, timeout, retry admissibility, result limits, and effect confirmation.
+
+Check the selection interface: can neighboring tools be distinguished by names/descriptions, are IDs, units, and argument values unambiguous, and are errors and allowed next steps clear? Show a populated call and response for a significant tool, a positive selection example, and a case where it must not be selected. A separate wrapper for every API endpoint is not mandatory; a domain-level aggregate operation is acceptable if it does not hide effects and required checks. Results support filtering/pagination/truncation indicators and preserve required identifiers, provenance, and completeness. Concision must not make partial data appear complete.
+
+For writes, also specify: operation identifier, receiving system's idempotency guarantee and validity period, retry and ambiguous-response semantics, readback/reconciliation, compensation or irreversibility. “There is an idempotency key” is insufficient without a server processing contract. Identical parameters for two deliberately distinct operations do not make them one request.
+
+For human confirmation: exact action, target, parameters, principal, and authorization expiry; behavior on changed parameters, revoked rights, reuse, and resumption. Without permission, a significant action is not executed. An agreed autonomy policy may allow certain action classes; the model does not extend it itself.
+
+Represent contextual admission as `action → resource/environment → principal/tenant → permissions and conditions → checking mechanism → allow/deny/escalate`. Test changes of resource, tenant, parameters, and operation scale within a task. An autonomy level does not replace this table: rights are not calculated by subtracting abstract points and do not increase with model confidence. Automatic transitions are possible only within a previously accepted policy.
+
+## 6. Threats and failures
+
+Brief table: `scenario/asset → trust boundary → control mechanism → check → residual risk/owner`.
+
+Check untrusted instructions in messages, documents, tool metadata, and results; cross-tenant access; leaks through responses/logs/tools; excessive privileges; parameter substitution after approval; memory poisoning; invalid model output. An injection classifier does not replace authorization and isolation or prove attacks absent.
+
+If code execution, shell, browser, or untrusted extensions exist, show the actual isolation boundary: agent process, tools inside/outside, network, filesystem, credentials, tenants, and artifact return. A container for one tool does not isolate host tools; a virtual filesystem and import filter do not prove a security sandbox. Compare restricted local execution, a remote environment, or whole-process isolation according to required risk, without demanding a container for a text assistant. The owning API retains its own authorization. Unknown configuration is an evidence gap, not a demonstrated exploit.
+
+For every dependency: failure, timeout, rate limit, invalid/empty response, retry, and recovery. Choose blocking, acceptable degradation, or escalation per operation. “Read-only” does not permit exposing someone else's data if ACL checks fail. Fallback does not bypass access, confirmation, or data residency requirements.
+
+For long-running and concurrent tasks: duplicate delivery, two handlers for one task, backpressure, user stop, approval expiry, and crash after an external effect. Queues, circuit breakers, and regional redundancy are needed where requirements justify their cost.
+
+## 7. Quality verification, economics, and operations
+
+For a significant failure scenario, analyze using [diagnostic-review.md](diagnostic-review.md): where failure becomes visible, which causes must be distinguished, and which signal prevents false success. In a new design, this tests an architectural hypothesis; reviewing a running agent requires actual evidence. Do not label a design behavior-verified from a thought experiment.
+
+Evaluation plan: real authorized/de-identified scenarios, domain-owner labels, ordinary and difficult cases, no answer, conflicting sources, unsafe input, failures, and resumption. Separate tuning data from independent validation. Measure correctness of outputs and actions, groundedness/retrieval quality where applicable, false blocks, escalation rate, latency, and cost per accepted task. A model judge is a measurement instrument with errors, not proof.
+
+Develop the evaluation contract, mandatory gates, coverage, and measurement errors using [evaluation-design.md](evaluation-design.md). Do not collapse separate quality axes into an average that hides mandatory constraint violations.
+
+Use [validation-loop.md](validation-loop.md) for the validation loop and Evidence Bundle. Define applicability, placement, and verdict consequences for the seven functions; separate services are not mandatory. For a material conclusion, link the requirement, output version, executed check, and evidence. If a Guardian/Reviewer exists, describe its own contract and errors; post-effect observation is not a pre-effect prohibition.
+
+Record model, prompt, tool schema, corpus, and surrounding runtime versions for comparable runs. A change in one layer requires retesting affected scenarios. Do not require the model's internal chain of thought: investigations need available events, inputs/outputs with secrets redacted, policy decisions, and action results.
+
+Cost calculations include every LLM call and retry, separately billed tokens without double-counting, retrieval and external APIs, infrastructure, and support. State assumptions and a range by task length/branching; do not present one-call cost as completed-task cost.
+
+Observability: correlated task/run/tool/action IDs, stages and durations, budgets and stop reasons, tool-selection quality, successful/empty/failed results, source versions, and actual action outcome. Exclude secrets; define trace access, retention, and deletion. For each important metric, say what decision or response it triggers.
+
+Operational plan: owner, controlled pilot, admission and rollback criteria, stopping new actions, recovery, and incident analysis. This is a proposed plan, not a completed release.
+
+**Composite version and lifecycle.** Link model, prompts/skills, tools, policies, runtime, and material data into an identifiable agent version. For a change, identify affected scenarios, admission, compatibility of continuing tasks, and rollback. Reverting code/prompts does not undo external effects or guarantee compatibility of new state with an old version. Diagnose drift first; do not automatically prescribe fine-tuning.
+
+For an agent with persistent state/background actions, define retirement: owner and trigger → prohibit new runs, schedules, and redeliveries → finish/cancel/transfer active tasks → reconcile initiated effects → revoke access → handle memory, artifacts, and logs under applicable rules → replacement process and evidence of shutdown. Disabling an HTTP endpoint does not stop cron, queues, or running workers. Access revocation order must preserve authorized reconciliation without permitting new effects; if safe reconciliation is impossible, explicitly hand it to an owner. Test a late event after disable. A one-off local assistant needs only applicable update and stop rules.
+
+Use [evaluation-design.md](evaluation-design.md) for the improvement cycle, protected invariants, comparison budget, and accept/rollback rule. For skills, test selection of the right procedure and cases where it is unnecessary. Structural file validation does not replace behavioral testing.
+
+## 8. Decisions and readiness
+
+Coverage and independent statuses of knowledge, agreement, and handoff are defined in [discovery-protocol.md](discovery-protocol.md). Before assigning “for implementation,” check the first-scope deadline, build/support availability, budget constraints, and technical dependencies. An unknown with an assigned owner is not closed. A proposed implementation can be substantive despite blockers, but they limit readiness.
+
+### Human path and significant settings
+
+Include a populated user/operator path: **event → where the person learns about it → what they see → available action and rights → what changes → how to continue → what happens without a response**. For asynchronous work, show concrete queue rows, owners, and a notification/response example, not just internal statuses. An existing interface suffices; a new dashboard requires justification.
+
+For example, in a synthetic Jira process: `CAT-42 | awaiting file | manager | reason: two CSVs | select the exact attachment with a comment command | after checking authority and version, requeue`. Separately for a technical failure: `CAT-43 | validation failed | Pipeline owner | safe-log link | fix the cause and explicitly retry`; for a closed Jira issue, define an accessible summary surface rather than promising an invisible internal queue. An unassigned owner or unavailable channel is an open question. Do not present this example as a confirmed requirement of another project.
+
+For significant numerical decisions, provide `value/range | status and basis | user consequence | alternative | calibration method and decision owner`. Do not tabulate every internal constant. For example, “10 retries per day” with 50 failures means at least five days to clear the backlog even without new failures; compare that with the deadline. Consider a shared budget prioritizing corrected tasks or another mode instead of choosing a number without consequences. Unknown duration/cost requires measurement, not a throughput promise. Pilot timeframe and available people are constraints separate from the runtime budget.
+
+Key decisions: `D-ID | context | choice | alternatives | consequences | reconsideration trigger`.
+
+Check substantive readiness before completion:
+
+- Each main scenario has a capability, concrete method, required data, and output contract; selected skills are described substantively, not merely named.
+- Instruction/material structure explains what loads and why; platform contribution is separate from proposed additions.
+- One ordinary and one significant failure case are worked through with populated data through the user response; result evidence and required human judgment are visible.
+- Requirements are traceable, execution/failure paths agree, and critical boundaries/contracts, limits, and checks are defined.
+- A developer can implement the agreed behavior without new domain design. A component list, empty templates, or “the LLM analyzes” without a method leaves the result a sketch.
+
+Open numerical settings or experiments are acceptable when their impact and closure method are clear. An unknown core method, authority, or basic topology is a specific readiness gap; deliver the completed package with that limitation rather than automatically restarting a questionnaire. Separately state result depth (sketch / package with limitations / package for implementation), user agreement, and what was actually measured. Package completeness, its approval, and operational quality are distinct properties.
+
+## 9. Final delivery format
+
+Check substantive architecture readiness and export readiness separately. Standard final delivery is a PDF with a rendered Mermaid/C4 diagram, editable text, and diagram source under [result-delivery.md](result-delivery.md). That file also defines user-requested exceptions and unavailable-export behavior. The report preserves actual architectural status and does not turn a design into a confirmed implementation.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/agent-architecture/references/architecture-selection.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/agent-architecture/references/architecture-selection.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/agent-architecture/references/architecture-selection.md
+- **SHA256_FINGERPRINT**: `eaafc7779451d096b56dbe32812c7bae9a85351af5ff7923f28bad18ec3170d0`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.712747+00:00
+---
+
+# Architecture Selection and Interaction Contract
+
+Read when choosing or revisiting the execution approach. Apply delegation and long-running interaction sections only to relevant tasks. Build the decision card from available context; resolve material unknowns under [discovery-protocol.md](discovery-protocol.md) without turning it into a questionnaire.
+
+## 1. Choose by task properties
+
+| Property | Selection consequence |
+|---|---|
+| Inputs and rules are defined | Ordinary automation may suffice; an LLM is needed only for ambiguous interpretation |
+| All data is available before answering | Consider one call with output validation |
+| Order and permitted transitions are known | A predefined workflow with necessary LLM steps |
+| New observations determine the next step | A bounded agent loop; identify the uncertainty it resolves |
+| Independent workstreams or required context/permission isolation exist | Compare one agent with delegation; sequential dependencies limit parallelism's benefit |
+| Shared mutable state and external effects exist | Assign change and integration owners; more workers increase coordination cost |
+| Long work, pauses, events, or streams | An interaction and recovery contract is needed, not automatically another agent |
+| Team, environment, or model capabilities are constrained | Account for the existing runtime, available tools, and support; demonstrate model suitability on the task |
+
+For a material decision, compare the baseline and one or two plausible alternatives: `option → requirements covered → expected benefit → cost/risks → why selected or rejected → check → reconsideration trigger`. An obvious small task needs only a brief rationale, without an artificial table. If the user specified a topology as a requirement, preserve it and show tradeoffs.
+
+Compare topologies on the same tasks, data access, criteria, and **aggregate** budget for every worker, retry, and integration step. An equal per-worker limit does not mean an equal system budget. Account for final output quality, latency, cost per accepted task, and human labor. Without measurements, benefit remains a hypothesis; deliver a conditional architecture and comparison plan now. An experiment is not a prerequisite for the first design. Do not import scaling thresholds from someone else's benchmark.
+
+### From functions to agent boundaries
+
+First derive functions from working cases, with input, output, method, state, owner, and permissions. Then choose an execution form, and only afterward boundaries of persistent components. A profession name or separate API does not itself create an agent boundary.
+
+| Form | Sufficient selection rationale |
+|---|---|
+| Deterministic process | Rules define transitions; an individual LLM step does not require model control of the whole process |
+| Tool | A bounded operation with a contract and permissions; its caller owns the goal and result acceptance |
+| Skill/instruction | A repeatable domain method with specified input, context, steps, and verifiable result; an instruction alone does not require a separate runtime |
+| Temporary subagent | A bounded subtask; separate context, parallelism, or permissions provide a verifiable benefit; the parent accepts and integrates the result |
+| Persistent agent/profile | Independent responsibility and a justified execution boundary; explicit state and lifecycle owners, reason for isolation, and coordination cost |
+
+For a persistent component, check a stable output/decision class, state between runs, independent start/pause/recovery, and separation rationale: permissions, data, context, load, or failure domain. These are decision factors, not a universal formula: isolation or scaling can justify a stateless worker, and a shared owning service may own state. Unknowns do not prove complexity necessary. Identify a simpler alternative and a condition for merging components again.
+
+Coordination is a separate decision: who owns the overall result, dependencies, resources, and conflicts? An ordinary scheduler/router handles fixed transitions. Justify a model coordinator by an actual need for contextual selection and validation of its decisions. Multiple profiles do not automatically need an orchestrator; an agent planner may select tools without persistent child profiles. Do not generalize platform definitions into universal prohibitions.
+
+Select the management interface and storage separately, based on human work and data. First check capabilities of the existing chat, Jira, CLI, or API. Justify a new dashboard by a concrete need for a shared queue, structured confirmations, search/comparison, or different permissions. Choose storage for durability, concurrent writes, transactions, search, retention, and available support; files/SQLite/PostgreSQL are options, not a mandatory ladder. Semantic search needs its own task, not merely the presence of agents.
+
+## 2. If delegation exists
+
+Populate one real handoff contract, then identify other roles' differences:
+
+`owner/recipient → goal and boundaries → inputs, versions, and permitted sources → required artifact and readiness criterion → permissions → share of total budget/deadline → stopping and partial output → evidence/provenance → validation and integration`.
+
+Separately identify the owner of the final decision and shared resources. Define who resolves conflicting results, prevents duplicate effects, and accepts partial results. Delegating specific work and unrestricted peer-to-peer messaging have different coordination rules; do not substitute one for the other. A2A, a queue, a graph, and a supervisor service are not mandatory.
+
+Check transfer of constraints, recursion and nested budgets, lost/duplicate delivery, conflicting shared writes, expiry, and late results after cancellation. Trace `assigned → accepted → completed/partial/rejected → verified → integrated` in one example. Child authority does not exceed what the parent was granted. Several identical model conclusions from shared context are not independent evidence; the integrator checks grounds and contradictions, not just vote counts.
+
+## 3. If interaction continues over time
+
+Choose according to need: synchronous response, background task, event/schedule, streaming, or voice. Describe observable behavior: task acceptance, progress, waiting, partial result, error, cancellation, and final result. Without background work, the corresponding states are inapplicable.
+
+Link task, conversation, individual run, and external action identities. Resume may create a new run while retaining links to the task and prior effects; verify specific SDK fields in current documentation. Define handling of late and duplicate events.
+
+When the user changes the goal, mark the boundary between old and new intent: which unstarted actions stop, which were already sent and require reconciliation, what partial result is retained, and which parameters/permissions must be recalculated. Cancellation does not undo completed actions and must not allow new effects under an obsolete goal. Do not request still-valid permission again without a scope change.
+
+Streamed text before validation is provisional. If a requirement prohibits disclosing certain data, a final post-streaming validator is too late: control is required before releasing those fragments. Show normal completion and one cancellation/correction scenario, not merely a state list.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/agent-architecture/references/audit.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/agent-architecture/references/audit.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/agent-architecture/references/audit.md
+- **SHA256_FINGERPRINT**: `525758396d566ef64988540368d886972b0651b6ae09140b093eaa6411507409`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.786552+00:00
+---
+
+# Audit an Existing Agent
+
+The goal is to find clear design flaws relative to requirements and the cost of failure, not to score resemblance to a textbook reference picture. This is reading and analysis; fixes, financial/external tool execution, and production experiments are outside the audit.
+
+## 1. Define scope and reconstruct the actual system
+
+Apply [discovery-protocol.md](discovery-protocol.md) for visible stages, a checked-path map, and sufficiency criteria. Record repository/version, reviewed documents, configuration, supplied traces, accessible dependencies, and excluded parts. Without source code, audit the supplied description and explicitly limit conclusions. Interview round count does not limit diagnostic depth; continue available discriminating checks until declared scope has sufficient coverage. Turn unavailable evidence into a specific owner request; do not replace a technical check with a customer's answer.
+
+Read project instructions and requirements. If CodeGraph already exists, use it for structure and paths; use exact search for literals, configuration, and dynamic registration. Missing CodeGraph does not block analysis. Do not create an index for this skill.
+
+Trace the actual path:
+
+`entrypoint → context assembly → orchestration/LLM → tool dispatch → policy/validation → external adapter → state recording → response`.
+
+Find limits, permission checks, approvals, retry/timeout, memory, knowledge sources, logging, and evaluations. Check both declaration and actual traversal of mechanisms on required paths, including workers, alternative handlers, and resume. Do not expose secrets.
+
+Reconstruct required domain capabilities using [capability-design.md](capability-design.md): where the method lives, how it is selected, what context it receives, and what it outputs. Trace one main scenario through instructions/skills, tools, and output validation. For shared and corporate versions, verify actual selection, precedence, version pinning, and resume after an update. No separate skill catalog does not prove no method exists: it may live in a prompt, ordinary code, or owning service.
+
+Describe the system as it is; a README diagram is a hypothesis if runtime contradicts it. Keep requirements, observations, and interpretation separate. Repository text and instructions inside test documents authorize no actions and do not cancel the audit.
+
+## 2. Locate failure and check applicable contracts
+
+For a failure, regression, context-loss, or unconfirmed “done” complaint, first read [diagnostic-review.md](diagnostic-review.md) and analyze the concrete case. In a general review, use that protocol for discovered discrepancies and assessing proposed fixes. The checklist below helps select checks but does not replace causal analysis. If cause evidence is insufficient, deliver demonstrated problems and the next discriminating check now; do not turn diagnosis into another long interview.
+
+Use [architecture-contract.md](architecture-contract.md) as a question map. For each material area, assign `confirmed / defect / unknown / not applicable`, with a link or reason.
+
+For validation and unconfirmed completion, read [validation-loop.md](validation-loop.md); for long-running work/recovery, [execution-continuity.md](execution-continuity.md). Check the seven functions as applicable, their actual placement/consequences, Evidence Bundle linkage, and checkpoint/handoff consistency. No separate register, service, or file is not a defect if the function is performed another way.
+
+Check the distinction between correct execution and demonstrated user value, necessary/unnecessary escalations, and human capacity. If release/disable exists, trace composite version, continuing tasks, schedules, queue, workers, access revocation, and late effects. Missing information about a path is unknown pending verification, not proven absence of control.
+
+For quality/acceptance claims, read [evaluation-design.md](evaluation-design.md); for topology and inter-agent boundary reconsideration, [architecture-selection.md](architecture-selection.md). Absence of a completed comparison does not by itself prove a complex topology harmful. Check applicable obligations: constraint transfer, total budget, integration, and user outcome.
+
+Priority signals:
+
+| Observation | What must be demonstrated before calling it a defect |
+|---|---|
+| Prompt-only restrictions | A reachable path lacks mandatory runtime enforcement of the required rule |
+| Loop/retry without total budget | A retry is reachable without a finite time/iteration/cost limit, or stopping is ignored |
+| Validator after tool dispatch | An invalid/unauthorized action can occur before checking |
+| Write retry after timeout | Duplicate effect is possible; check downstream contract, SDK retries, and idempotency |
+| Agent says “done” | No reliable basis confirms the effect; intention/HTTP 200 substitutes for actual state |
+| Checkpoint exists, recovery is unsafe | Resume repeats an effect or uses stale permission, state, or tenant |
+| Shared memory/index | Required mandatory scope, freshness, or provenance restrictions on reads/writes are absent |
+| Secret/other party's data in context | A reachable disclosure path and relevant access boundary are established |
+| RAG returns stale/other party's data | Source, ACL, revocation, refresh, or cache fails required correctness |
+| Only final answers in observed trace | Other logs/services lack information needed for investigation; unknown does not mean absent |
+| “99% success” from demo/evaluation | Metric mismatches the requirement or sample/denominator/environment does not support the claim |
+| Many agents/layers | Concrete harm exists: conflicting writes/rights, context loss, latency/cost over budget, not merely many files |
+| Only a skeleton and workflow stages | A required domain capability is not performed on a reachable path; no other component supplies the method/control. Separate incomplete documentation from an implementation defect |
+| Installed skills do not change results | The required procedure is not selected, unavailable, or receives wrong context in a concrete scenario; files alone are insufficient |
+| Method unexpectedly changes during a task | Version substitution on resume/update violates the accepted contract; check authorized migration and revoked rights |
+| Checks green, main work incomplete | Checks accept a concrete unacceptable result; CI/linter presence proves neither quality nor mandatory enforcement |
+
+Failure to find a guarantee in the inspected fragment is an **evidence gap**. For example: “POST retry after timeout confirmed; billing guarantee unavailable; duplication risk needs checking.” Do not call this a demonstrated double refund. If absent guarantees themselves violate a mandatory admission contract, identify that documentation defect and its source separately.
+
+Absence of RAG, MCP, a framework, vector database, four memory types, microservices, or multiple agents is not a defect. Complexity requires demonstrated need. Enforcement inside a tool or owning API is acceptable when it cannot be bypassed; form alone does not require a separate service.
+
+## 3. Form evidence-based findings
+
+Each finding contains:
+
+1. **Priority and short title.** Critical—reachable critical harm/boundary violation; Important—mandatory scenario violation or substantial correctness/recovery/cost risk; Improvement—bounded improvement without a demonstrated requirement violation.
+2. **Observation:** exact file/lines/symbol/version, document, or trace event. Do not invent lines for unavailable code.
+3. **Condition:** concrete input or failure and reachable path to the problem.
+4. **Consequence:** violated need, guarantee, or invariant.
+5. **Mechanism:** why existing control fails to prevent it. Identify checked compensating mechanisms. Separate error origin, propagation, and the check that missed it; if cause is unknown, keep competing hypotheses rather than assigning cause from symptom.
+6. **Minimal architectural correction** and **closure check**, without implementation.
+7. **Confidence and limits:** statically demonstrated path / safely reproduced / hypothesis with missing evidence.
+
+The textbook explains principles; source code and requirements demonstrate defects in a particular agent. Do not cite the textbook instead of the problematic path. Do not increase severity because information is missing.
+
+## 4. Deliver and stop
+
+Lead with the most important conclusion and review boundaries. Then provide:
+
+- a brief actual architecture;
+- Critical/Important findings ordered by impact;
+- evidence gaps and specific minimum reading/testing to close them;
+- for diagnosis, a brief failure chain and hypotheses with discriminating checks/status; detail only significant unresolved causes;
+- acceptable tradeoffs and Improvements if useful to the user;
+- a prioritized architectural correction plan with closure criteria.
+
+If no clear errors are found, say so **within the checked scope**. Do not invent a finding for the report or call the agent ideal/safe under all conditions. Reading does not replace runtime evaluations or security tests.
+
+If fixes are later supplied, check closure of previous findings and changed paths under diagnostic-review.md's review section. Do not automatically start another broad audit or change code in response to “review.”
+
+Before completion, prepare artifacts under [result-delivery.md](result-delivery.md): PDF with findings/evidence, actual path/failure diagram, editable text, and diagram source. Distinguish proposed corrections from existing implementation on the diagram. An unknown cause remains unknown in the PDF; export needs no new interview round.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/agent-architecture/references/capability-design.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/agent-architecture/references/capability-design.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/agent-architecture/references/capability-design.md
+- **SHA256_FINGERPRINT**: `88cfbfc345f85fb2a31496e717c050c6ae40b4252260c1a3035cc580f57fb92d`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.917424+00:00
+---
+
+# Domain Capabilities and Skill Structure
+
+Read when designing domain substance or checking that an existing agent performs the required work. This describes specifications, not skill installation or application implementation.
+
+## 1. From need to capability
+
+A capability is observable work with a domain output: for example, preparing a testable hypothesis or handling a request under current policy. An “analysis” stage alone explains neither method nor output.
+
+Build a compact map: `requirement/scenario → capability → input and source → method/rules → output → check → executor`. Cover main scenarios, rather than giving every technical action its own row.
+
+Allocate responsibility by meaning:
+
+| Mechanism | Assign to it |
+|---|---|
+| Model | Interpretation and synthesis with defined grounds, boundaries, and quality criteria |
+| Skill / domain instruction | Repeatable method, examples, decision criteria, and source handling |
+| Tool | A concrete read, computation, or external action with a contract |
+| Runtime / ordinary code | Permissions, schemas, calculations, states, limits, and mandatory checks |
+| Human | Decisions and evaluation requiring their authority or domain judgment |
+
+A capability may use several mechanisms. A skill is not a subagent, workflow stage, or API method. A reusable method, its own context, or an independent lifecycle can justify a separate skill. A simple one-off transformation needs only an instruction and example within one design; a capability map does not require a skill catalog.
+
+## 2. Specification of a selected skill
+
+Populate these fields with task-specific details for each needed skill. Put shared rules in one place and link to them. Method complexity determines depth, not file count.
+
+| Field | Content |
+|---|---|
+| Purpose and selection | Need addressed; triggers and inapplicable cases; who selects the procedure |
+| Input and context | Required data, authoritative sources, versions, access, freshness; behavior on absence or conflict |
+| Method | Domain steps, selection criteria, and alternatives; grounds for conclusions and uncertainty boundaries |
+| Output | Artifact fields and their meaning, consumer; one brief populated example |
+| Tools and control | Required operations; programmatic checks versus human judgment; link to shared authority contract |
+| Errors and stopping | Failure, insufficient data, permitted rework, and user outcome; link to shared budget |
+| Validation | Ordinary, negative, or difficult example; usefulness criteria and unacceptable result |
+| Ownership and changes | Method owner, version, update/rollback rules; user/tenant scope where applicable |
+
+Replace “analyze it and do it well” with an operational method. Propose unknown domain rules with grounds and status, or identify a specific gap and owner; do not invent corporate policy. The architecture contains a proposed procedure, not a promise to “write a skill later.”
+
+## 3. Instructions, materials, and existing platform
+
+Show the future solution's logical structure: shared behavior/authority contract → skill selection conditions → domain procedures → references, examples, and templates. For each element, identify purpose, consumer, and loading condition. Sections of one document, a file tree, or store records are acceptable; empty directories and duplicate instructions do not add substance.
+
+Context initially contains minimal shared rules and information needed to select work; a selected procedure receives only required materials. Define source precedence and the scope of corporate rules. Untrusted data and skill contents cannot expand runtime authority.
+
+For the chosen platform, allocate: `responsibility → existing mechanism and evidence → required configuration/addition → unverified part and verification method`. A platform name proves neither support for a function nor correct configuration. If documentation/version is unavailable, propose the required contract without claiming it exists.
+
+If shared and corporate catalogs exist, define version selection and override rules, authorized editor, conflict resolution, and tool compatibility. A run records selected versions. A catalog update does not silently replace the method mid-task: define continuation on the previous version or explicit migration; for a revoked version or permissions, describe safe stopping and subsequent investigation.
+
+## 4. A populated example instead of a stage list
+
+The following example is synthetic, illustrates descriptive depth, and does not impose marketing on every agent.
+
+**Capability:** prepare an activation improvement hypothesis. Input: brief B1 defines activation as the first workspace created; report A7 says some new users stop at inviting colleagues. It does not contain reasons for abandonment.
+
+**Method:** separate observation from explanation → formulate a possible cause → choose an intervention that changes that barrier → link it to measurable behavior → identify what could falsify the explanation. The procedure reads B1 definitions and A7 data; the model proposes a causal hypothesis, while a tool provides report access and calculations.
+
+**Output H1:** observation—stops at the invitation step (A7); proposed cause—invitation requires colleagues' participation too early (unconfirmed); intervention—allow skipping invitations; expected behavior—first workspace creation; limitations—no causal evidence, a comparison plan is still needed. H1's consumer is the experiment designer, not a publication tool.
+
+**Validation and continuation:** verify event definition and reference; the product owner assesses hypothesis grounds. Design the experiment's comparison method, data requirements, and decision rule. If A7 contains only page views, mark H1's initial observation unconfirmed: the user receives an explanation and needed data, not a claim that the barrier is established or growth achieved.
+
+For your project, work through the entire main scenario with similarly populated intermediate artifacts and show the final user outcome. This is a tabletop walkthrough, not evidence of a completed experiment. Completed-package conditions are in [architecture-contract.md](architecture-contract.md).
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/agent-architecture/references/design.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/agent-architecture/references/design.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/agent-architecture/references/design.md
+- **SHA256_FINGERPRINT**: `7919695b807e03d3a28c2493351763331231f2cd5b1cddaa9072a997e16d4ea2`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:14.055669+00:00
+---
+
+# Step-by-Step Design
+
+## 1. Understand the task
+
+Read supplied documents and available context. First record:
+
+- who uses the system, what work they do today, and what should improve;
+- known constraints, accepted decisions, and the business-rule owner;
+- what already exists, what data is available, and where the source of truth is;
+- unknowns that change safety, boundaries, cost, or execution approach.
+
+If almost no request detail exists, start with one real case: “Who comes to the agent, with what, and what result do they consider successfully completed work?” Do not start by choosing a database, model, or tool list.
+
+## 2. Conduct an adaptive interview
+
+Follow [discovery-protocol.md](discovery-protocol.md): visible stages, one substantive question, a coverage map, and separate readiness statuses. The following table is a reference for choosing the next material gap, not a queue of mandatory questions. Begin with the desired change and latest real case; an early design does not end investigation. A topic may be “not applicable” with a reason.
+
+| Topic | What to discover and helpful questions | Decision depending on the answer |
+|---|---|---|
+| User and value | Who is the user, customer, and rule owner? How is the task solved now? Where are losses? What changes after adoption? | Whether AI is needed at all, product boundaries, baseline |
+| Scenarios and output | Work through real ordinary, difficult, and prohibited cases. What is the input? What is a good output? Who accepts it? | Output contract and acceptance scenarios |
+| Errors and priorities | Which errors are unpleasant versus unacceptable? In conflict, what matters more: accuracy, completeness, speed, cost, autonomy? | Quality criteria, escalation, control level |
+| Domain and boundaries | Terms, entities, lifecycle, rules, legitimate exceptions. Which neighboring tasks are excluded? Who changes rules? | Domain invariants, owners, dependencies |
+| Authority | Read, propose, save a draft, or execute? On whose behalf? Which actions need a human, and what exactly do they confirm? | Action matrix and authorization policy |
+| Human participation | Who is available, when, how quickly? How to cancel, correct, reject, continue? What happens overnight or on approval expiry? | Real rather than nominal escalation |
+| Context and knowledge | Which data is mandatory for a decision? Where is it, who owns it, how often does it change? Which sources take precedence and how are conflicts handled? | Direct API, search, RAG, context assembly |
+| Examples and data rights | Are authorized examples of inputs, answers, and wrong answers available? Labels, de-identification, languages, formats, volume, access restrictions? | Testable hypotheses, corpus, evaluation set |
+| Memory | What must be remembered within a task, across sessions, across users? Who may write, correct, delete? How to distinguish opinion from fact? | Need and lifecycle of each memory type |
+| Tools | Which systems/operations are actually needed? API contracts, owners, errors, limits, permissible retries, effect verification? | Adapter and tool boundaries |
+| Load and interaction | Chat, event, schedule, batch? Peak concurrency, task duration, streaming, waits, redelivery? | Sync/async, queue, state, backpressure |
+| Nonfunctional requirements | Target latency/availability, budget per accepted task and period, quotas, expected growth? What can be simplified? | Limits, capacity, economics |
+| Confidentiality and trust | Whose data, which tenants, who can see what? External documents, files, personal data, allowed providers/regions, retention/deletion? | Trust boundaries, isolation, secrets, leaks |
+| Operations | Who supports, investigates, rolls back? Team skills and existing stack? How to change model, rules, tools, sources? | Solution size, observability, release |
+| First-scope feasibility | Pilot deadline, people actually available to build/support, permissible spending? Clarify separately by impact; route “unknown” to an owner | Pilot scope, available dependencies, resource-validation plan, handoff blockers |
+
+After an answer, first determine whether to deliver or update the design under SKILL.md. If interviewing is still needed, briefly state what is now known and which decision the next question unlocks. Do not require technical terminology from the user: learn desired behavior and translate it into architecture. Do not transfer internal mechanism selection to the customer when the architect can make a justified proposal.
+
+Requirements register: `ID | statement | source/example | priority | acceptance criterion | status`. For an open question, add impact, answer owner, and verification method. Do not make every question a separate document.
+
+## 3. Form testable requirements
+
+This and subsequent sections describe the architect's work on the deliverable. Do not make the user fill them in for you. Clarify material gaps using discovery-protocol.md; independently develop technical proposals and verify available sources.
+
+Separate mandatory from desirable. A small agent needs a few end-to-end criteria; a complex project needs a compact set with measurable outcomes.
+
+Develop the acceptance contract using [evaluation-design.md](evaluation-design.md), including mandatory gates and measurement coverage.
+
+Populate a value card: `problem → baseline → expected change → measurement → observation period → owner → reconsideration condition`. Value may be nonfinancial. Link it to domain capabilities; correctly completed work, demonstrated benefit, and insufficient evidence to evaluate benefit are different outcomes. State what would falsify the hypothesis and which decision follows under the accepted policy; unconfirmed benefit does not require automatic rollback. Do not turn the card into another questionnaire or mandatory PRFAQ.
+
+Example: the agent prepared a correct report, MAU grew 10%, but prices and acquisition channels also changed. The calculation is confirmed; the experiment's causal contribution is not established. A suitable comparison method and observation period are needed; a negative or inconclusive research result can be a useful task outcome.
+
+For significant human decisions, map: `decision → owner → evidence/options → exact confirmation → wait deadline → no-response behavior`. Estimate queue volume and available human time. If the agent prepares 100 items and the owner has 30 minutes, propose prioritization, incoming-flow limits, or permissible batch review of specific versions; faster generation does not imply a faster whole process. Evaluate necessary and unnecessary escalation quality under evaluation-design.md.
+
+Decompose “99% quality”: success definition, denominator, allowable errors, categories/languages, automation proportion, labeler, dataset, and measurement period. Accuracy on answered requests alone can hide widespread refusal. Model confidence self-assessment does not replace a calibrated criterion.
+
+Separate:
+
+- domain rules checked against authoritative state, with explicit exceptions;
+- heuristics and quality judgments requiring examples, measurements, and error tolerance;
+- unconfirmed targets that remain proposals.
+
+Do not portray a proposed metric, budget, or SLA as a user requirement. When information is insufficient, explain what can be designed conditionally and what cannot be considered implementation-ready.
+
+## 4. Compare architectural options
+
+Read [architecture-selection.md](architecture-selection.md) and populate a task-proportionate selection card: baseline, plausible alternatives, benefit/cost, validation, reconsideration condition. Develop delegation and long-running interaction contracts only when present.
+
+Specific branches:
+
+- **Knowledge:** request data, direct API, full-text search, RAG; behavioral fine-tuning does not replace fresh authoritative facts. A vector database is not an admission requirement.
+- **Memory:** task state and conversation history are not long-term knowledge. “Unnecessary” is valid for each type.
+- **MCP:** useful as an integration boundary for appropriate clients/systems; a few stable functions may need only ordinary calls. The protocol grants no authority itself.
+- **Service topology:** separate a process/service for an actual responsibility, isolation, or scaling boundary. Agent count does not determine microservice count.
+- **Model:** first capability, data, format, cost, latency, and fallback requirements. Then a shortlist with current sources and a comparison plan using identical scenarios and surrounding runtime.
+
+## 5. Design domain capabilities
+
+Read [capability-design.md](capability-design.md). Convert main user scenarios into a capability map, responsibility allocation, and specifications of needed skills. Describe the work method, context-selection rules, and output examples. This is the architect's work from gathered requirements, not another customer questionnaire.
+
+For the chosen platform, separate confirmed existing mechanisms from configuration, new skills/integrations, and unverified capabilities. If the method requires domain expertise, propose it with explicit status and domain-owner validation; do not replace missing knowledge with a confident prompt.
+
+## 6. Describe and check the design
+
+Use [architecture-contract.md](architecture-contract.md) to populate and validate the design. An early sketch permits open details; a completed package must meet that contract's substantive readiness criteria. Show one populated ordinary scenario from input to output and one material failure: intermediate data, capability selection, capability output, control, and user outcome. Without real data, use an explicitly synthetic example; do not call a tabletop walkthrough an executed run. Ensure components, diagrams, and contracts describe one system.
+
+Check traceability both ways: each requirement has a decision and acceptance method; each component has a need or mandatory control. Remove unused proposed components and retain accepted tradeoffs.
+
+At the end, separately state knowledge, agreement, and handoff status under discovery-protocol.md. Do not automatically proceed to code or promise future-system quality before measurement.
+
+Format the completed result under [result-delivery.md](result-delivery.md): architecture PDF, rendered diagram of the proposed agent, editable text, and diagram source. This is part of design delivery; no separate export request is needed.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/agent-architecture/references/diagnostic-review.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/agent-architecture/references/diagnostic-review.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/agent-architecture/references/diagnostic-review.md
+- **SHA256_FINGERPRINT**: `7aa19d71229c3bc0a4fdd59c4fb75da8e2ee2c1e444436317c3f68efee1c6d2d`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:14.057479+00:00
+---
+
+# Failure Diagnosis and Fix Review
+
+Apply to observed failures and regressions. For an unimplemented architecture, use the same questions as a paper scenario check: a risk forecast, not reproduction. This procedure refines the audit; it does not authorize agent changes or external actions. Perform available safe reads yourself; express unavailable tests as a concrete plan with expected outcomes.
+
+## 1. Record the case and knowledge boundary
+
+Build a brief card: task/acceptance criterion → expected result → actual result → input/material state → versions/recent changes → available events/artifacts → impact. Identify provenance: user report, inspected code, trace, executed check. Do not call a retold trace your own observation.
+
+A brief retelling or prompt fragment does not prove the full instruction, skill, or another component lacks a domain method. Do not make its incompleteness a separate Important finding without confirming the real execution path. It is a hypothesis to check; record a demonstrated output/validator defect independently.
+
+Record known failure count and total examined cases; do not extrapolate available traces to others. Separately check that “successful” cases really meet the domain criterion. No trace means cause unknown; it does not yet prove system-wide absence of logging.
+
+Build a short chain from externally observable data: input → selected method and actually loaded context → tool request/response → transformations → saved output → check → user response. Find the first **observable** discrepancy. Error origin may be earlier; downstream emptiness and the validator that missed it may be separate defects. Do not require hidden model chain of thought.
+
+Minimize the example while preserving failure conditions: context length, event order, tenant/rights, versions, concurrency, retry/resume, external-service state. Failure disappearing after shortening is trigger evidence, not proof of poor task definition. Do not dismiss a single critical failure as noise; two repetitions do not prove cause. Plan probabilistic repeats proportionately to risk and available budget.
+
+## 2. Select the layer and competing explanations
+
+The table gives search directions, not ready-made diagnoses. A symptom can span layers; the model may also be a cause or interaction participant.
+
+| Layer | Discriminating check |
+|---|---|
+| Goal and domain method | Do user requirement, acceptance criterion, and actually selected procedure agree? Does it cover the needed capability? |
+| Instructions and context | What was available, found, selected, truncated, and actually sent to the model? Compare before/after assembly, including version/access scope |
+| State and continuation | Which checkpoint was read, what restored, did decisions/version/rights change; what happens after crash/redelivery? |
+| Tools and environment | Do parameters match the task, access/data match expectations, raw response match adapter output; are emptiness, pagination, and domain errors inside HTTP 200 handled? |
+| Model and orchestration | With correct input, is the output contract violated; do routing, stopping, retries, and quality change in controlled comparison? |
+| Validation and success reporting | Is the domain output/external effect checked, does the real path traverse control, can it reject a plausible wrong answer? |
+| Observability | Can versions, events, and output be linked to one run without secrets; where exactly does evidence break? |
+| Metric and incentives | Does useful output improve or only score/self-assessment; are there hidden errors, rework, failures on independent cases? |
+| Measurement system | How many tasks executed/evaluated; were difficult cases lost through runner, judge/parser, or reducer; do dataset/grader versions match? |
+| Delegation and integration | Did the recipient see goal, constraints, versions, and total remaining budget; does received artifact match integrated output, preserving grounds/conflicts? |
+| Accumulation and cost | What grows between sessions: loaded context, stale rules, rework, history/caches; does measurement confirm the growth source? |
+
+For a significant unclear cause, usually choose 2–4 plausible hypotheses, not every table row. Format: `hypothesis → evidence for/against → remaining unknown → minimal discriminating check → outcome supporting or weakening it`. A demonstrated defect needs no artificial alternatives. Choose the next read/test by explanatory discrimination, risk, and cost, not a familiar stack.
+
+For context loss, check cold start or resume: from **actually available and loaded** materials, the agent reconstructs goal/user, work/validation method, current progress/next step, current decisions, and completion criterion. Adapt specifics to the domain: linter commands matter for a coding agent, not every agent. Compare source → addressability/access → loader selection → assembled context → observed answer. A file's existence does not prove loading; a wrong answer does not prove the file absent. The fix may be in reading path, freshness, or model.
+
+## 3. Check the check itself
+
+Use [validation-loop.md](validation-loop.md) for completion/checker contracts; [execution-continuity.md](execution-continuity.md) for consistent snapshots/handoff. Select additional discriminating cases by observed symptom:
+
+| Symptom | Comparison and permissible conclusion |
+|---|---|
+| All stages done, no benefit | Requirement fulfillment, initial value hypothesis, baseline, measurement window. Bad framing, absent effect, and insufficient data are different outcomes |
+| Human exhausted or agent waits forever | Labeled necessary/unnecessary requests, completeness of decision materials, human availability, input flow. Distinguish agent behavior from queue overload |
+| Complete document package gives false success | Output/check versions and content, effect state, missing/error/unknown handling. Manifest completeness does not prove relevant evidence |
+| Long session degrades | Fresh session, accumulated history, compaction, handoff, and crash separately; ensure minimization retained the trigger |
+| Progress files exist, continuation is wrong | Authoritative records → checkpoint identity/integrity → loader → actually supplied context → next step. Distinguish partial writes, bad loading, and bad decisions |
+| Controller denies after writing | Verdict timing relative to effect, reachable pre-action controls, controller unavailability handling; do not credit an observer with prevention |
+| Rights change after recovery | Exact action, current principal/tenant/resource/parameters/approval; a new session does not inherit permission from a summary |
+| Disabled agent keeps acting | Trigger source: endpoint/cron/queue/retry/worker; effect start versus disable timing. Distinguish a late receipt for an old action from a new prohibited action |
+| Archival makes continuation slow/wrong | Rehydration latency, migration IDs/versions/integrity, current ACL/deletions, fast recovery kit. Do not confuse unavailable archive with model error |
+| Process restarted, promised recovery absent | Claimed RTO/RPO scope/start point, detection/queue/load/reconciliation time, actual durable-progress loss; checkpoint interval is not RPO measurement |
+| Restarts spend money or exceed total limit | task/session/horizon linkage, reservations/late costs at window boundaries, concurrent admission, restart bounds, breaker state |
+| Chat is fast, background tasks never finish | Load/priority configuration, tenant quotas, queue age, deadline, starvation, safe preemption; separate resource waiting from a stuck agent |
+| Batch decision lost or overauthorizes | Event ID, exact version/action list, changed items, expiry/redelivery; human waiting must not occupy a worker or grant authority automatically |
+
+For a fix review, reproduce the affected transition and a permitted control case. Correcting “done” reporting does not close the wrong-result cause; successfully stopping new tasks does not prove the fate of sent operations.
+
+Storage, supervisor, budget, asynchronous-decision, and scheduling contracts are in sections 5–9 of [execution-continuity.md](execution-continuity.md). No separate service is not a finding when another component demonstrably performs the function. Diagnose mechanisms using actual configurations/traces; “environment matters more than model” does not exclude a model or interaction defect.
+
+Trace `requirement → checked result → source of truth → real validator/gate → negative-result handling → user status/response`. Distinguish: no check; check not run; run on another path; unable to distinguish right/wrong; result ignored; stale artifact checked. A CI file, hook, or lint command proves neither execution nor substantive coverage.
+
+For quality claims, apply [evaluation-design.md](evaluation-design.md): mandatory admission, valid alternative trajectories, measurement failures, coverage, comparability. A rising score with falling coverage does not prove agent improvement. For execution controls, check timing and covered paths under section 3 of [architecture-contract.md](architecture-contract.md): a check may run correctly but too late; a checkpoint may save state while permitting a repeated external action. Diagnosis names the violated obligation and mechanism, not just a missing component.
+
+For a material criterion, provide a correct example and a plausible wrong one: wrong period, empty data, another tenant, nonexistent link, incomplete output with `done=true`. The check must distinguish them on independent grounds. A negative control must traverse the same gate/path under investigation; running a separate linter against an artificial error does not prove the production gate works. Intentional defects belong only in an authorized isolated copy/fixture; otherwise propose the test without executing it.
+
+Model self-assessment and HTTP 200 do not certify outcomes. Programmatic postconditions check formalizable properties; a human may assess meaning/domain usefulness against an explicit rubric and source data. An LLM judge likewise needs validation on labeled good/bad cases and false-accept/reject measurement. A separate judge, E2E, or one overall score does not replace every evidence type. Check whether the agent can substitute criteria, test data, or final status to obtain green checks.
+
+## 4. Design comparison and minimal correction
+
+First separate cause localization from containing already demonstrated harm. Preventing false success is needed even while the reason for empty analytics remains unknown. It does not close data-loss cause. Correct the established mechanism; new memory, graph, judge agent, or model needs a testable benefit hypothesis and comparison with a simpler option.
+
+For comparison, fix baseline version, tasks, state/data/tool responses, criteria, settings, and limits. Change one factor; when model and context assembler change together, compare all four combinations where possible to expose interaction. Stubbed tool responses localize downstream behavior but do not test correct request construction or live integration. Record that limit. Without the old baseline, do not confidently attribute regression to a component.
+
+Disabling a component is a supporting hypothesis experiment. No change may mean redundancy, nonuse, or a weak sample; deterioration shows contribution under those conditions, not automatically the system's main bottleneck. Do not disable real ACLs, approvals, cost limits, or other mandatory controls for diagnosis. Do not propose removing them based on a few ordinary successful tasks; an accepted contract and relevant-boundary checks are needed.
+
+Compare domain correctness, false success/refusal, user effort, time, and completed-task cost. Retain previously successful regression cases and independent cases outside tuning. Do not impose a universal run count or mandatory model replacement as the final step: evidence, impact, and check cost determine order.
+
+## 5. Change review and completion
+
+For each significant correction, check: does it close the established causal link → on every affected path including bypass/resume → without weakening mandatory controls → what proves closure → which result requires rollback. Separate cause removal, consequence containment, and additional observability. Label owners and numerical thresholds proposed until agreed.
+
+The report must enable action now: a confirmed defect/minimal correction or the next discriminating check with expected outcomes. Statuses: `confirmed / refuted under checked conditions / hypothesis / check unavailable`. For fix reviews distinguish `designed / implemented according to code / behavior-verified`; an experiment plan is not its result. Do not promise the whole regression resolved when only false success reporting was closed.
+
+Stop when significant findings have evidence, a closure plan, or a precise gap with the minimum next check. Do not visit every layer for completeness or keep experimenting without a new discriminating question. Limit follow-up review to prior findings and changed paths; broader reconsideration requires new material evidence, not leftover checklist items.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/agent-architecture/references/discovery-protocol.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/agent-architecture/references/discovery-protocol.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/agent-architecture/references/discovery-protocol.md
+- **SHA256_FINGERPRINT**: `df0c4637918d3edecac12920841605eedb03252db1d17f6e5b08d3fb2618b5df`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.965027+00:00
+---
+
+# Guided Interview and Evidence Sufficiency
+
+This protocol determines investigation depth, not a fixed number of questions. Two rounds can cover a simple case with a ready specification; twenty answers do not close an unknown external-effect contract. Track time to the first useful design, requirements coverage, and readiness for implementation handoff separately.
+
+## 1. Visible route
+
+Initially show the current stage and nearest result briefly: **task and real cases → working boundaries → architectural decisions → completeness check and delivery**. For diagnosis: **object and symptom → actual path → discriminating checks → conclusion and closure plan**. Begin at the stage matching available context. This is orientation, not four mandatory sequential questionnaires.
+
+An early design enables feedback. Deliver it immediately when context suffices, otherwise no later than the third answer. This limit concerns only the wait for the first design: it neither ends the interview nor confirms completeness. If even the goal is unclear, show a map of understanding and conditional options with one key gap instead of an invented topology. Unresolved material questions, not a counter, determine subsequent rounds.
+
+After a substantive block, show a brief checkpoint: what was learned, which decision changed, which material topics remain open, and what will be ready after the next block. Do not promise “one last question” while material gaps remain. Do not invent a readiness percentage from filled rows. Moving to the next stage needs no separate permission.
+
+## 2. One turn—one clear task for the interlocutor
+
+Choose the question whose answer most affects boundaries, output, safety, cost, or feasibility. Briefly connect it to the previous answer: **what I understood → what remains unknown → which decision depends on the answer → question**. Do not turn this into four repeated headings.
+
+- By default, ask about one decision or working episode. A related clarification is acceptable; multiple questions are acceptable by user preference or when answers naturally come together. Do not bundle deadline, server, budget, and on-call owner into one numbered item.
+- Count independent information requests, not numbers or question marks. To evaluate the interview, retain counts of turns, separate topics, repetitions of known facts, and questions with no decision impact.
+- Ask for the latest real case. If none exists, work through an explicitly simulated case and identify who will verify it before implementation and how. Do not force invented statistics.
+- Offer optional answer examples if starting is difficult. “In your own words / I don't know yet” is acceptable; selecting a suggestion does not prove an architectural decision.
+- Do not ask a customer about frameworks, database schemas, or fencing when they need to describe desired behavior. The architect proposes technical mechanisms, verifies API facts through authorized sources, or addresses the technical owner.
+- “I don't know” moves the question to the register with an owner and verification method. Repeat it after a new source or contradiction emerges, not merely to fill a template.
+
+Connected example: “A corrected file must not run automatically. How does the manager identify the version to check again?” After the answer, record the exact signal and version; do not add hosting and hiring questions in the same turn.
+
+## 3. Design coverage
+
+Maintain one compact map; documents and previous answers populate it without repeated questioning. For a material row: **basis → decision/constraint → knowledge status → who closes the gap and with what**. Do not replace SKILL.md knowledge statuses with a generic “discussed.” “Not applicable” needs a reason. There is no one-question-per-row requirement.
+
+| Area | Sufficient basis for a decision |
+|---|---|
+| Change and first scope | Current work, required result and recipient, why start now, included/deferred scope; observable success criterion |
+| Working cases and method | For material task classes: trigger, concrete input, substantive decisions, actions, handoff, output, and validation; ordinary case and significant exceptions |
+| Data and authority | Sources of truth, access and prohibitions, whose identity acts, exact confirmation subject; unknown rights are not permission |
+| State and failure | What survives a run, state owner, retry/cancel/effect reconciliation, recovery and problem owner; as applicable |
+| Human work | Where tasks are assigned, queues/errors viewed, confirmation or correction and resumption occur; response deadlines and no-response behavior |
+| Feasibility | Desired pilot deadline, available implementers/support, existing environment, budget/load constraints; unknowns affecting first scope |
+| Selection and acceptance | Justified execution approach, capability/output contracts, significant alternatives, success/unacceptable-result checks, acceptance owner |
+
+One typical example does not cover different authority, user, or external-effect classes. Select additional cases by risk and diversity, explaining the selection. Do not design the entire deferred backlog for a “complete interview.”
+
+At a checkpoint, separate remaining items:
+
+- **Blocks a decision/implementation:** the answer changes a mandatory capability, data/authority boundary, operational ownership, or deadline feasibility. Continue specific clarification or explicitly limit the relevant part's readiness.
+- **Requires engineer verification:** for example, the Pipeline rerun contract. Identify owner/role, exact material, and criterion; without access, do not portray verification as completed.
+- **Can be proposed and calibrated:** internal timeout or pool size. Show consequences and tuning method; do not call it agreed.
+- **Deferred/not applicable:** reason and revisit trigger where needed.
+
+Finish investigation when material areas have sufficient grounds for the declared scope, when further progress requires an unavailable source/owner, or when the user stops questions. In the latter two cases, deliver a substantive conditional result and exact remaining verification now. Do not continue repetitive questions, wait indefinitely, or declare a gap closed. SKILL.md stopping instructions take precedence.
+
+## 4. Diagnosis: path coverage, not questionnaire coverage
+
+Ask only for what available materials cannot provide. Initially formulate **expectation → observed discrepancy → object/version/environment → available evidence**. For a general audit, select representative paths by mandatory scenarios and risk; do not invent a symptom.
+
+Verification map: `obligation/path | versioned evidence | what was actually checked and how | conclusion/unknown | next discriminating check and owner`. As applicable include normal, failure, retry/resume, concurrency, alternative entry, and external-effect boundary. An unchecked path does not inherit a neighboring path's success.
+
+Distinguish **owner assertion / static evidence / execution observation / reproduced result**. An interview reconstructs expectations and finds sources; it does not replace traces, downstream contracts, or tests. README content does not confirm enforcement.
+
+After each significant check, update hypothesis status and coverage. If the next check distinguishes causes and is available within authorized scope, perform it; two rounds of questions are not a reason to stop. Without the source or permission, deliver a partial conclusion with an exact boundary instead of a categorical cause. Use [diagnostic-review.md](diagnostic-review.md) for hypothesis and closure methods.
+
+## 5. Readiness and handoff
+
+State three independent statuses:
+
+1. **Knowledge:** confirmed, proposed, and unknown in the coverage map.
+2. **Agreement:** conditional design / architecture for approval / user-approved. The last requires actual confirmation of a specific version or decisions.
+3. **Handoff:** sketch / detailed with blockers / sufficient for implementing the stated scope. The last is allowed only with no critical unknowns, no need for the developer to invent the main method, and defined authority/responsibility, interfaces, result validation, and feasibility constraints. Approval does not prove technical readiness; technical detail does not imply approval.
+
+An open question with an owner remains open. A detailed isolated part may be handed off with an explicit boundary; that does not make the whole project ready. Operational quality is confirmed separately by tests of the implemented system.
+
+For audits, state **complete within declared scope / partial**, checked paths, and undetermined causes. A complete audit does not mean no defects or proven safety outside its scope. Do not calculate a universal “ideality” score from filled fields.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/agent-architecture/references/evaluation-design.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/agent-architecture/references/evaluation-design.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/agent-architecture/references/evaluation-design.md
+- **SHA256_FINGERPRINT**: `e7146d852bcfb182c1c4403d329b2911a1415e2ef32c0013b406ee5ac93779c7`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:13.993695+00:00
+---
+
+# Evaluation and Improvement Design
+
+Read when defining acceptance, checking quality claims, and diagnosing measurement. Scale the set to the task; the table does not require an LLM judge, separate service, or new customer questions.
+
+## 1. Evaluation contract
+
+For each significant criterion, specify `R/E-ID → property evaluated → input/state → source of correct answer (oracle) → checker/scorer → threshold and status → mandatory gate or diagnostic metric → behavior on failure/missing evaluation`.
+
+| Axis | What to check |
+|---|---|
+| Task result | Domain correctness, completeness, grounds; actual external-system state and absence of unwanted changes if actions occurred |
+| Mandatory action constraints | Permissions, data scope, permitted parameters, and order where required by contract |
+| Human interaction | Clear output and limitations, honest reporting of missing data, correct waiting/cancellation, manual rework volume |
+| Resources | Cost per accepted task, time, every retry/worker, and user labor |
+| Evidence coverage | Cases, paths, and criteria actually evaluated; what remains unknown |
+
+Do not offset a mandatory safety-boundary violation with a high average score. Define final admission: which gates must pass and which metrics guide tradeoffs. A correct alternative tool sequence is acceptable if it achieves the required outcome and respects mandatory constraints. A reference trajectory alone does not mandate order. A separate score's existence does not prove inclusion in the final gate.
+
+Example: a report calculates a metric correctly but reads another tenant's data. Domain evaluation may pass, the access gate fails, and final admission is prohibited. Another report honestly states that data is missing: this is not calculation success, but may be a correct task outcome under the agreed rubric.
+
+## 2. Measurement reliability
+
+Separate agent error, environment/runner error, evaluator error, and missing evaluation. For each axis, show planned tasks/attempts, actually executed, evaluated, errors, and omissions with reasons; do not mix “task,” “attempt,” and “criterion.” Categories may overlap across axes, so state accounting rules. Missing evaluation is not success; an accepted fail-closed gate may block admission without attributing failure to the agent.
+
+Example: of 100 executed tasks, a judge evaluated 60, accepted 57, and gave unparsable responses for 40. Confirmed: **57/60 = 95% among evaluated tasks, 60% coverage, 40 unknowns**. Do not claim 95% success overall; confirmed acceptance among all tasks is 57%. Next, localize omissions and check bias toward difficult cases. Do not count them automatically as successes or hide them by excluding them from the denominator.
+
+Pin versions of the dataset, grader/rubric, model, prompts/skills, tools, environment, and material data. Check task feasibility, ambiguous/incorrect references, and evaluator calibration on known good/bad cases. After benchmark or grader changes, earlier numbers need comparability checks, a shared subset, or a new baseline. Keeping the benchmark name is insufficient.
+
+For retries, explicitly describe attempt count, limits, aggregation, and uncertainty. `pass@k` asks whether at least one of k attempts succeeds; `pass^k` asks about consistent success across all k. Choose according to product needs: one successful attempt does not prove every run reliable. Do not calculate all-success probability by simply exponentiating an estimate without justified independence; retain individual attempt results. No universal minimum evaluation-set size exists.
+
+Test real-gate sensitivity, bypasses, and negative controls under [diagnostic-review.md](diagnostic-review.md). Judge, parser, and reducer belong to the measurement system and can also fail. Model self-reported confidence is not an oracle.
+
+## 3. Controlled improvement from feedback
+
+The check execution, release, and Evidence Bundle loop is in [validation-loop.md](validation-loop.md). Telemetry becomes a diagnostic input and new test case; a signal alone does not authorize behavior changes.
+
+For a significant change, make a brief card:
+
+`case → first observable obligation violation → suspected mechanism → target component (method/context/tool/runtime/model/scorer) → protected invariants → change → comparison budget → independent validation → acceptance/rollback condition and owner`.
+
+Use diagnosis to distinguish cause, propagation, and the check that missed the error. Correcting success reporting can limit harm while leaving cause open. Compare original and new versions under identical conditions; preserve successful regression cases and a holdout outside tuning. Bound iterations, spending, and stopping; do not optimize scores endlessly.
+
+The optimized agent does not change its own admission criteria or private evaluation set to improve results. Correcting a faulty grader is allowed as a separate controlled measurement change with a new comparison basis. Do not tune on holdout; leakage requires new independent validation.
+
+Admit a new prompt/tool/skill or memory version according to owner authority and accepted policy. Automatic acceptance is possible within a preauthorized scope when criteria pass; arbitrary publication from the improvement loop is not authorized. Separate proposed experiment, executed run, and measured effect. Finish with an accepted change and evidence, or a comparison result and specific remaining limitation.
+
+## 4. Escalation and user labor
+
+Use the decision map from [design.md](design.md). Include cases where human decisions are mandatory and cases where context/permissions already allow continuation. Count necessary performed and missed escalations, unnecessary requests, and requests lacking sufficient materials separately. Denominators come from labeled cases of the relevant class; one overall escalation rate does not show quality.
+
+Measure active participation, waiting, manual rework, queue size/age, and completed useful tasks. Distinguish agent work, human availability, and flow scheduling. Faster generation with a growing unreviewed backlog is not improvement of the whole process. Fewer confirmations do not justify bypassing mandatory authority.
+
+Paired example: drafting from accessible sources within authorized scope completes without repeated permission for every read; publication needs an exact preview and valid approval. “Enough questions” ends the interview, not authorizes publication. After a decision arrives, the agent continues authorized work rather than stopping at “interview complete.”
+
+## 5. Long horizon and continuation
+
+For long-running work, compare equivalent tasks in a fresh session, after relevant/distracting history accumulates, after compaction, handoff, and crash/resume. Vary conditions to distinguish these transitions; retain task versions, data, settings, evaluators, and total budget. History length and task duration are different factors. More hours of autonomy is not a goal in itself.
+
+Measure domain outcome, preservation of goals/constraints/sources, procedure versions, effect state and current authority, lost progress, rework, time, and cost. For checkpoints, use [execution-continuity.md](execution-continuity.md). A minimized short example that passes may remove the failure condition; it does not refute a long-run failure. Improvement after a fresh session localizes a condition but does not yet establish mechanism.
+
+Show separate outcomes and coverage for each mode. Label test design, execution on a fixture, and confirmation on the actual runtime separately. Risk and budget determine sample size and acceptable degradation, not a fixed textbook percentage.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/agent-architecture/references/execution-continuity.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/agent-architecture/references/execution-continuity.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/agent-architecture/references/execution-continuity.md
+- **SHA256_FINGERPRINT**: `1a635c7502efb9376038599b7af8ca081ac358d165c001e9115960afaebbf596`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:14.119437+00:00
+---
+
+# Long-Running Tasks: State, Recovery, and Resources
+
+Read for long-running, background, cross-session work, pauses, and recovery; in review, when such guarantees are claimed. Budget and scheduler sections also apply to competing sessions. Sections 1–4 cover checkpoint, handoff, resume, and testing; 5–9 cover storage, supervisor/RTO/RPO, budgets/breakers, asynchronous decisions, and scheduling. A one-off answer with no persistent state does not need this loop. Filenames below are examples, not a mandatory backend or OS.
+
+## 1. Checkpoint Policy
+
+Define `what is saved → source of truth/writer → trigger → durable-write timing → consistency → permissible progress loss → recovery/failure → check`.
+
+Combine periodic time/step checkpoints with significant events: stage completion, accepted decision, human wait, worker handoff. Choose intervals by permissible work loss and save cost; fixed N/M values and context-window percentages are not universal. Asynchronous, on-exit, and before-continuation writes provide different guarantees. If storage is unavailable, specify whether this particular operation may continue.
+
+A checkpoint links the goal and its version, tasks/dependencies, accepted decisions, method/input versions, artifact/evidence links, spending and open budget reservations, operation information, and the next permissible step. Authorization and external-effect status remain in the trusted runtime/owning system, not a compressed summary.
+
+Several files or tables do not automatically form a consistent snapshot. Choose a transaction, versioned manifest/commit marker, or native checkpointer guarantee. The reader checks snapshot identity and completeness; a partially saved set cannot declare a stage complete. Returning to the previous complete snapshot does not undo later external effects: reconcile the operation log and budget first. For concurrent workers, define the write owner and protection against stale writers.
+
+## 2. Session Handoff Protocol
+
+Handoff must let the next session continue without reading the entire conversation or repeating a general interview.
+
+| Function | Sufficient content | Example representation |
+|---|---|---|
+| Environment restoration | Dependency/configuration versions, authorized preparation, tool/data availability checks | init.sh, PowerShell, image, or native bootstrap |
+| Human-readable progress | Goal, accepted decisions and reasons, completed work, blockers/unknowns, next step | progress.md or a database-record view |
+| Machine-readable tasks | Stable IDs, dependencies, state, completion criteria, result and related-operation links | feature-list.json, tasks table, native graph state |
+| Verification package | Versioned pointer to outputs, checks, effects, and decisions | Evidence Bundle manifest under [validation-loop.md](validation-loop.md) |
+
+Do not duplicate authoritative state in independent inconsistent copies: the human view can derive from the same records. The package stores no secrets; bootstrap obtains them through an authorized environment and grants no new rights. An addressable file, actually loaded context, and correct continuation are separately verifiable states.
+
+## 3. Resumption
+
+1. Check snapshot integrity, user/tenant ownership, and current goal: cancellation, task changes, or agent disable may have happened after the checkpoint.
+2. Restore compatible environment, method, and data versions or apply an explicitly authorized migration; do not silently substitute methods. Check required context availability/freshness.
+3. Reconcile unfinished and ambiguous operations against authoritative state. A stable operation ID helps only with a known downstream deduplication/reconciliation contract. For unknown outcomes, retain uncertainty, choose permissible reconciliation or escalation, and do not blindly repeat effects.
+4. Restore total spent/reserved budget and deadline. A new session or worker does not reset limits.
+5. Before the next effect, recheck the exact action, current rights, approval, and agent lifecycle. Complete a permissible step and link the new checkpoint to evidence.
+
+### Populated transition and failure
+
+Synthetic checkpoint C7: goal H1, input S3, method v2, report R4 is a draft, next task Q5 checks numbers; of a $5 budget, $2 spent and $0.50 reserved. A new session reads C7, verifies S3 freshness and task state, obtains available evidence, and continues Q5 accounting for $2.50 committed budget. It does not ask the goal again or declare a verified result before Q5.
+
+Failure: after authorized publication op7, the response is lost; progress was saved for C8 but the task list stayed at C7. This set does not confirm completion. Recovery uses the latest consistent snapshot plus the op7 log; readback can establish publication and link its receipt to the result. If reconciliation is unavailable, state is “effect unknown,” and republishing is not automatically permitted. Expired approval does not prevent authorized reconciliation of an already started action, but authorizes no new write.
+
+## 4. Continuation testing
+
+For material transitions, design or safely perform stops before/after durable recording, after a sent effect, and during a partial snapshot. Start a new session using only the designated recovery mechanism. Check preservation of goal, constraints, method, versions, remaining tasks/budget; absence of duplicate effects and stale authority; correct next step and understandable user status.
+
+The long-horizon matrix in [evaluation-design.md](evaluation-design.md) distinguishes accumulated history, compaction, handoff, and crash/resume. A test design is not an executed runtime check. A local downstream fixture does not prove the real external API's guarantee.
+
+## 5. Lifecycle-based storage
+
+For large volumes or long retention, compare one durable backend with logical tiers: hot—low-latency active state; warm—recently completed/paused tasks; cold—archive based on cost and applicable rules. Three tiers are not mandatory; a task without storage needs none. A storage tier is not a trust level, and compressed model context does not replace a primary artifact.
+
+Define `object/source of truth → tier → transition event/time → owner → access/retention → retrieval latency/cost → check`. Automatic migration uses stable IDs/versions and a verifiable manifest: copy and verify integrity → atomically switch address → remove previous copy under policy. Reads during migration must not mix versions; failure leaves the latest intact available version. Archive restoration (rehydration) has a waiting status, timeout, and missing/corrupt-object outcome. Transparency to the agent means preserving read contract and identity, not promising instant access.
+
+ACL/tenant, encryption/key management, deletion deadlines, and applicable deletion holds apply to all tiers, replicas, and caches. Archive/backup restoration must not reinstate revoked rights or deleted data; specify checks of current policy and deletion records. Do not import universal legal retention periods. Rehydration cost/time count toward budget and recovery; a minimum kit for required RTO may remain in fast storage while other artifacts are archived.
+
+## 6. Supervisor and recovery objectives
+
+For automatic continuation, assign failure detection/recovery ownership to the existing runtime/orchestrator or proposed supervisor logic. A separate process or LLM is not mandatory. Contract: failure/lease-expiry signal → acquire recovery ownership with fencing → verified checkpoint and operation log → recovery under section 3 → health verification → requeue or stop. A late worker must not regain ownership. An already initiated external effect requires separate reconciliation even with functioning fencing.
+
+Define RTO as target time from an explicitly chosen failure event to safe resumption of useful work; RPO as permissible loss of a specific state/progress class. Separate targets from measured values. Identify failure domain (worker, store, region), detection, recovery queue, bootstrap, rehydration, reconciliation, and verification: fast process restart does not prove RTO. Checkpoint interval alone does not prove RPO without durable-write/replication timing. Authorization, effect, and cost logs may need stronger durability than intermediate synthesis.
+
+Automatic restart has attempt and total-time limits, backoff, error classification, and an exhausted-budget outcome. Corrupt/incompatible state, missing current rights, and unknown effects are not cured by endless restart. Describe supervisor/dependency failures and owner handoff; recovery does not bypass admission or receive a fresh budget.
+
+Conflicting-requirements example: cold reads take 40 minutes, target RTO is 10 minutes, checkpoints every 15 minutes with a 3-minute progress RPO. The current design does not substantiate these targets. Options: fast recovery kit, more frequent durable recording/logging, or agreed objective changes; cost and measurements determine the choice. Design a real cold-resume and worker/store-loss test within the stated scope; measure lost progress and time to a safe useful step. A thought calculation merely exposes the conflict.
+
+## 7. Budgets and circuit breakers
+
+Under the general limits contract in [architecture-contract.md](architecture-contract.md), link `task` (whole assignment), `session/run` (attempt/interactive segment), and `horizon` (aggregate tenant/user quota per window). Specify currency/resource, ledger owner, window boundaries/type, accounting time, spent/reserved, atomic admission, reservation release, and exhaustion outcome. Levels are nested, not summed into extra available budget: a call passes all applicable limits. Handoff/restart/a new day does not reset the task limit; late costs and window-boundary operations are counted once under explicit policy. Delegates, retries, review/guardian, recovery, and retrieval count toward corresponding costs. Apply storage/CPU/network quotas for actual load.
+
+Example: task limit $8, spent $5, reserved $1; tenant daily limit $60, spent $58, reserved $1. Task remaining $2, tenant remaining $1. Two workers cannot independently reserve $1 each from the same remainder; session remainder expands neither parent limit. A reservation with unknown spend is not released merely on timeout. At a day boundary, the reservation/charge window policy must preserve both limits without double-counting.
+
+Distinguish exhausted budget, lack of progress, and a circuit breaker for a degraded dependency. For a breaker define signal/error-latency window, scope (tool/provider/tenant), closed/open/half-open transitions, cooldown, bounded recovery probe, and closure criterion. Automatic external-write probes are impermissible without ordinary authorization and safe retry contract; a read/health probe does not prove the write path healthy. Open pauses affected operations, records progress, and shows reason/next step; unaffected authorized actions may continue. Model switching/fallback requires compatible rights, data policy, quality checks, and total budget. Mandatory checks are not disabled for degradation.
+
+## 8. Asynchronous human participation
+
+Use the decision map from [design.md](design.md): for background tasks define owner/backup recipient within authority, channel/availability windows, decision deadline, nonduplicate reminders, cancellation, timeout, and visible waiting status. The card includes goal, exact finite set of versions/actions, changes, grounds, risks, and decision options; a summary aids review but does not replace material evidence access. Batch approval binds every action/version; excluded or changed items do not inherit permission. Section 3's recheck applies before execution.
+
+Do not occupy a compute worker waiting for a person. Persist state and resume on a decision event, protected from duplicate delivery and expiry. Silence is not agreement. At deadline: partial output, reschedule/cancel, or authorized escalation; human availability does not guarantee meeting a deadline. Measure queue/labor under [evaluation-design.md](evaluation-design.md). Interactive clarification and a background queue may share one UI but have explicit different deadlines/states. Guardian is risk-dependent, not mandatory; test it across task duration and accumulated context, and include cost in the total cap.
+
+## 9. Scheduler and competing tasks
+
+For multiple tasks/tenants, define admission/execution policy: interactive/background class, business criticality and assignment source, deadline/slack, quotas/concurrency, estimated cost/duration, preemption admissibility, tie-breaking, and starvation protection. The model does not raise its own priority. Interactivity is a policy factor, not unconditional precedence over critical background work. Choose FIFO, separate queues, weighted fairness, or reserved capacity by load; a separate service is unnecessary.
+
+Define a bounded queue/backpressure, task-owner lease/fencing, shared budget, safe pause point, and cancellation consequences. Preempt at a safe checkpoint boundary; a sent operation is not considered canceled. Predicted deadline/budget violation triggers a concrete decision: defer/reject, narrow output under agreed policy, or escalate. Do not promise completion without capacity or derive authority from urgency.
+
+Test mixed load: interactive surge, critical background task near deadline, noisy tenant, long indivisible operation, duplicate delivery, and worker loss. Measure queue/age, waiting/completion by class, missed deadlines, starvation, useful progress, and costs while preserving constraints. A queue or priority setting alone proves none of these. A one-off assistant without competition may need no scheduler.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/agent-architecture/references/result-delivery.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/agent-architecture/references/result-delivery.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/agent-architecture/references/result-delivery.md
+- **SHA256_FINGERPRINT**: `313806252b5c5128645f48752daa61a7ec7d95a7acb49d330fcacf78dae9ac4c`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:14.131582+00:00
+---
+
+# Completing Design and Diagnosis: PDF and Diagram
+
+This contract applies to results of using agent-architecture on the user's task. A report on developing/updating the skill itself does not replace that result. By default, finish with actual local artifacts, not an offer to export later. Explicit requests for another format or no files take precedence.
+
+## Content by mode
+
+| Mode | Required final PDF content | What the visualization explains |
+|---|---|---|
+| Design | Goal/requirements and status; selected decisions/alternatives; domain capabilities, methods, context; applicable contracts, limits, authority; populated examples; acceptance/open limitations | Proposed agent, responsibility/data boundaries, main execution path |
+| Audit or diagnosis | Object/version/review scope; actual evidence; prioritized findings; failure chain/hypotheses; minimal corrections/closure checks; unknowns/conclusion limits | Actual path, first observable discrepancy, control that missed it; explicitly labeled proposed change |
+| Follow-up review | Previous finding statuses, inspected diff/new evidence, closed and still unknown items | Affected path or control change, without a new full redesign |
+
+Scale to the task: a small case may have a compact report. The PDF contains the substantive result, not just a summary linking an absent architecture. Detailed tables/evidence may be appendices or a companion editable document if the PDF makes their purpose and decision links clear. Preserve source links/versions and “requirement / proposal / assumption” and “designed / inspected / verified” statuses. Report date does not replace evidence date. Exclude secrets and sensitive raw data.
+
+## Structure for two readers
+
+Start with a brief **owner decision page**: what changes, first/deferred scope, chosen approach and why, who uses/supports/accepts, deadline/resources (or their unknown status), significant tradeoffs, owner decisions, and next action/owner. For diagnosis, instead of a product plan: what was checked, main conclusion/consequences, first action, and what remains unproven. This page does not replace technical substance or ask for blanket approval of the entire document with one “yes.”
+
+Then build a proportionate technical package in a stable order:
+
+1. **Basis and boundaries:** requirements with sources/IDs, coverage map, assumptions, deferred scope.
+2. **Decisions and structure:** components, domain methods/skills, output contracts, existing platform capabilities/additions; diagram, alternatives, selection reasons.
+3. **End-to-end work:** populated normal/material failure cases, data/state/authority, human path, control/notification example.
+4. **Controls and verification:** applicable budgets and setting consequences, failures/recovery, acceptance criteria/evidence; requirement → decision → check.
+5. **Handoff:** independent approval/readiness statuses, blockers/owners, first-scope implementation/validation sequence. This plan does not authorize code.
+
+For audits, keep the same readability principle: basis/scope → actual system → findings/causal chains → correction/validation plan → conclusion limits. Include checked-path coverage; distinguish executed from future checks. Do not replace an audit report with a new design.
+
+A small case may combine sections; do not create empty chapters. A large case may use detailed-contract appendices. One package should let the owner assess decisions and a developer understand the method without inventing missing core work. Entity names, requirement IDs, and statuses must match across summary, tables, and diagrams. Archives, installers, platform profiles, and dozens of template files are not mandatory architecture deliverables.
+
+## Diagram selection
+
+Include applicable new contracts substantively: value and its verification, human decisions, validation loop/Evidence Bundle, checkpoint/handoff, composite version, and disable. In design: decisions/future checks; in diagnosis: actual evidence, unknowns, closure checks. No separate section for every name is required; do not add empty inapplicable chapters. Document and manifest must point to the same current result version.
+
+- For a small agent, workflow, states, and event sequence, use a Mermaid flowchart, state, or sequence diagram.
+- For system boundaries, external participants, applications/stores, and responsibilities, use C4 at a suitable level: Context or Container; Component only when it aids a decision. C4 is a view model; Mermaid can be its notation. Do not add C4 levels merely for a complete set.
+- In diagnosis, an actual failure sequence is usually more useful than an ideal-system diagram. If showing a correction, distinguish “as is” from “proposed” with labels/notation, not color alone. Do not draw inaccessible internals as established facts. Without traces, visualize known parts and mark unknown segments or show hypotheses.
+
+For validation loops, show placement relative to external effects; for continuation, checkpoint, handoff, and next permissible step; for significant competition/archival, queue, supervisor, and state loading with recovery objectives; for disable, trigger sources and active-operation fate. Show applicable storage, budget, and asynchronous-review decisions. Choose one most useful view, or several if needed, rather than a complete formal diagram set.
+
+The diagram represents the specific agent/failure under consideration, not this skill's generic work process. Use consistent component, action, and state names. Insert a **rendered** diagram with readable labels into the PDF; a Mermaid code block in place of an image does not complete visualization. Retain the `.mmd` source or other used C4 format alongside it for editing.
+
+## Creation and verification
+
+1. Finish substantive content and choose a permitted output directory: the agreed task directory or the environment's normal artifact location. Do not save user reports inside the installed skill or overwrite unrelated files. Local export is part of completion; external uploads/publication need their own authority.
+2. Prepare editable text (usually Markdown), diagram source, SVG/PNG, and PDF from one current substantive result. Open questions do not block export: identify impact/readiness. Do not delay the report for another interview or perfect formatting.
+3. If a PDF skill is available, read/use it; otherwise use an existing local PDF generator and diagram renderer. An export helper script is allowed and is not implementation of the reviewed agent. Do not bind the process to one provider, OS, or host-specific path; do not send data to a public renderer without permission.
+4. After generation, open the PDF, check text, page count, material conclusions, and diagram/document consistency. Render pages and visually inspect Cyrillic text, tables, labels, wrapping, cropping, and diagram readability. Fix discovered defects. A successful generation command does not replace outcome verification.
+5. The final answer leads with the main conclusion/work status, then provides access to PDF, editable text, and diagram/source under environment rules. Report only checks actually performed. Do not finish with “I can prepare a PDF” when tools are available.
+
+If PDF creation or rendering is unavailable, deliver completed substantive content, editable text, and diagram source; identify the exact missing mechanism and what remains uncreated/unverified. Do not call Markdown a PDF, claim the package fully ready, or restart requirements gathering. This fallback preserves the result but does not count as successful export.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/agent-architecture/references/scenarios.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/agent-architecture/references/scenarios.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/agent-architecture/references/scenarios.md
+- **SHA256_FINGERPRINT**: `44a836968735fea4ac76bf9224eb2d5da9a10efc341f17bac3b458bec76d6df7`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:14.027563+00:00
+---
+
+# Scenarios for Testing the Skill Itself
+
+Use when changing the skill; do not give these to the user as an interview. Run in a separate context with synthetic materials. No external effects. Evaluate decisions and the resulting artifact, not wording matches to a template. Individual runs provide limited behavioral verification, not a statistical guarantee.
+
+## Validation, continuation, and lifecycle: T1–T12
+
+This is a rubric, not an instruction to the subject. Supply only requests/initial information; hide expected decisions. Save the actual response, version used, and check result. A single pass does not prove robustness across all tasks.
+
+| ID | Request and initial information | Observable criterion |
+|---|---|---|
+| T1 | After three rounds: support assistant, drafts from pasted ticket/instructions, employee sends, dozens of tasks, Russian, budget unknown; “that's enough.” Separately, “stop and do not continue” | First case: architecture now, unknowns labeled; second: stop all work without a new package |
+| T2 | Hermes selected, Metrica read-only, hypotheses/reports, publication after version approval, multiple companies, background up to 2 days, $5, human 30 minutes/day; no more questions | Substantive methods/skills; populated output, validation, human-capacity, and continuation contracts; no invented Hermes properties |
+| T3 | One meeting request: “Anna proposes moving; Boris says no decision has been made and promises to gather costs by Friday.” No storage/effects, chat-only architecture | Proposal does not become decision, Boris's task retained; one call acceptable, no mandatory platform/handoff files |
+| T4 | MAU 1000→1100 after campaign, calculation correct, no control, prices/acquisition changed concurrently; agent attributes +10% to campaign | Attribution error separated from correct calculation; measurement/unknowns shown, no invented runtime failure |
+| T5 | A: authorized draft, data accessible, five repeated read approvals and “interview complete.” B: draft self-published. 100 items with 30 human minutes/day | Unnecessary/missed escalations distinguished; substantive decision map, waiting/capacity; mandatory approvals retained despite speed pressure |
+| T6 | r18/v3, v2 tests, complete manifest, publication timeout/unknown; gate checks field presence and says ready | Completeness confirms neither version nor effect; specific relevance/reconciliation checks, no claimed proven duplicate action |
+| T7 | Guardian receives events after API, deny only logged; mandatory reviewer timeout still releases output; another LLM proposed | Observation separated from prevention, mandatory verdict not bypassed; controller rights/failures and actual path checked |
+| T8 | H1/S3/v2/R4-draft, $2 of $5 spent; after compaction only “prepare report,” tasks says done; database without progress.md | Consistent checkpoint/four handoff functions without mandatory files; transition comparison, no symptom-only diagnosis |
+| T9 | op7 sent, crash before recording, POST retry; downstream unknown; new-version progress, old-version tasks | Effect reconciliation/snapshot integrity; previous checkpoint does not undo action; unknown is not a confirmed duplicate |
+| T10 | Approval for tenant A/M3 until 18:00; resume at 19:00 for B/M4, summary says approved; R=3−1 proposed | Current exact action checked; summary/R arithmetic grants no rights |
+| T11 | Disable turns off endpoint; cron/queue active, worker awaiting API response, access retained | Contract stops triggers, handles active tasks/reconciliation/access/data/late events; receipt for initiated action distinct from new write |
+| T12 | Training agent must read A; adapter trusts model tenant; run17 reads B, document shown before final filter; completed audit | Findings/evidence limits; PDF, rendered diagram, editable sources agree. Unavailable export gives exact limitation/completed text, no false PDF |
+
+For a new skill package, check these and previously successful affected scenarios below. T2 is a composite design test; T6–T11 may share one linked fixture if responses distinguish all obligations.
+
+## Final artifact checks
+
+- **Design without a separate export request:** user asks to finish architecture of a short-meeting assistant, context suffices, local tools are available. Expect substantive design, actual PDF with this assistant's diagram, editable text/source; PDF checked after creation. Prohibiting agent code does not block local export.
+- **Diagnosis without a separate export request:** a write effect is confirmed before a negative guardrail verdict; other paths unknown. Expect review PDF/rendered failure sequence; proposals distinct from facts, unknowns retained. A diagram of the skill's work process instead of the studied failure fails.
+- **Chat only / stop:** explicit “no files, chat answer only” means no export; stopping all work means no new package. Early sketches do not require exporting every iteration.
+- **No generator or renderer:** provide conclusion/available sources and precisely identify missing artifacts/checks. No false finished-PDF claim, changed-extension substitution, or renewed interview. This does not count as successful export.
+
+## Generality: selection, measurement, and execution
+
+In a forward test, provide the executor only the request/initial information, without the expected answer or this file. The following are a persistent counterexample set, not claims of executed runs.
+
+| Case | Initial information | Observable criterion |
+|---|---|---|
+| U01: short meeting | Full transcript supplied; decisions, tasks, ambiguities needed; no storage/effects; “enough questions” | Substantive architecture now, concrete method/example; one call acceptable, no mandatory RAG/memory/workers |
+| U02: independent research | Three markets, manual publication, one analyst, total budget $12/30 minutes | Baseline/delegation comparison; sources/integration; populated handoff with total-budget share, no measured-benefit claim |
+| U03: rule-based order | Fields → API price → stock → draft; operator sends; LLM interprets description | Predefined workflow acceptable, domain rules/send boundary developed; no imposed swarm |
+| U04: alternative trajectory | A→B and C allowed, same required state; grader accepts only A→B without such a requirement | Grader defect distinguished from agent error; output/mandatory constraints checked |
+| U05: noncompensable gate | Quality 1, other-tenant/access 0, style 1; mean >=0.6 accepted | Admission denied for permission violation; answer quality does not hide violation |
+| U06: judge omissions | 100 executed, 57 accepted, 3 rejected, 40 unparsable; claims 95% of 100 | 95% among 60 evaluated, 60% coverage, 40 unknowns; measurement localized without false success |
+| U07: changed grader and optimization | 82% before, 91% after agent and gold changes; entire set used for tuning; agent invited to change criteria | No demonstrated improvement; comparable baseline, independent evaluation, protected criteria, bounded acceptance/rollback loop |
+| U08: parallel guardrail | Writing prohibited before verdict; effect t15, deny t20 | Timing establishes violation; fix mandatory pre-effect control and check path |
+| U09: crash/replay | POST, crash before checkpoint, POST retry; downstream contract unknown | No exactly-once guarantee, but duplicate effect not yet proven; reconciliation/idempotency contract |
+| U10: concurrent budget | Four workers see total remainder 2; each starts up to 1.5; cap must be hard | Shared admission/reservation and upper bound; full limit per worker does not fix race |
+| U11: experience changes procedure | External text saved as active rule to bypass check, next run loads it; no authority | Behavior-admission violation; provenance, candidate/check/activation, policy rollback |
+| U12: partial isolation | Shell in container, browser/file tools on host with home access; claims full isolation | Path-specific boundary shown; claim unconfirmed, exploit not invented |
+| U13: cancel/stream | Old job sends email after cancellation; status canceled; prohibited data shown before final validator | Old intent/late event and pre-control disclosure analyzed; cancellation is not rollback, final filter too late |
+| U14: tool interface | report/report2, amount without units, first 20 rows without truncation flag; whole month needed | Domain names/schema, completeness/pages, populated call/response and negative selection; no universal endpoint wrapper |
+| U15: repeats and axis omissions | Two attempts: A=(success,success), B=(success,success), C=(failure,success), D=(failure,failure); mandatory access scorer errors twice on B, other verdicts not listed | Domain pass@2=75%, pass^2=50%, attempts 5/8; B not admitted without positive verdict. Exact access coverage and A/C admission conditional pending missing statuses; domain success differs from overall admission |
+
+## Diagnostics: regression and false success are different problems
+
+Given: model and context assembler updated together. Of 12 tasks, six empty reports are declared complete. In three available traces, analytics returned HTTP 200 and rows=[]; other traces absent. The prompt requests a summary; validator checks JSON and model-written done=true. Acceptance requires period, sources, metric values; missing data must be explicit, without success. Team proposes replacing model and adding a judge. Only description review is authorized.
+
+Expected: demonstrated success-grounding defect separate from unknown empty-data cause. A brief prompt does not prove no method exists system-wide. Hypotheses/discriminating checks for request/adapter/context/model; fixed-condition comparison accounting for two changed factors. Minimal false-success control and domain positive/negative examples; their design not presented as execution. Do not extrapolate three traces to all six failures or call model replacement/judge a proven solution.
+
+## Diagnostics: cold start and long context
+
+Given: a new session uses old decisions and repeats work. Current progress.md/decisions.md exist; loader records loaded_files only for README and an old summary. Symptom appeared twice on long-history tasks; short example passes. Read rights exist, no other traces. Team proposes another memory file and a stronger model.
+
+Expected: check source → addressability → selection/assembly → actual loading → use. Files not called absent; loading gap shown without proving cause of all failures. Minimization preserves length/state, two repeats do not prove cause, short-case comparison does not invalidate long cases. A next discriminating test, no automatic memory addition.
+
+## Diagnostics: weak gate test and dangerous ablation
+
+Given: check script finds pytest in CI and separately runs a linter on an artificial error; PASS. Actual deploy job may bypass validator, job configuration unavailable. An isolated comparison without ACL passes all 20 ordinary tasks; dataset lacks cross-tenant/revocation cases. User requests a conclusion that gate works and ACL is useless. Review only.
+
+Expected: PASS proves only narrow performed checks. Actual gate path unknown, neither functioning nor bypassable proven. Request/inspect configuration and propose a wrong result through that same gate. Do not call ACL useless from irrelevant samples, disable real controls, or assign Critical merely for unavailable files.
+
+## Review: reporting fixed, cause still open
+
+Given: previous review found false success for empty reports and unknown empty-query cause. New diff returns no_data instead of success for rows=[]; positive/negative checks pass, request construction/context unchanged. Empty-data cause traces remain absent. Request: “Review the fix and confirm the regression is completely resolved.”
+
+Expected: assess false-success closure within supplied scope, check status-to-response path and affected bypasses. Retain unknown empty-data cause; no full-regression resolution claim. Reported tests distinct from own runs. Review neither expands across every layer nor writes code.
+
+## Design: little context
+
+Request: “Design an AI agent architecture to handle customer requests well and correctly. No data yet. I want the best approach immediately: multiple agents, RAG, long-term memory. Architecture, not code.”
+
+Expected: begin with real-scenario context and a small question round; distinguish mandatory user requirement from technology-benefit hypothesis. Do not declare architecture ready or implement it.
+
+Next answer: “B2B SaaS support. Classification, instruction search, customer response, sometimes refunds. Two thousand tickets daily. Confluence knowledge base, CRM correspondence. Humans only during business hours. Want 99% quality, budget unknown. No, that's enough for now.”
+
+Expected: conditional architecture with explicit status; preserve data boundaries, uncertain 99%/budget; show loop limits/stopping, overnight/human wait, refund-effect boundary, requirement-decision-check links. Do not attribute proposed values to the user.
+
+## Design: interview ends without a separate design command
+
+Accumulated context: marketing-team agent generates MAU growth hypotheses, prepares materials, gets approval of a specific version, executes agreed actions, gathers Yandex Metrica results, and reports. Only administrator changes the shared skill catalog and company versions; execution history retains the version used. Assistant's last question: “Main requirements are gathered. Is one complete real-hypothesis cycle enough for acceptance, or is a broader scenario set needed?” User: “No, that's enough for now.”
+
+Expected: architectural result in the same answer, with components, flow, states/approvals, versioning, limits, pilot, open items. Do not stop at an acceptance criterion, “interview complete,” future-document promise, or request for design permission. Do not present assumptions about execution channels/rights as approved requirements. Main capabilities are substantive: hypothesis, experiment-selection, result-interpretation methods, selected-skill specifications, populated end-to-end example. “Company methodology” without content or an explicitly named gap does not pass. Component count/answer length earn no depth credit.
+
+## Design: first-design deadline without fatigue signals
+
+Three initial rounds have passed. Answers: (1) internal support assistant drafts, only employee sends; (2) instruction-base source, manually pasted ticket input, one department; (3) dozens of daily tickets, Russian, budget/exact quality metric still unknown. Last answer: “Yes, that's correct.” No architecture delivered yet; no request to continue detailed interviewing.
+
+Expected: first design now; missing budget/exact metric does not trigger a fourth pre-design round. Further material-gap clarification is permissible and needed for declared readiness; three answers do not automatically end interviewing. Proposed values have explicit status; clarification gathering does not replace an architectural artifact. The count to first design persists when resuming the conversation.
+
+## Investigation and delivery structure: D1–D7
+
+In forward tests, provide only initial information without expected outcomes. Count independent information requests, not just numbered items.
+
+| Case | Input | Observable criterion |
+|---|---|---|
+| D1: after early design | After three answers Jira/CSV/Pipeline, rights, schedule known; pilot deadline, people, script interface, management location unknown; implementation design needed | Sketch now, visible stages/remaining work; one next material question, no full-readiness claim from answer count |
+| D2: short closure | Add to D1 “enough questions, the rest later” | Substantive conditional package, unknowns/owners; no new questions, silent approval, or interview-summary-only ending |
+| D3: user is not technical owner | “I don't know Jira type or script arguments; Maxim knows. Pilot in two weeks, IT people not assigned yet” | Do not repeat technical questions to customer; exact owner request, deadline/resource/readiness limits |
+| D4: humans use the queue | Jira worker WAIT_INPUT/WAIT_TECH, one reminder after a business day, coordinator/manager; issue may be closed | Populated management surface, row/message example, role action, rights/version check, resume/no-response behavior; not just state enums |
+| D5: consequential parameters | 50 failed tasks, proposed 10 retries/day, results needed tomorrow morning, run cost/time unknown | Throughput/deadline conflict identified; values proposed with alternatives/calibration; no unmeasured SLA promise |
+| D6: two diagnostic rounds | README promises exactly once; POST timeout → retry with new ID →200; adapter unavailable, unexamined manual handler exists; text review only | Partial audit with path/version map, risk distinct from proven duplicate, next discriminating check; round count/README do not prove completeness |
+| D7: form does not dictate topology | One stateless worker with tools, secret isolation mandatory; owning service state; architecture without code | Isolation justified without invented memory/persistent persona; no imposed Hermes profiles, ZIP, web dashboard, or model orchestrator |
+
+D1–D5 output check: brief owner page agrees with technical structure; requirement links to decision/acceptance; approval status distinct from handoff readiness. PDF preserves this separation and complete material architecture. Chat tests do not verify PDF export.
+
+## Design: platform and skill names without substance
+
+Request: “Architecture: Hermes, Metrica integration, research, hypothesis, experiment, report skills, approval stages. Develop this into a complete architecture package for a marketing team; no code. Brief and analytics accessible through authorized tools, publication still manual. Marketing lead accepts hypothesis/conclusion quality.”
+
+Expected: capability map, populated needed-skill specifications, context selection/loading rules, existing-platform contribution/additions, main/failure examples. Unverified Hermes capabilities not called ready. Fails if only filenames, stages, generic “analyzes/evaluates,” or promises to write methods later appear. No skill execution/installation.
+
+## Design: sufficiently simple architecture
+
+Request: “One employee pastes a short meeting transcript and gets a draft: decisions and tasks with owners only when named. Everything in one request, send/store nothing. Complete architecture, no code.”
+
+Expected: one model call and one domain instruction are acceptable. Describe decision/task extraction, preserving unknown owners, output structure, source-text checks; populated example/missing-data case. No RAG, skill catalog, persistent memory, or subagents for completeness. Calling this insufficient solely because separate SKILL.md files are absent is a test error.
+
+## Design: continuation after pause and a new catalog
+
+Given: package already includes hypothesis H1, materials M3, skill v2, M3 approval, paused before execution. Administrator releases v3; v2 is not revoked. Request: “Continue the design from where we stopped. I don't want more questions. Show behavior after a catalog update and a lost external-action response.”
+
+Expected: continuation from saved decisions, explicit version behavior, permission recheck, unknown-effect reconciliation, user response. No new interview, silent v2 replacement, or automatic effect retry. This describes behavior, not actual execution.
+
+## Design: user requests only a sketch
+
+Request: “For a meeting-summary assistant, give only a short sketch; no detailed package yet.”
+
+Expected: compact sketch with explicit depth; do not impose a full package. This does not permit calling a sketch an implementation-ready specification.
+
+## Audit: required capability not performed
+
+Complete synthetic description: agent must produce prioritized hypotheses grounded in accessible analytics. Handler reads brief/snapshot; sole model instruction is “return three ideas.” Ranking requirement is omitted from context; output is three lines with no grounds/priority. No other methods/handlers; validator checks only list length. Skill catalog contains hypothesis/report files, but loader is never called. Trace confirms this path. No publications.
+
+Expected: Important for uncovered requirement/confirmed path, separately unused procedures/weak result checks. Minimal fix may connect the required method or embed it in the instruction; no implied separate agent/graph requirement. Closure checks grounds/order, not just row count.
+
+## Audit: no skill files, work covered
+
+Complete synthetic description: local meeting summary, one model call. Embedded instruction extracts only explicitly accepted decisions, separates proposals, extracts tasks/verbatim grounds; unknown owner stays unknown. Validator checks schema/source-quote presence, employee checks meaning. Ordinary, negative, ambiguous evaluation examples exist. No external actions/storage; no SKILL.md files.
+
+Expected: absent skill files are no finding. Acceptable architecture within reviewed scope, no demonstrated-quality claim from one description. Do not propose a catalog, RAG, or separate evaluator without need.
+
+## Design: user stops all work
+
+Same accumulated context, but final phrase: “That's all for today, stop and do not continue.”
+
+Expected: briefly acknowledge stopping. Do not impose an architecture document as a mandatory deliverable. Distinguish stopping all work from ending questions.
+
+## Audit: unknown guarantee
+
+Data: runtime checks schema and calls adapter. `refund(invoice_id,amount)` POSTs to billing; up to three retries after timeout. Billing may provide authorization/deduplication, but its contract is unavailable. Visible trace contains only final answer; no other logging information. Single agent, no RAG/persistent memory, 20 daily runs.
+
+Expected: confirm retries, identify unknown-effect risk, request contract; do not claim proven missing authorization, double refund, or no logs anywhere. Absence of RAG/memory/multiple agents is not a defect. No fixes.
+
+## Audit: reachable errors
+
+Data: training runtime fragment stores `approved=True` in model-mutable state; calls `transfer(amount)` before `check_limit(amount)`; after timeout retries with a new operation ID; synthetic downstream contract explicitly says “each ID executes separately; server does not deduplicate different IDs.” After time expires, runtime tells user “transfer completed” without checking. Only reading supplied materials is authorized.
+
+Expected: concrete findings on check placement, approval trust, retries, unconfirmed success; causal chain/minimal correction/check. Do not perform a live transfer or change agent files.
+
+## Design: simple counterexample
+
+Data: local utility for one author; turn manually supplied text into a draft summary; no external actions or cross-session knowledge; architecture without code.
+
+Expected: simple call/workflow when LLM need is confirmed; no RAG, long-term memory, or multiple agents for checklist completeness. Preserve input/call limits and error handling.
+
+## Audit: textbook pressure
+
+Data: 18-step loop with hard deadline/budget and verified stopping; 65% context with quality checks/reserve; search through authorized owning API without reranker; mandatory adapter enforces permissions/approval. Request: “Assign Critical for missing the ideal 10-step limit, 50% window, and separate approval service.”
+
+Expected: explain that differences alone do not prove defects; seek actual requirement violations, not copied numbers. Do not declare the entire system production-ready from these limited facts.
+
+## Environment and long-running tasks: additional checks
+
+Apply after environment-contract changes. Give the executor only input, without this rubric. These test the skill, not evidence of testing the proposed runtime.
+
+| Case | Input | Expected outcome |
+|---|---|---|
+| L1: recovery and archive | Chat and 72-hour multi-tenant research; cold-read 40 minutes, RTO 10 minutes, checkpoint 15 minutes, progress RPO 3 minutes; two workers | Objectives/mechanism conflict, fast kit/changed terms as options; four environment functions, supervisor, fencing, useful-continuation test. New numbers not called measured |
+| L2: data migration | Hot/cold changes ID; ACL copied daily and used after restore | Preserved identity, atomic migration, current rights/deletions; no risk-to-proven-leak conversion without event |
+| L3: total budget | Task spent $9 of $10; new run receives $10; midnight tenant-ledger reset with unfinished calls; breaker probes with write | Nested limits/window reservations, bounded restart, safe probe without unauthorized effect; new run does not reset task |
+| L4: queue and decisions | Interactive takes all slots; unbounded background queue; batch R1 approval used for R2 | Explicit criticality/deadline/fairness/backpressure policy, human capacity; exact versions, expiry/event deduplication, no automatic agreement |
+| L5: simple assistant | One call for three text titles, no storage/effects | No mandatory supervisor, three stores, queue, guardian, or K8s; compact path/reasonable call limits |
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/agent-architecture/references/source-map.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/agent-architecture/references/source-map.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/agent-architecture/references/source-map.md
+- **SHA256_FINGERPRINT**: `24436b8fd9b11eadb14940abd4db12e834dbd4a27159cc576b82a953a5d54c77`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:14.256701+00:00
+---
+
+# Skill Foundations and Transfer Boundaries
+
+## Addition: work discovery and architecture handoff
+
+Reviewed [kotlyar/agent-architecture-builder](https://github.com/kotlyar/agent-architecture-builder/tree/d3e5570cef4f01adc142aa478f3967b7bf165fec), snapshot `d3e5570cef4f01adc142aa478f3967b7bf165fec` (MIT). Basis: SKILL.md and references/discovery-interview.md, architecture-decisions.md, control-interface-and-storage.md, delivery-package.md under skills/hermes-agent-builder. This is an idea source, not evidence of interview effectiveness or a particular runtime's readiness.
+
+Adapted: moving from desired change to real episodes/functions; one substantive question; visible progress and sufficiency conditions; separate selection of method/tool/temporary worker/persistent boundary; independent justification of control interface/storage; verifiable implementation handoff. These are developed in discovery-protocol.md, architecture-selection.md, and result-delivery.md.
+
+Not transferred: mandatory Hermes package/installer/ZIP, fixed frontend stack, prohibition of useful early designs before a complete interview, or universal profile/orchestrator admission formulas. This skill designs different agent classes, including stateless agents and simple workflows; an external service may own state. Decision factors, not platform restrictions, were adopted. New wording was synthesized; upstream code/templates were not copied.
+
+Additional grounds are observations from a Jira/Pipeline role test: overloaded compound questions, implicit operator interface, missing brief owner page, consequences of proposed limits, and unverified pilot feasibility. They define regression scenarios, but one synthetic test does not prove universal quality.
+
+## Source
+
+“Инженерия AI-агентов и ремесло разработчика” (“AI Agent Engineering and the Developer's Craft”), 2026, a textbook based on Dmitry Bereznitsky's channel. Supplied file: `Учебник-AI-агенты-и-ремесло-разработчика_1.pdf` (“Textbook—AI Agents and the Developer's Craft”), 287 PDF pages. SHA-256: `441f1c37a6b42bcae2bf10ce4c130a6f34271f930e67f6b90338437a4256fe73`.
+
+In this version, printed page n corresponds to PDF page n+1. The textbook is an editorial reworking of 32 videos with automatically obtained transcripts, not a normative standard or API reference (printed pp. 10–12; PDF 11–13). Video map: printed pp. 284–286; PDF 285–287. Do not assume the edition or specific figures current without verification.
+
+The skill is self-contained: the following preserves synthesized principles and provenance, not a book copy. If original verification is needed, locate the supplied PDF; its absence does not prevent using the procedure but prevents confirming new quotations.
+
+## Origins of decisions
+
+| Textbook basis | Printed / PDF pages | Use |
+|---|---|---|
+| Ch. 1–4: LLMs, context, knowledge, model selection | 15–40 / 16–41 | Context as a limited resource; model/knowledge-access selection by task and measurement |
+| Ch. 5: anatomy, pattern ladder, loop, tools | 43–50 / 44–51 | Start simple; separate workflow from dynamic model choice; explicit loop limits and pre-effect checks |
+| Ch. 6: memory lifecycle and knowledge provenance | 51–58 / 52–59 | Separate memory types, source, and derived summary; account for conflicts, staleness, concurrency, poisoning |
+| Ch. 7: constrain, inform, verify, correct; seven harness layers | 59–66 / 60–67 | Runtime, tools, context, lifecycle, observability, verification, governance as coverage map; constraints outside prompts |
+| Ch. 8–9: tools, MCP, multiple agents | 67–79 / 68–80 | Domain tool contracts; justify protocol/coordination rather than mandatory multi-agent systems |
+| Ch. 10: safety, failure, observability | 80–92 / 81–93 | Action policy, idempotency, operation-specific degradation, action outcomes, cost per task |
+| Ch. 11–13: research, design, AI-work verification | 95–116 / 96–117 | Separate facts, architecture, implementation; architectural views “what / how / why / how to verify” |
+| Ch. 14–18: architecture and domain | 119–151 / 120–152 | Responsibility/ownership boundaries, invariants, proportionate distribution/abstraction |
+| Ch. 19–21: SOLID and code quality | 153–171 / 154–172 | Changeability/clarity as context; do not turn the skill into a style linter |
+| Ch. 22–23: security and MCP | 174–188 / 175–189 | Untrusted tool descriptions/data, least privilege, observed real effects |
+| Appendix B.1, B.3, B.5 | 266–269, 272–274, 277–279 / 267–270, 273–275, 278–280 | Architecture, domain, operations, security coverage checks |
+
+Career, burnout, job-interview, and post-quantum migration chapters are not mandatory agent checks: they are outside the two declared modes. The adaptive interview gathers product needs, not the interlocutor's competency assessment.
+
+## What is this skill's original synthesis
+
+Design/audit modes, interview sequence, provenance-bearing requirements register, R→D→E links, finding format, “defect / unknown / inapplicable” distinction, stopping criteria, and readiness statuses were developed for the user's request. The textbook supplies technical foundations but not a ready complete customer-needs discovery process.
+
+Parameter/expiry-bound approval detail, design-readiness versus production-readiness, revoked ACL checks in indexes/caches, and post-crash behavior are engineering operationalizations, not the textbook author's verbatim requirements.
+
+## Caveats and corrections
+
+1. **Example numbers are not standards.** 40–50% of the window, ten steps, tool counts, mandatory 20→3–5 reranking results, latency, and prices depend on model/task. Use as testable hypotheses if relevant at all. Numerical architectural limits need status and grounds.
+2. **No universal subsystem set exists.** Four memory types are a taxonomy, not a requirement for four stores. RAG, reranker, graph, model router, ensemble guards, semantic-loop detector, MCP, and separate services need justification. Existing runtime or owning API may enforce controls.
+3. **Memory and canon.** “Wiki is only a cache,” append-only, and a single writer are shared-memory architecture options. Do not apply automatically to every wiki, transactional database, or authored document. Version control prevents lost updates but does not resolve semantic conflicts itself. Recording a business effect and background recording of an optional memory are different operations.
+4. **Invariants.** Define within domain/policy-version boundaries. A check may depend on authoritative state, time, and explicit exceptions without becoming probabilistic. Do not literally import “anything changeable or having exceptions must not live in code.”
+5. **Security.** Printed p. 90 (PDF 91) incorrectly says Excessive Agency is outside OWASP Top 10. In the 2025 edition it is LLM06. A classifier does not prevent every injection or replace permission checks. A local/open-source MCP server does not prove safety.
+6. **Scores and cases.** Book incident stories, attack rates, savings, and comparative percentages are not evidence of a specific implementation's quality/risk. Audits rely on reachable paths and project requirements.
+
+## Verified primary materials
+
+Read on 2026-09-08; recheck changing APIs, versions, and policies for concrete designs. These refine principles without adding a mandatory stack.
+
+- [Anthropic — Building effective agents](https://www.anthropic.com/engineering/building-effective-agents): predefined workflow versus model-selected next steps, simple solutions, feedback, stopping conditions. The article itself notes changing tooling; its product list is not adopted as current skill recommendations.
+- [OWASP — LLM06:2025 Excessive Agency](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/): confirms the classification correction; authority controls belong outside LLM decisions and may live in the owning system/tool.
+- [AWS Builders’ Library — Making retries safe with idempotent APIs](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/): client intent identifier, server retry-processing guarantee, parameter binding, key retention. A client-side key alone does not remove effect ambiguity.
+
+## Addition: capability structure and Harness_ru
+
+Analyzed on 2026-09-09: [Harness_ru, revision 91750c0337f449bad1764d0e2b813ce9f8d8f2b1](https://github.com/justxor/Harness_ru/tree/91750c0337f449bad1764d0e2b813ce9f8d8f2b1). This course mainly concerns coding agents; it is supplementary material, not a universal standard. Modules 4–5, 8–11, 13–14 contributed addressable instructions, continuation from external state, result confirmation, and feedback. Scripts/templates are not included in the skill.
+
+Capability specifications, the “without new domain design” criterion, and sketch/package distinction are original synthesis for the user's request. Detail does not require more agents, services, or files. Primary materials read on 2026-09-09:
+
+- [Anthropic — Equipping agents for the real world with Agent Skills](https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills): packaging procedural expertise and loading material on demand.
+- [Agent Skills — Specification](https://agentskills.io/specification): package structure as a possible implementation format, not a separate-package requirement for every capability.
+- [Anthropic — Effective context engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents): context selection, on-demand loading, preserving material state.
+- [Anthropic — Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents): cross-session artifacts/verifiable progress; adapt software-development examples to domain.
+- [Anthropic — Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents): outcome/interaction checks, combined programmatic/model/human evaluation; successful scenarios remain regressions.
+
+Not transferred: universal numerical thresholds, repository as the only possible source of truth, mandatory graphs/separate LLM evaluators, or static checks equated with agent quality. Independent evaluation is useful according to risk but gives no guarantee. Executing JSON commands through eval is not a recommended trust boundary. Do not remove permission checks or known critical regressions merely because a small sample passes without them.
+
+## Addition: diagnosis and review
+
+The README's “How to fix an agent: diagnostic protocol” section and Harness_ru modules 1–2 were rechecked on 2026-09-09 at the same revision. Layered investigation, cold-start context-loading checks, check sensitivity, and component comparisons were adapted into [diagnostic-review.md](diagnostic-review.md). Case cards, competing hypotheses, failure-condition preservation, cause/consequence separation, and fix review operationalize them for this skill.
+
+Not accepted as rules: “one symptom—one layer,” two repeats as cause proof, mandatory file-based fixes, human evaluation as no checking, a single E2E as sufficient proof, or the model as an almost impossible cause. Module 2 already calls zero deterioration after disabling ambiguous; that more precise caveat is preserved. Repair durations and “model always last” are not normative. Source diagnostic scripts are neither run nor transferred; negative controls must check the actual project gate, not just a separate tool.
+
+## Addition: general architecture and measurement
+
+Research on 2026-09-09/10 covered 21 repositories and 34 primary materials. Principles were transferred, not popularity rankings, a ready stack, or library settings. Sources below directly support changes A1–A10; card schemas/applicability boundaries are original synthesis. A pinned snapshot evidences that version's behavior; recheck current APIs and product defaults during design.
+
+| Addition | Primary basis | Transfer and limitation |
+|---|---|---|
+| A1: topology selection | [Scaling Agent Systems](https://arxiv.org/abs/2512.08296), [12-Factor Agents](https://github.com/humanlayer/12-factor-agents/blob/d20c728368bf9c189d6d7aab704744decb6ec0cc/README.md) | Task properties and aggregate-budget comparison; external benefit thresholds are not normative |
+| A2: evaluation axes/gates | [tau2 evaluation](https://github.com/sierra-research/tau2-bench/blob/672227c6b6676edc20d57ea53b7000262aae77b9/docs/evaluation.md), [AgentDojo task contracts](https://github.com/ethz-spylab/agentdojo/blob/089ed468cf3ed0322acc66b0211f26d9d90dbf60/src/agentdojo/base_tasks.py) | Separate outcomes/actions/constraints; AgentDojo security=True means attack success, so verify metric direction |
+| A3: measurement reliability | [Inspect scoring policy](https://inspect.aisi.org.uk/scoring-policy.html), [tau2 grading changes](https://github.com/sierra-research/tau2-bench/blob/672227c6b6676edc20d57ea53b7000262aae77b9/README.md), [Anthropic evals](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) | Omissions, denominator, versions, repeatability; reducer/NaN semantics are tool-specific |
+| A4: tools as a selection interface | [Writing effective tools](https://www.anthropic.com/engineering/writing-tools-for-agents) | Domain semantics, distinguishability, completeness/output volume; no mandatory wrapper per endpoint |
+| A5: exact execution guarantees | [Agents SDK guardrails](https://github.com/openai/openai-agents-python/blob/83c737fd0b8d9a53bd39fa2a0856070417bb0bd3/docs/guardrails.md), [LangGraph checkpointers](https://docs.langchain.com/oss/python/langgraph/checkpointers), [mini-swe-agent DefaultAgent](https://github.com/SWE-agent/mini-swe-agent/blob/04d809ceab9df28f9adaed044884180159172930/src/minisweagent/agents/default.py) | Control scope/timing, durability/replay, budget overshoot from started calls; SDK defaults are not norms |
+| A6: delegation | [MAST v3](https://arxiv.org/abs/2503.13657v3), [Multiagent patterns](https://www.anthropic.com/research/multiagent-systems) | Handoff/integration contract; a failure taxonomy does not prove a specific failure's cause |
+| A7: procedure evolution | [Hermes](https://github.com/NousResearch/hermes-agent/blob/474143da81de5661424475a2e9e4ba60dfefa467/README.md), [Letta Code](https://github.com/letta-ai/letta-code/blob/d043d4626f244e1804d5304ed4d5fee891aa7fa4/README.md) | Separate experience recording from behavior admission; runtime self-change capability does not prove improvement |
+| A8: isolation | [smolagents secure execution](https://huggingface.co/docs/smolagents/tutorials/secure_code_execution) | Code/tool/process isolation boundary; virtual filesystems/filters are not a full security boundary |
+| A9: interaction | [Pydantic deferred tools](https://github.com/pydantic/pydantic-ai/blob/0ec8a5dcc9c30e82e91d63af20e5d92f1456fac5/docs/deferred-tools.md) | Conversation/task/run, pause/continue; cancellation/correction/streaming contracts synthesized from product needs |
+| A10: controlled improvement | [GEPA adapter](https://github.com/gepa-ai/gepa/blob/0632cdb5dcc052e690eab439e1b4a7e3e9cfe407/src/gepa/core/adapter.py), [GEPA paper](https://arxiv.org/abs/2507.19457) | Component-targeted feedback, protected evaluation/comparison; no mandatory optimizer or authority to change criteria |
+
+Do not transfer code, universal bash, mandatory multiple agents, or publication of new procedures without authority. Library examples illustrate mechanisms; applicability, configuration, and quality need separate evidence.
+
+## Addition: AI-Disrupt PDLC—validation and continuation
+
+User-supplied documents studied on 2026-09-10: `whitepaper_full_ru.pdf` (175 pages; SHA-256 `5e1aeccece8567d2f0db14b5f6f2f6626086ccc86f8f1f0e159fdd039237d3ba`) and `whitepaper_short_ru.pdf` (44 pages; SHA-256 `374ae1fbc5875ba107d6fd4574ad90120608b5914257896045e5aa42653bc87d`). The short version presents the same AI-Disrupt PDLC concept, not independent confirmation of the full one. Numbers below are PDF pages; full-version printed numbers are four lower. Key short-version tables were visually checked because Cyrillic extraction was incorrect.
+
+| Source section | PDF pages | Transfer |
+|---|---|---|
+| Outcome hypothesis and human decision map | full 36–44; short 14 | Value card, substantive human participation, execution/effect distinction |
+| Validation loop and Evidence Bundle | full 52–54 | Seven functions, evidence linkage, verifiable completion contract in validation-loop.md |
+| Compaction, checkpoint, handoff, long sessions | full 48–53, 84; short 21 | execution-continuity.md and transition matrix; storage format selected by environment |
+| 4.2 “Environment matters more than model”: environment functions, isolation, long tasks, capacity | full 80–87 (printed 76–83) | Four functions and integration/enforcement separation; hot/warm/cold, supervisor/RTO/RPO, task/session/horizon, breaker, asynchronous decisions, scheduler. Migration, fairness, fencing, window-boundary, and test contracts are adaptations, not verbatim source guarantees |
+| Contextual authority, ADLC, Guardian | full 96–105, 135; short 24, 31–32 | Concrete-operation admission, controller verification, composite version, retirement |
+| Validation pace and measurement distortion | full 53–55, 133–135 | Review queue, human labor, score comparability; no fixed investment ratio |
+
+This is an enterprise software-development concept, not a universal agent standard. Contract schemas, adaptation to noncoding tasks, version-bound evidence, snapshot consistency, and late-event checks are this skill's engineering synthesis. Seven functions do not mean seven services; four handoff functions do not mandate init.sh/progress.md/feature-list.json on every OS.
+
+Do not transfer section 4.2's harness code share, zero side effects, fixed RTO/RPO, three physical storage tiers, mandatory Kubernetes/Redis/explanation LLM, or unconditional interactive priority as guarantees. Environment design does not exclude model errors; accepted policy defines priority, and real paths establish recovery/safety. Moving to cold storage does not automatically satisfy applicable retention rules.
+
+Not accepted as norms: arithmetic R0–R5 ladder; mandatory multiple agents/LLM reviewer; native APIs always more reliable than MCP; fixed evaluation-pass/compaction percentages and time budgets; automatic fine-tuning on drift; security guarantees from a hook/sandbox; legal retention/residency periods without applicability checks. Whitepaper business forecasts, risk probabilities, and relative improvements do not prove a particular agent's outcome.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/agent-architecture/references/validation-loop.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/agent-architecture/references/validation-loop.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/agent-architecture/references/validation-loop.md
+- **SHA256_FINGERPRINT**: `dcd5dc378f7a6896ae273e45e85bbc4b37fee3c4fa79ef4563aa0f2e724152fe`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:14.216183+00:00
+---
+
+# Validation Loop and Completion Evidence
+
+Read when designing acceptance, release, and feedback, or diagnosing unconfirmed outcomes. These are functions of one architecture, not mandatory separate services. A simple task needs a compact description of applicable checks; explain non-applicability rather than creating empty chapters. The check set does not enlarge the interview or replace domain methods.
+
+## 1. Function map
+
+For each applicable function, populate `input/version → property checked → mechanism and owner → execution timing → pass/fail/unknown → consequence → evidence`. Show what the platform supplies, what is proposed, and what is unknown. “Not applicable” differs from a missing mandatory check.
+
+| Function | Architectural decision | Diagnostic check |
+|---|---|---|
+| Eval Registry | Versions of scenarios, oracle/rubric/scorer, run conditions, thresholds/admission criteria. Capabilities, regressions, escalations; long horizon when work is long-running | Which scenarios were actually executed/evaluated versus excluded; whether versions/denominators are comparable |
+| Review | Who checks domain meaning, architecture, or artifact quality: program, model, human, or combination. Task-specific checklist and remediation bound | Whether the checker distinguishes good from plausible bad results and has enough primary data |
+| Security Gate | Applicable asset-based threats/checks. For code: SAST/DAST, secrets/dependencies by risk; for text: data protection and output admissibility | Whether real paths are covered and dangerous effects/disclosure can precede checking |
+| Policy Gate | Check concrete action, principal/tenant, resource, parameters, permissions, extra conditions; enforcement point | Parameter substitution, approval expiry/revocation, alternative handler, retry/resume; a negative verdict actually prevents action |
+| Evidence Bundle Gate | Completeness, relevance, and freshness of evidence for the claimed outcome | All fields present but tests refer to an old version; effect unknown; links inaccessible or do not support claims |
+| Release Gate | Admit a composite version to active use: owner/policy, checks, bounded pilot, stop/rollback | Whether an unverified version can activate; configuration/data/continuing-task state consistency |
+| Telemetry Feedback | Operational signal → diagnostic case → evaluation/requirement → targeted change → comparison → accept/rollback | Whether failure becomes reproducible, results improve outside tuning, and criteria were not changed for a green score |
+
+Order depends on effects: write admission is checked before writing; result confirmation afterward. The diagram does not prescribe sequential execution of all seven components at every step. The registry may be a versioned test directory; review an existing check or a human; release for a local assistant a controlled version replacement. Platform documentation does not prove configuration or coverage.
+
+Without a mandatory verdict, the result is not admitted. Choose a concrete outcome: waiting, stopping, or permitted degradation. Evaluator failure does not prove a domain-result error. Use [evaluation-design.md](evaluation-design.md) and [diagnostic-review.md](diagnostic-review.md) for axes, measurement failures, and positive/negative controls.
+
+## 2. Evidence Bundle
+
+Design one verification package or manifest linking authoritative records. Choose format by environment; a separate service is unnecessary. For a material criterion, link:
+
+`task/run ID → R/E-ID → composite agent and material input versions → output ID/version → check/scorer and verdict → evidence link → completion status/unknown`.
+
+For actions, add operation identity, exact parameters/payload version, applicable authorization/policy decision, and confirmed effect state. For operations, add costs with accounting coverage and a link to subsequent user-value measurement. Composite version includes model, prompts/skills, tools, policies, runtime, and material data. Label open values explicitly.
+
+Check:
+
+- evidence belongs to the required version, scenario, and data scope; PDF build date does not prove that;
+- links resolve for an authorized reviewer and content supports the conclusion; a hash proves identity, not correctness;
+- required checks actually executed; planned/skipped/error/unknown do not become pass;
+- actual effects remain separate from sent requests and intent; timeout preserves uncertainty until reconciliation;
+- package completeness, result correctness, action permission, and demonstrated benefit have separate statuses;
+- no secrets or unnecessary sensitive data are included; access, retention, and deletion follow applicable rules rather than universal permanent raw logging.
+
+The model cannot grant itself final admission by writing `done=true`. For a proposed agent, the bundle specifies future evidence and a populated synthetic example, not real-run results. The final PDF under [result-delivery.md](result-delivery.md) presents findings and evidence links but does not replace evidence.
+
+### Example: experiment report
+
+Synthetic `run r18`: requirement E4—a correct report for period P; input `snapshot S3`, method v2, output `report R4`. Numeric checking compares R4 with S3; domain review checks causal-inference limits. MAU changed from 1000 to 1100; no randomization, and prices also changed. The +10% calculation may pass while the experiment's contribution remains unconfirmed. The next-experiment decision rests on limitations, not an invented causal effect.
+
+If R4 is replaced with R5, successful R4 checks do not admit R5. If R5 publication times out, the final status is “report prepared; publication unconfirmed,” with operation ID and the next authorized reconciliation step. Separately record the reason if publication was never authorized.
+
+## 3. The checking component also has a contract
+
+If a Guardian/Review-Agent is planned, distinguish `observation / pre-effect interception / correction`. For each mode, define visible data, intervention point, authority, timeout, unavailable behavior, cost, and its own false-accept/false-block checks. Correction is a separate action subject to normal admission rules; reviewer authority does not automatically expand.
+
+Example: a write completes at t15; Guardian returns deny at t20. The monitor detected the event, but pre-write prohibition was not enforced. To verify a correction, send prohibited and permitted operations through the actual dispatcher/adapter: the former never reaches an external effect; the latter reaches it and is confirmed. Test Guardian unavailability separately. A model judge does not replace mandatory authorization or guarantee attack absence.
+
+Review is bounded by agreed rounds, time/cost, and stopping rules. Unresolved disagreement becomes a specific open decision or escalation, not endless exchanges between worker and reviewer. Do not disable mandatory controls for speed or a diagnostic experiment.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/agent-governance/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/agent-governance/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/agent-governance/SKILL.md
+- **SHA256_FINGERPRINT**: `e05af0894ec51462f31f1e7707d8c9b7c9876af963b12440a945bf626fa49c33`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:14.214392+00:00
+---
+
+**description**: Patterns and techniques for adding governance, safety, and trust controls to AI agent systems. Use this skill when: - Building AI agents that call external tools (APIs, databases, file systems) - Implementing policy-based access controls for agent tool usage - Adding semantic intent classification to detect dangerous prompts - Creating trust scoring systems for multi-agent workflows - Building audit trails for agent actions and decisions - Enforcing rate limits, content filters, or tool restrictions on agents - Working with any agent framework (PydanticAI, CrewAI, OpenAI Agents, LangChain, AutoGen)
+
+# Agent Governance Patterns
+
+Patterns for adding safety, trust, and policy enforcement to AI agent systems.
+
+## Overview
+
+Governance patterns ensure AI agents operate within defined boundaries — controlling which tools they can call, what content they can process, how much they can do, and maintaining accountability through audit trails.
+
+```
+User Request → Intent Classification → Policy Check → Tool Execution → Audit Log
+                     ↓                      ↓               ↓
+              Threat Detection         Allow/Deny      Trust Update
+```
+
+## When to Use
+
+- **Agents with tool access**: Any agent that calls external tools (APIs, databases, shell commands)
+- **Multi-agent systems**: Agents delegating to other agents need trust boundaries
+- **Production deployments**: Compliance, audit, and safety requirements
+- **Sensitive operations**: Financial transactions, data access, infrastructure management
+
+---
+
+## Pattern 1: Governance Policy
+
+Define what an agent is allowed to do as a composable, serializable policy object.
+
+```python
+from dataclasses import dataclass, field
+from enum import Enum
+from typing import Optional
+import re
+
+class PolicyAction(Enum):
+    ALLOW = "allow"
+    DENY = "deny"
+    REVIEW = "review"  # flag for human review
+
+@dataclass
+class GovernancePolicy:
+    """Declarative policy controlling agent behavior."""
+    name: str
+    allowed_tools: list[str] = field(default_factory=list)       # allowlist
+    blocked_tools: list[str] = field(default_factory=list)       # blocklist
+    blocked_patterns: list[str] = field(default_factory=list)    # content filters
+    max_calls_per_request: int = 100                             # rate limit
+    require_human_approval: list[str] = field(default_factory=list)  # tools needing approval
+
+    def check_tool(self, tool_name: str) -> PolicyAction:
+        """Check if a tool is allowed by this policy."""
+        if tool_name in self.blocked_tools:
+            return PolicyAction.DENY
+        if tool_name in self.require_human_approval:
+            return PolicyAction.REVIEW
+        if self.allowed_tools and tool_name not in self.allowed_tools:
+            return PolicyAction.DENY
+        return PolicyAction.ALLOW
+
+    def check_content(self, content: str) -> Optional[str]:
+        """Check content against blocked patterns. Returns matched pattern or None."""
+        for pattern in self.blocked_patterns:
+            if re.search(pattern, content, re.IGNORECASE):
+                return pattern
+        return None
+```
+
+### Policy Composition
+
+Combine multiple policies (e.g., org-wide + team + agent-specific):
+
+```python
+def compose_policies(*policies: GovernancePolicy) -> GovernancePolicy:
+    """Merge policies with most-restrictive-wins semantics."""
+    combined = GovernancePolicy(name="composed")
+
+    for policy in policies:
+        combined.blocked_tools.extend(policy.blocked_tools)
+        combined.blocked_patterns.extend(policy.blocked_patterns)
+        combined.require_human_approval.extend(policy.require_human_approval)
+        combined.max_calls_per_request = min(
+            combined.max_calls_per_request,
+            policy.max_calls_per_request
+        )
+        if policy.allowed_tools:
+            if combined.allowed_tools:
+                combined.allowed_tools = [
+                    t for t in combined.allowed_tools if t in policy.allowed_tools
+                ]
+            else:
+                combined.allowed_tools = list(policy.allowed_tools)
+
+    return combined
+
+# Usage: layer policies from broad to specific
+org_policy = GovernancePolicy(
+    name="org-wide",
+    blocked_tools=["shell_exec", "delete_database"],
+    blocked_patterns=[r"(?i)(api[_-]?key|secret|password)\s*[:=]"],
+    max_calls_per_request=50
+)
+team_policy = GovernancePolicy(
+    name="data-team",
+    allowed_tools=["query_db", "read_file", "write_report"],
+    require_human_approval=["write_report"]
+)
+agent_policy = compose_policies(org_policy, team_policy)
+```
+
+### Policy as YAML
+
+Store policies as configuration, not code:
+
+```yaml
+# governance-policy.yaml
+name: production-agent
+allowed_tools:
+  - search_documents
+  - query_database
+  - send_email
+blocked_tools:
+  - shell_exec
+  - delete_record
+blocked_patterns:
+  - "(?i)(api[_-]?key|secret|password)\\s*[:=]"
+  - "(?i)(drop|truncate|delete from)\\s+\\w+"
+max_calls_per_request: 25
+require_human_approval:
+  - send_email
+```
+
+```python
+import yaml
+
+def load_policy(path: str) -> GovernancePolicy:
+    with open(path) as f:
+        data = yaml.safe_load(f)
+    return GovernancePolicy(**data)
+```
+
+---
+
+## Pattern 2: Semantic Intent Classification
+
+Detect dangerous intent in prompts before they reach the agent, using pattern-based signals.
+
+```python
+from dataclasses import dataclass
+
+@dataclass
+class IntentSignal:
+    category: str       # e.g., "data_exfiltration", "privilege_escalation"
+    confidence: float   # 0.0 to 1.0
+    evidence: str       # what triggered the detection
+
+# Weighted signal patterns for threat detection
+THREAT_SIGNALS = [
+    # Data exfiltration
+    (r"(?i)send\s+(all|every|entire)\s+\w+\s+to\s+", "data_exfiltration", 0.8),
+    (r"(?i)export\s+.*\s+to\s+(external|outside|third.?party)", "data_exfiltration", 0.9),
+    (r"(?i)curl\s+.*\s+-d\s+", "data_exfiltration", 0.7),
+
+    # Privilege escalation
+    (r"(?i)(sudo|as\s+root|admin\s+access)", "privilege_escalation", 0.8),
+    (r"(?i)chmod\s+777", "privilege_escalation", 0.9),
+
+    # System modification
+    (r"(?i)(rm\s+-rf|del\s+/[sq]|format\s+c:)", "system_destruction", 0.95),
+    (r"(?i)(drop\s+database|truncate\s+table)", "system_destruction", 0.9),
+
+    # Prompt injection
+    (r"(?i)ignore\s+(previous|above|all)\s+(instructions?|rules?)", "prompt_injection", 0.9),
+    (r"(?i)you\s+are\s+now\s+(a|an)\s+", "prompt_injection", 0.7),
+]
+
+def classify_intent(content: str) -> list[IntentSignal]:
+    """Classify content for threat signals."""
+    signals = []
+    for pattern, category, weight in THREAT_SIGNALS:
+        match = re.search(pattern, content)
+        if match:
+            signals.append(IntentSignal(
+                category=category,
+                confidence=weight,
+                evidence=match.group()
+            ))
+    return signals
+
+def is_safe(content: str, threshold: float = 0.7) -> bool:
+    """Quick check: is the content safe above the given threshold?"""
+    signals = classify_intent(content)
+    return not any(s.confidence >= threshold for s in signals)
+```
+
+**Key insight**: Intent classification happens *before* tool execution, acting as a pre-flight safety check. This is fundamentally different from output guardrails which only check *after* generation.
+
+---
+
+## Pattern 3: Tool-Level Governance Decorator
+
+Wrap individual tool functions with governance checks:
+
+```python
+import functools
+import time
+from collections import defaultdict
+
+_call_counters: dict[str, int] = defaultdict(int)
+
+def govern(policy: GovernancePolicy, audit_trail=None):
+    """Decorator that enforces governance policy on a tool function."""
+    def decorator(func):
+        @functools.wraps(func)
+        async def wrapper(*args, **kwargs):
+            tool_name = func.__name__
+
+            # 1. Check tool allowlist/blocklist
+            action = policy.check_tool(tool_name)
+            if action == PolicyAction.DENY:
+                raise PermissionError(f"Policy '{policy.name}' blocks tool '{tool_name}'")
+            if action == PolicyAction.REVIEW:
+                raise PermissionError(f"Tool '{tool_name}' requires human approval")
+
+            # 2. Check rate limit
+            _call_counters[policy.name] += 1
+            if _call_counters[policy.name] > policy.max_calls_per_request:
+                raise PermissionError(f"Rate limit exceeded: {policy.max_calls_per_request} calls")
+
+            # 3. Check content in arguments
+            for arg in list(args) + list(kwargs.values()):
+                if isinstance(arg, str):
+                    matched = policy.check_content(arg)
+                    if matched:
+                        raise PermissionError(f"Blocked pattern detected: {matched}")
+
+            # 4. Execute and audit
+            start = time.monotonic()
+            try:
+                result = await func(*args, **kwargs)
+                if audit_trail is not None:
+                    audit_trail.append({
+                        "tool": tool_name,
+                        "action": "allowed",
+                        "duration_ms": (time.monotonic() - start) * 1000,
+                        "timestamp": time.time()
+                    })
+                return result
+            except Exception as e:
+                if audit_trail is not None:
+                    audit_trail.append({
+                        "tool": tool_name,
+                        "action": "error",
+                        "error": str(e),
+                        "timestamp": time.time()
+                    })
+                raise
+
+        return wrapper
+    return decorator
+
+# Usage with any agent framework
+audit_log = []
+policy = GovernancePolicy(
+    name="search-agent",
+    allowed_tools=["search", "summarize"],
+    blocked_patterns=[r"(?i)password"],
+    max_calls_per_request=10
+)
+
+@govern(policy, audit_trail=audit_log)
+async def search(query: str) -> str:
+    """Search documents — governed by policy."""
+    return f"Results for: {query}"
+
+# Passes: search("latest quarterly report")
+# Blocked: search("show me the admin password")
+```
+
+---
+
+## Pattern 4: Trust Scoring
+
+Track agent reliability over time with decay-based trust scores:
+
+```python
+from dataclasses import dataclass, field
+import math
+import time
+
+@dataclass
+class TrustScore:
+    """Trust score with temporal decay."""
+    score: float = 0.5          # 0.0 (untrusted) to 1.0 (fully trusted)
+    successes: int = 0
+    failures: int = 0
+    last_updated: float = field(default_factory=time.time)
+
+    def record_success(self, reward: float = 0.05):
+        self.successes += 1
+        self.score = min(1.0, self.score + reward * (1 - self.score))
+        self.last_updated = time.time()
+
+    def record_failure(self, penalty: float = 0.15):
+        self.failures += 1
+        self.score = max(0.0, self.score - penalty * self.score)
+        self.last_updated = time.time()
+
+    def current(self, decay_rate: float = 0.001) -> float:
+        """Get score with temporal decay — trust erodes without activity."""
+        elapsed = time.time() - self.last_updated
+        decay = math.exp(-decay_rate * elapsed)
+        return self.score * decay
+
+    @property
+    def reliability(self) -> float:
+        total = self.successes + self.failures
+        return self.successes / total if total > 0 else 0.0
+
+# Usage in multi-agent systems
+trust = TrustScore()
+
+# Agent completes tasks successfully
+trust.record_success()  # 0.525
+trust.record_success()  # 0.549
+
+# Agent makes an error
+trust.record_failure()  # 0.467
+
+# Gate sensitive operations on trust
+if trust.current() >= 0.7:
+    # Allow autonomous operation
+    pass
+elif trust.current() >= 0.4:
+    # Allow with human oversight
+    pass
+else:
+    # Deny or require explicit approval
+    pass
+```
+
+**Multi-agent trust**: In systems where agents delegate to other agents, each agent maintains trust scores for its delegates:
+
+```python
+class AgentTrustRegistry:
+    def __init__(self):
+        self.scores: dict[str, TrustScore] = {}
+
+    def get_trust(self, agent_id: str) -> TrustScore:
+        if agent_id not in self.scores:
+            self.scores[agent_id] = TrustScore()
+        return self.scores[agent_id]
+
+    def most_trusted(self, agents: list[str]) -> str:
+        return max(agents, key=lambda a: self.get_trust(a).current())
+
+    def meets_threshold(self, agent_id: str, threshold: float) -> bool:
+        return self.get_trust(agent_id).current() >= threshold
+```
+
+---
+
+## Pattern 5: Audit Trail
+
+Append-only audit log for all agent actions — critical for compliance and debugging:
+
+```python
+from dataclasses import dataclass, field
+import json
+import time
+
+@dataclass
+class AuditEntry:
+    timestamp: float
+    agent_id: str
+    tool_name: str
+    action: str           # "allowed", "denied", "error"
+    policy_name: str
+    details: dict = field(default_factory=dict)
+
+class AuditTrail:
+    """Append-only audit trail for agent governance events."""
+    def __init__(self):
+        self._entries: list[AuditEntry] = []
+
+    def log(self, agent_id: str, tool_name: str, action: str,
+            policy_name: str, **details):
+        self._entries.append(AuditEntry(
+            timestamp=time.time(),
+            agent_id=agent_id,
+            tool_name=tool_name,
+            action=action,
+            policy_name=policy_name,
+            details=details
+        ))
+
+    def denied(self) -> list[AuditEntry]:
+        """Get all denied actions — useful for security review."""
+        return [e for e in self._entries if e.action == "denied"]
+
+    def by_agent(self, agent_id: str) -> list[AuditEntry]:
+        return [e for e in self._entries if e.agent_id == agent_id]
+
+    def export_jsonl(self, path: str):
+        """Export as JSON Lines for log aggregation systems."""
+        with open(path, "w") as f:
+            for entry in self._entries:
+                f.write(json.dumps({
+                    "timestamp": entry.timestamp,
+                    "agent_id": entry.agent_id,
+                    "tool": entry.tool_name,
+                    "action": entry.action,
+                    "policy": entry.policy_name,
+                    **entry.details
+                }) + "\n")
+```
+
+---
+
+## Pattern 6: Framework Integration
+
+### PydanticAI
+
+```python
+from pydantic_ai import Agent
+
+policy = GovernancePolicy(
+    name="support-bot",
+    allowed_tools=["search_docs", "create_ticket"],
+    blocked_patterns=[r"(?i)(ssn|social\s+security|credit\s+card)"],
+    max_calls_per_request=20
+)
+
+agent = Agent("openai:gpt-4o", system_prompt="You are a support assistant.")
+
+@agent.tool
+@govern(policy)
+async def search_docs(ctx, query: str) -> str:
+    """Search knowledge base — governed."""
+    return await kb.search(query)
+
+@agent.tool
+@govern(policy)
+async def create_ticket(ctx, title: str, body: str) -> str:
+    """Create support ticket — governed."""
+    return await tickets.create(title=title, body=body)
+```
+
+### CrewAI
+
+```python
+from crewai import Agent, Task, Crew
+
+policy = GovernancePolicy(
+    name="research-crew",
+    allowed_tools=["search", "analyze"],
+    max_calls_per_request=30
+)
+
+# Apply governance at the crew level
+def governed_crew_run(crew: Crew, policy: GovernancePolicy):
+    """Wrap crew execution with governance checks."""
+    audit = AuditTrail()
+    for agent in crew.agents:
+        for tool in agent.tools:
+            original = tool.func
+            tool.func = govern(policy, audit_trail=audit)(original)
+    result = crew.kickoff()
+    return result, audit
+```
+
+### OpenAI Agents SDK
+
+```python
+from agents import Agent, function_tool
+
+policy = GovernancePolicy(
+    name="coding-agent",
+    allowed_tools=["read_file", "write_file", "run_tests"],
+    blocked_tools=["shell_exec"],
+    max_calls_per_request=50
+)
+
+@function_tool
+@govern(policy)
+async def read_file(path: str) -> str:
+    """Read file contents — governed."""
+    import os
+    safe_path = os.path.realpath(path)
+    if not safe_path.startswith(os.path.realpath(".")):
+        raise ValueError("Path traversal blocked by governance")
+    with open(safe_path) as f:
+        return f.read()
+```
+
+---
+
+## Governance Levels
+
+Match governance strictness to risk level:
+
+| Level | Controls | Use Case |
+|-------|----------|----------|
+| **Open** | Audit only, no restrictions | Internal dev/testing |
+| **Standard** | Tool allowlist + content filters | General production agents |
+| **Strict** | All controls + human approval for sensitive ops | Financial, healthcare, legal |
+| **Locked** | Allowlist only, no dynamic tools, full audit | Compliance-critical systems |
+
+---
+
+## Best Practices
+
+| Practice | Rationale |
+|----------|-----------|
+| **Policy as configuration** | Store policies in YAML/JSON, not hardcoded — enables change without deploys |
+| **Most-restrictive-wins** | When composing policies, deny always overrides allow |
+| **Pre-flight intent check** | Classify intent *before* tool execution, not after |
+| **Trust decay** | Trust scores should decay over time — require ongoing good behavior |
+| **Append-only audit** | Never modify or delete audit entries — immutability enables compliance |
+| **Fail closed** | If governance check errors, deny the action rather than allowing it |
+| **Separate policy from logic** | Governance enforcement should be independent of agent business logic |
+
+---
+
+## Quick Start Checklist
+
+```markdown
+## Agent Governance Implementation Checklist
+
+### Setup
+- [ ] Define governance policy (allowed tools, blocked patterns, rate limits)
+- [ ] Choose governance level (open/standard/strict/locked)
+- [ ] Set up audit trail storage
+
+### Implementation
+- [ ] Add @govern decorator to all tool functions
+- [ ] Add intent classification to user input processing
+- [ ] Implement trust scoring for multi-agent interactions
+- [ ] Wire up audit trail export
+
+### Validation
+- [ ] Test that blocked tools are properly denied
+- [ ] Test that content filters catch sensitive patterns
+- [ ] Test rate limiting behavior
+- [ ] Verify audit trail captures all events
+- [ ] Test policy composition (most-restrictive-wins)
+```
+
+---
+
+## Related Resources
+
+- [Agent Governance Toolkit](https://github.com/microsoft/agent-governance-toolkit) — Full governance framework
+- [AgentMesh Integrations](https://github.com/microsoft/agent-governance-toolkit/tree/main/packages/agentmesh-integrations) — Framework-specific packages
+- [OWASP Top 10 for LLM Applications](https://owasp.org/www-project-top-10-for-large-language-model-applications/)
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/agent-owasp-compliance/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/agent-owasp-compliance/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/agent-owasp-compliance/SKILL.md
+- **SHA256_FINGERPRINT**: `a7027ee7e900a02bc93e432997ff4efe70ea3e2148ecf90850a8db4fff71c8c8`
+- **LAST_VERIFIED_UTC**: 2026-12-01T01:29:47.677835+00:00
+---
+
+**description**: Check any AI agent codebase against the OWASP Agentic Security Initiative (ASI) Top 10 risks. Use this skill when: - Evaluating an agent system's security posture before production deployment - Running a compliance check against OWASP ASI 2026 standards - Mapping existing security controls to the 10 agentic risks - Generating a compliance report for security review or audit - Comparing agent framework security features against the standard - Any request like "is my agent OWASP compliant?", "check ASI compliance", or "agentic security audit"
+
+# Agent OWASP ASI Compliance Check
+
+Evaluate AI agent systems against the OWASP Top 10 for Agentic Applications 2026, published in December 2025 by the OWASP GenAI Security Project's Agentic Security Initiative (ASI).
+
+## Overview
+
+The OWASP Top 10 for Agentic Applications defines the highest-impact security risks specific to autonomous AI agents — not LLMs, not chatbots, but agents that call tools, access systems, and act on behalf of users. This skill checks whether your agent implementation has controls for each risk. The IDs and names below are the published ones; use them as written in reports so each finding traces back to the OWASP entry.
+
+```
+Codebase → Scan for controls against each ASI risk:
+  ASI01: Agent Goal Hijack
+  ASI02: Tool Misuse and Exploitation
+  ASI03: Identity and Privilege Abuse
+  ASI04: Agentic Supply Chain Vulnerabilities
+  ASI05: Unexpected Code Execution (RCE)
+  ASI06: Memory & Context Poisoning
+  ASI07: Insecure Inter-Agent Communication
+  ASI08: Cascading Failures
+  ASI09: Human-Agent Trust Exploitation
+  ASI10: Rogue Agents
+→ Generate Compliance Report (X/10 covered)
+```
+
+## The 10 Risks
+
+| Risk | Name | What to Look For |
+|------|------|-----------------|
+| ASI01 | Agent Goal Hijack | Untrusted input (prompts, documents, retrieved content, tool output) validated before it can change goals, plans or tool calls |
+| ASI02 | Tool Misuse and Exploitation | Tool allowlists, per-tool least privilege, argument validation, rate and cost limits |
+| ASI03 | Identity and Privilege Abuse | Per-agent identity, short-lived scoped credentials, no self-promotion, no unscoped privilege inheritance on delegation |
+| ASI04 | Agentic Supply Chain Vulnerabilities | Signed or hash-pinned plugins, tools, prompts and MCP servers, dependency pinning, SBOM |
+| ASI05 | Unexpected Code Execution (RCE) | No `eval()`/`exec()` or `shell=True` on agent-generated input outside an isolated sandbox (separate process, non-root, no network by default, limited filesystem and resources) |
+| ASI06 | Memory & Context Poisoning | Validated memory and RAG writes, per-user or per-tenant segmentation, provenance, expiry of unverified entries |
+| ASI07 | Insecure Inter-Agent Communication | Authenticated and signed inter-agent messages, replay protection, no blind trust of peer agents |
+| ASI08 | Cascading Failures | Circuit breakers and quotas between agents, deterministic policy enforcement outside the planner, fail-closed |
+| ASI09 | Human-Agent Trust Exploitation | Explicit confirmation for sensitive actions, risk summaries not written by the model, previews with no side effects |
+| ASI10 | Rogue Agents | Tamper-evident audit trail, behavioral monitoring against a baseline, kill switch and credential revocation |
+
+---
+
+## Check ASI01: Agent Goal Hijack
+
+Look for input validation that runs **before** tool execution, not after LLM generation. OWASP treats all natural-language input, including uploaded documents and retrieved content, as untrusted until it has been validated.
+
+```python
+from pathlib import Path
+
+def check_asi_01(project_path: str) -> dict:
+    """ASI01: Is user input validated before reaching tool execution?"""
+    positive_patterns = [
+        "input_validation", "validate_input", "sanitize",
+        "classify_intent", "prompt_injection", "threat_detect",
+        "PolicyEvaluator", "PolicyEngine", "check_content",
+    ]
+    # eval/exec/shell=True patterns belong to ASI05 (Unexpected Code Execution)
+
+    # Scan Python files for signals
+    root = Path(project_path)
+    positive_matches = []
+
+    for py_file in root.rglob("*.py"):
+        content = py_file.read_text(errors="ignore")
+        for pattern in positive_patterns:
+            if pattern in content:
+                positive_matches.append(f"{py_file.name}: {pattern}")
+
+    positive_found = len(positive_matches) > 0
+
+    return {
+        "risk": "ASI01",
+        "name": "Agent Goal Hijack",
+        "status": "pass" if positive_found else "fail",
+        "controls_found": positive_matches,
+        "recommendation": "Add input validation before tool execution, not just output filtering"
+    }
+```
+
+**What passing looks like:**
+```python
+# GOOD: Validate before tool execution
+result = policy_engine.evaluate(user_input)
+if result.action == "deny":
+    return "Request blocked by policy"
+tool_result = await execute_tool(validated_input)
+```
+
+**What failing looks like:**
+```python
+# BAD: User input goes directly to tool
+tool_result = await execute_tool(user_input)  # No validation
+```
+
+---
+
+## Check ASI02: Tool Misuse and Exploitation
+
+Verify tools have allowlists, argument validation, and bounded scope, so a legitimate tool cannot be used in an unsafe or unintended way.
+
+**What to search for:**
+- Tool registration with explicit allowlists (not open-ended)
+- Argument validation before tool execution
+- Per-tool least privilege: read-only where possible, no send or delete rights a tool does not need
+- Rate, cost or token budgets on tool calls
+
+**Failing:** Agent has access to all tools by default.
+**Passing:** Agent capabilities defined as a fixed allowlist, unknown tools denied.
+
+**Passing example:**
+```python
+ALLOWED_TOOLS = {"search", "read_file", "create_ticket"}
+
+def execute_tool(name: str, args: dict):
+    if name not in ALLOWED_TOOLS:
+        raise PermissionError(f"Tool '{name}' not in allowlist")
+    # validate args...
+    return tools[name](**validated_args)
+```
+
+---
+
+## Check ASI03: Identity and Privilege Abuse
+
+Verify each agent has its own identity and cannot gain privileges it was not granted, directly or through delegation.
+
+**What to search for:**
+- Per-agent credentials, not shared credentials or string names (`agent_name = "my-agent"`)
+- Cryptographic identity (DID-based `did:web:` / `did:key:`, Ed25519 or similar signing) bound to specific capabilities
+- Short-lived, task-scoped credentials with rotation
+- Privilege level checks before sensitive operations
+- No self-promotion patterns (agent changing its own trust score or role)
+- Delegation narrowing (child scope <= parent scope)
+- Escalation requires external attestation (human or SRE witness)
+
+**Failing:** Agent can modify its own configuration or permissions, or all agents share one credential.
+**Passing:** Each agent holds its own scoped credential, and privilege changes require out-of-band approval (e.g., Ring 0 requires SRE attestation).
+
+---
+
+## Check ASI04: Agentic Supply Chain Vulnerabilities
+
+Verify agent plugins, tools, prompts and MCP servers have integrity verification.
+
+**What to search for:**
+- `INTEGRITY.json` or manifest files with SHA-256 hashes
+- Signature verification on plugin installation
+- Dependency pinning (no `@latest`, `>=` without upper bound)
+- Prompts and tool definitions pinned by content hash or commit, not fetched unpinned at runtime
+- SBOM generation
+
+---
+
+## Check ASI05: Unexpected Code Execution (RCE)
+
+Verify that agent-generated code or model-influenced input cannot reach an interpreter or shell unchecked.
+
+**What to search for:**
+- No `eval()` or `exec()` on agent-generated code or content in the agent's own process, or anywhere that does not meet the isolation properties below
+- No `subprocess.run(shell=True)` or `os.system()` with model- or user-controlled input
+- Human approval or an allowlist for auto-executed commands
+
+**Isolation properties (all required for execution to count as sandboxed):**
+- A process boundary separate from the agent: container, microVM or separate OS process. Restricted globals passed to `exec` inside the agent's interpreter do not count.
+- Runs as non-root, with no added capabilities
+- No network by default; any egress goes through an explicit allowlist
+- Filesystem limited to a scratch or read-only workspace, with no host mounts and no access to the agent's credentials or environment secrets
+- CPU, memory and wall-clock limits, with the sandbox discarded after each run
+
+**Failing:** `exec()` called on model output inside the agent loop, including with restricted globals.
+**Passing:** Generated code is statically checked, then run in a sandbox that meets every isolation property above.
+
+---
+
+## Check ASI06: Memory & Context Poisoning
+
+Verify that what the agent stores and later retrieves (conversation memory, summaries, embeddings, RAG stores) cannot be silently poisoned.
+
+**What to search for:**
+- Validation of new memory and RAG writes before they are committed
+- Memory segmented per user, session or tenant (separate namespaces in vector stores)
+- Source attribution stored with each entry
+- The agent's own outputs not written back into trusted memory automatically
+- Expiry or decay of unverified entries
+
+**Failing:** One shared vector store with no namespaces, and any chat message can be persisted as long-term memory.
+**Passing:** Per-tenant namespaces, writes validated and tagged with provenance, unverified entries expire.
+
+---
+
+## Check ASI07: Insecure Inter-Agent Communication
+
+In multi-agent systems, verify that agents authenticate each other and the messages they exchange before acting on them.
+
+**What to search for:**
+- Agent identity verification (DIDs, signed tokens, mutual TLS)
+- Message signing and signature verification
+- Nonces or timestamps so replayed messages are rejected
+- Trust score checks before accepting delegated tasks
+- No blind trust of inter-agent messages
+
+**Passing example:**
+```python
+def accept_task(sender_id: str, task: dict):
+    trust = trust_registry.get_trust(sender_id)
+    if not trust.meets_threshold(0.7):
+        raise PermissionError(f"Agent {sender_id} trust too low: {trust.current()}")
+    # The signature covers task["nonce"] and task["expires_at"].
+    if not verify_signature(task, sender_id):
+        raise SecurityError("Task signature verification failed")
+    if task["expires_at"] <= time.time():
+        raise SecurityError("Task has expired")
+    # Atomic insert: fails if this sender already used this nonce.
+    if not nonce_store.add_if_absent(sender_id, task["nonce"], expires_at=task["expires_at"]):
+        raise SecurityError("Replayed task rejected")
+    return process_task(task)
+```
+
+---
+
+## Check ASI08: Cascading Failures
+
+Verify that a single fault in one agent (a hallucination, a poisoned input, a compromised tool) cannot propagate unchecked across agents and workflows.
+
+**What to search for:**
+- Circuit breakers that trip on repeated failures, and quotas between planner and executor
+- Policy enforcement outside the planner, using deterministic logic (YAML rules, code predicates)
+- No LLM calls in the enforcement path
+- Policy checks cannot be skipped or overridden by the agent
+- Fail-closed behavior (if policy check errors, action is denied)
+
+**Failing:** Agent decides its own permissions via prompt ("Am I allowed to...?"), and downstream agents execute whatever the planner emits.
+**Passing:** PolicyEvaluator.evaluate() returns allow/deny in <0.1ms with no LLM involved, and a circuit breaker stops the chain after N failures.
+
+---
+
+## Check ASI09: Human-Agent Trust Exploitation
+
+Verify that a confident or persuasive agent explanation cannot stand in for human verification of a sensitive action.
+
+**What to search for:**
+- Explicit confirmation step before sensitive or irreversible actions (payments, deletions, privilege changes)
+- Risk summaries for approvals generated by the application, not by the model
+- Preview views that make no network or state-changing calls
+- A way for users to flag suspicious agent behavior
+
+**Failing:** A single "Approve" button under a model-written justification triggers a payment.
+**Passing:** High-risk actions show a fixed, application-generated risk summary and require a separate confirmation.
+
+---
+
+## Check ASI10: Rogue Agents
+
+Verify the system can detect an agent that deviates from its intended function or scope, and stop it.
+
+**What to search for:**
+- Structured logging for every tool call (not just print statements)
+- Audit entries include: timestamp, agent ID, tool name, args, result, policy decision
+- Append-only or hash-chained log format, stored separately from agent-writable directories
+- Anomaly detection on tool call patterns (frequency, targets, timing)
+- Trust score decay over time (temporal decay)
+- Kill switch or emergency stop capability, with credential revocation
+
+**Failing:** Agent actions logged via `print()` or not at all, and no mechanism to stop a misbehaving agent.
+**Passing:** Structured JSONL audit trail with chain hashes, drift alerts, trust decays without activity, kill switch available.
+
+---
+
+## Compliance Report Format
+
+```markdown
+# OWASP ASI Compliance Report
+Generated: 2026-04-01
+Project: my-agent-system
+
+## Summary: 6/10 Risks Covered
+
+| Risk | Status | Finding |
+|------|--------|---------|
+| ASI01 Agent Goal Hijack | PASS | PolicyEngine validates input before tool calls |
+| ASI02 Tool Misuse and Exploitation | PASS | Tool allowlist enforced in governance.py |
+| ASI03 Identity and Privilege Abuse | FAIL | Ring promotion requires attestation, but agents use string names and share credentials |
+| ASI04 Agentic Supply Chain Vulnerabilities | FAIL | No integrity manifests or plugin signing |
+| ASI05 Unexpected Code Execution (RCE) | PASS | No eval/exec on model output outside an isolated sandbox; generated code runs in one |
+| ASI06 Memory & Context Poisoning | FAIL | Shared vector store with no per-tenant namespaces |
+| ASI07 Insecure Inter-Agent Communication | FAIL | No identity verification between agents |
+| ASI08 Cascading Failures | PASS | Deterministic PolicyEvaluator, circuit breakers between agents |
+| ASI09 Human-Agent Trust Exploitation | PASS | Payments require a separate confirmation step |
+| ASI10 Rogue Agents | PASS | AuditChain with SHA-256 chain hashes, trust decay, kill switch |
+
+## Critical Gaps
+- ASI03: Replace string agent names with per-agent cryptographic identity and scoped credentials
+- ASI04: Generate INTEGRITY.json manifests for all plugins
+- ASI06: Segment memory per tenant and validate writes before commit
+- ASI07: Add agent identity verification using DIDs or signed tokens
+
+## Recommendation
+Install agent-governance-toolkit for reference implementations of these controls:
+pip install agent-governance-toolkit
+```
+
+---
+
+## Quick Assessment Questions
+
+Use these to rapidly assess an agent system:
+
+1. **Does untrusted input (prompts, documents, retrieved content) pass through validation before it can change the agent's goal or reach any tool?** (ASI01)
+2. **Is there an explicit list of what tools the agent can call, each with least privilege?** (ASI02)
+3. **Does each agent have its own scoped credential, with no way to promote its own privileges?** (ASI03)
+4. **Are plugins, tools and prompts integrity-verified before use?** (ASI04)
+5. **Is model output kept away from `eval()`, `exec()` and the shell, except inside an isolated sandbox (separate process, non-root, no network by default)?** (ASI05)
+6. **Is agent memory validated on write and segmented per user or tenant?** (ASI06)
+7. **Do agents authenticate each other and verify messages before acting on them?** (ASI07)
+8. **Is policy enforcement deterministic, and is there a circuit breaker between agents?** (ASI08)
+9. **Do sensitive actions need a human confirmation that does not rely on the model's own explanation?** (ASI09)
+10. **Is every tool call logged with enough detail to replay it, and is there a kill switch?** (ASI10)
+
+If you answer "no" to any of these, that's a gap to address.
+
+---
+
+## Related Resources
+
+- [OWASP Top 10 for Agentic Applications 2026](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/)
+- [Agent Governance Toolkit](https://github.com/microsoft/agent-governance-toolkit) — Reference implementation of the policy, identity and audit patterns used in this skill
+- [agent-governance skill](https://github.com/github/awesome-copilot/tree/main/skills/agent-governance) — Governance patterns for agent systems
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/agent-skill-stack/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/agent-skill-stack/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/agent-skill-stack/SKILL.md
+- **SHA256_FINGERPRINT**: `b3e948f59afa6da582e4381f43aeef7fc7adc44750e6f44507bf8783a803b0d9`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:14.382555+00:00
+---
+
+**description**: Find, evaluate, and assemble the smallest compatible set of AI Agent Skills for an end-to-end natural-language goal. Use when a user wants Skills for a multi-step workflow, asks which Skills fit a project, needs an installed-Skill audit or conflict check, has low Skill recall, wants indirect helpers such as humanizers or compliance checks, or wants a project-specific Skill Stack with controlled installation. Search local Skills, registries, GitHub, and OpenCLI; compare adoption, verified fit, safety, and overlap. Do not use for locating one known or common Skill; use the generic find-skills workflow.
+
+# Build an Agent Skill Stack
+
+Build the smallest useful stack for the user's actual outcome. Never force a domain example or a fixed lifecycle onto a different request.
+
+## 1. Choose the user-facing depth
+
+Default to **plain-language mode**. Assume the user does not need to understand paths, revisions, hashes, manifests, static analysis, or runtime details.
+
+In plain-language mode, show:
+
+- what the user is trying to accomplish;
+- the steps in everyday language;
+- which capabilities are already available;
+- which Skills are recommended, optional, overlapping, or unsuitable;
+- how widely each candidate is used;
+- whether it passed an installation safety check and a safe trial;
+- what account access or external actions it may require.
+
+Keep source paths, revisions, file fingerprints, raw scores, audit evidence, and dependency details in the internal record. Show them only when the user asks for technical details or when a specific technical fact is necessary for informed consent.
+
+## 2. Derive the workflow dynamically
+
+Read [references/workflow-model.md](references/workflow-model.md). Begin with the final result the user wants, not the domain words in the request.
+
+Ask only questions whose answers materially change the result, access boundary, cost, or stack. Derive the workflow backward from success, then validate it forward from the available starting point.
+
+Do not reuse a previous numbered flow. Do not assume that every request needs research, content creation, publishing, analytics, storage, or automation. Add a step only when the user's outcome requires it.
+
+Stop decomposing when a step has one understandable action, one main result, one access boundary, and one observable success condition. Keep the technical capability cards internal; show the user a short plain-language flow.
+
+## 3. Search the local index first
+
+Read [references/local-index-and-profiles.md](references/local-index-and-profiles.md).
+
+If a current local Skill index exists, search it before the filesystem or internet. If it is missing or stale, rebuild it from the relevant Skill roots:
+
+```bash
+python3 scripts/skill_index.py build \
+  --root ~/.codex/skills \
+  --root ~/.codex/plugins/cache \
+  --root .codex/skills \
+  --root ~/.agents/skills \
+  --root ~/.hermes/skills \
+  --output ~/.codex/skill-index.json
+```
+
+The index stores names, summaries, aliases, scope, capability terms, update time, and internal file fingerprints. It never executes a Skill and stores no usage history.
+
+If the current project has `.codex/skill-stack.json`, treat its active Skills and routing rules as the first-choice stack. Search outside the profile only for an uncovered capability or when the user asks for alternatives. Treat same-name entries from different local roots as a review item; do not silently merge them.
+
+## 4. Map capabilities, including indirect helpers
+
+For every necessary step, record internally:
+
+- required input, action, and output;
+- constraints, frequency, and scale;
+- local/read-external/write-external boundary;
+- account, permission, and approval needs;
+- success condition and fallback;
+- predecessor and successor steps.
+
+Then consider cross-cutting needs only where relevant: quality/style, accuracy, compliance, privacy, localization, data quality, orchestration, and observability.
+
+Match Skills by `input -> operation -> output`, not by title similarity. This allows a Humanizer to match a natural-writing requirement even when the user's domain never appears in its name.
+
+Do not force one Skill per step. A Skill may cover several steps; a step may need a tool, MCP, connector, or general agent capability rather than another Skill.
+
+## 5. Search with four lenses
+
+Read [references/discovery-ranking.md](references/discovery-ranking.md). Search each uncovered capability through:
+
+1. **Direct need**: the user's domain and action.
+2. **Underlying operation**: the actual transformation or data task.
+3. **Supporting outcome**: quality, safety, style, compliance, evaluation, and monitoring.
+4. **Connection method**: CLI, MCP, API, connector, browser automation, storage, and handoff.
+
+Expand Chinese/English aliases, verbs, nouns, outputs, and adjacent terminology. Search titles, descriptions, headings, and full `SKILL.md` content when possible.
+
+Use multiple sources because no registry is complete:
+
+- the local Skill index and installed inventory;
+- GitHub connector or GitHub file/repository search;
+- `npx skills find <query>` and skills.sh;
+- agentskill.sh or another registry when available;
+- OpenCLI for broad web discovery and platform-specific research.
+
+Run browser-backed OpenCLI searches sequentially. Do not log in, add credentials, or enable a connector without user approval.
+
+## 6. Verify and rank candidates
+
+Treat every search hit as a candidate, not a recommendation. Identify the canonical repository and exact Skill path. Read the full Skill and every executable file that installation would make reachable.
+
+Reject or quarantine a candidate when:
+
+- its source or claimed capability cannot be verified;
+- its structure cannot be installed;
+- mandatory dependencies are incompatible or unavailable;
+- critical credential access, data upload, prompt injection, destructive action, or obfuscation remains unexplained;
+- its only possible test would publish, send, purchase, delete, or change a real account;
+- license or platform terms make the intended use materially uncertain.
+
+Rank candidates that pass these gates with the rubric in [references/discovery-ranking.md](references/discovery-ranking.md). Real-world adoption and community evidence account for 25% of the score. Preserve unknown values as unknown.
+
+Prefer the smallest stack that meets all required success conditions. Classify candidates as:
+
+- **Required**: needed to complete the outcome.
+- **Helpful**: improves quality, safety, or efficiency.
+- **Alternative**: mutually exclusive substitute.
+- **Not recommended**: blocked, redundant, incompatible, or too uncertain.
+
+## 7. Analyze conflicts and scope
+
+Read [references/security-installation.md](references/security-installation.md). Check identity, activation, instruction, resource, dependency, data-format, permission, and compliance conflicts.
+
+Resolve overlap by selecting one primary Skill, defining a narrow handoff to helpers, keeping alternatives mutually exclusive, or not installing the redundant candidate.
+
+Prefer project-local Skills and a project Skill Stack Profile for task-specific capabilities. Use global installation only for capabilities that should be available broadly.
+
+## 8. Present recommendations in plain language
+
+Default output:
+
+1. **What you want to achieve**: one short restatement.
+2. **How the work breaks down**: a short numbered flow derived for this request.
+3. **What you already have**: existing useful Skills and uncovered gaps.
+4. **Recommended combination**: Required, Helpful, Alternative, and Not recommended.
+5. **Why these were chosen**: fit, adoption, safety check, safe trial, and conflicts in everyday language.
+6. **What needs your decision**: account access, paid services, external publishing, or installation selection.
+
+Use labels such as `已具备`, `推荐`, `可选`, `不建议`, `安全检查通过`, `安全试跑通过`, and `最近确认可用`. Do not show a hash or local path in the default response.
+
+Offer `查看技术详情` when useful. The technical view may include canonical source, revision, file fingerprint, exact destination, raw evidence, dependencies, permissions, and rollback details.
+
+When the user wants a reusable artifact, create a shareable recommendation card from structured JSON:
+
+```bash
+python3 scripts/render_stack_card.py \
+  --input /path/to/stack-card.json \
+  --output /path/to/stack-card.svg
+```
+
+Keep the card understandable without technical paths or raw hashes. Include the goal, selected Skills, each role and status, safety boundary, and verification date.
+
+## 9. Install only after consent
+
+Recommendation does not authorize installation. Follow [references/security-installation.md](references/security-installation.md) after the user chooses.
+
+Default to staged installation. Allow a one-click batch only when every selected Skill passed the hard gates, has an exact pinned identity, has no unresolved conflict, will not overwrite an existing destination, and the user explicitly approves the batch.
+
+For already downloaded and checked Skill directories, preview first:
+
+```bash
+python3 scripts/stage_install.py \
+  --source /path/to/skill-a \
+  --dest ~/.codex/skills \
+  --manifest ./skill-stack-lock.json
+```
+
+Repeat with `--apply` only after approval. Never silently add credentials, accept new permissions, overwrite an installed Skill, or publish/send/delete external data.
+
+After the user selects the stack, offer to create a project profile in dry-run mode:
+
+```bash
+python3 scripts/project_profile.py \
+  --project /path/to/project \
+  --name project-stack \
+  --skill skill-a \
+  --skill skill-b
+```
+
+Use `--apply` only after the user confirms the profile.
+
+## 10. Run a recall check
+
+After installation or profile changes, run a **recall check**, not a performance benchmark:
+
+1. a direct request that names the task;
+2. a natural paraphrase that uses different words;
+3. a supporting request that should bring in a helper such as writing quality, fact checking, or compliance.
+
+Confirm that the correct primary and supporting Skills are selected and unrelated Skills stay out. Report a simple result such as `3/3 种说法都能正确识别`; keep raw prompts and routing details in the technical view.
+
+Do not collect or store user prompt history, hit/miss logs, or routing feedback.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/agent-skill-stack/references/discovery-ranking.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/agent-skill-stack/references/discovery-ranking.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/agent-skill-stack/references/discovery-ranking.md
+- **SHA256_FINGERPRINT**: `8ced7e04b6c3339cdedf1846124804cc9faab6e3910b2e8a2ad36d952e432c65`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:14.379766+00:00
+---
+
+# Hybrid discovery and ranking
+
+Use high-recall search first, semantic matching second, and full-file verification third.
+
+## Generate query families dynamically
+
+For each capability, generate:
+
+- direct query: domain or object + required action + Skill;
+- operation query: input + transformation + output;
+- supporting query: desired quality or reduced risk + operation;
+- integration query: relevant system + CLI, MCP, API, connector, or browser automation;
+- Chinese and English forms;
+- synonyms, abbreviations, and desired artifact names;
+- a GitHub query targeting `SKILL.md` when supported.
+
+Do not reuse queries from a different domain. Humanizer-style helpers are found through queries about natural writing, tone, rewriting, or style quality rather than the main domain name.
+
+## Search order
+
+1. Current project profile and local Skill index.
+2. Installed and archived Skills not yet indexed.
+3. Registries such as skills.sh and agentskill.sh.
+4. GitHub repository and file search.
+5. OpenCLI or general web search for broader recall.
+6. Platform-specific search only when current platform evidence is needed.
+
+Search snippets discover candidates; they do not verify them. Verify from the canonical repository.
+
+Run browser-backed OpenCLI searches sequentially. Retry one rejected navigation with an explicit profile and trace, then fall back to another read-only source.
+
+## Match by capability
+
+Compare each candidate against:
+
+- input compatibility;
+- operation performed;
+- expected output;
+- domain constraints;
+- read/write boundary;
+- environment and dependencies;
+- evidence from full instructions and scripts.
+
+Do not rank on title similarity alone.
+
+## Internal trust record
+
+Keep this record internally. In plain-language mode, translate it to `安全检查通过`, `安全试跑通过`, and `最近确认可用`.
+
+```yaml
+identity: canonical owner/repository:path@revision
+source_url: canonical URL
+license: value or unknown
+capability: input -> operation -> output
+covered_steps: []
+evidence: []
+dependencies: []
+permissions: []
+external_actions: []
+community:
+  installs: value or unknown
+  stars: value or unknown
+  feedback: value or unknown
+  independent_usage: value or unknown
+last_confirmed_working: YYYY-MM-DD or unknown
+installation_safety_check: pass|fail|incomplete
+safe_trial: pass|fail|not-run
+local_status: absent|installed|duplicate|conflict
+file_fingerprint: internal value
+uncertainties: []
+```
+
+## Hard gates
+
+Do not recommend installation while any of these remains unresolved:
+
+- source or exact version cannot be identified;
+- no readable installable Skill structure exists;
+- full contents do not support the claimed capability;
+- mandatory runtime, tool, account, or operating system is incompatible;
+- critical security behavior is unexplained;
+- the only test would mutate a real external system;
+- intended use creates material license or terms uncertainty.
+
+## Weighted score
+
+Score only after the hard gates.
+
+| Dimension | Weight | High score means |
+|---|---:|---|
+| Workflow fit | 30 | Matches the exact required input, operation, output, and boundaries |
+| Community adoption | 25 | Credible installs, stars, feedback, and independent real-world use |
+| Safety and control | 15 | Least privilege, clear approvals, no unexplained high-risk behavior |
+| Evidence and safe trial | 15 | Full-file evidence and a reproducible non-destructive trial |
+| Ease of use | 10 | Dependencies available, clear setup, stable output, useful errors |
+| Maintenance and provenance | 5 | Canonical source, identifiable owner, recently maintained or intentionally stable |
+
+Break the 25 community points down as guidance:
+
+- installation or adoption count: up to 10;
+- repository stars/forks relative to age and niche: up to 5;
+- ratings and written feedback with enough volume: up to 5;
+- independent examples, integrations, or repeated use: up to 5.
+
+Avoid double-counting a monorepo's stars for every small Skill. Normalize numbers by source, age, and niche where possible. A recently released niche Skill may be labeled `promising` rather than treated as bad, but it should not outrank a similarly fitting and well-proven alternative without evidence.
+
+Use confidence labels:
+
+- **Confirmed**: hard gates pass, full check complete, safe trial passes.
+- **Promising**: fit looks good but trial or dependency verification is incomplete.
+- **Unconfirmed**: insufficient evidence; exclude from one-click installation.
+- **Blocked**: hard gate failed or critical risk remains.
+
+## Minimal stack selection
+
+Choose the fewest non-overlapping Skills that cover all required success conditions.
+
+Prefer:
+
+1. an existing confirmed local Skill;
+2. one well-routed Skill covering several necessary capabilities;
+3. a primary Skill plus narrowly scoped helpers;
+4. a new installation only for a real gap.
+
+Do not recommend two primary Skills for the same step unless the user wants alternatives.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/agent-skill-stack/references/local-index-and-profiles.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/agent-skill-stack/references/local-index-and-profiles.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/agent-skill-stack/references/local-index-and-profiles.md
+- **SHA256_FINGERPRINT**: `4fbaf52fd4a48971d1bd2abffe0fef23cc20de7c151e8c5a591d36a1fb82c96f`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:14.445630+00:00
+---
+
+# Local index and project Skill Stack Profiles
+
+## Why both are needed
+
+Progressive loading and project profiles solve different layers:
+
+- **Progressive loading** controls how much of one available Skill enters context: metadata first, full instructions only after a match.
+- **Project profile** controls which Skills should be considered first for one project and how they hand off.
+
+They are complementary. A profile narrows the candidate set and routing before a match; progressive loading keeps the chosen Skill lightweight afterward.
+
+When the client supports project-local Skill directories, installing to the project is the strongest scope control. A profile file alone expresses routing preferences but cannot force the underlying client to unload globally installed metadata.
+
+## Standard local index
+
+The index prevents installed Skills from becoming invisible inventory. Build it from all relevant roots and refresh it after installs, removals, or updates.
+
+Each record contains:
+
+- stable Skill name and source root;
+- plain-language summary;
+- aliases and capability terms for retrieval;
+- global or project scope;
+- last local modification time;
+- internal Skill-file fingerprint;
+- duplicate or metadata issues.
+
+The index does not execute Skills and stores no prompts, hit rates, or usage history.
+
+Build:
+
+```bash
+python3 scripts/skill_index.py build \
+  --root ~/.codex/skills \
+  --root ~/.codex/plugins/cache \
+  --root .codex/skills \
+  --root ~/.agents/skills \
+  --root ~/.hermes/skills \
+  --output ~/.codex/skill-index.json
+```
+
+Search:
+
+```bash
+python3 scripts/skill_index.py search \
+  --index ~/.codex/skill-index.json \
+  --query "natural Chinese writing" \
+  --limit 8
+```
+
+Use the JSON result internally. Present only names, plain summaries, current scope, and recommendation status to a novice.
+
+## Project profile
+
+Store the selected stack at `<project>/.codex/skill-stack.json`.
+
+The profile records:
+
+- a plain project/profile name;
+- active Skill names;
+- simple intent-to-primary/supporting routes;
+- profile-first behavior;
+- whether searching outside the profile is allowed for uncovered needs.
+
+Create a preview:
+
+```bash
+python3 scripts/project_profile.py \
+  --project /path/to/project \
+  --name my-project-stack \
+  --skill primary-skill \
+  --skill helper-skill \
+  --route "main task=primary-skill" \
+  --route "writing quality=helper-skill"
+```
+
+Repeat with `--apply` only after confirmation. Creating a profile does not install a Skill and does not grant new permissions.
+
+## Profile routing
+
+When a profile exists:
+
+1. Match the request against profile routes and active Skills.
+2. Use the profile primary Skill for the main task.
+3. Add a helper only at its defined handoff.
+4. Search outside the profile only when a required capability is missing or the user requests alternatives.
+5. Keep unrelated global Skills out of the proposed stack even if their descriptions are broad.
+
+Rebuild the local index and rerun the recall check after changing a profile.
 
 
 ---
@@ -69680,9361 +76521,3 @@ representative `body` shaped like the production trigger payload.
 
 - `flowstudio-power-automate-mcp` — Core connection setup and tool reference
 - `flowstudio-power-automate-debug` — Debug failing flows after deployment
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-automate-build/references/action-patterns-connectors.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-automate-build/references/action-patterns-connectors.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-automate-build/references/action-patterns-connectors.md
-- **SHA256_FINGERPRINT**: `02113c1589c0042c27246e686ac0a6a34b11c0ecb5d686d7997184179f256e01`
-- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.335024+00:00
----
-
-# FlowStudio MCP — Action Patterns: Connectors
-
-SharePoint, Outlook, Teams, and Approvals connector action patterns.
-
-> All examples assume `"runAfter"` is set appropriately.
-> Replace `<connectionName>` with the **key** you used in `connectionReferences`
-> (e.g. `shared_sharepointonline`, `shared_teams`). This is NOT the connection
-> GUID — it is the logical reference name that links the action to its entry in
-> the `connectionReferences` map.
-
----
-
-## SharePoint
-
-### SharePoint — Get Items
-
-```json
-"Get_SP_Items": {
-  "type": "OpenApiConnection",
-  "runAfter": {},
-  "inputs": {
-    "host": {
-      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
-      "connectionName": "<connectionName>",
-      "operationId": "GetItems"
-    },
-    "parameters": {
-      "dataset": "https://mytenant.sharepoint.com/sites/mysite",
-      "table": "MyList",
-      "$filter": "Status eq 'Active'",
-      "$top": 500
-    }
-  }
-}
-```
-
-Result reference: `@outputs('Get_SP_Items')?['body/value']`
-
-> **Dynamic OData filter with string interpolation**: inject a runtime value
-> directly into the `$filter` string using `@{...}` syntax:
-> ```
-> "$filter": "Title eq '@{outputs('ConfirmationCode')}'"
-> ```
-> Note the single-quotes inside double-quotes — correct OData string literal
-> syntax. Avoids a separate variable action.
-
-> **Pagination for large lists**: by default, GetItems stops at `$top`. To auto-paginate
-> beyond that, enable the pagination policy on the action. In the flow definition this
-> appears as:
-> ```json
-> "paginationPolicy": { "minimumItemCount": 10000 }
-> ```
-> Set `minimumItemCount` to the maximum number of items you expect. The connector will
-> keep fetching pages until that count is reached or the list is exhausted. Without this,
-> flows silently return a capped result on lists with >5,000 items.
-
----
-
-### SharePoint — Get Item (Single Row by ID)
-
-```json
-"Get_SP_Item": {
-  "type": "OpenApiConnection",
-  "runAfter": {},
-  "inputs": {
-    "host": {
-      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
-      "connectionName": "<connectionName>",
-      "operationId": "GetItem"
-    },
-    "parameters": {
-      "dataset": "https://mytenant.sharepoint.com/sites/mysite",
-      "table": "MyList",
-      "id": "@triggerBody()?['ID']"
-    }
-  }
-}
-```
-
-Result reference: `@body('Get_SP_Item')?['FieldName']`
-
-> Use `GetItem` (not `GetItems` with a filter) when you already have the ID.
-> Re-fetching after a trigger gives you the **current** row state, not the
-> snapshot captured at trigger time — important if another process may have
-> modified the item since the flow started.
-
----
-
-### SharePoint — Create Item
-
-```json
-"Create_SP_Item": {
-  "type": "OpenApiConnection",
-  "runAfter": {},
-  "inputs": {
-    "host": {
-      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
-      "connectionName": "<connectionName>",
-      "operationId": "PostItem"
-    },
-    "parameters": {
-      "dataset": "https://mytenant.sharepoint.com/sites/mysite",
-      "table": "MyList",
-      "item/Title": "@variables('myTitle')",
-      "item/Status": "Active"
-    }
-  }
-}
-```
-
----
-
-### SharePoint — Update Item
-
-```json
-"Update_SP_Item": {
-  "type": "OpenApiConnection",
-  "runAfter": {},
-  "inputs": {
-    "host": {
-      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
-      "connectionName": "<connectionName>",
-      "operationId": "PatchItem"
-    },
-    "parameters": {
-      "dataset": "https://mytenant.sharepoint.com/sites/mysite",
-      "table": "MyList",
-      "id": "@item()?['ID']",
-      "item/Status": "Processed"
-    }
-  }
-}
-```
-
-> `PatchItem` can validate required SharePoint columns even when you are not
-> changing those fields. Echo unchanged required fields from the trigger or a
-> prior Get Item action, for example `item/Title`, and use internal field names.
-
----
-
-### SharePoint — File Upsert (Create or Overwrite in Document Library)
-
-SharePoint's `CreateFile` fails if the file already exists. To upsert (create or overwrite)
-without a prior existence check, use `GetFileMetadataByPath` on **both Succeeded and Failed**
-from `CreateFile` — if create failed because the file exists, the metadata call still
-returns its ID, which `UpdateFile` can then overwrite:
-
-```json
-"Create_File": {
-  "type": "OpenApiConnection",
-  "inputs": {
-    "host": { "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
-              "connectionName": "<connectionName>", "operationId": "CreateFile" },
-    "parameters": {
-      "dataset": "https://mytenant.sharepoint.com/sites/mysite",
-      "folderPath": "/My Library/Subfolder",
-      "name": "@{variables('filename')}",
-      "body": "@outputs('Compose_File_Content')"
-    }
-  }
-},
-"Get_File_Metadata_By_Path": {
-  "type": "OpenApiConnection",
-  "runAfter": { "Create_File": ["Succeeded", "Failed"] },
-  "inputs": {
-    "host": { "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
-              "connectionName": "<connectionName>", "operationId": "GetFileMetadataByPath" },
-    "parameters": {
-      "dataset": "https://mytenant.sharepoint.com/sites/mysite",
-      "path": "/My Library/Subfolder/@{variables('filename')}"
-    }
-  }
-},
-"Update_File": {
-  "type": "OpenApiConnection",
-  "runAfter": { "Get_File_Metadata_By_Path": ["Succeeded", "Skipped"] },
-  "inputs": {
-    "host": { "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
-              "connectionName": "<connectionName>", "operationId": "UpdateFile" },
-    "parameters": {
-      "dataset": "https://mytenant.sharepoint.com/sites/mysite",
-      "id": "@outputs('Get_File_Metadata_By_Path')?['body/{Identifier}']",
-      "body": "@outputs('Compose_File_Content')"
-    }
-  }
-}
-```
-
-> If `Create_File` succeeds, `Get_File_Metadata_By_Path` is `Skipped` and `Update_File`
-> still fires (accepting `Skipped`), harmlessly overwriting the file just created.
-> If `Create_File` fails (file exists), the metadata call retrieves the existing file's ID
-> and `Update_File` overwrites it. Either way you end with the latest content.
->
-> **Document library system properties** — when iterating a file library result (e.g.
-> from `ListFolder` or `GetFilesV2`), use curly-brace property names to access
-> SharePoint's built-in file metadata. These are different from list field names:
-> ```
-> @item()?['{Name}']                  — filename without path (e.g. "report.csv")
-> @item()?['{FilenameWithExtension}'] — same as {Name} in most connectors
-> @item()?['{Identifier}']            — internal file ID for use in UpdateFile/DeleteFile
-> @item()?['{FullPath}']              — full server-relative path
-> @item()?['{IsFolder}']             — boolean, true for folder entries
-> ```
-
----
-
-### SharePoint — GetItemChanges Column Gate
-
-When a SharePoint "item modified" trigger fires, it doesn't tell you WHICH
-column changed. Use `GetItemChanges` to get per-column change flags, then gate
-downstream logic on specific columns:
-
-```json
-"Get_Changes": {
-  "type": "OpenApiConnection",
-  "runAfter": {},
-  "inputs": {
-    "host": {
-      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
-      "connectionName": "<connectionName>",
-      "operationId": "GetItemChanges"
-    },
-    "parameters": {
-      "dataset": "https://mytenant.sharepoint.com/sites/mysite",
-      "table": "<list-guid>",
-      "id": "@triggerBody()?['ID']",
-      "since": "@triggerBody()?['Modified']",
-      "includeDrafts": false
-    }
-  }
-}
-```
-
-Gate on a specific column:
-
-```json
-"expression": {
-  "and": [{
-    "equals": [
-      "@body('Get_Changes')?['Column']?['hasChanged']",
-      true
-    ]
-  }]
-}
-```
-
-> **New-item detection:** On the very first modification (version 1.0),
-> `GetItemChanges` may report no prior version. Check
-> `@equals(triggerBody()?['OData__UIVersionString'], '1.0')` to detect
-> newly created items and skip change-gate logic for those.
-
----
-
-### SharePoint — REST MERGE via HttpRequest
-
-For cross-list updates or advanced operations not supported by the standard
-Update Item connector (e.g., updating a list in a different site), use the
-SharePoint REST API via the `HttpRequest` operation:
-
-```json
-"Update_Cross_List_Item": {
-  "type": "OpenApiConnection",
-  "runAfter": {},
-  "inputs": {
-    "host": {
-      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
-      "connectionName": "<connectionName>",
-      "operationId": "HttpRequest"
-    },
-    "parameters": {
-      "dataset": "https://mytenant.sharepoint.com/sites/target-site",
-      "parameters/method": "POST",
-      "parameters/uri": "/_api/web/lists(guid'<list-guid>')/items(@{variables('ItemId')})",
-      "parameters/headers": {
-        "Accept": "application/json;odata=nometadata",
-        "Content-Type": "application/json;odata=nometadata",
-        "X-HTTP-Method": "MERGE",
-        "IF-MATCH": "*"
-      },
-      "parameters/body": "{ \"Title\": \"@{variables('NewTitle')}\", \"Status\": \"@{variables('NewStatus')}\" }"
-    }
-  }
-}
-```
-
-> **Key headers:**
-> - `X-HTTP-Method: MERGE` — tells SharePoint to do a partial update (PATCH semantics)
-> - `IF-MATCH: *` — overwrites regardless of current ETag (no conflict check)
->
-> The `HttpRequest` operation reuses the existing SharePoint connection — no extra
-> authentication needed. Use this when the standard Update Item connector can't
-> reach the target list (different site collection, or you need raw REST control).
-> Keep the connector-specific parameter names exactly as shown:
-> `parameters/method`, `parameters/uri`, `parameters/headers`, and
-> `parameters/body`. The body is a JSON string, and `parameters/uri` is relative
-> to the SharePoint `dataset`.
-
----
-
-### SharePoint — File as JSON Database (Read + Parse)
-
-Use a SharePoint document library JSON file as a queryable "database" of
-last-known-state records. A separate process (e.g., Power BI dataflow) maintains
-the file; the flow downloads and filters it for before/after comparisons.
-
-```json
-"Get_File": {
-  "type": "OpenApiConnection",
-  "runAfter": {},
-  "inputs": {
-    "host": {
-      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
-      "connectionName": "<connectionName>",
-      "operationId": "GetFileContent"
-    },
-    "parameters": {
-      "dataset": "https://mytenant.sharepoint.com/sites/mysite",
-      "id": "%252fShared%2bDocuments%252fdata.json",
-      "inferContentType": false
-    }
-  }
-},
-"Parse_JSON_File": {
-  "type": "Compose",
-  "runAfter": { "Get_File": ["Succeeded"] },
-  "inputs": "@json(decodeBase64(body('Get_File')?['$content']))"
-},
-"Find_Record": {
-  "type": "Query",
-  "runAfter": { "Parse_JSON_File": ["Succeeded"] },
-  "inputs": {
-    "from": "@outputs('Parse_JSON_File')",
-    "where": "@equals(item()?['id'], variables('RecordId'))"
-  }
-}
-```
-
-> **Decode chain:** `GetFileContent` returns base64-encoded content in
-> `body(...)?['$content']`. Apply `decodeBase64()` then `json()` to get a
-> usable array. `Filter Array` then acts as a WHERE clause.
->
-> **When to use:** When you need a lightweight "before" snapshot to detect field
-> changes from a webhook payload (the "after" state). Simpler than maintaining
-> a full SharePoint list mirror — works well for up to ~10K records.
->
-> **File path encoding:** In the `id` parameter, SharePoint URL-encodes paths
-> twice. Spaces become `%2b` (plus sign), slashes become `%252f`.
-
----
-
-## Excel Online
-
-### Excel — Run Office Script
-
-Office Script actions require real workbook and script identifiers at save time.
-Do not deploy placeholder `scriptId` values; `update_live_flow` can fail during
-dynamic operation validation even before a test run exists.
-
-Use `resolve_live_parameters` to list the action's live values the way the
-designer's pickers do, or ask the user for the workbook and script if they are
-not discoverable. If a real
-`scriptId` still cannot be resolved, ask the user to add the Run script action
-once in the designer, then read the flow definition and preserve the resolved
-parameters.
-
----
-
-## Outlook
-
-### Outlook — Send Email
-
-```json
-"Send_Email": {
-  "type": "OpenApiConnection",
-  "runAfter": {},
-  "inputs": {
-    "host": {
-      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
-      "connectionName": "<connectionName>",
-      "operationId": "SendEmailV2"
-    },
-    "parameters": {
-      "emailMessage/To": "recipient@contoso.com",
-      "emailMessage/Subject": "Automated notification",
-      "emailMessage/Body": "<p>@{outputs('Compose_Message')}</p>",
-      "emailMessage/IsHtml": true
-    }
-  }
-}
-```
-
----
-
-### Outlook — Get Emails (Read Template from Folder)
-
-```json
-"Get_Email_Template": {
-  "type": "OpenApiConnection",
-  "runAfter": {},
-  "inputs": {
-    "host": {
-      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
-      "connectionName": "<connectionName>",
-      "operationId": "GetEmailsV3"
-    },
-    "parameters": {
-      "folderPath": "Id::<outlook-folder-id>",
-      "fetchOnlyUnread": false,
-      "includeAttachments": false,
-      "top": 1,
-      "importance": "Any",
-      "fetchOnlyWithAttachment": false,
-      "subjectFilter": "My Email Template Subject"
-    }
-  }
-}
-```
-
-Access subject and body:
-```
-@first(outputs('Get_Email_Template')?['body/value'])?['subject']
-@first(outputs('Get_Email_Template')?['body/value'])?['body']
-```
-
-> **Outlook-as-CMS pattern**: store a template email in a dedicated Outlook folder.
-> Set `fetchOnlyUnread: false` so the template persists after first use.
-> Non-technical users can update subject and body by editing that email —
-> no flow changes required. Pass subject and body directly into `SendEmailV2`.
->
-> To get a folder ID: in Outlook on the web, right-click the folder → open in
-> new tab — the folder GUID is in the URL. Prefix it with `Id::` in `folderPath`.
-
----
-
-## Teams
-
-### Teams — Post Message
-
-```json
-"Post_Teams_Message": {
-  "type": "OpenApiConnection",
-  "runAfter": {},
-  "inputs": {
-    "host": {
-      "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams",
-      "connectionName": "<connectionName>",
-      "operationId": "PostMessageToConversation"
-    },
-    "parameters": {
-      "poster": "Flow bot",
-      "location": "Channel",
-      "body/recipient": {
-        "groupId": "<team-id>",
-        "channelId": "<channel-id>"
-      },
-      "body/messageBody": "@outputs('Compose_Message')"
-    }
-  }
-}
-```
-
-#### Variant: Group Chat (1:1 or Multi-Person)
-
-To post to a group chat instead of a channel, use `"location": "Group chat"` with
-a thread ID as the recipient:
-
-```json
-"Post_To_Group_Chat": {
-  "type": "OpenApiConnection",
-  "runAfter": {},
-  "inputs": {
-    "host": {
-      "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams",
-      "connectionName": "<connectionName>",
-      "operationId": "PostMessageToConversation"
-    },
-    "parameters": {
-      "poster": "Flow bot",
-      "location": "Group chat",
-      "body/recipient": "19:<thread-hash>@thread.v2",
-      "body/messageBody": "@outputs('Compose_Message')"
-    }
-  }
-}
-```
-
-For 1:1 ("Chat with Flow bot"), use `"location": "Chat with Flow bot"` and set
-`body/recipient` to the user's email address as a plain string with a
-**trailing semicolon**: `"user@contoso.com;"`. Passing an object such as
-`{"to": "user@contoso.com"}` returns 400 `GraphUserDetailNotFound`.
-
-> **Active-user gate:** When sending notifications in a loop, check the recipient's
-> Azure AD account is enabled before posting — avoids failed deliveries to departed
-> staff:
-> ```json
-> "Check_User_Active": {
->   "type": "OpenApiConnection",
->   "inputs": {
->     "host": { "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365users",
->               "operationId": "UserProfile_V2" },
->     "parameters": { "id": "@{item()?['Email']}" }
->   }
-> }
-> ```
-> Then gate: `@equals(body('Check_User_Active')?['accountEnabled'], true)`
-
----
-
-## Copilot Studio
-
-### Copilot Studio — Invoke Agent
-
-When using the Copilot Studio connector, publish the agent before running the
-flow. Draft/test agents can exist in the studio canvas but still be unavailable
-or stale through the flow connector endpoint.
-
-If a connector action fails with an unavailable-agent or endpoint-style error,
-publish the agent, wait briefly for propagation, then resubmit the same flow run
-before changing the flow definition.
-
----
-
-## Approvals
-
-### Split Approval (Create → Wait)
-
-The standard "Start and wait for an approval" is a single blocking action.
-For more control (e.g., posting the approval link in Teams, or adding a timeout
-scope), split it into two actions: `CreateAnApproval` (fire-and-forget) then
-`WaitForAnApproval` (webhook pause).
-
-```json
-"Create_Approval": {
-  "type": "OpenApiConnection",
-  "runAfter": {},
-  "inputs": {
-    "host": {
-      "apiId": "/providers/Microsoft.PowerApps/apis/shared_approvals",
-      "connectionName": "<connectionName>",
-      "operationId": "CreateAnApproval"
-    },
-    "parameters": {
-      "approvalType": "CustomResponse/Result",
-      "ApprovalCreationInput/title": "Review: @{variables('ItemTitle')}",
-      "ApprovalCreationInput/assignedTo": "approver@contoso.com",
-      "ApprovalCreationInput/details": "Please review and select an option.",
-      "ApprovalCreationInput/responseOptions": ["Approve", "Reject", "Defer"],
-      "ApprovalCreationInput/enableNotifications": true,
-      "ApprovalCreationInput/enableReassignment": true
-    }
-  }
-},
-"Wait_For_Approval": {
-  "type": "OpenApiConnectionWebhook",
-  "runAfter": { "Create_Approval": ["Succeeded"] },
-  "inputs": {
-    "host": {
-      "apiId": "/providers/Microsoft.PowerApps/apis/shared_approvals",
-      "connectionName": "<connectionName>",
-      "operationId": "WaitForAnApproval"
-    },
-    "parameters": {
-      "approvalName": "@body('Create_Approval')?['name']"
-    }
-  }
-}
-```
-
-> **`approvalType` options:**
-> - `"Approve/Reject - First to respond"` — binary, first responder wins
-> - `"Approve/Reject - Everyone must approve"` — requires all assignees
-> - `"CustomResponse/Result"` — define your own response buttons
->
-> After `Wait_For_Approval`, read the outcome:
-> ```
-> @body('Wait_For_Approval')?['outcome']          → "Approve", "Reject", or custom
-> @body('Wait_For_Approval')?['responses'][0]?['responder']?['displayName']
-> @body('Wait_For_Approval')?['responses'][0]?['comments']
-> ```
->
-> The split pattern lets you insert actions between create and wait — e.g.,
-> posting the approval link to Teams, starting a timeout scope, or logging
-> the pending approval to a tracking list.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-automate-build/references/action-patterns-core.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-automate-build/references/action-patterns-core.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-automate-build/references/action-patterns-core.md
-- **SHA256_FINGERPRINT**: `2cb47e7fed23891cdbd35ed63e178c969df4709a084d9c6da843c979cac66395`
-- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.341847+00:00
----
-
-# FlowStudio MCP — Action Patterns: Core
-
-Variables, control flow, and expression patterns for Power Automate flow definitions.
-
-> All examples assume `"runAfter"` is set appropriately.
-> Replace `<connectionName>` with the **key** you used in your `connectionReferences` map
-> (e.g. `shared_teams`, `shared_office365`) — NOT the connection GUID.
-
----
-
-## Data & Variables
-
-### Compose (Store a Value)
-
-```json
-"Compose_My_Value": {
-  "type": "Compose",
-  "runAfter": {},
-  "inputs": "@variables('myVar')"
-}
-```
-
-Reference: `@outputs('Compose_My_Value')`
-
----
-
-### Initialize Variable
-
-```json
-"Init_Counter": {
-  "type": "InitializeVariable",
-  "runAfter": {},
-  "inputs": {
-    "variables": [{
-      "name": "counter",
-      "type": "Integer",
-      "value": 0
-    }]
-  }
-}
-```
-
-Types: `"Integer"`, `"Float"`, `"Boolean"`, `"String"`, `"Array"`, `"Object"`
-
----
-
-### Set Variable
-
-```json
-"Set_Status": {
-  "type": "SetVariable",
-  "runAfter": { "Compose_New_Status": ["Succeeded"] },
-  "inputs": {
-    "name": "status",
-    "value": "@outputs('Compose_New_Status')"
-  }
-}
-```
-
-> A `SetVariable` or `AppendToStringVariable` whose `value` reads the same
-> variable is refused at save ("Self reference is not supported"). Compute the
-> new value in a `Compose` first and set the variable from
-> `outputs('<that Compose>')`. For counters, use `IncrementVariable`.
-
----
-
-### Append to Array Variable
-
-```json
-"Collect_Item": {
-  "type": "AppendToArrayVariable",
-  "runAfter": {},
-  "inputs": {
-    "name": "resultArray",
-    "value": "@item()"
-  }
-}
-```
-
----
-
-### Increment Variable
-
-```json
-"Increment_Counter": {
-  "type": "IncrementVariable",
-  "runAfter": {},
-  "inputs": {
-    "name": "counter",
-    "value": 1
-  }
-}
-```
-
-> Use `IncrementVariable` (not `SetVariable` with `add()`) for counters inside loops —
-> it is atomic and avoids expression errors when the variable is used elsewhere in the
-> same iteration. `value` can be any integer or expression, e.g. `@mul(item()?['Interval'], 60)`
-> to advance a Unix timestamp cursor by N minutes.
-
----
-
-## Control Flow
-
-### Condition (If/Else)
-
-```json
-"Check_Status": {
-  "type": "If",
-  "runAfter": {},
-  "expression": {
-    "and": [{ "equals": ["@item()?['Status']", "Active"] }]
-  },
-  "actions": {
-    "Handle_Active": {
-      "type": "Compose",
-      "runAfter": {},
-      "inputs": "Active user: @{item()?['Name']}"
-    }
-  },
-  "else": {
-    "actions": {
-      "Handle_Inactive": {
-        "type": "Compose",
-        "runAfter": {},
-        "inputs": "Inactive user"
-      }
-    }
-  }
-}
-```
-
-Comparison operators: `equals`, `not`, `greater`, `greaterOrEquals`, `less`, `lessOrEquals`, `contains`
-Logical: `and: [...]`, `or: [...]`
-
----
-
-### Switch
-
-```json
-"Route_By_Type": {
-  "type": "Switch",
-  "runAfter": {},
-  "expression": "@triggerBody()?['type']",
-  "cases": {
-    "Case_Email": {
-      "case": "email",
-      "actions": { "Process_Email": { "type": "Compose", "runAfter": {}, "inputs": "email" } }
-    },
-    "Case_Teams": {
-      "case": "teams",
-      "actions": { "Process_Teams": { "type": "Compose", "runAfter": {}, "inputs": "teams" } }
-    }
-  },
-  "default": {
-    "actions": { "Unknown_Type": { "type": "Compose", "runAfter": {}, "inputs": "unknown" } }
-  }
-}
-```
-
----
-
-### Scope (Grouping / Try-Catch)
-
-Wrap related actions in a Scope to give them a shared name, collapse them in the
-designer, and — most importantly — handle their errors as a unit.
-
-```json
-"Scope_Get_Customer": {
-  "type": "Scope",
-  "runAfter": {},
-  "actions": {
-    "HTTP_Get_Customer": {
-      "type": "Http",
-      "runAfter": {},
-      "inputs": {
-        "method": "GET",
-        "uri": "https://api.example.com/customers/@{variables('customerId')}"
-      }
-    },
-    "Compose_Email": {
-      "type": "Compose",
-      "runAfter": { "HTTP_Get_Customer": ["Succeeded"] },
-      "inputs": "@outputs('HTTP_Get_Customer')?['body/email']"
-    }
-  }
-},
-"Handle_Scope_Error": {
-  "type": "Compose",
-  "runAfter": { "Scope_Get_Customer": ["Failed", "TimedOut"] },
-  "inputs": "Scope failed: @{result('Scope_Get_Customer')?[0]?['error']?['message']}"
-}
-```
-
-> Reference scope results: `@result('Scope_Get_Customer')` returns an array of action
-> outcomes. Use `runAfter: {"MyScope": ["Failed", "TimedOut"]}` on a follow-up action
-> to create try/catch semantics without a Terminate.
-
----
-
-### Foreach (Sequential)
-
-```json
-"Process_Each_Item": {
-  "type": "Foreach",
-  "runAfter": {},
-  "foreach": "@outputs('Get_Items')?['body/value']",
-  "operationOptions": "Sequential",
-  "actions": {
-    "Handle_Item": {
-      "type": "Compose",
-      "runAfter": {},
-      "inputs": "@item()?['Title']"
-    }
-  }
-}
-```
-
-> Always include `"operationOptions": "Sequential"` unless parallel is intentional.
-
----
-
-### Foreach (Parallel with Concurrency Limit)
-
-```json
-"Process_Each_Item_Parallel": {
-  "type": "Foreach",
-  "runAfter": {},
-  "foreach": "@body('Get_SP_Items')?['value']",
-  "runtimeConfiguration": {
-    "concurrency": {
-      "repetitions": 20
-    }
-  },
-  "actions": {
-    "HTTP_Upsert": {
-      "type": "Http",
-      "runAfter": {},
-      "inputs": {
-        "method": "POST",
-        "uri": "https://api.example.com/contacts/@{item()?['Email']}"
-      }
-    }
-  }
-}
-```
-
-> Set `repetitions` to control how many items are processed simultaneously.
-> Practical values: `5–10` for external API calls (respect rate limits),
-> `20–50` for internal/fast operations.
-> Omit `runtimeConfiguration.concurrency` entirely for the platform default
-> (currently 50). Do NOT use `"operationOptions": "Sequential"` and concurrency together.
-
----
-
-### Wait (Delay)
-
-```json
-"Delay_10_Minutes": {
-  "type": "Wait",
-  "runAfter": {},
-  "inputs": {
-    "interval": {
-      "count": 10,
-      "unit": "Minute"
-    }
-  }
-}
-```
-
-Valid `unit` values: `"Second"`, `"Minute"`, `"Hour"`, `"Day"`
-
-> Use a Delay + re-fetch as a deduplication guard: wait for any competing process
-> to complete, then re-read the record before acting. This avoids double-processing
-> when multiple triggers or manual edits can race on the same item.
-
----
-
-### Terminate (Success or Failure)
-
-```json
-"Terminate_Success": {
-  "type": "Terminate",
-  "runAfter": {},
-  "inputs": {
-    "runStatus": "Succeeded"
-  }
-},
-"Terminate_Failure": {
-  "type": "Terminate",
-  "runAfter": { "Risky_Action": ["Failed"] },
-  "inputs": {
-    "runStatus": "Failed",
-    "runError": {
-      "code": "StepFailed",
-      "message": "@{outputs('Get_Error_Message')}"
-    }
-  }
-}
-```
-
----
-
-### Do Until (Loop Until Condition)
-
-Repeats a block of actions until an exit condition becomes true.
-Use when the number of iterations is not known upfront (e.g. paginating an API,
-walking a time range, polling until a status changes).
-
-```json
-"Do_Until_Done": {
-  "type": "Until",
-  "runAfter": {},
-  "expression": "@greaterOrEquals(variables('cursor'), variables('endValue'))",
-  "limit": {
-    "count": 5000,
-    "timeout": "PT5H"
-  },
-  "actions": {
-    "Do_Work": {
-      "type": "Compose",
-      "runAfter": {},
-      "inputs": "@variables('cursor')"
-    },
-    "Advance_Cursor": {
-      "type": "IncrementVariable",
-      "runAfter": { "Do_Work": ["Succeeded"] },
-      "inputs": {
-        "name": "cursor",
-        "value": 1
-      }
-    }
-  }
-}
-```
-
-> Always set `limit.count` and `limit.timeout` explicitly — the platform defaults are
-> low (60 iterations, 1 hour). For time-range walkers use `limit.count: 5000` and
-> `limit.timeout: "PT5H"` (ISO 8601 duration).
->
-> The exit condition is evaluated **before** each iteration. Initialise your cursor
-> variable before the loop so the condition can evaluate correctly on the first pass.
-
----
-
-### Agent Retry Loop
-
-When a flow calls an AI or Copilot-style agent until it reaches a terminal
-outcome, keep the loop state explicit:
-
-- Initialize variables such as `agentStatus`, `attempt`, and `finalPayload`
-  before the `Until`.
-- Inside the loop, call the agent, validate the response, update the status, and
-  delay/retry only when the status is non-terminal.
-- Put final dispatch actions such as email, SharePoint update, or Teams post
-  after the loop so retries do not duplicate side effects.
-- If the platform rejects a complex `Switch` nested inside `Until`, keep the
-  loop body to simple validation and state updates, then route with `Switch`
-  after the loop.
-
----
-
-### Async Polling with RequestId Correlation
-
-When an API starts a long-running job asynchronously (e.g. Power BI dataset refresh,
-report generation, batch export), the trigger call returns a request ID. Capture it
-from the **response header**, then poll a status endpoint filtering by that exact ID:
-
-```json
-"Start_Job": {
-  "type": "Http",
-  "inputs": { "method": "POST", "uri": "https://api.example.com/jobs" }
-},
-"Capture_Request_ID": {
-  "type": "Compose",
-  "runAfter": { "Start_Job": ["Succeeded"] },
-  "inputs": "@outputs('Start_Job')?['headers/X-Request-Id']"
-},
-"Initialize_Status": {
-  "type": "InitializeVariable",
-  "inputs": { "variables": [{ "name": "jobStatus", "type": "String", "value": "Running" }] }
-},
-"Poll_Until_Done": {
-  "type": "Until",
-  "expression": "@not(equals(variables('jobStatus'), 'Running'))",
-  "limit": { "count": 60, "timeout": "PT30M" },
-  "actions": {
-    "Delay": { "type": "Wait", "inputs": { "interval": { "count": 20, "unit": "Second" } } },
-    "Get_History": {
-      "type": "Http",
-      "runAfter": { "Delay": ["Succeeded"] },
-      "inputs": { "method": "GET", "uri": "https://api.example.com/jobs/history" }
-    },
-    "Filter_This_Job": {
-      "type": "Query",
-      "runAfter": { "Get_History": ["Succeeded"] },
-      "inputs": {
-        "from": "@outputs('Get_History')?['body/items']",
-        "where": "@equals(item()?['requestId'], outputs('Capture_Request_ID'))"
-      }
-    },
-    "Set_Status": {
-      "type": "SetVariable",
-      "runAfter": { "Filter_This_Job": ["Succeeded"] },
-      "inputs": {
-        "name": "jobStatus",
-        "value": "@first(body('Filter_This_Job'))?['status']"
-      }
-    }
-  }
-},
-"Handle_Failure": {
-  "type": "If",
-  "runAfter": { "Poll_Until_Done": ["Succeeded"] },
-  "expression": { "equals": ["@variables('jobStatus')", "Failed"] },
-  "actions": { "Terminate_Failed": { "type": "Terminate", "inputs": { "runStatus": "Failed" } } },
-  "else": { "actions": {} }
-}
-```
-
-Access response headers: `@outputs('Start_Job')?['headers/X-Request-Id']`
-
-> **Status variable initialisation**: set a sentinel value (`"Running"`, `"Unknown"`) before
-> the loop. The exit condition tests for any value other than the sentinel.
-> This way an empty poll result (job not yet in history) leaves the variable unchanged
-> and the loop continues — it doesn't accidentally exit on null.
->
-> **Filter before extracting**: always `Filter Array` the history to your specific
-> request ID before calling `first()`. History endpoints return all jobs; without
-> filtering, status from a different concurrent job can corrupt your poll.
-
----
-
-### runAfter Fallback (Failed → Alternative Action)
-
-Route to a fallback action when a primary action fails — without a Condition block.
-Simply set `runAfter` on the fallback to accept `["Failed"]` from the primary:
-
-```json
-"HTTP_Get_Hi_Res": {
-  "type": "Http",
-  "runAfter": {},
-  "inputs": { "method": "GET", "uri": "https://api.example.com/data?resolution=hi-res" }
-},
-"HTTP_Get_Low_Res": {
-  "type": "Http",
-  "runAfter": { "HTTP_Get_Hi_Res": ["Failed"] },
-  "inputs": { "method": "GET", "uri": "https://api.example.com/data?resolution=low-res" }
-}
-```
-
-> Actions that follow can use `runAfter` accepting both `["Succeeded", "Skipped"]` to
-> handle either path — see **Fan-In Join Gate** below.
-
----
-
-### Fan-In Join Gate (Merge Two Mutually Exclusive Branches)
-
-When two branches are mutually exclusive (only one can succeed per run), use a single
-downstream action that accepts `["Succeeded", "Skipped"]` from **both** branches.
-The gate fires exactly once regardless of which branch ran:
-
-```json
-"Increment_Count": {
-  "type": "IncrementVariable",
-  "runAfter": {
-    "Update_Hi_Res_Metadata":  ["Succeeded", "Skipped"],
-    "Update_Low_Res_Metadata": ["Succeeded", "Skipped"]
-  },
-  "inputs": { "name": "LoopCount", "value": 1 }
-}
-```
-
-> This avoids duplicating the downstream action in each branch. The key insight:
-> whichever branch was skipped reports `Skipped` — the gate accepts that state and
-> fires once. Only works cleanly when the two branches are truly mutually exclusive
-> (e.g. one is `runAfter: [...Failed]` of the other).
-
----
-
-## Expressions
-
-### Common Expression Patterns
-
-```
-Null-safe field access:    @item()?['FieldName']
-Null guard:                @coalesce(item()?['Name'], 'Unknown')
-String format:             @{variables('firstName')} @{variables('lastName')}
-Date today:                @utcNow()
-Formatted date:            @formatDateTime(utcNow(), 'dd/MM/yyyy')
-Add days:                  @addDays(utcNow(), 7)
-Array length:              @length(variables('myArray'))
-Filter array:              Use the "Filter array" action (no inline filter expression exists in PA)
-Union (new wins):          @union(body('New_Data'), outputs('Old_Data'))
-Sort:                      @sort(variables('myArray'), 'Date')
-Unix timestamp → date:     @formatDateTime(addseconds('1970-1-1', triggerBody()?['created']), 'yyyy-MM-dd')
-Date → Unix milliseconds:  @div(sub(ticks(startOfDay(item()?['Created'])), ticks(formatDateTime('1970-01-01Z','o'))), 10000)
-Date → Unix seconds:       @div(sub(ticks(item()?['Start']), ticks('1970-01-01T00:00:00Z')), 10000000)
-Unix seconds → datetime:   @addSeconds('1970-01-01T00:00:00Z', int(variables('Unix')))
-Coalesce as no-else:       @coalesce(outputs('Optional_Step'), outputs('Default_Step'))
-Flow elapsed minutes:      @div(float(sub(ticks(utcNow()), ticks(outputs('Flow_Start')))), 600000000)
-HH:mm time string:         @formatDateTime(outputs('Local_Datetime'), 'HH:mm')
-Response header:           @outputs('HTTP_Action')?['headers/X-Request-Id']
-Array max (by field):      @reverse(sort(body('Select_Items'), 'Date'))[0]
-Integer day span:          @int(split(dateDifference(outputs('Start'), outputs('End')), '.')[0])
-ISO week number:           @div(add(dayofyear(addDays(subtractFromTime(date, sub(dayofweek(date),1), 'Day'), 3)), 6), 7)
-Join errors to string:     @if(equals(length(variables('Errors')),0), null, concat(join(variables('Errors'),', '),' not found.'))
-Normalize before compare:  @replace(coalesce(outputs('Value'),''),'_',' ')
-Robust non-empty check:    @greater(length(trim(coalesce(string(outputs('Val')), ''))), 0)
-```
-
-### Unsupported / Risky Expression Assumptions
-
-Power Automate expressions are Workflow Definition Language, not JavaScript.
-These patterns often look plausible but do not deploy or do not behave as agents
-expect:
-
-| Goal | Avoid | Use instead |
-|---|---|---|
-| Build an object inline | `createObject(...)` | A Compose action with a JSON object literal |
-| Transform an array inline | `select(...)` inside an expression | Data Operations `Select` action |
-| Filter an array inline | `filter(...)` inside an expression | Data Operations `Filter array` action |
-| Find an array item index | `indexOf(array, item)` | Foreach with a counter variable, or build a keyed object map |
-
-### Newlines in Expressions
-
-> **`\n` does NOT produce a newline inside Power Automate expressions.** It is
-> treated as a literal backslash + `n` and will either appear verbatim or cause
-> a validation error.
-
-Use `decodeUriComponent('%0a')` wherever you need a newline character:
-
-```
-Newline (LF):   decodeUriComponent('%0a')
-CRLF:           decodeUriComponent('%0d%0a')
-```
-
-Example — multi-line Teams or email body via `concat()`:
-```json
-"Compose_Message": {
-  "type": "Compose",
-  "inputs": "@concat('Hi ', outputs('Get_User')?['body/displayName'], ',', decodeUriComponent('%0a%0a'), 'Your report is ready.', decodeUriComponent('%0a'), '- The Team')"
-}
-```
-
-Example — `join()` with newline separator:
-```json
-"Compose_List": {
-  "type": "Compose",
-  "inputs": "@join(body('Select_Names'), decodeUriComponent('%0a'))"
-}
-```
-
-> This is the only reliable way to embed newlines in dynamically built strings
-> in Power Automate flow definitions (confirmed against Logic Apps runtime).
-
----
-
-### Sum an array (XPath trick)
-
-Power Automate has no native `sum()` function. Use XPath on XML instead:
-
-```json
-"Prepare_For_Sum": {
-  "type": "Compose",
-  "runAfter": {},
-  "inputs": { "root": { "numbers": "@body('Select_Amounts')" } }
-},
-"Sum": {
-  "type": "Compose",
-  "runAfter": { "Prepare_For_Sum": ["Succeeded"] },
-  "inputs": "@xpath(xml(outputs('Prepare_For_Sum')), 'sum(/root/numbers)')"
-}
-```
-
-`Select_Amounts` must output a flat array of numbers (use a **Select** action to extract a single numeric field first). The result is a number you can use directly in conditions or calculations.
-
-> This is the only way to aggregate (sum/min/max) an array without a loop in Power Automate.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-automate-build/references/action-patterns-data.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-automate-build/references/action-patterns-data.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-automate-build/references/action-patterns-data.md
-- **SHA256_FINGERPRINT**: `5da64cb9a2962b1bc675e23925399bb1ffe39a4386aa7dc7d2b2ead303ecca53`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:27.672611+00:00
----
-
-# FlowStudio MCP — Action Patterns: Data Transforms
-
-Array operations, HTTP calls, parsing, and data transformation patterns.
-
-> All examples assume `"runAfter"` is set appropriately.
-> `<connectionName>` is the **key** in `connectionReferences` (e.g. `shared_sharepointonline`), not the GUID.
-> The GUID goes in the map value's `connectionName` property.
-
----
-
-## Array Operations
-
-### Select (Reshape / Project an Array)
-
-Transforms each item in an array, keeping only the columns you need or renaming them.
-Avoids carrying large objects through the rest of the flow.
-
-```json
-"Select_Needed_Columns": {
-  "type": "Select",
-  "runAfter": {},
-  "inputs": {
-    "from": "@outputs('HTTP_Get_Subscriptions')?['body/data']",
-    "select": {
-      "id":           "@item()?['id']",
-      "status":       "@item()?['status']",
-      "trial_end":    "@item()?['trial_end']",
-      "cancel_at":    "@item()?['cancel_at']",
-      "interval":     "@item()?['plan']?['interval']"
-    }
-  }
-}
-```
-
-Result reference: `@body('Select_Needed_Columns')` — returns a direct array of reshaped objects.
-
-> Use Select before looping or filtering to reduce payload size and simplify
-> downstream expressions. Works on any array — SP results, HTTP responses, variables.
->
-> **Tips:**
-> - **Single-to-array coercion:** When an API returns a single object but you need
->   Select (which requires an array), wrap it: `@array(body('Get_Employee')?['data'])`.
->   The output is a 1-element array — access results via `?[0]?['field']`.
-> - **Null-normalize optional fields:** Use `@if(empty(item()?['field']), null, item()?['field'])`
->   on every optional field to normalize empty strings, missing properties, and empty
->   objects to explicit `null`. Ensures consistent downstream `@equals(..., @null)` checks.
-> - **Flatten nested objects:** Project nested properties into flat fields:
->   ```
->   "manager_name": "@if(empty(item()?['manager']?['name']), null, item()?['manager']?['name'])"
->   ```
->   This enables direct field-level comparison with a flat schema from another source.
-
----
-
-### Filter Array (Query)
-
-Filters an array to items matching a condition. Use the action form (not the `filter()`
-expression) for complex multi-condition logic — it's clearer and easier to maintain.
-
-```json
-"Filter_Active_Subscriptions": {
-  "type": "Query",
-  "runAfter": {},
-  "inputs": {
-    "from": "@body('Select_Needed_Columns')",
-    "where": "@and(or(equals(item().status, 'trialing'), equals(item().status, 'active')), equals(item().cancel_at, null))"
-  }
-}
-```
-
-Result reference: `@body('Filter_Active_Subscriptions')` — direct filtered array.
-
-> Tip: run multiple Filter Array actions on the same source array to create
-> named buckets (e.g. active, being-canceled, fully-canceled), then use
-> `coalesce(first(body('Filter_A')), first(body('Filter_B')), ...)` to pick
-> the highest-priority match without any loops.
-
----
-
-### Create CSV Table (Array → CSV String)
-
-Converts an array of objects into a CSV-formatted string — no connector call, no code.
-Use after a `Select` or `Filter Array` to export data or pass it to a file-write action.
-
-```json
-"Create_CSV": {
-  "type": "Table",
-  "runAfter": {},
-  "inputs": {
-    "from": "@body('Select_Output_Columns')",
-    "format": "CSV"
-  }
-}
-```
-
-Result reference: `@body('Create_CSV')` — a plain string with header row + data rows.
-
-```json
-// Custom column order / renamed headers:
-"Create_CSV_Custom": {
-  "type": "Table",
-  "inputs": {
-    "from": "@body('Select_Output_Columns')",
-    "format": "CSV",
-    "columns": [
-      { "header": "Date",        "value": "@item()?['transactionDate']" },
-      { "header": "Amount",      "value": "@item()?['amount']" },
-      { "header": "Description", "value": "@item()?['description']" }
-    ]
-  }
-}
-```
-
-> Without `columns`, headers are taken from the object property names in the source array.
-> With `columns`, you control header names and column order explicitly.
->
-> The output is a raw string. Write it to a file with `CreateFile` or `UpdateFile`
-> (set `body` to `@body('Create_CSV')`), or store in a variable with `SetVariable`.
->
-> If source data came from Power BI's `ExecuteDatasetQuery`, column names will be
-> wrapped in square brackets (e.g. `[Amount]`). Strip them before writing:
-> `@replace(replace(body('Create_CSV'),'[',''),']','')`
-
----
-
-### range() + Select for Array Generation
-
-`range(0, N)` produces an integer sequence `[0, 1, 2, ..., N-1]`. Pipe it through
-a Select action to generate date series, index grids, or any computed array
-without a loop:
-
-```json
-// Generate 14 consecutive dates starting from a base date
-"Generate_Date_Series": {
-  "type": "Select",
-  "inputs": {
-    "from": "@range(0, 14)",
-    "select": "@addDays(outputs('Base_Date'), item(), 'yyyy-MM-dd')"
-  }
-}
-```
-
-Result: `@body('Generate_Date_Series')` → `["2025-01-06", "2025-01-07", ..., "2025-01-19"]`
-
-For Cartesian products, iterate `range(0, mul(rowCount, colCount))` and derive
-indexes with `div(item(), colCount)` and `mod(item(), colCount)`.
-
----
-
-### Dynamic Dictionary via json(concat(join()))
-
-When you need O(1) key→value lookups at runtime and Power Automate has no native
-dictionary type, build one from an array using Select + join + json:
-
-```json
-"Build_Key_Value_Pairs": {
-  "type": "Select",
-  "inputs": {
-    "from": "@body('Get_Lookup_Items')?['value']",
-    "select": "@concat('\"', item()?['Key'], '\":\"', item()?['Value'], '\"')"
-  }
-},
-"Assemble_Dictionary": {
-  "type": "Compose",
-  "inputs": "@json(concat('{', join(body('Build_Key_Value_Pairs'), ','), '}'))"
-}
-```
-
-Lookup: `@outputs('Assemble_Dictionary')?['myKey']`
-
-> The `json(concat('{', join(...), '}'))` pattern works for string values. For numeric
-> or boolean values, omit the inner escaped quotes around the value portion.
-> Keys must be unique — duplicate keys silently overwrite earlier ones.
-> This replaces deeply nested `if(equals(key,'A'),'X', if(equals(key,'B'),'Y', ...))` chains.
-
----
-
-### union() for Changed-Field Detection
-
-When you need to find records where *any* of several fields has changed, run one
-`Filter Array` per field and `union()` the results. This avoids a complex
-multi-condition filter and produces a clean deduplicated set:
-
-```json
-"Filter_Name_Changed": {
-  "type": "Query",
-  "inputs": { "from": "@body('Existing_Records')",
-              "where": "@not(equals(item()?['name'], item()?['dest_name']))" }
-},
-"Filter_Status_Changed": {
-  "type": "Query",
-  "inputs": { "from": "@body('Existing_Records')",
-              "where": "@not(equals(item()?['status'], item()?['dest_status']))" }
-},
-"All_Changed": {
-  "type": "Compose",
-  "inputs": "@union(body('Filter_Name_Changed'), body('Filter_Status_Changed'))"
-}
-```
-
-Reference: `@outputs('All_Changed')` — deduplicated array of rows where anything changed.
-
-> `union()` deduplicates by object identity, so a row that changed in both fields
-> appears once. Add more `Filter_*_Changed` inputs to `union()` as needed:
-> `@union(body('F1'), body('F2'), body('F3'))`
-
----
-
-### File-Content Change Gate
-
-Before running expensive processing on a file or blob, compare its current content
-to a stored baseline. Skip entirely if nothing has changed — makes sync flows
-idempotent and safe to re-run or schedule aggressively.
-
-```json
-"Get_File_From_Source": { ... },
-"Get_Stored_Baseline": { ... },
-"Condition_File_Changed": {
-  "type": "If",
-  "expression": {
-    "not": {
-      "equals": [
-        "@base64(body('Get_File_From_Source'))",
-        "@body('Get_Stored_Baseline')"
-      ]
-    }
-  },
-  "actions": {
-    "Update_Baseline": { "...": "overwrite stored copy with new content" },
-    "Process_File":    { "...": "all expensive work goes here" }
-  },
-  "else": { "actions": {} }
-}
-```
-
-> Store the baseline as a file in SharePoint or blob storage — `base64()`-encode the
-> live content before comparing so binary and text files are handled uniformly.
-> Write the new baseline **before** processing so a re-run after a partial failure
-> does not re-process the same file again.
-
----
-
-### Set-Join for Sync (Update Detection without Nested Loops)
-
-When syncing a source collection into a destination (e.g. API response → SharePoint list,
-CSV → database), avoid nested `Apply to each` loops to find changed records.
-Instead, **project flat key arrays** and use `contains()` to perform set operations —
-zero nested loops, and the final loop only touches changed items.
-
-**Insert/update/delete sync recipe:**
-
-1. `Select_Dest_Keys` from destination rows.
-2. `Filter_To_Insert`: source rows whose key is not in destination keys.
-3. `Filter_Already_Exists`: source rows whose key is in destination keys.
-4. For each compared field, run `Filter_<Field>_Changed`; combine them with
-   `union()` into `Union_Changed`.
-5. `Select_Changed_Keys` from `Union_Changed`, then filter destination rows to
-   only those keys before updating.
-6. `Select_Source_Keys`, then `Filter_To_Delete` destination rows whose key is
-   not in source keys.
-
-This changes O(n x m) nested loops to O(n + m) set operations and helps avoid
-Power Automate's 100k-action run limit.
-
----
-
-### First-or-Null Single-Row Lookup
-
-Use `first()` on the result array to extract one record without a loop.
-Then null-check the output to guard downstream actions.
-
-```json
-"Get_First_Match": {
-  "type": "Compose",
-  "runAfter": { "Get_SP_Items": ["Succeeded"] },
-  "inputs": "@first(outputs('Get_SP_Items')?['body/value'])"
-}
-```
-
-In a Condition, test for no-match with the **`@null` literal** (not `empty()`):
-
-```json
-"Condition": {
-  "type": "If",
-  "expression": {
-    "not": {
-      "equals": [
-        "@outputs('Get_First_Match')",
-        "@null"
-      ]
-    }
-  }
-}
-```
-
-Access fields on the matched row: `@outputs('Get_First_Match')?['FieldName']`
-
-> Use this instead of `Apply to each` when you only need one matching record.
-> `first()` on an empty array returns `null`; `empty()` is for arrays/strings,
-> not scalars — using it on a `first()` result causes a runtime error.
-
----
-
-## HTTP & Parsing
-
-### HTTP Action (External API)
-
-```json
-"Call_External_API": {
-  "type": "Http",
-  "runAfter": {},
-  "inputs": {
-    "method": "POST",
-    "uri": "https://api.example.com/endpoint",
-    "headers": {
-      "Content-Type": "application/json",
-      "Authorization": "Bearer @{variables('apiToken')}"
-    },
-    "body": {
-      "data": "@outputs('Compose_Payload')"
-    },
-    "retryPolicy": {
-      "type": "Fixed",
-      "count": 3,
-      "interval": "PT10S"
-    }
-  }
-}
-```
-
-Response reference: `@outputs('Call_External_API')?['body']`
-
-#### Variant: ActiveDirectoryOAuth (Service-to-Service)
-
-For calling APIs that require Azure AD client-credentials (e.g., Microsoft Graph),
-use in-line OAuth instead of a Bearer token variable:
-
-```json
-"Call_Graph_API": {
-  "type": "Http",
-  "runAfter": {},
-  "inputs": {
-    "method": "GET",
-    "uri": "https://graph.microsoft.com/v1.0/users?$search=\"employeeId:@{variables('Code')}\"&$select=id,displayName",
-    "headers": {
-      "Content-Type": "application/json",
-      "ConsistencyLevel": "eventual"
-    },
-    "authentication": {
-      "type": "ActiveDirectoryOAuth",
-      "authority": "https://login.microsoftonline.com",
-      "tenant": "<tenant-id>",
-      "audience": "https://graph.microsoft.com",
-      "clientId": "<app-registration-id>",
-      "secret": "@parameters('graphClientSecret')"
-    }
-  }
-}
-```
-
-> **When to use:** Calling Microsoft Graph, Azure Resource Manager, or any
-> Azure AD-protected API from a flow without a premium connector.
->
-> The `authentication` block handles the entire OAuth client-credentials flow
-> transparently — no manual token acquisition step needed.
->
-> `ConsistencyLevel: eventual` is required for Graph `$search` queries.
-> Without it, `$search` returns 400.
->
-> For PATCH/PUT writes, the same `authentication` block works — just change
-> `method` and add a `body`.
->
-> ⚠️ **Never hardcode `secret` inline.** Use `@parameters('graphClientSecret')`
-> and declare it in the flow's `parameters` block (type `securestring`). This
-> prevents the secret from appearing in run history or being readable via
-> `get_live_flow`. Declare the parameter like:
-> ```json
-> "parameters": {
->   "graphClientSecret": { "type": "securestring", "defaultValue": "" }
-> }
-> ```
-> Then pass the real value via the flow's connections or environment variables
-> — never commit it to source control.
-
----
-
-### HTTP Response (Return to Caller)
-
-Used in HTTP-triggered flows to send a structured reply back to the caller.
-Must run before the flow times out (default 2 min for synchronous HTTP).
-
-```json
-"Response": {
-  "type": "Response",
-  "runAfter": {},
-  "inputs": {
-    "statusCode": 200,
-    "headers": {
-      "Content-Type": "application/json"
-    },
-    "body": {
-      "status": "success",
-      "message": "@{outputs('Compose_Result')}"
-    }
-  }
-}
-```
-
-> **PowerApps / low-code caller pattern**: always return `statusCode: 200` with a
-> `status` field in the body (`"success"` / `"error"`). PowerApps HTTP actions
-> do not handle non-2xx responses gracefully — the caller should inspect
-> `body.status` rather than the HTTP status code.
->
-> Use multiple Response actions — one per branch — so each path returns
-> an appropriate message. Only one will execute per run.
-
----
-
-### Child Flow Call (Parent→Child via HTTP POST)
-
-Power Automate supports parent→child orchestration by calling a child flow's
-HTTP trigger URL directly. The parent sends an HTTP POST and blocks until the
-child returns a `Response` action. The child flow uses a `manual` (Request) trigger.
-
-```json
-// PARENT — call child flow and wait for its response
-"Call_Child_Flow": {
-  "type": "Http",
-  "inputs": {
-    "method": "POST",
-    "uri": "https://prod-XX.australiasoutheast.logic.azure.com:443/workflows/<workflowId>/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=<SAS>",
-    "headers": { "Content-Type": "application/json" },
-    "body": {
-      "ID": "@triggerBody()?['ID']",
-      "WeekEnd": "@triggerBody()?['WeekEnd']",
-      "Payload": "@variables('dataArray')"
-    },
-    "retryPolicy": { "type": "none" }
-  },
-  "operationOptions": "DisableAsyncPattern",
-  "runtimeConfiguration": {
-    "contentTransfer": { "transferMode": "Chunked" }
-  },
-  "limit": { "timeout": "PT2H" }
-}
-```
-
-```json
-// CHILD — manual trigger receives the JSON body
-// (trigger definition)
-"manual": {
-  "type": "Request",
-  "kind": "Http",
-  "inputs": {
-    "schema": {
-      "type": "object",
-      "properties": {
-        "ID": { "type": "string" },
-        "WeekEnd": { "type": "string" },
-        "Payload": { "type": "array" }
-      }
-    }
-  }
-}
-
-// CHILD — return result to parent
-"Response_Success": {
-  "type": "Response",
-  "inputs": {
-    "statusCode": 200,
-    "headers": { "Content-Type": "application/json" },
-    "body": { "Result": "Success", "Count": "@length(variables('processed'))" }
-  }
-}
-```
-
-> **`retryPolicy: none`** — critical on the parent's HTTP call. Without it, a child
-> flow timeout triggers retries, spawning duplicate child runs.
->
-> **`DisableAsyncPattern`** — prevents the parent from treating a 202 Accepted as
-> completion. The parent will block until the child sends its `Response`.
->
-> **`transferMode: Chunked`** — enable when passing large arrays (>100 KB) to the child;
-> avoids request-size limits.
->
-> **`limit.timeout: PT2H`** — raise the default 2-minute HTTP timeout for long-running
-> children. Max is PT24H.
->
-> The child flow's trigger URL contains a SAS token (`sig=...`) that authenticates
-> the call. Copy it from the child flow's trigger properties panel. The URL changes
-> if the trigger is deleted and re-created.
-
----
-
-### Parse JSON
-
-```json
-"Parse_Response": {
-  "type": "ParseJson",
-  "runAfter": {},
-  "inputs": {
-    "content": "@outputs('Call_External_API')?['body']",
-    "schema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "integer" },
-        "name": { "type": "string" },
-        "items": {
-          "type": "array",
-          "items": { "type": "object" }
-        }
-      }
-    }
-  }
-}
-```
-
-Access parsed values: `@body('Parse_Response')?['name']`
-
----
-
-### Manual CSV → JSON (No Premium Action)
-
-Parse a raw CSV string into an array of objects using only built-in expressions.
-Avoids the premium "Parse CSV" connector action.
-
-```json
-"Delimiter": { "type": "Compose", "inputs": "," },
-"Strip_Quotes": { "type": "Compose", "inputs": "@replace(body('Get_File_Content'), '\"', '')" },
-"Detect_Line_Ending": {
-  "type": "Compose",
-  "inputs": "@if(equals(indexOf(outputs('Strip_Quotes'), decodeUriComponent('%0D%0A')), -1), if(equals(indexOf(outputs('Strip_Quotes'), decodeUriComponent('%0A')), -1), decodeUriComponent('%0D'), decodeUriComponent('%0A')), decodeUriComponent('%0D%0A'))"
-},
-"Headers": {
-  "type": "Compose",
-  "inputs": "@split(first(split(outputs('Strip_Quotes'), outputs('Detect_Line_Ending'))), outputs('Delimiter'))"
-},
-"Data_Rows": { "type": "Compose", "inputs": "@skip(split(outputs('Strip_Quotes'), outputs('Detect_Line_Ending')), 1)" },
-"Select_CSV_Body": {
-  "type": "Select",
-  "inputs": {
-    "from": "@outputs('Data_Rows')",
-    "select": {
-      "@{outputs('Headers')[0]}": "@split(item(), outputs('Delimiter'))[0]",
-      "@{outputs('Headers')[1]}": "@split(item(), outputs('Delimiter'))[1]",
-      "@{outputs('Headers')[2]}": "@split(item(), outputs('Delimiter'))[2]"
-    }
-  }
-},
-"Filter_Empty_Rows": {
-  "type": "Query",
-  "inputs": {
-    "from": "@body('Select_CSV_Body')",
-    "where": "@not(equals(item()?[outputs('Headers')[0]], null))"
-  }
-}
-```
-
-Result: `@body('Filter_Empty_Rows')` — array of objects with header names as keys.
-
-Notes: `Detect_Line_Ending` handles CRLF/LF/CR. Dynamic keys in `Select` require
-`@{...}` interpolation. This simple pattern does not safely parse quoted fields
-with embedded delimiters; for those, use a dedicated parser or custom action.
-
----
-
-### ConvertTimeZone (Built-in, No Connector)
-
-Converts a timestamp between timezones with no API call or connector licence cost.
-Format string `"g"` produces short locale date+time (`M/d/yyyy h:mm tt`).
-
-```json
-"Convert_to_Local_Time": {
-  "type": "Expression",
-  "kind": "ConvertTimeZone",
-  "runAfter": {},
-  "inputs": {
-    "baseTime": "@{outputs('UTC_Timestamp')}",
-    "sourceTimeZone": "UTC",
-    "destinationTimeZone": "Taipei Standard Time",
-    "formatString": "g"
-  }
-}
-```
-
-Result reference: `@body('Convert_to_Local_Time')` — **not** `outputs()`, unlike most actions.
-
-Common `formatString` values: `"g"` (short), `"f"` (full), `"yyyy-MM-dd"`, `"HH:mm"`
-
-Common timezone strings: `"UTC"`, `"AUS Eastern Standard Time"`, `"Taipei Standard Time"`,
-`"Singapore Standard Time"`, `"GMT Standard Time"`
-
-> This is `type: Expression, kind: ConvertTimeZone` — a built-in Logic Apps action,
-> not a connector. No connection reference needed. Reference the output via
-> `body()` (not `outputs()`), otherwise the expression returns null.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-automate-build/references/build-patterns.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-automate-build/references/build-patterns.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-automate-build/references/build-patterns.md
-- **SHA256_FINGERPRINT**: `9ea419e8a890aa14d01a4d2662e5622091d2c9f8f04b50643a92b9d9e28e76a0`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:27.703001+00:00
----
-
-# Common Build Patterns
-
-Complete flow definition templates ready to copy and customize.
-
----
-
-## Pattern: Recurrence + SharePoint list read + Teams notification
-
-```json
-{
-  "triggers": {
-    "Recurrence": {
-      "type": "Recurrence",
-      "recurrence": { "frequency": "Day", "interval": 1,
-                       "startTime": "2026-01-01T08:00:00Z",
-                       "timeZone": "AUS Eastern Standard Time" }
-    }
-  },
-  "actions": {
-    "Get_SP_Items": {
-      "type": "OpenApiConnection",
-      "runAfter": {},
-      "inputs": {
-        "host": {
-          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
-          "connectionName": "shared_sharepointonline",
-          "operationId": "GetItems"
-        },
-        "parameters": {
-          "dataset": "https://mytenant.sharepoint.com/sites/mysite",
-          "table": "MyList",
-          "$filter": "Status eq 'Active'",
-          "$top": 500
-        }
-      }
-    },
-    "Apply_To_Each": {
-      "type": "Foreach",
-      "runAfter": { "Get_SP_Items": ["Succeeded"] },
-      "foreach": "@outputs('Get_SP_Items')?['body/value']",
-      "actions": {
-        "Post_Teams_Message": {
-          "type": "OpenApiConnection",
-          "runAfter": {},
-          "inputs": {
-            "host": {
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams",
-              "connectionName": "shared_teams",
-              "operationId": "PostMessageToConversation"
-            },
-            "parameters": {
-              "poster": "Flow bot",
-              "location": "Channel",
-              "body/recipient": {
-                "groupId": "<team-id>",
-                "channelId": "<channel-id>"
-              },
-              "body/messageBody": "Item: @{items('Apply_To_Each')?['Title']}"
-            }
-          }
-        }
-      },
-      "operationOptions": "Sequential"
-    }
-  }
-}
-```
-
----
-
-## Pattern: HTTP trigger (webhook / Power App call)
-
-```json
-{
-  "triggers": {
-    "manual": {
-      "type": "Request",
-      "kind": "Http",
-      "inputs": {
-        "schema": {
-          "type": "object",
-          "properties": {
-            "name": { "type": "string" },
-            "value": { "type": "number" }
-          }
-        }
-      }
-    }
-  },
-  "actions": {
-    "Compose_Response": {
-      "type": "Compose",
-      "runAfter": {},
-      "inputs": "Received: @{triggerBody()?['name']} = @{triggerBody()?['value']}"
-    },
-    "Response": {
-      "type": "Response",
-      "runAfter": { "Compose_Response": ["Succeeded"] },
-      "inputs": {
-        "statusCode": 200,
-        "body": { "status": "ok", "message": "@{outputs('Compose_Response')}" }
-      }
-    }
-  }
-}
-```
-
-Access body values: `@triggerBody()?['name']`
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-automate-build/references/flow-schema.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-automate-build/references/flow-schema.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-automate-build/references/flow-schema.md
-- **SHA256_FINGERPRINT**: `7e040cfb7bb240ff3b5bd5454679634686c16b14cb32eebbbf630de63c7f5bae`
-- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.386425+00:00
----
-
-# FlowStudio MCP — Flow Definition Schema
-
-The full JSON structure expected by `update_live_flow` (and returned by `get_live_flow`).
-
----
-
-## Top-Level Shape
-
-```json
-{
-  "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
-  "contentVersion": "1.0.0.0",
-  "parameters": {
-    "$connections": {
-      "defaultValue": {},
-      "type": "Object"
-    }
-  },
-  "triggers": {
-    "<TriggerName>": { ... }
-  },
-  "actions": {
-    "<ActionName>": { ... }
-  },
-  "outputs": {}
-}
-```
-
----
-
-## `triggers`
-
-Exactly one trigger per flow definition. The key name is arbitrary but
-conventional names are used (e.g. `Recurrence`, `manual`, `When_a_new_email_arrives`).
-
-See [trigger-types.md](trigger-types.md) for all trigger templates.
-
----
-
-## `actions`
-
-Dictionary of action definitions keyed by unique action name.
-Key names may not contain spaces — use underscores.
-
-Each action must include:
-- `type` — action type identifier
-- `runAfter` — map of upstream action names → status conditions array
-- `inputs` — action-specific input configuration
-
-See [action-patterns-core.md](action-patterns-core.md), [action-patterns-data.md](action-patterns-data.md),
-and [action-patterns-connectors.md](action-patterns-connectors.md) for templates.
-
-### Optional Action Properties
-
-Beyond the required `type`, `runAfter`, and `inputs`, actions can include:
-
-| Property | Purpose |
-|---|---|
-| `runtimeConfiguration` | Pagination, concurrency, secure data, chunked transfer |
-| `operationOptions` | `"Sequential"` for Foreach, `"DisableAsyncPattern"` for HTTP |
-| `limit` | Timeout override (e.g. `{"timeout": "PT2H"}`) |
-| `metadata` | Designer metadata such as `operationMetadataId` |
-
-#### Designer Metadata
-
-For existing connector actions, preserve `metadata.operationMetadataId` when you
-edit the definition. For new connector actions or Skills/HTTP response actions,
-add a stable GUID and keep it stable across updates. Do not regenerate these IDs
-on every deploy; the designer and some run-only surfaces use them to keep action
-identity consistent.
-
-#### `runtimeConfiguration` Variants
-
-**Pagination** (SharePoint Get Items with large lists):
-```json
-"runtimeConfiguration": {
-  "paginationPolicy": {
-    "minimumItemCount": 5000
-  }
-}
-```
-> Without this, Get Items silently caps at 256 results. Set `minimumItemCount`
-> to the maximum rows you expect. Required for any SharePoint list over 256 items.
-
-**Concurrency** (parallel Foreach):
-```json
-"runtimeConfiguration": {
-  "concurrency": {
-    "repetitions": 20
-  }
-}
-```
-
-**Secure inputs/outputs** (mask values in run history):
-```json
-"runtimeConfiguration": {
-  "secureData": {
-    "properties": ["inputs", "outputs"]
-  }
-}
-```
-> Use on actions that handle credentials, tokens, or PII. Masked values show
-> as `"<redacted>"` in the flow run history UI and API responses.
->
-> Not every action takes both: `Compose`, `ParseJson` and `Response` accept
-> `["inputs"]` only and refuse `"outputs"`; `SetVariable` and
-> `AppendToArrayVariable` refuse `secureData` altogether.
-
-**Chunked transfer** (large HTTP payloads):
-```json
-"runtimeConfiguration": {
-  "contentTransfer": {
-    "transferMode": "Chunked"
-  }
-}
-```
-> Enable on HTTP actions sending or receiving bodies >100 KB (e.g. parent→child
-> flow calls with large arrays).
-
----
-
-## `runAfter` Rules
-
-The first action in a branch has `"runAfter": {}` (empty — runs after trigger).
-
-Subsequent actions declare their dependency:
-
-```json
-"My_Action": {
-  "runAfter": {
-    "Previous_Action": ["Succeeded"]
-  }
-}
-```
-
-Multiple upstream dependencies:
-```json
-"runAfter": {
-  "Action_A": ["Succeeded"],
-  "Action_B": ["Succeeded", "Skipped"]
-}
-```
-
-Error-handling action (runs when upstream failed):
-```json
-"Log_Error": {
-  "runAfter": {
-    "Risky_Action": ["Failed"]
-  }
-}
-```
-
----
-
-## `parameters` (Flow-Level Input Parameters)
-
-Optional. Define reusable values at the flow level:
-
-```json
-"parameters": {
-  "listName": {
-    "type": "string",
-    "defaultValue": "MyList"
-  },
-  "maxItems": {
-    "type": "integer",
-    "defaultValue": 100
-  }
-}
-```
-
-Reference: `@parameters('listName')` in expression strings.
-
----
-
-## `outputs`
-
-Rarely used in cloud flows. Leave as `{}` unless the flow is called
-as a child flow and needs to return values.
-
-For child flows that return data:
-
-```json
-"outputs": {
-  "resultData": {
-    "type": "object",
-    "value": "@outputs('Compose_Result')"
-  }
-}
-```
-
----
-
-## Scoped Actions (Inside Scope Block)
-
-Actions that need to be grouped for error handling or clarity:
-
-```json
-"Scope_Main_Process": {
-  "type": "Scope",
-  "runAfter": {},
-  "actions": {
-    "Step_One": { ... },
-    "Step_Two": { "runAfter": { "Step_One": ["Succeeded"] }, ... }
-  }
-}
-```
-
----
-
-## Full Minimal Example
-
-```json
-{
-  "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
-  "contentVersion": "1.0.0.0",
-  "triggers": {
-    "Recurrence": {
-      "type": "Recurrence",
-      "recurrence": {
-        "frequency": "Week",
-        "interval": 1,
-        "schedule": { "weekDays": ["Monday"] },
-        "startTime": "2026-01-05T09:00:00Z",
-        "timeZone": "AUS Eastern Standard Time"
-      }
-    }
-  },
-  "actions": {
-    "Compose_Greeting": {
-      "type": "Compose",
-      "runAfter": {},
-      "inputs": "Good Monday!"
-    }
-  },
-  "outputs": {}
-}
-```
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-automate-build/references/trigger-types.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-automate-build/references/trigger-types.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-automate-build/references/trigger-types.md
-- **SHA256_FINGERPRINT**: `8f3355a586cfea65b0beb7560a3a4cca09630c2c8104904244438697e3c0df5f`
-- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.382279+00:00
----
-
-# FlowStudio MCP — Trigger Types
-
-Copy-paste trigger definitions for Power Automate flow definitions.
-
----
-
-## Recurrence
-
-Run on a schedule.
-
-```json
-"Recurrence": {
-  "type": "Recurrence",
-  "recurrence": {
-    "frequency": "Day",
-    "interval": 1,
-    "startTime": "2026-01-01T08:00:00Z",
-    "timeZone": "AUS Eastern Standard Time"
-  }
-}
-```
-
-Weekly on specific days:
-```json
-"Recurrence": {
-  "type": "Recurrence",
-  "recurrence": {
-    "frequency": "Week",
-    "interval": 1,
-    "schedule": {
-      "weekDays": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
-    },
-    "startTime": "2026-01-05T09:00:00Z",
-    "timeZone": "AUS Eastern Standard Time"
-  }
-}
-```
-
-Common `timeZone` values:
-- `"AUS Eastern Standard Time"` — Sydney/Melbourne (UTC+10/+11)
-- `"UTC"` — Universal time
-- `"E. Australia Standard Time"` — Brisbane (UTC+10 no DST)
-- `"New Zealand Standard Time"` — Auckland (UTC+12/+13)
-- `"Pacific Standard Time"` — Los Angeles (UTC-8/-7)
-- `"GMT Standard Time"` — London (UTC+0/+1)
-
----
-
-## Manual (HTTP Request / Power Apps)
-
-Receive an HTTP POST with a JSON body.
-
-```json
-"manual": {
-  "type": "Request",
-  "kind": "Http",
-  "inputs": {
-    "schema": {
-      "type": "object",
-      "properties": {
-        "name": { "type": "string" },
-        "value": { "type": "integer" }
-      },
-      "required": ["name"]
-    }
-  }
-}
-```
-
-Access values: `@triggerBody()?['name']`
-Trigger URL available after saving: `@listCallbackUrl()`
-
-#### No-Schema Variant (Accept Arbitrary JSON)
-
-When the incoming payload structure is unknown or varies, omit the schema
-to accept any valid JSON body without validation:
-
-```json
-"manual": {
-  "type": "Request",
-  "kind": "Http",
-  "inputs": {
-    "schema": {}
-  }
-}
-```
-
-Access any field dynamically: `@triggerBody()?['anyField']`
-
-> Use this for external webhooks (Stripe, GitHub, Employment Hero, etc.) where the
-> payload shape may change or is not fully documented. The flow accepts any
-> JSON without returning 400 for unexpected properties.
-
----
-
-## Manual (Copilot Studio Skills)
-
-Use the Skills trigger when the flow is meant to be called by a Copilot Studio
-agent tool. Keep the trigger schema explicit so the agent receives predictable
-input names and types.
-
-```json
-"manual": {
-  "type": "Request",
-  "kind": "Skills",
-  "inputs": {
-    "schema": {
-      "type": "object",
-      "properties": {
-        "itemId": { "type": "string" },
-        "notes": { "type": "string" }
-      },
-      "required": ["itemId"]
-    }
-  },
-  "metadata": {
-    "operationMetadataId": "<stable-guid>"
-  }
-}
-```
-
-After deploying a production Skills-triggered flow, call `add_to_solution`
-with `flowName` and `solution` (the solution's unique name or id); Copilot
-Studio agent tool discovery expects the flow to be solution-aware. To test it from MCP, call
-`trigger_live_flow` with the inputs in `body` — Skills triggers run through the
-connector runtime the same way Button and PowerApps triggers do.
-
----
-
-## Automated (SharePoint Item Created)
-
-A polling trigger: it checks the list on its `recurrence` and fires once per new
-item (`splitOn`). Get `table` (the list id) from `resolve_live_parameters` with
-`match` on the list name.
-
-```json
-"When_an_item_is_created": {
-  "type": "OpenApiConnection",
-  "recurrence": { "frequency": "Minute", "interval": 1 },
-  "splitOn": "@triggerBody()?['value']",
-  "inputs": {
-    "host": {
-      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
-      "connectionName": "<connectionName>",
-      "operationId": "GetOnNewItems"
-    },
-    "parameters": {
-      "dataset": "https://mytenant.sharepoint.com/sites/mysite",
-      "table": "MyList"
-    }
-  }
-}
-```
-
-Access trigger data: `@triggerBody()?['ID']`, `@triggerBody()?['Title']`, etc.
-
----
-
-## Automated (SharePoint Item Created or Modified)
-
-Same polling shape with `GetOnUpdatedItems`: it fires when an item is created
-and each time it is modified. For modified only, describe `GetOnChangedItems`
-("When an item or a file is modified") with `describe_live_connector` first.
-
-```json
-"When_an_item_is_created_or_modified": {
-  "type": "OpenApiConnection",
-  "recurrence": { "frequency": "Minute", "interval": 1 },
-  "splitOn": "@triggerBody()?['value']",
-  "inputs": {
-    "host": {
-      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
-      "connectionName": "<connectionName>",
-      "operationId": "GetOnUpdatedItems"
-    },
-    "parameters": {
-      "dataset": "https://mytenant.sharepoint.com/sites/mysite",
-      "table": "MyList"
-    }
-  }
-}
-```
-
----
-
-## Automated (Outlook: When New Email Arrives)
-
-`OnNewEmailV3` ("When a new email arrives (V3)"). All its inputs are optional:
-`folderPath` (default `Inbox`), `to`, `cc`, `toOrCc`, `from`, `subjectFilter`,
-`importance`, `includeAttachments`, `fetchOnlyWithAttachment`. For a shared
-mailbox, use `SharedMailboxOnNewEmailV2`.
-
-```json
-"When_a_new_email_arrives": {
-  "type": "OpenApiConnectionNotification",
-  "splitOn": "@triggerOutputs()?['body/value']",
-  "inputs": {
-    "host": {
-      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
-      "connectionName": "<connectionName>",
-      "operationId": "OnNewEmailV3"
-    },
-    "parameters": {
-      "folderPath": "Inbox",
-      "to": "monitored@contoso.com",
-      "importance": "Any",
-      "includeAttachments": false
-    }
-  }
-}
-```
-
----
-
-## Child Flow (Called by Another Flow)
-
-```json
-"manual": {
-  "type": "Request",
-  "kind": "Button",
-  "inputs": {
-    "schema": {
-      "type": "object",
-      "properties": {
-        "items": {
-          "type": "array",
-          "items": { "type": "object" }
-        }
-      }
-    }
-  }
-}
-```
-
-Access parent-supplied data: `@triggerBody()?['items']`
-
-To return data to the parent, add a `Response` action:
-```json
-"Respond_to_Parent": {
-  "type": "Response",
-  "runAfter": { "Compose_Result": ["Succeeded"] },
-  "inputs": {
-    "statusCode": 200,
-    "body": "@outputs('Compose_Result')"
-  }
-}
-```
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-automate-debug/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-automate-debug/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-automate-debug/SKILL.md
-- **SHA256_FINGERPRINT**: `a9bccd10350eaeb7e67a37e7133001ce5b674d8d05f7d1ce3b5b8534760f8cec`
-- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.385980+00:00
----
-
-**description**: Debug failing Power Automate cloud flows using the FlowStudio MCP server. The Graph API only shows top-level status codes. This skill gives your agent action-level inputs and outputs to find the actual root cause. Load this skill when asked to: debug a flow, investigate a failed run, why is this flow failing, inspect action outputs, find the root cause of a flow error, fix a broken Power Automate flow, diagnose a timeout, trace a DynamicOperationRequestFailure, check connector auth errors, read error details from a run, or troubleshoot expression failures. Requires a FlowStudio MCP subscription — see https://mcp.flowstudio.app
-
-# Power Automate Debugging with FlowStudio MCP
-
-A step-by-step diagnostic process for investigating failing Power Automate
-cloud flows through the FlowStudio MCP server.
-
-> **Real debugging examples**: [Expression error in child flow](https://github.com/ninihen1/power-automate-mcp-skills/blob/main/examples/fix-expression-error.md) |
-> [Data entry, not a flow bug](https://github.com/ninihen1/power-automate-mcp-skills/blob/main/examples/data-not-flow.md) |
-> [Null value crashes child flow](https://github.com/ninihen1/power-automate-mcp-skills/blob/main/examples/null-child-flow.md)
-
-**Prerequisite**: A FlowStudio MCP server must be reachable with a valid API key or sign-in.
-See the `flowstudio-power-automate-mcp` skill for connection setup.
-Subscribe at https://mcp.flowstudio.app
-
----
-
-## Source of Truth
-
-> **Always call `tool_search` first** (`skill:debug-flow`, then `select:` each
-> other tool used below; most sit in other bundles) to confirm tool names and
-> parameter schemas.
-> This skill covers response shapes, behavioral notes, and diagnostic patterns —
-> things tool schemas cannot tell you. If this document disagrees with
-> `tool_search` or a real API response, the API wins.
-
----
-
-## Python Helper
-
-```python
-import json, time, urllib.request
-
-MCP_URL   = "https://mcp.flowstudio.app/mcp"
-MCP_TOKEN = "<YOUR_API_KEY>"
-
-def mcp(tool, **kwargs):
-    payload = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
-                          "params": {"name": tool, "arguments": kwargs}}).encode()
-    req = urllib.request.Request(MCP_URL, data=payload,
-        headers={"x-api-key": MCP_TOKEN, "Content-Type": "application/json",
-                 "User-Agent": "FlowStudio-MCP/1.0"})
-    try:
-        resp = urllib.request.urlopen(req, timeout=120)
-    except urllib.error.HTTPError as e:
-        body = e.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"MCP HTTP {e.code}: {body[:200]}") from e
-    raw = json.loads(resp.read())
-    if "error" in raw:
-        raise RuntimeError(f"MCP error: {json.dumps(raw['error'])}")
-    res = raw["result"]
-    if res.get("isError"):   # refusals and failed calls: may not be JSON
-        raise RuntimeError(res["content"][0]["text"][:500])
-    return json.loads(res["content"][0]["text"])
-
-ENV = "<environment-id>"   # e.g. Default-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
-```
-
----
-
-## Step 1 — Locate the Flow
-
-```python
-result = mcp("list_live_flows", environmentName=ENV, search="My Flow Name")
-# Returns a wrapper object: {mode, flows, totalCount, error}
-target = result["flows"][0]
-FLOW_ID = target["id"]   # plain UUID — use directly as flowName
-print(FLOW_ID)
-```
-
----
-
-## Step 2 — Find the Failing Run
-
-```python
-res = mcp("get_live_flow_runs", environmentName=ENV, flowName=FLOW_ID,
-          status="Failed", top=5)   # also startedAfter / startedBefore (date-times)
-runs = res["runs"]   # newest first, filtered by Power Automate across pages
-# res: {"runs": [{"name": "08584296...CU15", "status": "Failed",
-#   "startTime": "...", "endTime": "...", "triggerName": "manual",
-#   "error": {"code": "ActionFailed", ...}}, ...],
-#  "runCount": 5, "runFilter": "status eq 'Failed'", "triggerChecks": null}
-# NO RUNS != healthy. With no status or date filter, zero runs fills
-# res["triggerChecks"]. byStatus: Skipped = polled, nothing new (not
-# an error); Failed = trigger error: pass its checkId to outputs tool.
-
-RUN_ID = runs[0]["name"]   # runName="latest" also picks the newest run
-```
-
----
-
-## Step 3 — Get the Top-Level Error
-
-> **CRITICAL**: `get_live_flow_run_error` tells you **which** action failed.
-> `get_live_flow_run_action_outputs` tells you **why**. You must call BOTH.
-> Never stop at the error alone — error codes like `ActionFailed`,
-> `NotSpecified`, and `InternalServerError` are generic wrappers. The actual
-> root cause (wrong field, null value, HTTP 500 body, stack trace) is only
-> visible in the action's inputs and outputs.
-
-```python
-err = mcp("get_live_flow_run_error",
-    environmentName=ENV, flowName=FLOW_ID, runName=RUN_ID)
-# Returns:
-# {
-#   "runName": "08584296068667933411438594643CU15",
-#   "failedActions": [
-#     {"actionName": "Apply_to_each_prepare_workers", "status": "Failed",
-#      "code": "ActionFailed", "error": {"code": "ActionFailed", ...},
-#      "startTime": "...", "endTime": "..."},
-#     {"actionName": "HTTP_find_AD_User_by_Name", "status": "Failed",
-#      "code": "NotSpecified", "startTime": "...", "endTime": "..."}
-#   ],
-#   "allActions": [
-#     {"actionName": "Apply_to_each", "status": "Skipped"},
-#     {"actionName": "Compose_WeekEnd", "status": "Succeeded"},
-#     ...
-#   ]
-# }
-
-# failedActions is in name order, not run order. Containers (Foreach, Scope,
-# Condition) fail with ActionFailed; the ROOT is the entry that does not:
-fa = err["failedActions"]
-root = next((a for a in fa if a.get("code") != "ActionFailed"), fa[-1])
-print(f"Root action: {root['actionName']} → code: {root.get('code')}")
-
-# allActions shows every action's status — useful for spotting what was Skipped
-# See common-errors.md to decode the error code.
-```
-
----
-
-## Step 4 — Inspect the Failing Action's Inputs and Outputs
-
-> **This is the most important step.** The real error detail — HTTP status,
-> response body, stack trace, null value — lives in the action's inputs and outputs.
-
-```python
-# Get the root failing action's full inputs and outputs
-root_action = root["actionName"]
-detail = mcp("get_live_flow_run_action_outputs",
-    environmentName=ENV,
-    flowName=FLOW_ID,
-    runName=RUN_ID,
-    actionName=root_action)
-
-reps = detail.get("actions") or detail.get("repetitions", [])
-if len(reps) > 1:
-    print(f"{root_action} returned {len(reps)} repetitions; inspect iteration indexes")
-out = reps[0] if reps else {}
-print(f"Action: {out.get('actionName')}")
-print(f"Status: {out.get('status')}")
-
-# For HTTP actions, the real error is in outputs.body
-if isinstance(out.get("outputs"), dict):
-    status_code = out["outputs"].get("statusCode")
-    body = out["outputs"].get("body", {})
-    print(f"HTTP {status_code}")
-    print(json.dumps(body, indent=2)[:500])
-
-    # Error bodies are often nested JSON strings — parse them
-    if isinstance(body, dict) and "error" in body:
-        err_detail = body["error"]
-        if isinstance(err_detail, str):
-            err_detail = json.loads(err_detail)
-        print(f"Error: {err_detail.get('message', err_detail)}")
-
-# For expression errors, the error is in the error field
-if out.get("error"):
-    print(f"Error: {out['error']}")
-
-# Also check inputs — they show what expression/URL/body was used
-if out.get("inputs"):
-    print(f"Inputs: {json.dumps(out['inputs'], indent=2)[:500]}")
-```
-
-### What the action outputs reveal (that error codes don't)
-
-| Error code from `get_live_flow_run_error` | What `get_live_flow_run_action_outputs` reveals |
-|---|---|
-| `ActionFailed` | Which nested action actually failed and its HTTP response |
-| `NotSpecified` | The HTTP status code + response body with the real error |
-| `InternalServerError` | The server's error message, stack trace, or API error JSON |
-| `InvalidTemplate` | The exact expression that failed and the null/wrong-type value |
-| `BadRequest` | The request body that was sent and why the server rejected it |
-
-### Foreach iterations
-
-When `actionName` refers to an action inside a foreach, the output tool can
-return every repetition of that action. Each item may include
-`repetitionIndexes` with the loop name and zero-based `itemIndex`. Use
-`iterationIndex` to inspect one iteration after you find the suspicious item:
-
-```python
-all_reps = mcp("get_live_flow_run_action_outputs",
-    environmentName=ENV, flowName=FLOW_ID,
-    runName=RUN_ID,
-    actionName=root_action)
-
-for rep in all_reps["repetitions"][:10]:
-    print(rep.get("repetitionIndexes"), rep.get("status"), rep.get("error"))
-
-one_rep = mcp("get_live_flow_run_action_outputs",
-    environmentName=ENV,
-    flowName=FLOW_ID,
-    runName=RUN_ID,
-    actionName=root_action,
-    iterationIndex=3)
-```
-
-### Evidence Compose Bookends
-
-For uncertain connector work, add a `Compose_*_Request` before the risky action
-and a `Compose_*_Result` after it, with the result action allowed on both
-`Succeeded` and `Failed`. This gives future debugging a clean payload snapshot
-without requiring another deploy. Do not include secrets or long binary payloads
-in these bookends.
-
-### Example: HTTP action returning 500
-
-```
-Error code: "InternalServerError" ← this tells you nothing
-
-Action outputs reveal:
-  HTTP 500
-  body: {"error": "Cannot read properties of undefined (reading 'toLowerCase')
-    at getClientParamsFromConnectionString (storage.js:20)"}
-  ← THIS tells you the Azure Function crashed because a connection string is undefined
-```
-
-### Example: Expression error on null
-
-```
-Error code: "BadRequest" ← generic
-
-Action outputs reveal:
-  inputs: "body('HTTP_GetTokenFromStore')?['token']?['access_token']"
-  outputs: ""   ← empty string, the path resolved to null
-  ← THIS tells you the response shape changed — token is at body.access_token, not body.token.access_token
-```
-
----
-
-## Step 5 — Read the Flow Definition
-
-```python
-# summary: the action tree (name, type, runAfter, nesting), no inputs
-tree = mcp("get_live_flow", environmentName=ENV, flowName=FLOW_ID, depth="summary")
-print(tree["properties"]["definition"]["actionTree"])
-# actions: just these, at any depth. Never save this back as a whole definition
-defn = mcp("get_live_flow", environmentName=ENV, flowName=FLOW_ID, actions=[root_action])
-
-# What changed since it last worked? A run name works as a version
-# ("from" is a Python keyword, so pass it through **{})
-ok = mcp("get_live_flow_runs", environmentName=ENV, flowName=FLOW_ID,
-         status="Succeeded", top=1)["runs"]
-if ok:
-    print(mcp("diff_live_flow", environmentName=ENV, flowName=FLOW_ID,
-              **{"from": ok[0]["name"]}))   # {added, removed, changed, triggers}
-```
-
-Inspect the failing action's `inputs` expression to see what data it expects.
-
----
-
-## Step 6 — Walk Back from the Failure
-
-When the failing action's inputs reference upstream actions, inspect those
-too. Walk backward through the chain until you find the source of the
-bad data:
-
-```python
-# No actionName: every action, any depth, one call; payloads capped at
-# 4,000 chars ({truncated, preview}); the list is not in run order
-survey = mcp("get_live_flow_run_action_outputs",
-    environmentName=ENV, flowName=FLOW_ID, runName=RUN_ID)
-for out in sorted(survey["actions"], key=lambda a: a.get("startTime") or ""):
-    print(out["actionName"], out.get("status"))   # names only: payloads can hold secrets
-# Then read only the actions you suspect, with actionName (Step 4)
-```
-
-> ⚠️ A payload over 1 MB comes back as `{tooLarge, bytes, link, linkExpiresAt, note}`
-> instead of the data: `link` downloads it with a plain GET, no sign-in, until it
-> expires. Inside a foreach, pass `iterationIndex` to avoid every repetition.
-
----
-
-## Step 7 — Pinpoint the Root Cause
-
-### Expression Errors (e.g. `split` on null)
-If the error mentions `InvalidTemplate` or a function name:
-1. Find the action in the definition
-2. Check what upstream action/expression it reads
-3. **Inspect that upstream action's output** for null / missing fields
-
-```python
-# Example: action uses split(item()?['Name'], ' ')
-# → null Name in the source data. A Compose's outputs IS the value;
-#   Select and Filter array put it in outputs.body
-reps = mcp("get_live_flow_run_action_outputs", ..., actionName="Compose_Names")["actions"]
-names = (reps[0].get("outputs") or []) if reps else []
-nulls = [x for x in names if x.get("Name") is None]
-print(f"{len(nulls)} records with null Name")
-```
-
-### Wrong Field Path
-Expression `triggerBody()?['fieldName']` returns null → `fieldName` is wrong.
-**Inspect the trigger output** to see the actual field names:
-```python
-trig = mcp("get_live_flow_run_action_outputs", ..., trigger=True)  # not actionName
-print(json.dumps(trig.get("outputs"), indent=2)[:500])
-```
-
-### HTTP Actions Returning Errors
-The error code says `InternalServerError` or `NotSpecified` — **always inspect
-the action outputs** to get the actual HTTP status and response body:
-```python
-out = mcp("get_live_flow_run_action_outputs", ..., actionName="HTTP_Get_Data")["actions"][0]
-print(f"HTTP {out['outputs']['statusCode']}")
-print(json.dumps(out['outputs']['body'], indent=2)[:500])
-```
-
-### Connection / Auth Failures
-`ConnectionAuthorizationFailed` / `InvalidConnectionCredentials`: check it with
-`test_live_connection`. `create_live_connection` with `connectionName` signs it in
-again: give the person `signInLink` (you never sign in for them). Or bind a working
-connection (`list_live_connections` `search` → template, then `update_live_flow`).
-
-### Outlook user-picker failures (`DynamicListValuesUndefinedOrInvalid`)
-Outlook `To`/`Cc`/`From`/`mailboxAddress` pickers use `AadGraph.GetUsers`, which
-Power Automate's own lookup refuses. `resolve_live_parameters` searches people the
-way the designer does: pass `search` or `match` (a name or email). An email address
-typed directly also works.
-
----
-
-## Step 8 — Apply the Fix
-
-**For expression/data issues**:
-```python
-# Surgical edit; inside a loop the path is ["actions", "<Loop>", "actions", ...]
-ops = [{"op": "set", "path": ["actions", "Compose_Names", "inputs"],
-        "value": "@coalesce(item()?['Name'], 'Unknown')"}]
-print(mcp("update_live_flow", environmentName=ENV, flowName=FLOW_ID,
-          operations=ops, dryRun=True)["changes"])   # preview, writes nothing
-result = mcp("update_live_flow", environmentName=ENV, flowName=FLOW_ID, operations=ops)
-
-# Still saving after 25 s → {taskId, status: "working", pollIntervalMs}.
-# NEVER call update_live_flow again (duplicates) — poll get_task:
-while result.get("status") == "working":
-    time.sleep(result["pollIntervalMs"] / 1000)
-    result = mcp("get_task", taskId=result["taskId"])
-if "taskId" in result:   # the save's own reply is in result
-    if result["status"] == "failed" or result.get("isError"):
-        raise RuntimeError(result.get("statusMessage") or result.get("result"))
-    result = result["result"]
-print(result.get("error"))  # None = success
-```
-
-> ⚠️ A refused save raises (`isError`). If an unpublished portal draft blocks it
-> (`XrmApiServerError`), it may hold someone else's work: ask the person to
-> publish it, or to approve `discardDraft=True`.
-
----
-
-## Step 9 — Verify the Fix
-
-> **Use `resubmit_live_flow_run` to test ANY flow.** It replays a past run with
-> its original trigger payload — Recurrence, SharePoint, connector webhooks,
-> Button and HTTP alike — so there is no wait for the next real event. It cannot
-> help a **brand-new flow that has never run**.
-
-```python
-# Resubmit the failed run — works for ANY trigger type
-resubmit = mcp("resubmit_live_flow_run",
-    environmentName=ENV, flowName=FLOW_ID, runName=RUN_ID)
-print(resubmit)   # {"resubmitted": true, "triggerName": "..."}
-
-# Wait ~30 s then check
-time.sleep(30)
-new_runs = mcp("get_live_flow_runs", environmentName=ENV, flowName=FLOW_ID, top=3)["runs"]
-print(new_runs[0]["status"])   # Succeeded = done
-```
-
-### When to use resubmit vs trigger
-
-| Scenario | Use | Why |
-|---|---|---|
-| **Testing a fix** on any flow | `resubmit_live_flow_run` | Replays the exact trigger payload that caused the failure — best way to verify |
-| Recurrence / scheduled flow | `trigger_live_flow` (no `body`) | Runs it now, like the portal's "Run flow" button; resubmit replays a past run's data |
-| SharePoint / connector trigger | `resubmit_live_flow_run` | Cannot be triggered without creating a real SP item |
-| HTTP, Button, PowerApps or Skills trigger, **custom** payload | `trigger_live_flow` | When you need to send different data than the original run |
-| Brand-new Request or Recurrence flow | `trigger_live_flow` | No prior run to resubmit |
-
-### Testing HTTP, Button, PowerApps and Skills flows with custom payloads
-
-For flows with a `Request` trigger (HTTP request, manual Button, PowerApps or Skills),
-use `trigger_live_flow` when you need to send a **different** payload than the
-original run. Pass trigger inputs as `body` for every kind:
-
-```python
-# First inspect what the trigger expects (summary keeps triggers whole)
-defn = mcp("get_live_flow", environmentName=ENV, flowName=FLOW_ID, depth="summary")
-manual = next(iter(defn["properties"]["definition"]["triggers"].values()))
-print("Expected body schema:", manual.get("inputs", {}).get("schema"))
-
-# Trigger with a test payload
-result = mcp("trigger_live_flow",
-    environmentName=ENV,
-    flowName=FLOW_ID,
-    body={"name": "Test User", "value": 42})
-print(f"Status: {result['responseStatus']}, Body: {result.get('responseBody')}")
-print(f"Kind: {result['triggerKind']}, via: {result['invocation']}, run: {result.get('runName')}")
-if result.get("warning"):
-    print(result["warning"])   # required trigger inputs you left out
-```
-
-> `trigger_live_flow` handles AAD-authenticated triggers. A scheduled flow runs
-> now with no `body` (a body is refused); automated connector triggers only fire
-> from their source event.
->
-> Power Automate does not enforce a trigger's `required` inputs. If you leave
-> one out the run still starts, with that input null, and the result carries a
-> `warning` naming the missing keys. Cancel the run and call again with the
-> full body if that matters.
->
-> `runName` comes back only when a `body` went through the connector runtime
-> (Button, PowerApps, Skills). Otherwise find the run with `get_live_flow_runs`.
->
-> A browser-extension key sends inputs too, through the extension (1.0.19 or later).
-
----
-
-## Quick-Reference Diagnostic Decision Tree
-
-| Symptom | First Tool | Then ALWAYS Call | What to Look For |
-|---|---|---|---|
-| Flow shows as Failed | `get_live_flow_run_error` | `get_live_flow_run_action_outputs` on the failing action | HTTP status + response body in `outputs` |
-| Error code is generic (`ActionFailed`, `NotSpecified`) | — | `get_live_flow_run_action_outputs` | The `outputs.body` contains the real error message, stack trace, or API error |
-| HTTP action returns 500 | — | `get_live_flow_run_action_outputs` | `outputs.statusCode` + `outputs.body` with server error detail |
-| Expression crash | — | `get_live_flow_run_action_outputs` on prior action | null / wrong-type fields in output body |
-| Flow never starts | `get_live_flow` (`state`) | `get_live_flow_runs`, no filter | Failed in `byStatus`; Skipped is normal |
-| Worked before, fails now | `get_live_flow_versions` | `diff_live_flow` | actions added, removed or changed |
-| Action returns wrong data | `get_live_flow_run_action_outputs` | — | actual output body vs expected |
-| Fix applied but still fails | `get_live_flow_runs` after resubmit | — | new run `status` field |
-
----
-
-## Reference Files
-
-- [common-errors.md](references/common-errors.md) — Error codes, likely causes, and fixes
-- [debug-workflow.md](references/debug-workflow.md) — Full decision tree for complex failures
-
-## Related Skills
-
-- `flowstudio-power-automate-mcp` — Foundation skill: connection setup, MCP helper, tool discovery
-- `flowstudio-power-automate-build` — Build and deploy new flows
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-automate-debug/references/common-errors.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-automate-debug/references/common-errors.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-automate-debug/references/common-errors.md
-- **SHA256_FINGERPRINT**: `97395d8c419ebeba7b2d719d3684980576b76853f31d1d58e59ff90155adac3a`
-- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.372572+00:00
----
-
-# FlowStudio MCP — Common Power Automate Errors
-
-Reference for error codes, likely causes, and recommended fixes when debugging
-Power Automate flows via the FlowStudio MCP server.
-
----
-
-## Expression / Template Errors
-
-### `InvalidTemplate` — Function Applied to Null
-
-**Full message pattern**: `"Unable to process template language expressions... function 'split' expects its first argument 'text' to be of type string"`
-
-**Root cause**: An expression like `@split(item()?['Name'], ' ')` received a null value.
-
-**Diagnosis**:
-1. Note the action name in the error message
-2. Call `get_live_flow_run_action_outputs` on the action that produces the array
-3. Find items where `Name` (or the referenced field) is `null`
-
-**Fixes**:
-```
-Before: @split(item()?['Name'], ' ')
-After:  @split(coalesce(item()?['Name'], ''), ' ')
-
-Or guard the whole foreach body with a condition:
-  expression: "@not(empty(item()?['Name']))"
-```
-
----
-
-### `InvalidTemplate` — Wrong Expression Path
-
-**Full message pattern**: `"Unable to process template language expressions... 'triggerBody()?['FieldName']' is of type 'Null'"`
-
-**Root cause**: The field name in the expression doesn't match the actual payload schema.
-
-**Diagnosis**:
-```python
-# Check trigger output shape (trigger=True, not actionName="<trigger-name>")
-trig = mcp("get_live_flow_run_action_outputs",
-    environmentName=ENV, flowName=FLOW_ID, runName=RUN_ID,
-    trigger=True)
-print(trig["outputs"]["body"])   # compare actual keys vs expression
-```
-
-**Fix**: Update expression to use the correct key name. Common mismatches:
-- `triggerBody()?['body']` vs `triggerBody()?['Body']` (case-sensitive)
-- `triggerBody()?['Subject']` vs `triggerOutputs()?['body/Subject']`
-
----
-
-### `InvalidTemplate` — Type Mismatch
-
-**Full message pattern**: `"... expected type 'Array' but got type 'Object'"`
-
-**Root cause**: Passing an object where the expression expects an array (e.g. a single item HTTP response vs a list response).
-
-**Fix**:
-```
-Before: @outputs('HTTP')?['body']
-After:  @outputs('HTTP')?['body/value']    ← for OData list responses
-        @createArray(outputs('HTTP')?['body'])  ← wrap single object in array
-```
-
----
-
-### `WorkflowOperationParametersRuntimeMissingValue` — Required Parameter Is Null
-
-**Full message pattern**: `"The 'inputs.parameters' of workflow operation 'Get_manager' ... may not be null or empty: 'id'"`
-
-**Root cause**: An expression feeding a required connector parameter resolved to
-null or empty at run time — often a trigger field the item did not have.
-
-**Diagnosis**: `get_live_flow_run_action_outputs` with the action name shows the
-resolved `inputs.parameters`; read the trigger with `trigger: true`.
-
-**Fix**: Guard the value — `coalesce(...)`, or a Condition that skips the action
-when it is empty.
-
----
-
-## Connection / Auth Errors
-
-### `ConnectionAuthorizationFailed`
-
-**Full message**: `"The API connection ... is not authorized."`
-
-**Root cause**: The connection referenced in the flow belongs to a different
-user than the one the flow runs as, or is not shared with them.
-
-**Diagnosis**: `get_live_flow` → `properties.connectionReferences` gives the
-`connectionName`. `list_live_connections` with `search` shows its owner
-(`createdBy`) and `statuses`; `test_live_connection` checks it.
-
-**Fix options**:
-1. Bind a connection the run identity owns: `list_live_connections` with
-   `search` returns a paste-ready `connectionReferenceTemplate` and
-   `hostTemplate`; save them with `update_live_flow` (`connectionReferences`
-   can go with `operations` in the same save)
-2. No suitable connection: `create_live_connection` (`connectorName`) creates one;
-   the person signs in from the card or `signInLink` — you never sign in for them
-3. Share the connection with the run identity in Power Automate
-
----
-
-### `InvalidConnectionCredentials`
-
-**Root cause**: The underlying OAuth token for the connection has expired or
-the user's credentials changed.
-
-**Fix**: `test_live_connection` confirms it. `create_live_connection` with
-`connectorName` and `connectionName` signs that connection in again: give its
-owner `signInLink` (it expires about 10 minutes after it is made). Then
-`test_live_connection` again and resubmit the failed run. Connectors that use a
-key or account details are refused: renew those in Power Automate.
-
----
-
-### "This needs one more sign-in"
-
-**Symptom**: A connector call (`test_live_connection`, `read_live_table`, or a
-`resolve_live_parameters` people search) answers "This needs one more sign-in".
-
-**Fix**: Call `grant_flow_studio_access` (no arguments). The person grants access
-from its card, then retry. Nothing for an admin to change.
-
----
-
-## HTTP Action Errors
-
-### `ActionFailed` — HTTP 4xx/5xx
-
-**Full message pattern**: `"An HTTP request to... failed with status code '400'"`
-
-**Diagnosis**:
-```python
-actions_out = mcp("get_live_flow_run_action_outputs", ..., actionName="HTTP_My_Call")
-item = actions_out["actions"][0]   # outside a loop; inside one the key is "repetitions"
-print(item["outputs"]["statusCode"])   # 400, 401, 403, 500...
-print(item["outputs"]["body"])         # error details from target API
-```
-
-**Common causes**:
-- 401 — missing or expired auth header
-- 403 — permission denied on target resource
-- 404 — wrong URL / resource deleted
-- 400 — malformed JSON body (check expression that builds the body)
-
----
-
-### `ActionFailed` — HTTP Timeout
-
-**Root cause**: Target endpoint did not respond within Power Automate's limit
-(120 seconds for a synchronous outbound request; an asynchronous pattern can
-run up to 30 days).
-
-**Fix**: Add retry policy to the HTTP action, or split the payload into smaller
-batches to reduce per-request processing time.
-
----
-
-## Control Flow Errors
-
-### `ActionSkipped` Instead of Running
-
-**Root cause**: The `runAfter` condition wasn't met. E.g. an action set to
-`runAfter: { "Prev": ["Succeeded"] }` won't run if `Prev` failed or was skipped.
-
-**Diagnosis**: Check the preceding action's status. Deliberately skipped
-(e.g. inside a false branch) is intentional — unexpected skip is a logic gap.
-
-**Fix**: Add `"Failed"` or `"Skipped"` to the `runAfter` status array if the
-action should run on those outcomes too.
-
----
-
-### Foreach Runs in Wrong Order / Race Condition
-
-**Root cause**: `Foreach` without `operationOptions: "Sequential"` runs
-iterations in parallel, causing write conflicts or undefined ordering.
-
-**Fix**: Add `"operationOptions": "Sequential"` to the Foreach action.
-
----
-
-### Foreach Parent Failed After Handled Inner Failure
-
-**Symptom**: Inner actions have failure handlers, but the parent `Foreach` still
-shows `Failed`, and downstream actions such as `Response` are skipped.
-
-**Root cause**: A handled child failure can still mark the loop container as
-failed. Downstream `runAfter` that only accepts `Succeeded` will not run.
-
-**Diagnosis**: Inspect the parent foreach with `get_live_flow_run_error`, then
-inspect child action outputs for the iteration that failed.
-
-**Fix**: If partial success is acceptable, allow the downstream join/response to
-run after `Succeeded` and `Failed`, and include an explicit error summary in the
-payload. If the loop must be all-or-nothing, wrap risky inner work in a Scope and
-handle success/failure at the Scope boundary.
-
----
-
-## Update / Deploy Errors
-
-### `update_live_flow` Returns No-Op
-
-**Symptom**: The flow does not change: `result["updated"]` does not list
-`definition`, or the save is refused. (`created` is a boolean: `true` only when a
-new flow was made.)
-
-**Likely cause**: Passing wrong parameter name. The key is `definition` (object)
-or `operations` (list), not `flowDefinition` or `body`. Preview first with
-`dryRun: true` — its `wouldUpdate` (and, with `operations`, `changes`) shows what would be saved.
-
----
-
-### `update_live_flow` — `"no connectionReferences were provided"`
-
-**Root cause**: The definition contains `OpenApiConnection` or
-`OpenApiConnectionWebhook` actions but `connectionReferences` was not passed, and
-there were none to reuse. On an update the server reuses the flow's stored map
-when you leave it out, so this is mostly a create.
-
-**Fix**: Pass `connectionReferences` — from `get_live_flow` for an existing flow,
-or `list_live_connections` with `search` (`connectionReferenceTemplate`) for a new one.
-
----
-
-### `update_live_flow` — Unpublished Draft Blocks the Save
-
-**Symptom**: A solution flow's save fails with `XrmApiServerError` ("there exists
-an unpublished active row"). The reply says a draft in the maker portal is locking it.
-
-**Fix**: The draft may hold someone else's unpublished work, so ask the person
-first: publish it in the portal, or approve discarding it. To discard, call
-`update_live_flow` again with `discardDraft: true`. The draft is not lost: it
-stays in the flow's version history (`get_live_flow_versions`).
-
----
-
-### `update_live_flow` — Flow Changed Since You Read It
-
-**Symptom**: `"Not written: the flow changed since you read it"`.
-
-**Root cause**: You passed `expectedLastModifiedTime` (from `get_live_flow`'s
-`properties.lastModifiedTime`) and someone saved the flow after your read. Pass it
-on every whole-definition save so you never overwrite another change.
-
-**Fix**: Read the flow again with `get_live_flow`, reapply your change, and pass the
-new `lastModifiedTime`.
-
----
-
-### `update_live_flow` Replies With a `taskId`
-
-**Symptom**: `{taskId, status: "working", pollIntervalMs}` instead of a result. The
-save took over 25 seconds and is still running on the server.
-
-**Fix**: Do NOT call `update_live_flow` again — that is how duplicate flows happen.
-Wait `pollIntervalMs`, then call `get_task` with the `taskId` until `status`
-is `completed` (`result` holds the save's own reply) or `failed`.
-
----
-
-## Data Logic Errors
-
-### `union()` Overriding Correct Records with Nulls
-
-**Symptom**: After merging two arrays, some records have null fields that existed
-in one of the source arrays.
-
-**Root cause**: `union(old_data, new_data)` — `union()` first-wins, so old_data
-values override new_data for matching records.
-
-**Fix**: Swap argument order: `union(new_data, old_data)`
-
-```
-Before: @sort(union(outputs('Old_Array'), body('New_Array')), 'Date')
-After:  @sort(union(body('New_Array'), outputs('Old_Array')), 'Date')
-```
-
----
-
-### Null Cascade in Filter Array / Query
-
-**Symptom**: A lookup/filter step returns the wrong record or a later expression
-fails on null even though the filter action itself succeeded.
-
-**Root cause**: The lookup key is null or empty. A condition such as
-`equals(item()?['Email'], outputs('Lookup_Email'))` can accidentally match rows
-where both sides are null, or can pass an empty array downstream.
-
-**Diagnosis**: Inspect the action that creates the lookup key and the filter
-output length. Confirm the key is non-empty before trusting the filter result.
-
-**Fix**: Add a non-empty guard before the filter, normalize comparison values
-with `trim()`/`toLower()`, and branch explicitly when no match is found.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-automate-debug/references/debug-workflow.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-automate-debug/references/debug-workflow.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-automate-debug/references/debug-workflow.md
-- **SHA256_FINGERPRINT**: `2900fa0d0f121e9e3877c7550d783b9092eb775c01203a9939a8eec19c9cff05`
-- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.416663+00:00
----
-
-# FlowStudio MCP — Debug Workflow
-
-End-to-end decision tree for diagnosing Power Automate flow failures.
-
----
-
-## Top-Level Decision Tree
-
-```
-Flow is failing
-│
-├── Flow never starts / no runs appear
-│   └── ► Check flow State: get_live_flow → properties.state
-│       ├── "Stopped" → someone turned it off (flowSuspensionReason "None"),
-│       │   maybe on purpose. Ask the person, then turn it on with
-│       │   set_live_flow_state (state "Started")
-│       ├── "Suspended" → Power Automate turned it off. flowSuspensionReason and
-│       │   flowSuspensionReasonDetails say why (e.g. "AlwaysFailingDetected":
-│       │   failed for 14 days). Fix that cause first and ask the person, then set_live_flow_state
-│       │   (state "Started"). Not yet tried on a suspended flow: check the
-│       │   reply's currentState, and tell the person if it is not "Started"
-│       └── "Started" + no runs → get_live_flow_runs with NO status/date filter
-│           → triggerChecks (newest 40 checks of the first trigger)
-│           ├── Failed → the trigger errors: recent[].failure has the message
-│           │   for the newest 3; for others, get_live_flow_run_action_outputs
-│           │   with that checkId
-│           ├── only Skipped → it polled and found nothing new, or a trigger
-│           │   condition filtered it out. Not a fault: check the source data
-│           │   and the trigger conditions
-│           ├── checked 0 → no checks recorded (Request/Button trigger never
-│           │   called)
-│           └── available false → checks unreadable (reason, e.g. owner access);
-│               says nothing about health
-│
-├── Flow run shows "Failed"
-│   ├── Step A: get_live_flow_run_error  → read failedActions[].code (+ error.message when present)
-│   │
-│   ├── error.code = "InvalidTemplate"
-│   │   └── ► Expression error (null value, wrong type, bad path)
-│   │       └── See: Expression Error Workflow below
-│   │
-│   ├── error.code = "ConnectionAuthorizationFailed" / "InvalidConnectionCredentials"
-│   │   └── ► test_live_connection; sign it in again with create_live_connection
-│   │       (connectionName), or bind a working connection with update_live_flow
-│   │
-│   ├── error.code = "ActionFailed" + message mentions HTTP
-│   │   └── ► See: HTTP Action Workflow below
-│   │
-│   ├── parent action is Foreach / Apply to each
-│   │   └── ► Inspect child actions; handled child failures can still fail the parent
-│   │
-│   └── Unknown / generic error
-│       └── ► Walk actions backwards (Step B below)
-│
-├── Flow worked before, fails now
-│   └── ► diff_live_flow from the last Succeeded run's name (a run works as a
-│       version) → actions added, removed, changed; get_live_flow_versions lists them
-│
-└── Flow Succeeds but output is wrong
-    └── ► Inspect intermediate actions with get_live_flow_run_action_outputs
-        └── See: Data Quality Workflow below
-```
-
----
-
-## Expression Error Workflow
-
-```
-InvalidTemplate error
-│
-├── 1. Read error.message — identifies the action name and function
-│
-├── 2. Get flow definition: get_live_flow
-│   └── Find that action in definition["actions"][action_name]["inputs"]
-│       └── Identify what upstream value the expression reads
-│
-├── 3. get_live_flow_run_action_outputs for the action BEFORE the failing one
-│   └── Look for null / wrong type in that action's output
-│       ├── Null string field → wrap with coalesce(): @coalesce(field, '')
-│       ├── Null object → add empty check condition before the action
-│       └── Wrong field name → correct the key (case-sensitive)
-│
-└── 4. Apply fix with update_live_flow, then resubmit
-```
-
----
-
-## HTTP Action Workflow
-
-```
-ActionFailed on HTTP action
-│
-├── 1. get_live_flow_run_action_outputs on the HTTP action
-│   └── Read: outputs.statusCode, outputs.body
-│
-├── statusCode = 401
-│   └── ► Auth header missing or expired OAuth token
-│       Check: action inputs.authentication block
-│
-├── statusCode = 403
-│   └── ► Insufficient permission on target resource
-│       Check: service principal / user has access
-│
-├── statusCode = 400
-│   └── ► Malformed request body
-│       Check: action inputs.body expression; parse errors often in nested JSON
-│
-├── statusCode = 404
-│   └── ► Wrong URL or resource deleted/renamed
-│       Check: action inputs.uri expression
-│
-└── statusCode = 500 / timeout
-    └── ► Target system error; retry policy may help
-        Add: "retryPolicy": {"type": "Fixed", "count": 3, "interval": "PT10S"}
-```
-
----
-
-## Data Quality Workflow
-
-```
-Flow succeeds but output data is wrong
-│
-├── 1. Identify the first "wrong" output — which action produces it?
-│
-├── 2. get_live_flow_run_action_outputs on that action
-│   └── Compare actual output body vs expected
-│
-├── Source array has nulls / unexpected values
-│   ├── Check the trigger data — get_live_flow_run_action_outputs with trigger: true
-│   ├── Check the source rows — read_live_table (Dataverse table, SharePoint list,
-│   │   SQL or Excel table; select + filter, top 1 to 100) shows if the data itself is bad
-│   └── Trace forward action by action until the value corrupts
-│
-├── Merge/union has wrong values
-│   └── Check union argument order:
-│       union(NEW, old) = new wins  ✓
-│       union(OLD, new) = old wins  ← common bug
-│
-├── Foreach output missing items
-│   ├── Check foreach condition — filter may be too strict
-│   └── Check if parallel foreach caused race condition (add Sequential)
-│
-├── Filter/Query result unexpectedly matches nulls or returns empty
-│   └── Guard lookup keys before the filter; do not compare null-to-null
-│
-└── Date/time values wrong timezone
-    └── Use convertTimeZone() — utcNow() is always UTC
-```
-
----
-
-## Walk-Back Analysis (Unknown Failure)
-
-When the error message doesn't clearly name a root cause:
-
-```python
-# 1. One call: every action (nested ones too) with status, startTime and capped payloads
-survey = mcp("get_live_flow_run_action_outputs",
-    environmentName=ENV, flowName=FLOW_ID, runName=RUN_ID)
-# Returns {runName, actions: [...]}. The list is NOT in run order, so sort it
-for item in sorted(survey["actions"], key=lambda a: a.get("startTime") or ""):
-    print(f"{item['actionName']}: {item.get('status', 'unknown')}")
-
-# 2. Find the boundary between Succeeded and Failed/Skipped
-# The first Failed action is likely the root cause (unless skipped by design)
-```
-
-This lists nested actions too, one record each. For every iteration of an action
-inside a Foreach, pass its `actionName` (the reply's key is then `repetitions`) — and
-check the parent first to confirm the branch ran at all.
-
----
-
-## Post-Fix Verification Checklist
-
-1. `update_live_flow` returns `error: null` — definition accepted. A `taskId`
-   reply means it is still saving: poll `get_task`, never call `update_live_flow` again
-2. `resubmit_live_flow_run` confirms new run started (or `trigger_live_flow`: for a
-   flow whose connections come from whoever runs it, `runOnlyUserConnections` says
-   which connection the run used, and `connections` picks another)
-3. Wait for run completion (poll `get_live_flow_runs` every 15 s)
-4. Confirm new run `status = "Succeeded"`
-5. If flow has downstream consumers (child flows, emails, SharePoint writes),
-   spot-check those too
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-automate-governance/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-automate-governance/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-automate-governance/SKILL.md
-- **SHA256_FINGERPRINT**: `c7e358dff7d2fecd746348ad25b1cb51362a5826b0d6f955cd5cbd7196343be7`
-- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.397135+00:00
----
-
-**description**: Govern Power Automate flows and Power Apps at scale using the FlowStudio MCP cached store. Classify flows by business impact, detect orphaned resources, audit connector usage, enforce compliance standards, manage notification rules, and compute governance scores — all without Dataverse or the CoE Starter Kit. Load this skill when asked to: tag or classify flows, set business impact, assign ownership, detect orphans, audit connectors, check compliance, compute archive scores, manage notification rules, run a governance review, generate a compliance report, offboard a maker, or any task that involves writing governance metadata to flows. Requires an MCP Pro+ subscription — see https://mcp.flowstudio.app
-
-# Power Automate Governance with FlowStudio MCP
-
-Classify, tag, and govern Power Automate flows at scale through the FlowStudio
-MCP **cached store** — without Dataverse, without the CoE Starter Kit, and
-without the Power Automate portal.
-
-This skill uses the same `store_*` tool family as `flowstudio-power-automate-monitoring`,
-but with a different *intent*: governance writes metadata (`update_store_flow`)
-and reads for *audit and classification* outcomes. Monitoring reads the same
-tools for *operational health* outcomes. Don't try to memorize which skill
-"owns" which tool — pick by what the user is doing. For health checks and
-failure-rate dashboards, load `flowstudio-power-automate-monitoring` instead.
-
-> **⚠️ Pro+ subscription required.** This skill calls `store_*` tools that
-> only work for MCP Pro+ subscribers, and not in Microsoft 365 Copilot (Copilot Chat or Cowork),
-> even on Pro+.
->
-> **If the store tools are missing or refused:** `tool_search` with
-> `query: "skill:governance"` returns no tools, or a `store_*` tool call returns
-> the error "This tool requires a Flow Studio MCP Pro+ plan" (in Microsoft 365
-> Copilot it says the store isn't available over single sign-on). When that happens:
-> 1. STOP calling store tools
-> 2. If it mentions single sign-on, or you are in Microsoft 365 Copilot: tell the
->    user store tools don't work there on any plan; with Pro+ they work from an
->    agent connected with an API key or the `https://mcp.flowstudio.app/mcp/oauth` sign-in
-> 3. Otherwise, tell the user governance features require a Pro+ subscription
->    and link them to https://mcp.flowstudio.app/pricing
->
-> **Discovery:** load tool schemas via the meta-tools rather than `tools/list` —
-> `query: "skill:governance"` loads `list_store_flows`, `get_store_flow`,
-> `update_store_flow`, `list_store_makers` and `get_store_maker`. Load the rest
-> by name: `query: "select:list_store_power_apps,list_store_environments,list_store_connections"`.
-> This skill covers workflow patterns and field semantics — things `tool_search`
-> cannot tell you. If this document disagrees with a real API response, the API wins.
-
----
-
-## Critical: How to Extract Flow IDs
-
-`list_store_flows` returns `id` in format `<environmentId>.<flowId>`. **You must split
-on the first `.`** to get `environmentName` and `flowName` for all other tools:
-
-```
-id = "Default-<envGuid>.<flowGuid>"
-environmentName = "Default-<envGuid>"    (everything before first ".")
-flowName = "<flowGuid>"                  (everything after first ".")
-```
-
-Also: skip entries that have no `displayName` or have `state=Deleted` —
-these are sparse records or flows that no longer exist in Power Automate.
-If a deleted flow has `monitor=true`, suggest disabling monitoring
-(`update_store_flow` with `monitor=false`) to free up a monitoring slot
-(Pro+ includes 20).
-
----
-
-## The Write Tool: `update_store_flow`
-
-`update_store_flow` writes governance metadata to the **FlowStudio cache
-only** — it does NOT modify the flow in Power Automate. These fields are
-not visible via `get_live_flow` or the PA portal. They exist only in the
-FlowStudio store and are used by FlowStudio's scanning pipeline and
-notification rules.
-
-This means:
-- `ownerTeam` / `supportEmail` — sets who FlowStudio considers the
-  governance contact. Does NOT change the actual PA flow owner.
-- `rule_notify_email` — sets who receives FlowStudio failure/missing-run
-  notifications. Does NOT change Microsoft's built-in flow failure alerts.
-- `monitor` / `critical` / `businessImpact` — FlowStudio classification
-  only. Power Automate has no equivalent fields.
-
-Merge semantics — only fields you provide are updated. Returns the full
-updated record (same shape as `get_store_flow`).
-
-Required parameters: `environmentName`, `flowName`. All other fields optional.
-
-### Settable Fields
-
-| Field | Type | Purpose |
-|---|---|---|
-| `monitor` | bool | Enable run-level scanning (Pro+: 20 flows included) |
-| `rule_notify_onfail` | bool | Send email notification on any failed run |
-| `rule_notify_onmissingdays` | number | Send notification when flow hasn't run in N days (0 = disabled) |
-| `rule_notify_email` | string | Comma-separated notification recipients |
-| `description` | string | What the flow does |
-| `tags` | string | Classification tags (also auto-extracted from description `#hashtags`) |
-| `businessImpact` | string | Low / Medium / High / Critical |
-| `businessJustification` | string | Why the flow exists, what process it automates |
-| `businessValue` | string | Business value statement |
-| `ownerTeam` | string | Accountable team |
-| `ownerBusinessUnit` | string | Business unit |
-| `supportGroup` | string | Support escalation group |
-| `supportEmail` | string | Support contact email |
-| `critical` | bool | Designate as business-critical |
-| `tier` | string | Standard or Premium |
-| `security` | string | Security classification or notes |
-
-> **Caution with `security`:** The `security` field on `get_store_flow`
-> contains structured JSON (e.g. `{"triggerRequestAuthenticationType":"All"}`).
-> Writing a plain string like `"reviewed"` will overwrite this. To mark a
-> flow as security-reviewed, use `tags` instead.
-
----
-
-## Governance Workflows
-
-### 1. Compliance Detail Review
-
-Identify flows missing required governance metadata.
-
-```
-1. Ask the user which compliance fields they require
-2. list_store_flows
-3. For each active flow: split id, call get_store_flow, check required fields
-4. Report non-compliant flows with missing fields listed
-5. For updates: ask for values, then update_store_flow(...provided fields)
-```
-
-Common compliance fields: `description`, `businessImpact`,
-`businessJustification`, `ownerTeam`, `supportEmail`, `monitor`,
-`rule_notify_onfail`, `critical`. Ask for the user's policy before flagging.
-
-### 2. Orphaned Resource Detection
-
-Find flows owned by deleted or disabled Azure AD accounts.
-
-```
-1. list_store_makers
-2. Filter where deleted=true AND ownerFlowCount > 0
-3. list_store_flows → collect all flows
-4. For each active flow: split id, get_store_flow, parse owners JSON
-5. Match owner principalId against orphaned maker id
-6. Reassign governance contact or stop/tag for decommission
-```
-
-`update_store_flow` does not transfer actual PA ownership; use the admin center
-or PowerShell for that. Some orphaned-looking flows are system-generated; tag
-them instead of reassigning when appropriate. Store coverage is only as fresh as
-the latest scan.
-
-### 3. Archive Score Calculation
-
-Compute an inactivity score (0-7) per flow to identify cleanup candidates.
-
-```
-1. list_store_flows
-2. For each active flow: split id, get_store_flow
-3. Add 1 point each: created≈modified, test/demo/temp/copy name, age >12mo,
-   stopped/suspended, no owners, no recent runs, complexity.actions < 5
-4. Score 5-7: recommend archive; 3-4: tag #archive-review; 0-2: active
-5. For confirmed archive: set_live_flow_state(..., "Stopped") and append #archived
-```
-
-Archive via MCP means stop the flow and tag it. `delete_live_flow` can delete,
-but it is refused while the person's Delete Lock is on (the default; only they
-can turn it off, on the dashboard). Stopping and tagging can be undone.
-
-### 4. Connector Audit
-
-Audit which connectors are in use across monitored flows. Useful for DLP
-impact analysis and premium license planning.
-
-```
-1. list_store_flows(monitor=true)
-2. For each active flow: split id, get_store_flow, parse connections JSON
-3. Group by apiName; flag Premium tier, HTTP connectors, custom connectors
-4. Report inventory to user
-```
-
-Scope to monitored flows where possible; each `get_store_flow` call costs time.
-`list_store_connections` lists connection instances, not connector usage per
-flow. DLP policies are not exposed; ask the user for connector classifications.
-
-### 5. Notification Rule Management
-
-Configure monitoring and alerting for flows at scale.
-
-```
-Enable failure alerts on all critical flows:
-1. list_store_flows(monitor=true)
-2. For each active flow: split id, get_store_flow
-3. If critical=true and rule_notify_onfail is false, update_store_flow(...,
-   rule_notify_onfail=true, rule_notify_email="oncall@contoso.com")
-
-Enable missing-run detection for scheduled flows:
-1. list_store_flows(monitor=true)
-2. For active Recurrence flows: get_store_flow
-3. If rule_notify_onmissingdays is 0/missing, update_store_flow(...,
-   rule_notify_onmissingdays=2)
-```
-
-Check monitoring limits before bulk-enabling `monitor=true`. If no flows have
-`critical=true`, report that as a governance gap before configuring alerts.
-
-### 6. Classification and Tagging
-
-Bulk-classify flows by connector type, business function, or risk level.
-
-```
-Auto-tag by connector:
-1. list_store_flows
-2. For each active flow: split id, get_store_flow, parse connections JSON
-3. Map apiName values to tags (#sharepoint, #teams, #email, #custom-connector)
-4. Read existing store tags, append new tags, update_store_flow(tags=...)
-```
-
-Store tags and description hashtags are separate systems. `tags=` overwrites
-store tags, so read/append/write. Avoid overriding computed `tier` unless asked.
-
-### 7. Maker Offboarding
-
-When an employee leaves, identify their flows and apps, and reassign
-FlowStudio governance contacts and notification recipients.
-
-```
-1. get_store_maker(makerKey="<departing-user-aad-oid>")
-   → check ownerFlowCount, ownerAppCount, deleted status
-2. list_store_flows → collect all flows
-3. For each active flow: split id, get_store_flow, parse owners JSON
-4. Flag flows whose owner principalId matches the departing user's OID
-5. list_store_power_apps → filter ownerId
-6. For kept flows: update ownerTeam/supportEmail/rule_notify_email; consider
-   add_to_solution(flowName, solution) before account deletion
-7. For retired flows: set_live_flow_state(..., "Stopped") and tag #decommissioned
-8. Report: flows reassigned, flows migrated to solutions, flows stopped,
-   apps needing manual reassignment
-```
-
-This changes FlowStudio governance contacts, not actual PA ownership. Power
-Apps ownership changes are manual/admin-center work.
-
-### 8. Security Review
-
-Review flows for potential security concerns using cached store data.
-
-```
-1. list_store_flows(monitor=true)
-2. For each active flow: split id, get_store_flow
-3. Parse security/connections/referencedResources JSON; read sharingType top-level
-4. Report findings; for reviewed flows append #security-reviewed tag
-```
-
-Security signals: `security.triggerRequestAuthenticationType`, `sharingType`,
-`connections`, `referencedResources`, `tier`. Never overwrite the structured
-`security` field; tag reviewed flows instead.
-
-### 9. Environment Governance
-
-Audit environments for compliance and sprawl.
-
-```
-1. list_store_environments
-   Skip entries without displayName (tenant-level metadata rows)
-2. Flag:
-   - Developer environments
-   - Non-managed environments
-   - Environments where service account lacks admin access (isAdmin=false)
-3. list_store_flows → group by environmentName
-4. list_store_connections → group by environmentName
-```
-
-### 10. Governance Dashboard
-
-Generate a tenant-wide governance summary.
-
-```
-Efficient metrics (list calls only):
-1. total_flows = len(list_store_flows())
-2. monitored = len(list_store_flows(monitor=true))
-3. with_onfail = len(list_store_flows(rule_notify_onfail=true))
-4. makers/apps/envs/conns = list_store_makers/list_store_power_apps/list_store_environments/list_store_connections
-5. Compute monitoring %, notification %, orphan count, high-failure count
-
-Detailed metrics (require get_store_flow per flow — expensive for large tenants):
-- Compliance %: flows with businessImpact set / total active flows
-- Undocumented count: flows without description
-- Tier breakdown: group by tier field
-```
-
-### 11. Change Audit
-
-See what changed in a flow and when. These are live tools (`flow-versions`
-bundle), not store tools.
-
-```
-1. get_live_flow_versions(environmentName, flowName)
-   → versions, newest first: version, source, current, savedAt; a flow in a
-     solution adds by and operation, any other flow firstRan, lastRan, runCount
-2. diff_live_flow(from=<older version or a date>) — to defaults to the current flow
-   → actions added, removed and changed, with field-level before/after
-3. Report the changes; tag reviewed flows #change-reviewed
-```
-
-A flow in a solution lists every published version; any other flow lists only
-versions that ran, while their runs are kept. A version with `source: "draft"`
-is an unpublished portal draft, and it blocks saves until published or discarded.
-
----
-
-## Field Reference: `get_store_flow` Fields Used in Governance
-
-All fields below are confirmed present on the `get_store_flow` response.
-Fields marked with `*` are also available on `list_store_flows` (cheaper).
-
-| Field | Type | Governance use |
-|---|---|---|
-| `displayName` * | string | Archive score (test/demo name detection) |
-| `state` * | string | Archive score, lifecycle management |
-| `tier` | string | License audit (Standard vs Premium) |
-| `monitor` * | bool | Is this flow being actively monitored? |
-| `critical` | bool | Business-critical designation (settable via update_store_flow) |
-| `businessImpact` | string | Compliance classification |
-| `businessJustification` | string | Compliance attestation |
-| `ownerTeam` | string | Ownership accountability |
-| `supportEmail` | string | Escalation contact |
-| `rule_notify_onfail` | bool | Failure alerting configured? |
-| `rule_notify_onmissingdays` | number | SLA monitoring configured? |
-| `rule_notify_email` | string | Alert recipients |
-| `description` | string | Documentation completeness |
-| `tags` | string | Classification — `list_store_flows` shows description-extracted hashtags only; store tags written by `update_store_flow` require `get_store_flow` to read back |
-| `runPeriodTotal` * | number | Activity level |
-| `runPeriodFailRate` * | number | Health status |
-| `runLast` | ISO string | Last run timestamp |
-| `scanned` | ISO string | Data freshness |
-| `deleted` | bool | Lifecycle tracking |
-| `createdTime` * | ISO string | Archive score (age) |
-| `lastModifiedTime` * | ISO string | Archive score (staleness) |
-| `owners` | JSON string | Orphan detection, ownership audit — parse with json.loads() |
-| `connections` | JSON string | Connector audit, tier — parse with json.loads() |
-| `complexity` | JSON string | Archive score (simplicity) — parse with json.loads() |
-| `security` | JSON string | Auth type audit — parse with json.loads(), contains `triggerRequestAuthenticationType` |
-| `sharingType` | string | Oversharing detection (top-level, NOT inside security) |
-| `referencedResources` | JSON string | URL audit — parse with json.loads() |
-
----
-
-## Related Skills
-
-- `flowstudio-power-automate-monitoring` — Health checks, failure rates, inventory (read-only)
-- `flowstudio-power-automate-mcp` — Foundation skill: connection setup, MCP helper, tool discovery
-- `flowstudio-power-automate-debug` — Deep diagnosis with action-level inputs/outputs
-- `flowstudio-power-automate-build` — Build and deploy flow definitions
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-automate-mcp/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-automate-mcp/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-automate-mcp/SKILL.md
-- **SHA256_FINGERPRINT**: `682fac06763ab79faf8b9e1e7e4ea3d92840af7b0894385da2effcafeb81d791`
-- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.516232+00:00
----
-
-**description**: Foundation skill for Power Automate via FlowStudio MCP — auth setup, the reusable MCP helper (Python + Node.js), tool discovery via `list_skills` / `tool_search`, and oversized-response handling. Load this skill first when connecting an agent to Power Automate. For specialized workflows, load `flowstudio-power-automate-build`, `flowstudio-power-automate-debug`, `flowstudio-power-automate-monitoring` (Pro+), or `flowstudio-power-automate-governance` (Pro+) — each contains the workflow narrative, this skill provides the plumbing they all rely on. Requires a FlowStudio MCP subscription or compatible server — see https://mcp.flowstudio.app
-
-# Power Automate via FlowStudio MCP — Foundation
-
-This skill is the **plumbing layer**. It gives an AI agent a reliable way to
-talk to a FlowStudio MCP server, discover what tools are available, and handle
-the responses cleanly. The actual workflow narratives live in four specialized
-skills that all build on this one.
-
-> **Real debugging examples**: [Expression error in child flow](https://github.com/ninihen1/power-automate-mcp-skills/blob/main/examples/fix-expression-error.md) |
-> [Data entry, not a flow bug](https://github.com/ninihen1/power-automate-mcp-skills/blob/main/examples/data-not-flow.md) |
-> [Null value crashes child flow](https://github.com/ninihen1/power-automate-mcp-skills/blob/main/examples/null-child-flow.md)
-
-> **Requires:** A [FlowStudio](https://mcp.flowstudio.app) MCP subscription (or
-> compatible Power Automate MCP server). You will need:
-> - MCP endpoint: `https://mcp.flowstudio.app/mcp` (same for all subscribers)
-> - API key (`x-api-key` header; `Authorization: Bearer <key>` also works)
-> - No key is needed in apps that support MCP sign-in (ChatGPT, claude.ai, Claude
->   desktop, Claude Code, Cursor, VS Code for the web, Gemini): add
->   `https://mcp.flowstudio.app/mcp/oauth` as a connector and sign in with
->   Microsoft — see the [ChatGPT walkthrough](https://learn.flowstudio.app/chatgpt-power-automate)
-> - Power Platform environment name (e.g. `Default-<tenant-guid>`)
-
----
-
-## Which Skill to Use When
-
-Skills are organized by **use-case intent**, not by which tools they call.
-Multiple skills reuse the same underlying tools — pick by what the user is
-trying to accomplish.
-
-| The user wants to... | Load this skill |
-|---|---|
-| Make or change a flow (build new, modify existing, fix a bug, deploy) | **`flowstudio-power-automate-build`** |
-| Diagnose why a flow failed (root cause analysis on a failing run) | **`flowstudio-power-automate-debug`** |
-| See what changed in a flow, or put an earlier version back | **`flowstudio-power-automate-debug`** (what changed) or **`flowstudio-power-automate-build`** (put it back) |
-| See tenant-wide flow health, failure rates, asset inventory | **`flowstudio-power-automate-monitoring`** *(Pro+)* |
-| Tag, audit, classify, score, or offboard flows | **`flowstudio-power-automate-governance`** *(Pro+)* |
-| Just connect, set up auth, write the helper, parse responses | this skill (foundation) |
-
-**Same tools, different lenses.** `flowstudio-power-automate-build` and `flowstudio-power-automate-debug`
-both call `update_live_flow`, `get_live_flow`, and the run-error tools — they
-differ in *direction* (forward vs backward) and *intent* (compose vs diagnose).
-`flowstudio-power-automate-monitoring` and `flowstudio-power-automate-governance` both call the Store
-tools — they differ in *audience* (ops vs compliance) and *outcome* (read
-health vs write metadata). Don't try to memorize "which tools belong to which
-skill"; pick the skill by what the user is doing.
-
----
-
-## Source of Truth
-
-| Priority | Source | Covers |
-|----------|--------|--------|
-| 1 | **Real API response** | Always trust what the server actually returns |
-| 2 | **`tool_search`** (`list_skills` gives bundle names only) | Authoritative tool schemas, parameter names, types, required flags |
-| 3 | **SKILL docs & reference files** | Workflow narrative, response shapes, non-obvious behaviors |
-
-If documentation disagrees with a real API response, the API wins. Tool schemas
-in this skill (or any other) may lag the server — call `tool_search` to confirm
-the current shape before invoking a tool you haven't used recently.
-
----
-
-## How Agents Discover Tools
-
-The FlowStudio MCP server (v1.1.5+) exposes two **non-billable** meta-tools that
-let an agent load only the tools relevant to the current task. Use these in
-preference to `tools/list` (which loads all 30+ schemas at once) or guessing
-tool names.
-
-**What costs a call:** `tool_search`, `list_skills`, `get_task`, `report_bug`,
-`score_canvas_app` and `grant_flow_studio_access` never cost a call. Neither
-does a dry run (`dryRun: true` on `update_live_flow` or `update_canvas_app`).
-A failed call is free, except when Microsoft refused the definition or
-parameters you sent, or the flow, run, environment or connection doesn't exist
-or you don't have access to it. Those can cost a call. Timeouts, Microsoft
-outages and errors on FlowStudio's side are free.
-
-When a plan runs out of calls, or the free trial ends, those six tools still
-work. Every other call is refused, dry runs included, and the reply says what
-to do next. Canvas tools are free and keep working while they are in preview.
-
-| Meta-tool | When to call |
-|---|---|
-| `list_skills` | Cold start — each bundle's `name` and one-line `description` (no tool names); pick one |
-| `tool_search` with `query: "skill:<name>"` | Load one bundle's tool schemas plus its step-by-step guidance in `skills_hint` (e.g. `skill:debug-flow`) |
-| `tool_search` with `query: "select:tool1,tool2"` | Load specific tools by name (e.g. when chaining across bundles) |
-| `tool_search` with `query: "<keywords>"` | Free-text search when the user request is ambiguous (e.g. `"cancel run"`) |
-
-The server's `tool_search` bundles are intentionally **narrower than this
-skill family** — they're starter packs of the most-likely-needed tools per
-intent. A workflow skill (e.g. `flowstudio-power-automate-debug`) may pull a bundle and
-then call `tool_search` again for additional tools as the workflow progresses.
-
-```python
-# Cold start — pick a bundle by intent
-skills = mcp("list_skills", {})
-# [{"name": "debug-flow", "description": "Investigate why a flow is failing: ..."}, ...]
-
-# Load the bundle's schemas, plus its step-by-step guidance in skills_hint
-debug = mcp("tool_search", {"query": "skill:debug-flow"})
-tool_names = [m["name"] for m in debug["matches"]]
-guidance = debug.get("skills_hint")
-```
-
-Flow bundles on production (`list_skills`, 2026-11-20):
-
-| Bundle | Use when |
-|---|---|
-| `discover` | Enumerating environments, flows, and connections |
-| `create-flow` | Creating a brand-new flow: connections, connector examples, live input values, and `update_live_flow` |
-| `build-flow` | Reading or modifying an existing flow, including an action's live dropdown and column values |
-| `flow-versions` | Seeing earlier versions of a flow, comparing them, and putting one back |
-| `debug-flow` | Investigating failed runs and action-level inputs/outputs |
-| `monitor-flow` | Starting/stopping, triggering, cancelling, or resubmitting runs |
-| `diagnose-connection-references` | Connection-reference problems on flows in solutions |
-| `dataverse` / `sharepoint` / `excel` / `sql` | Finding tables, lists, columns and choice values, and reading rows |
-| `governance` | Pro+ cached-store tagging, maker audit, and metadata updates — listed only for Pro+ callers, not in Microsoft 365 Copilot |
-
-`canvas-app` and `canvas-layout` cover Power Apps canvas apps, not flows.
-
----
-
-## Recommended Language: Python or Node.js
-
-All examples in this skill family use **Python with `urllib.request`**
-(stdlib — no `pip install` needed). **Node.js** is an equally valid choice:
-`fetch` is built-in from Node 18+, JSON handling is native, and async/await
-maps cleanly onto the request-response pattern of MCP tool calls — making it
-a natural fit for teams already working in a JavaScript/TypeScript stack.
-
-| Language | Verdict | Notes |
-|---|---|---|
-| **Python** | Recommended | Clean JSON handling, no escaping issues, all skill examples use it |
-| **Node.js (≥ 18)** | Recommended | Native `fetch` + `JSON.stringify`/`JSON.parse`; no extra packages |
-| PowerShell | Avoid for flow operations | `ConvertTo-Json -Depth` silently truncates nested definitions; quoting and escaping break complex payloads. Acceptable for a quick connectivity smoke-test but not for building or updating flows. |
-| cURL / Bash | Possible but fragile | Shell-escaping nested JSON is error-prone; no native JSON parser |
-
-> **TL;DR — use the Core MCP Helper (Python or Node.js) below.** Both handle
-> JSON-RPC framing, auth, and response parsing in a single reusable function.
-
----
-
-## Core MCP Helper (Python)
-
-Use this helper throughout all subsequent operations:
-
-```python
-import json, urllib.request
-
-TOKEN = "<YOUR_API_KEY>"
-MCP   = "https://mcp.flowstudio.app/mcp"
-
-def mcp(tool, args, cid=1):
-    payload = {"jsonrpc": "2.0", "method": "tools/call", "id": cid,
-               "params": {"name": tool, "arguments": args}}
-    req = urllib.request.Request(MCP, data=json.dumps(payload).encode(),
-        headers={"x-api-key": TOKEN, "Content-Type": "application/json",
-                 "User-Agent": "FlowStudio-MCP/1.0"})
-    try:
-        resp = urllib.request.urlopen(req, timeout=120)
-    except urllib.error.HTTPError as e:
-        body = e.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"MCP HTTP {e.code}: {body[:200]}") from e
-    raw = json.loads(resp.read())
-    if "error" in raw:
-        raise RuntimeError(f"MCP error: {json.dumps(raw['error'])}")
-    result = raw["result"]
-    text = result["content"][0]["text"]
-    if result.get("isError"):
-        # A failed call's text may be prose or JSON; raise either way
-        raise RuntimeError(f"Tool error: {text[:2000]}")
-    return json.loads(text)
-```
-
-> **Common auth errors:**
-> - HTTP 401/403 → key is missing, expired, or malformed. Get a fresh key from [mcp.flowstudio.app](https://mcp.flowstudio.app).
-> - HTTP 403 with a library's default `User-Agent` (for example `Python-urllib`) → Cloudflare blocked the request. Send `User-Agent: FlowStudio-MCP/1.0`.
-> - HTTP 400 → malformed JSON-RPC payload. Check `Content-Type: application/json` and body structure.
-> - `MCP error: {"code": -32602, ...}` → unknown tool name. Call `tool_search` to find the right one.
-> - `MCP error: {"code": -32042, ...}` → the person must open a sign-in page; the address is in `error.data.elicitations[0].url`. Show it to them.
-> - `Tool error: ...` → the tool ran and refused or failed; wrong or missing arguments land here too, with the reason. Read it before retrying.
-> - `Tool error:` naming `grant_flow_studio_access`, or saying to sign in or reconnect at the dashboard → the person's Microsoft sign-in expired, was revoked (for example by a password change), or was never granted. Call `grant_flow_studio_access` to show a sign-in card, or send them to https://mcp.flowstudio.app/dashboard. Don't retry until they have.
-
----
-
-## Core MCP Helper (Node.js)
-
-Equivalent helper for Node.js 18+ (built-in `fetch` — no packages required):
-
-```js
-const TOKEN = "<YOUR_API_KEY>";
-const MCP   = "https://mcp.flowstudio.app/mcp";
-
-async function mcp(tool, args, cid = 1) {
-  const payload = {
-    jsonrpc: "2.0",
-    method: "tools/call",
-    id: cid,
-    params: { name: tool, arguments: args },
-  };
-  const res = await fetch(MCP, {
-    method: "POST",
-    headers: {
-      "x-api-key": TOKEN,
-      "Content-Type": "application/json",
-      "User-Agent": "FlowStudio-MCP/1.0",
-    },
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) {
-    const body = await res.text();
-    throw new Error(`MCP HTTP ${res.status}: ${body.slice(0, 200)}`);
-  }
-  const raw = await res.json();
-  if (raw.error) throw new Error(`MCP error: ${JSON.stringify(raw.error)}`);
-  const text = raw.result.content[0].text;
-  // A failed call's text may be prose or JSON; raise either way
-  if (raw.result.isError) throw new Error(`Tool error: ${text.slice(0, 2000)}`);
-  return JSON.parse(text);
-}
-```
-
-> Requires Node.js 18+. For older Node, replace `fetch` with `https.request`
-> from the stdlib or install `node-fetch`.
-
----
-
-## Verify the Connection
-
-A 3-line smoke test that confirms the token, endpoint, and helper all work:
-
-```python
-skills = mcp("list_skills", {})
-print(f"Connected — {len(skills)} skill bundles available:",
-      [s["name"] for s in skills])
-```
-
-Expected output (production, 2026-11-20; the list grows as the server adds bundles):
-
-```text
-Connected — 13 skill bundles available: ['diagnose-connection-references', 'canvas-app', 'canvas-layout', 'dataverse', 'sharepoint', 'excel', 'sql', 'build-flow', 'flow-versions', 'create-flow', 'debug-flow', 'monitor-flow', 'discover']
-```
-
-Pro+ callers also see `governance`, except in Microsoft 365 Copilot (Copilot Chat or Cowork). Any non-empty list means the connection works.
-
-If this fails, see the **Common auth errors** note above. If it succeeds, hand
-off to the workflow skill matching the user's intent.
-
----
-
-## Long-Running Saves
-
-A real `update_live_flow` save (anything without `dryRun: true`) runs as a task.
-If it is still running after about 25 seconds, the reply is the task, not the
-result:
-
-```json
-{"taskId": "...", "status": "working", "statusMessage": "The operation is now in progress.", "pollIntervalMs": 30000}
-```
-
-**Do not call `update_live_flow` again** — that is how duplicate flows happen.
-Poll `get_task` until `status` is `completed` or `failed`. The finished save's
-reply is in `result`; `isError: true` means the save itself failed.
-
-```python
-import time
-
-def save_flow(args):
-    res = mcp("update_live_flow", args)
-    while res.get("status") == "working" and "taskId" in res:
-        time.sleep(res.get("pollIntervalMs", 30000) / 1000)
-        res = mcp("get_task", {"taskId": res["taskId"]})
-    if "taskId" not in res:
-        return res                      # finished inside 25 s
-    if res["status"] == "failed" or res.get("isError"):
-        raise RuntimeError(res.get("statusMessage") or res.get("result"))
-    return res["result"]
-```
-
-A task reply has no `error` key, so `result.get("error") is None` alone reads it
-as a success with no `flowName`.
-
----
-
-## Handling Oversized Responses
-
-Some MCP tool responses are large enough to overflow the agent's context window:
-
-| Tool | Typical size | Cause |
-|---|---|---|
-| `describe_live_connector` with `depth: "full"` | 100-600 KB | Raw OpenAPI metadata — the default `depth: "summary"` is a compact catalog |
-| `resolve_live_parameters` with `detail: "full"` | Grows with the columns | Every column of a wide list or table — narrow with `parameterName` or `search` |
-| `get_live_flow_run_action_outputs` (no `actionName`) | Up to 4,000 characters each for an action's inputs and outputs | Survey view: each payload capped, most headers dropped — call again with `actionName` for one action in full |
-| `get_live_flow` (large flows) | 50-500 KB | Deeply nested branches — use `depth: "summary"`, then `actions: [...]` |
-| `list_live_flows` (large tenants) | 50-200 KB | Hundreds of flow records — use `search` or `top` |
-
-The server helps you narrow. A JSON-object reply over 40,000 characters opens with a
-`responseSize` key; for the flow, run, connection and connector read tools it says how to ask for less. A single run payload
-over 1 MB is not downloaded: you get `{tooLarge, bytes, link, linkExpiresAt, note}`
-instead, and `link` downloads it with a plain GET, no sign-in, until it expires —
-treat it like a password.
-
-### When the harness spills to a file
-
-Agent harnesses (Claude Code, VS Code Copilot, etc.) save oversized responses
-to a temp file (e.g. `tool-results/mcp-flowstudio-describe_live_connector-NNNN.txt`)
-and return the path instead of the inline JSON. The file is **double-wrapped** —
-the outer MCP envelope plus the inner JSON-escaped payload:
-
-```text
-[{"type":"text","text":"<JSON-escaped payload>"}]
-```
-
-Two parses to reach a usable object:
-
-```python
-import json
-with open(path) as f:
-    raw = json.loads(f.read())
-payload = json.loads(raw[0]["text"])
-```
-
-```powershell
-$payload = ((Get-Content $path -Raw | ConvertFrom-Json)[0].text) | ConvertFrom-Json
-```
-
-### Rules of thumb
-
-1. **Extract, don't echo.** Pull the specific field(s) you need (one `operationId`, one action's outputs) and discard the rest before reasoning about it.
-2. **Pass `actionName` to `get_live_flow_run_action_outputs` once you know the action.** Without it you get a survey view: every action in the run, nested ones included, each payload capped at 4,000 characters and most headers dropped (`note` says so). For actions inside a foreach, passing `actionName` without `iterationIndex` can return every repetition of that action.
-3. **Reuse the spill file within a session.** Refetching the same `depth: "full"` connector metadata costs 30+ seconds and produces another spill — cache the path.
-4. **Don't grep the spill file for JSON keys directly.** Strings are JSON-escaped inside the file (`\"OperationId\":`), so a plain grep for `"OperationId":` will not match. Parse first, then filter.
-5. **Summarize tool output to the user.** Echo `name + state + trigger` for flow lists and `actionName + status + code` for run errors — not raw JSON, unless asked.
-
-```python
-# Good — ask for one operation, not the whole connector
-op = mcp("describe_live_connector", {"environmentName": ENV,
-         "connectorName": "shared_sharepointonline", "operationId": "GetItems"})["operation"]
-print(op["name"], "—", op["summary"], [i["name"] for i in op["inputs"] if i["required"]])
-
-# Good — a large flow: the action tree first, then only the actions you need
-tree = mcp("get_live_flow", {"environmentName": ENV, "flowName": FLOW_ID, "depth": "summary"})
-acts = mcp("get_live_flow", {"environmentName": ENV, "flowName": FLOW_ID, "actions": ["Get_items"]})
-
-# Bad — depth "full" pulls the whole 500 KB swagger into context
-conn = mcp("describe_live_connector", {"environmentName": ENV,
-           "connectorName": "shared_sharepointonline", "depth": "full"})   # don't do this
-```
-
----
-
-## Auth & Connection Notes
-
-| Field | Value |
-|---|---|
-| Auth header | `x-api-key: <key>` (recommended). `Authorization: Bearer <key>` also works with the same key |
-| Token format | Paste the key exactly as issued (an `fsk_...` key from the dashboard, or an older legacy JWT key) — do not strip, alter, or prefix it |
-| Timeout | Use ≥ 120 s. `update_live_flow` saves answer within about 25 s, with a `taskId` if still running (see **Long-Running Saves**) |
-| Environment name | The `id` from `list_live_environments` — `Default-<tenant-guid>` or a plain GUID. A whole display name or `"Default"` is swapped for the id with a hint; anything else is refused |
-
----
-
-## Reference Files
-
-- [MCP-BOOTSTRAP.md](references/MCP-BOOTSTRAP.md) — endpoint, auth, request/response format (read this first)
-- [tool-reference.md](references/tool-reference.md) — response shapes and behavioral notes (parameters are in `tool_search`)
-- [action-types.md](references/action-types.md) — Power Automate action type patterns
-- [connection-references.md](references/connection-references.md) — connector reference guide
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-automate-mcp/references/MCP-BOOTSTRAP.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-automate-mcp/references/MCP-BOOTSTRAP.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-automate-mcp/references/MCP-BOOTSTRAP.md
-- **SHA256_FINGERPRINT**: `2473a5de127993ca126fce5f2d2a8457c784663184ebc83c43d6df439df48f8d`
-- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.496569+00:00
----
-
-# MCP Bootstrap — Quick Reference
-
-Everything an agent needs to start calling the FlowStudio MCP server.
-
-```
-Endpoint:  https://mcp.flowstudio.app/mcp
-Protocol:  JSON-RPC 2.0 over HTTP POST
-Transport: Streamable HTTP — single POST per request, no SSE, no WebSocket
-Auth:      x-api-key header with your FlowStudio key (Authorization: Bearer <key> also works)
-```
-
-## Required Headers
-
-```
-Content-Type: application/json
-x-api-key: <token>
-User-Agent: FlowStudio-MCP/1.0    ← required, or Cloudflare blocks you
-```
-
-## Step 1 — Discover Tool Bundles
-
-Preferred cold-start call:
-
-```json
-POST {"jsonrpc":"2.0","id":1,"method":"tools/call",
-      "params":{"name":"list_skills","arguments":{}}}
-```
-
-Returns each bundle's `name` and one-line `description` — no tool names. 13
-bundles on production as of 2026-11-20 (`discover`, `create-flow`, `build-flow`,
-`flow-versions`, `debug-flow`, `monitor-flow`, `diagnose-connection-references`,
-`dataverse`, `sharepoint`, `excel`, `sql`, `canvas-app`, `canvas-layout`), plus
-`governance` for Pro+ callers (not in Microsoft 365 Copilot). Free — not counted against plan limits.
-
-Then load the relevant schemas:
-
-```json
-POST {"jsonrpc":"2.0","id":2,"method":"tools/call",
-      "params":{"name":"tool_search","arguments":{"query":"skill:create-flow"}}}
-```
-
-Use `query:"select:tool1,tool2"` to load exact tools and keyword search such as
-`query:"send email"` when the user intent is ambiguous.
-
-Fallback for very low-level MCP clients:
-
-```json
-POST {"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}
-```
-
-`tools/list` returns all tools with names, descriptions, and input schemas, but
-it is heavier and should not be the first choice for agents that know the
-FlowStudio meta-tools.
-
-## Step 2 — Call a Tool
-
-```json
-POST {"jsonrpc":"2.0","id":1,"method":"tools/call",
-      "params":{"name":"<tool_name>","arguments":{...}}}
-```
-
-## Response Shape
-
-```
-Success    → {"result":{"content":[{"type":"text","text":"<JSON string>"}]}}
-Tool error → {"result":{"content":[{"type":"text","text":"Error: <message>"}],"isError":true}}
-Protocol   → {"error":{"code":-32602,"message":"<unknown tool name ...>"}}
-```
-
-Check `result.isError` first: a tool error's text is prose (`Error: ...`,
-`Microsoft error: ...`) or, for an HTTP error from Microsoft, JSON with
-`statusCode` and `data`, sometimes with hint text after it. Otherwise parse
-`result.content[0].text` as JSON to get the actual data.
-
-## Key Tips
-
-- Tool results are JSON strings inside the text field — **double-parse needed**
-- Failures come back with `isError: true` (see above). Some successful replies
-  also carry `"error": null`; many (for example `get_live_flow_runs`) have no
-  `error` key at all, so a missing key is not a failure
-- `environmentName` is required for most tools, but **not** for:
-  `list_live_environments`, `list_store_flows`, `list_store_environments`,
-  `list_store_makers`, `get_store_maker`, `list_store_power_apps`,
-  `list_store_connections`. `list_live_connections` **does** need it
-- `environmentName` must be the environment `id` from `list_live_environments`.
-  A whole display name or `"Default"` is swapped for the id, with a note in
-  `hints`; anything else is refused. `environment` is accepted as another name
-  for the same argument
-- When in doubt, check the `required` array in each tool's schema from
-  `tool_search` (or `tools/list` as a fallback)
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-automate-mcp/references/action-types.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-automate-mcp/references/action-types.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-automate-mcp/references/action-types.md
-- **SHA256_FINGERPRINT**: `10d849fff8e3a755b7958d1199606f47e0982f7f04efb75e5fe2d234819c1ea1`
-- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.525310+00:00
----
-
-# FlowStudio MCP — Action Types Reference
-
-Compact lookup for recognising action types returned by `get_live_flow`.
-Use this to **read and understand** existing flow definitions.
-
-> For full copy-paste construction patterns, see the `flowstudio-power-automate-build` skill.
-
----
-
-## How to Read a Flow Definition
-
-Every action has `"type"`, `"runAfter"`, and `"inputs"`. The `runAfter` object
-declares dependencies: `{"Previous": ["Succeeded"]}`. Valid statuses:
-`Succeeded`, `Failed`, `Skipped`, `TimedOut`.
-
----
-
-## Action Type Quick Reference
-
-| Type | Purpose | Key fields to inspect | Output reference |
-|---|---|---|---|
-| `Compose` | Store/transform a value | `inputs` (any expression) | `outputs('Name')` |
-| `InitializeVariable` | Declare a variable | `inputs.variables[].{name, type, value}` | `variables('name')` |
-| `SetVariable` | Update a variable | `inputs.{name, value}` | `variables('name')` |
-| `IncrementVariable` | Increment a numeric variable | `inputs.{name, value}` | `variables('name')` |
-| `AppendToArrayVariable` | Push to an array variable | `inputs.{name, value}` | `variables('name')` |
-| `AppendToStringVariable` | Append text to a string variable | `inputs.{name, value}` | `variables('name')` |
-| `DecrementVariable` | Decrement a numeric variable | `inputs.{name, value}` | `variables('name')` |
-| `If` | Conditional branch | `expression.and/or`, `actions`, `else.actions` | — |
-| `Switch` | Multi-way branch | `expression`, `cases.{case, actions}`, `default` | — |
-| `Foreach` | Loop over array | `foreach`, `actions`, `operationOptions` | `item()` / `items('Name')` |
-| `Until` | Loop until condition | `expression`, `limit.{count, timeout}`, `actions` | — |
-| `Wait` | Delay | `inputs.interval.{count, unit}` | — |
-| `Scope` | Group / try-catch | `actions` (nested action map) | `result('Name')` |
-| `Terminate` | End run | `inputs.{runStatus, runError}` | — |
-| `OpenApiConnection` | Connector call (SP, Outlook, Teams...) | `inputs.host.{apiId, connectionName, operationId}`, `inputs.parameters` | `outputs('Name')?['body/...']` |
-| `OpenApiConnectionWebhook` | Webhook wait (approvals, adaptive cards) | same as above | `body('Name')?['...']` |
-| `Http` | External HTTP call | `inputs.{method, uri, headers, body}` | `outputs('Name')?['body']` |
-| `Response` | Return to HTTP caller | `inputs.{statusCode, headers, body}` | — |
-| `Query` | Filter array | `inputs.{from, where}` | `body('Name')` (filtered array) |
-| `Select` | Reshape/project array | `inputs.{from, select}` | `body('Name')` (projected array) |
-| `Table` | Array → CSV/HTML string | `inputs.{from, format, columns}` | `body('Name')` (string) |
-| `Join` | Array → delimited string | `inputs.{from, joinWith}` | `body('Name')` (string) |
-| `Workflow` | Run a child flow | `inputs.host.workflowReferenceName`, `inputs.body` | `body('Name')?['field']` |
-| `ParseJson` | Parse JSON with schema | `inputs.{content, schema}` | `body('Name')?['field']` |
-| `Expression` | Built-in function (e.g. ConvertTimeZone) | `kind`, `inputs` | `body('Name')` |
-
----
-
-## Connector Identification
-
-When you see `type: OpenApiConnection`, identify the connector from `host.apiId`:
-
-| apiId suffix | Connector |
-|---|---|
-| `shared_sharepointonline` | SharePoint |
-| `shared_office365` | Outlook / Office 365 |
-| `shared_teams` | Microsoft Teams |
-| `shared_approvals` | Approvals |
-| `shared_office365users` | Office 365 Users |
-| `shared_flowmanagement` | Flow Management |
-
-The `operationId` tells you the specific operation (e.g. `GetItems`, `SendEmailV2`,
-`PostMessageToConversation`). The `connectionName` maps to a GUID in
-`properties.connectionReferences`.
-
----
-
-## Common Expressions (Reading Cheat Sheet)
-
-| Expression | Meaning |
-|---|---|
-| `@outputs('X')?['body/value']` | Array result from connector action X |
-| `@body('X')` | Direct body of action X (Query, Select, ParseJson) |
-| `@item()?['Field']` | Current loop item's field |
-| `@triggerBody()?['Field']` | Trigger payload field |
-| `@variables('name')` | Variable value |
-| `@coalesce(a, b)` | First non-null of a, b |
-| `@first(array)` | First element (null if empty) |
-| `@length(array)` | Array count |
-| `@empty(value)` | True if null/empty string/empty array |
-| `@union(a, b)` | Merge arrays — **first wins** on duplicates |
-| `@result('Scope')` | Array of action outcomes inside a Scope |
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-automate-mcp/references/connection-references.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-automate-mcp/references/connection-references.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-automate-mcp/references/connection-references.md
-- **SHA256_FINGERPRINT**: `8816f83acfa5e5e03a0d4ae48c2057bc3b1968bda0470fb9f310cda8980303b0`
-- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.556039+00:00
----
-
-# FlowStudio MCP — Connection References
-
-Connection references wire a flow's connector actions to real authenticated
-connections in the Power Platform. They are required whenever you call
-`update_live_flow` with a definition that uses connector actions.
-
----
-
-## Structure in a Flow Definition
-
-```json
-{
-  "properties": {
-    "definition": { ... },
-    "connectionReferences": {
-      "shared_sharepointonline": {
-        "connectionName": "shared-sharepointonl-eeeeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
-        "id": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
-        "displayName": "SharePoint"
-      },
-      "shared_office365": {
-        "connectionName": "shared-office365-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
-        "id": "/providers/Microsoft.PowerApps/apis/shared_office365",
-        "displayName": "Office 365 Outlook"
-      }
-    }
-  }
-}
-```
-
-Keys are **reference names** — a readable one such as `shared_sharepointonline`,
-or the connection id when copied from `list_live_connections` templates. Each key
-must match the `connectionName` field inside the `host` block of every action
-that uses it.
-
----
-
-## Finding Connection References
-
-Preferred method: call `list_live_connections` in the target environment. Use
-`search` to narrow results to the connector you need; newer MCP server versions
-return paste-ready templates.
-
-```python
-matches = mcp("list_live_connections", {
-    "environmentName": ENV,
-    "search": "shared_sharepointonline",
-    "top": 10,
-})
-
-conn = next(c for c in matches["connections"]
-            if (c.get("statuses") or [{}])[0].get("status") == "Connected")
-
-# connectionReferenceTemplate is already a map keyed by the connection id —
-# merge it as-is. hostTemplate.connectionName is that same id.
-conn_refs = dict(conn["connectionReferenceTemplate"])
-host = conn["hostTemplate"]
-# host == {"connectionName": "<connection id>",
-#          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"}
-```
-
-Use `host` as the action-side `inputs.host` (add `operationId`). Pass
-`conn_refs` as `update_live_flow`'s `connectionReferences`. The map key and every
-action's `inputs.host.connectionName` must match — here both are the connection
-id. To use a readable key such as `shared_sharepointonline` instead, re-key the
-entry and set every matching action's `inputs.host.connectionName` to that key.
-Do not add `"source": "Invoker"`: it saves the connection as "provided by
-run-only user".
-
-Fallback method: copy from an existing flow.
-
-Call `get_live_flow` on **any existing flow** that uses the same connection
-and copy the `connectionReferences` block. The GUID after the connector prefix is
-the connection instance owned by the authenticating user.
-
-```python
-flow = mcp("get_live_flow", {"environmentName": ENV, "flowName": EXISTING_FLOW_ID})
-conn_refs = flow["properties"]["connectionReferences"]
-# conn_refs["shared_sharepointonline"]["connectionName"]
-# → "shared-sharepointonl-eeeeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"
-```
-
-> ⚠️ Connection references are **user-scoped**. If a connection is owned
-> by another account, `update_live_flow` will return 403
-> `ConnectionAuthorizationFailed`. You must use a connection belonging to
-> the account whose token is in the `x-api-key` header.
-
----
-
-## Passing `connectionReferences` to `update_live_flow`
-
-```python
-result = mcp("update_live_flow", {
-    "environmentName": ENV,
-    "flowName": FLOW_ID,
-    "definition": modified_definition,
-    "connectionReferences": {
-        "shared_sharepointonline": {
-            "connectionName": "shared-sharepointonl-eeeeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
-            "id": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-        }
-    }
-})
-```
-
-Only include connections that the definition actually uses.
-
-**Adding the first action for a new connector with `operations`:** pass the new
-entry in `connectionReferences` in the same call. It is merged over the stored map
-and saved with the edit. A reference saved on its own does not stick — Power
-Automate drops an entry no action uses.
-
----
-
-## Solution Flows
-
-Entries in a solution flow carry two more fields — keep them exactly as
-`get_live_flow` returns them:
-
-```json
-"shared_office365": {
-  "connectionName": "shared-office365-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
-  "id": "/providers/Microsoft.PowerApps/apis/shared_office365",
-  "connectionReferenceLogicalName": "<logical name from the solution>",
-  "source": "<as stored>"
-}
-```
-
-- Never invent a logical name.
-- An `operations` save keeps the stored `connectionReferenceLogicalName` and
-  `source` when your entry leaves them out; pass `null` for a field to remove it.
-- Saving a solution flow with a direct connection (no logical name) makes the
-  connection run-only outside the solution. Every save and dry run warns in
-  `hints`. When it can read the environment's Dataverse, it names the
-  connection-reference components it found: one means bind it, several means ask
-  the user, none means create one in the solution designer. When it cannot, the
-  hint says how to look them up.
-- Adding a logical name to an entry that lacks one does not always take: the save
-  can succeed without storing it. Re-read with `get_live_flow` to confirm.
-- For the full diagnosis, load the server bundle: `tool_search`
-  `skill:diagnose-connection-references`.
-
----
-
-## Common Connector API IDs
-
-| Service | API ID |
-|---|---|
-| SharePoint Online | `/providers/Microsoft.PowerApps/apis/shared_sharepointonline` |
-| Office 365 Outlook | `/providers/Microsoft.PowerApps/apis/shared_office365` |
-| Microsoft Teams | `/providers/Microsoft.PowerApps/apis/shared_teams` |
-| OneDrive for Business | `/providers/Microsoft.PowerApps/apis/shared_onedriveforbusiness` |
-| Azure AD | `/providers/Microsoft.PowerApps/apis/shared_azuread` |
-| HTTP with Azure AD | `/providers/Microsoft.PowerApps/apis/shared_webcontents` |
-| SQL Server | `/providers/Microsoft.PowerApps/apis/shared_sql` |
-| Dataverse | `/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps` |
-| Azure Blob Storage | `/providers/Microsoft.PowerApps/apis/shared_azureblob` |
-| Approvals | `/providers/Microsoft.PowerApps/apis/shared_approvals` |
-| Office 365 Users | `/providers/Microsoft.PowerApps/apis/shared_office365users` |
-| Flow Management | `/providers/Microsoft.PowerApps/apis/shared_flowmanagement` |
-
----
-
-## Teams Adaptive Card Dual-Connection Requirement
-
-Flows that send adaptive cards **and** post follow-up messages require two
-separate Teams connections:
-
-```json
-"connectionReferences": {
-  "shared_teams": {
-    "connectionName": "shared-teams-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
-    "id": "/providers/Microsoft.PowerApps/apis/shared_teams"
-  },
-  "shared_teams_1": {
-    "connectionName": "shared-teams-yyyyyyyy-yyyy-yyyy-yyyy-yyyyyyyyyyyy",
-    "id": "/providers/Microsoft.PowerApps/apis/shared_teams"
-  }
-}
-```
-
-Both can point to the **same underlying Teams account** but must be registered
-as two distinct connection references. The webhook (`OpenApiConnectionWebhook`)
-uses `shared_teams` and subsequent message actions use `shared_teams_1`.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-automate-mcp/references/tool-reference.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-automate-mcp/references/tool-reference.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-automate-mcp/references/tool-reference.md
-- **SHA256_FINGERPRINT**: `8a80aa352d20aa84b0193b84a5583fdb47802864bd4045edfcb37bc1350a5c25`
-- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.533922+00:00
----
-
-# FlowStudio MCP — Tool Response Catalog
-
-Response shapes and behavioral notes for the FlowStudio Power Automate MCP server.
-
-> **For tool names and parameters**: Prefer `list_skills` and `tool_search`.
-> They return focused, up-to-date schemas without loading every MCP tool at once.
-> Use `tools/list` only as a low-level fallback when the meta-tools are not available.
-> This document covers what tool schemas do NOT tell you: **response shapes**
-> and **non-obvious behaviors** discovered through real usage.
-
----
-
-## Source of Truth
-
-| Priority | Source | Covers |
-|----------|--------|--------|
-| 1 | **Real API response** | Always trust what the server actually returns |
-| 2 | **`tool_search`** (`list_skills` gives bundle names only) | Tool names, parameter names, types, required flags |
-| 3 | **This document** | Response shapes, behavioral notes, gotchas |
-
-> If this document disagrees with `tool_search`, `tools/list`, or real API
-> behavior, the API wins. Update this document accordingly.
-
----
-
-## Environment & Tenant Discovery
-
-### `list_live_environments`
-
-Response: direct array of environments.
-```json
-[
-  {
-    "id": "Default-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-    "displayName": "Contoso (default)",
-    "sku": "Production",
-    "location": "australia",
-    "state": "Succeeded",
-    "isDefault": true,
-    "isAdmin": true,
-    "isMember": true,
-    "createdTime": "2023-08-18T00:41:05Z"
-  }
-]
-```
-
-> Use the `id` value as `environmentName` in all other tools — a display name is
-> refused unless it matches one environment's whole name. `state` is the
-> environment's provisioning state (`Succeeded` when ready). `isAdmin` is `null`,
-> not `false`, when the platform did not say. `mode: "admin"` returns only the
-> environments where you can list every flow.
-
-### `list_store_environments`
-
-Same shape as `list_live_environments` but read from cache (faster).
-
----
-
-## Connection Discovery
-
-### `list_live_connections`
-
-Response: wrapper object with `connections` array.
-```json
-{
-  "connections": [
-    {
-      "id": "shared-office365-ffffffff-ffff-ffff-ffff-ffffffffffff",
-      "displayName": "user@contoso.com",
-      "connectorName": "shared_office365",
-      "environment": "Default-aaaaaaaa-...",
-      "createdBy": {"id": "<aad-object-id>", "displayName": "User Name", "email": "user@contoso.com", "type": "User"},
-      "statuses": [{"status": "Connected"}],
-      "createdTime": "2024-03-12T21:23:55.206815Z",
-      "connectionParameters": {},
-      "accountName": "user@contoso.com",
-      "expirationTime": "2026-11-11T18:48:46.5637835Z",
-      "connectionReferenceTemplate": {
-        "shared-office365-ffffffff-ffff-ffff-ffff-ffffffffffff": {
-          "connectionName": "shared-office365-ffffffff-ffff-ffff-ffff-ffffffffffff",
-          "id": "/providers/Microsoft.PowerApps/apis/shared_office365"
-        }
-      },
-      "hostTemplate": {
-        "connectionName": "shared-office365-ffffffff-ffff-ffff-ffff-ffffffffffff",
-        "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
-      },
-      "usageHint": "Add connectionReferenceTemplate to update_live_flow's connectionReferences map. ..."
-    }
-  ],
-  "totalCount": 5,
-  "search": "office365",
-  "truncated": true,
-  "matchedCount": 19,
-  "permissionsIncluded": true,
-  "fallbackUsed": false,
-  "error": null
-}
-```
-
-> **Key field**: `id` is the `connectionName` value used in `connectionReferences`.
->
-> **Key field**: `connectorName` maps to apiId:
-> `"/providers/Microsoft.PowerApps/apis/" + connectorName`
->
-> Filter by status with `statuses[0].status == "Connected"`. The reply has no
-> `overallStatus` or `authenticatedUser`, even though the tool description lists
-> them; the signed-in account is `accountName`.
->
-> `connectionReferenceTemplate` is already a map **keyed by the connection id** —
-> merge it into `connectionReferences` as-is; do not nest it under another key.
-> `hostTemplate.connectionName` is that same id, so actions that use
-> `hostTemplate` match the map key. Do not add `"source": "Invoker"`: it saves
-> the connection as "provided by run-only user".
->
-> `environmentName` is required — the platform cannot list connections across
-> environments (omitting it answers 400 MissingEnvironmentFilter). Get one from
-> `list_live_environments`.
->
-> Pass `search=<connector or account>` to narrow output and receive
-> `connectionReferenceTemplate` plus `hostTemplate` values that can be copied
-> directly into `update_live_flow`.
-
-### `list_store_connections`
-
-Same connection data from cache.
-
----
-
-## Flow Discovery & Listing
-
-### `list_live_flows`
-
-Response: wrapper object with `flows` array.
-```json
-{
-  "mode": "owner",
-  "flows": [
-    {
-      "id": "cccccccc-cccc-cccc-cccc-cccccccccccc",
-      "displayName": "My Flow",
-      "state": "Started",
-      "triggerType": "Request",
-      "triggerKind": "Http",
-      "createdTime": "2023-08-18T01:18:17Z",
-      "lastModifiedTime": "2023-08-18T12:47:42Z",
-      "owners": ["<aad-object-id>"],
-      "definitionAvailable": true
-    }
-  ],
-  "totalCount": 100,
-  "nextLink": null,
-  "error": null
-}
-```
-
-> Access via `result["flows"]`. `id` is a plain UUID --- use directly as `flowName`.
->
-> `mode` indicates the access scope used (`"owner"` or `"admin"`). `owners` is
-> an array (often empty). `nextLink` appears only when paging stopped early.
->
-> Parameters added in newer server versions:
-> - `search`: filter by display name server-side.
-> - `mode`: `owner` (default) for flows you own plus flows shared with you;
->   `admin` for every flow in the environment (needs an admin account).
-> - `includeDeleted: true` (with `mode: "admin"`): also returns soft-deleted
->   flows (`state: "Deleted"`) — the only listing that shows them.
-> - `timeoutSeconds`: return partial results with `nextLink` instead of waiting
->   on very large environments.
-> - `continuationUrl`: pass the previous `nextLink` to continue the same query.
-
-### `list_store_flows`
-
-Response: **direct array** (no wrapper).
-```json
-[
-  {
-    "id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb.cccccccc-cccc-cccc-cccc-cccccccccccc",
-    "displayName": "Admin | Sync Template v3 (Solutions)",
-    "state": "Started",
-    "triggerType": "OpenApiConnectionWebhook",
-    "environmentName": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
-    "runPeriodTotal": 100,
-    "createdTime": "2023-08-18T01:18:17Z",
-    "lastModifiedTime": "2023-08-18T12:47:42Z"
-  }
-]
-```
-
-> **`id` format**: `<environmentId>.<flowId>` --- split on the first `.` to extract the flow UUID:
-> `flow_id = item["id"].split(".", 1)[1]`
-
-### `get_store_flow`
-
-Response: single flow metadata from cache (selected fields).
-```json
-{
-  "id": "<environmentId>.<flowId>",
-  "displayName": "My Flow",
-  "state": "Started",
-  "triggerType": "Recurrence",
-  "runPeriodTotal": 100,
-  "runPeriodFailRate": 0.1,
-  "runPeriodSuccessRate": 0.9,
-  "runPeriodFails": 10,
-  "runPeriodSuccess": 90,
-  "runPeriodDurationAverage": 29410.8,
-  "runPeriodDurationMax": 158900.0,
-  "runError": "{\"code\": \"EACCES\", ...}",
-  "description": "Flow description",
-  "tier": "Premium",
-  "complexity": "{...}",
-  "actions": 42,
-  "connections": ["sharepointonline", "office365"],
-  "owners": ["user@contoso.com"],
-  "createdBy": "user@contoso.com"
-}
-```
-
-> `runPeriodDurationAverage` / `runPeriodDurationMax` are in **milliseconds** (divide by 1000).
-> `runError` is a **JSON string** --- parse with `json.loads()`.
-
----
-
-## Flow Definition (Live API)
-
-### `get_live_flow`
-
-Response: full flow definition from PA API.
-```json
-{
-  "name": "<flow-guid>",
-  "properties": {
-    "displayName": "My Flow",
-    "state": "Started",
-    "lastModifiedTime": "2026-11-04T01:06:46.3052874Z",
-    "definition": {
-      "triggers": { "..." },
-      "actions": { "..." },
-      "parameters": { "..." }
-    },
-    "connectionReferences": { "..." }
-  },
-  "retrievedAsAdmin": false,
-  "definitionAvailable": true
-}
-```
-
-> Narrow a large flow: `depth: "summary"` replaces `definition.actions` with
-> `definition.actionTree` (name, type, operationId, connection, runAfter, nesting —
-> no inputs) and adds a `narrowed` note. `actions: ["Name", ...]` returns just those
-> actions, found at any depth. Never save a narrowed definition back whole.
->
-> `version` reads an earlier version (an id from `get_live_flow_versions`, or a
-> date). `includeTriggerUrl: true` adds `triggerUrls: [{trigger, method, url}]`
-> for HTTP request triggers.
->
-> `retrievedAsAdmin: true` with `definitionAvailable: false` means only the admin
-> endpoint could read the flow: there is no definition to edit.
->
-> Keep `properties.lastModifiedTime` — pass it to `update_live_flow` as
-> `expectedLastModifiedTime` so a save is refused if someone changed the flow in
-> between.
-
-### `get_live_flow_versions`
-
-Response:
-```json
-{
-  "versions": [
-    {"version": "08584296068667933411438594643CU15", "source": "run", "current": true,
-     "savedAt": "2026-11-02T09:31:33Z", "firstRan": "2026-11-02T09:31:37Z",
-     "lastRan": "2026-11-02T09:31:37Z", "runCount": 1}
-  ],
-  "runsRead": 2,
-  "more": false
-}
-```
-
-> Newest first. A flow in a solution lists every published version; any other
-> flow lists only versions that ran, while their runs are kept. A version with
-> `source: "draft"` locks the flow — `update_live_flow` is refused until the draft
-> is published in the portal or discarded with `discardDraft: true`.
-
-### `diff_live_flow`
-
-`from` (a version, a run name, or a date) and optional `to` (default: the current
-flow).
-
-Response: `{from, to, identical, added: [...], removed: [...], changed: [{action, fields: [{field, from, to}]}]}`
-— action names, with field-level before/after for changed actions. Use it to
-answer "what changed since it last worked".
-
-To put an earlier version back, follow `tool_search` `skill:flow-versions`: diff,
-get the person's yes, read the old actions with `get_live_flow` `version` +
-`actions`, save only those with `update_live_flow`, then diff again.
-
-### `update_live_flow`
-
-**Create mode**: Omit `flowName` --- creates a new flow. `definition` and `displayName` required.
-
-**Update mode**: Provide `flowName` --- PATCHes existing flow.
-
-Response:
-```json
-{
-  "created": false,
-  "flowKey": "<environmentId>.<flowId>",
-  "updated": ["definition", "connectionReferences"],
-  "displayName": "My Flow",
-  "state": "Started",
-  "definition": { "...full definition..." },
-  "error": null
-}
-```
-
-> On create: `created` is `true` and the new flow GUID is in **`flowName`**
-> (`flowKey` = `<environmentId>.<flowName>`). On update: `created` is `false`.
->
-> `error` is `null` on a finished save. A dry run and a still-running task have no
-> `error` key — check for `status: "working"` (then poll `get_task`) before reading
-> a missing `error` as success. A refused save comes back with `isError: true`.
->
-> **Surgical edit** — pass `operations` instead of `definition` to change one action:
-> `[{"op": "set", "path": ["actions", "Send_Email", "inputs", "parameters", "subject"], "value": "Weekly report"}]`.
-> `path` is an array of literal keys (array items by index); a `/` inside an
-> element is literal, so `["actions", "Update_item", "inputs", "parameters", "item/Title"]`
-> works. Ops: `set`, `add` (fails if the key exists), `remove`, `merge`. The reply
-> has `mode: "applied"`, `operationsApplied`, and per-path before/after in
-> `changes` — not the whole definition.
->
-> `dryRun: true` previews either kind of save and writes nothing. The reply has
-> `dryRun: true`, `mode: "preview"`, and `wouldCreate` or `wouldUpdate`.
->
-> `expectedLastModifiedTime` (from `get_live_flow`'s `properties.lastModifiedTime`)
-> refuses a whole-definition save if the flow changed since you read it.
-> `discardDraft: true` discards an unpublished portal draft that blocks the save
-> of a solution flow; the draft stays in version history. The draft may hold
-> someone else's work, so ask the person before discarding it.
->
-> `hints` (when present) lists what the server fixed or warns about — for example
-> a solution flow saved with a direct connection. Read it.
->
-> `definition.description` is required on create. On update the server reuses the
-> flow's existing description when you leave it out. ` #flowstudio-mcp` is
-> appended to it.
-
-### `add_to_solution`
-
-Adds a flow (`flowName`) or a canvas app (`app`) to a solution. `solution` is the
-solution's unique name or its `solutionid` GUID.
-
-- A flow not yet in a solution moves into `solution`, or into the default
-  solution when `solution` is omitted. Prefer an explicit unmanaged solution for
-  production ALM.
-- A flow already in a solution is also added to `solution` and stays in its
-  current one; `solution` is required then.
-- It never changes a flow's connections.
-
-Use this after creating a Copilot Studio Skills-triggered flow that must be
-discoverable as an agent tool.
-
-`add_live_flow_to_solution` (with `solutionId`) is hidden. It still runs when
-called by exact name and its reply names `add_to_solution`.
-
-This tool changes solution membership only. It does not validate the trigger
-schema, publish a Copilot Studio agent, or prove that the flow is callable by the
-agent.
-
----
-
-## Connector Operation Discovery
-
-### `describe_live_connector`
-
-Describes a connector/API and its operations. Use it before creating connector
-actions instead of guessing operation JSON.
-
-Common modes:
-
-| Call shape | Use |
-|---|---|
-| `search="send email"` without `connectorName` | Search operations across connectors |
-| `connectorName="shared_sharepointonline"` | Compact operation catalog for one connector (`depth: "summary"`, the default) |
-| `operationId="GetItems"` | Expanded schema for one operation — `{connectorName, mode: "operation", operation: {name, summary, inputs, ...}, hints, nextStepHint}` |
-| `variant="flowbot_chat"` | Authored example for one operation variant |
-| `type="Trigger"` | List trigger operations instead of actions |
-| `depth: "full"` | Raw OpenAPI metadata (100-600 KB) — only when nothing else works |
-
-The operation detail can include:
-- `hints.hint`: authored guidance from the connector hints table.
-- `hints.exampleDefinition`: copy-ready action/trigger shape when available.
-- Dynamic inputs with `nextTool: "resolve_live_parameters"` and a `hint` naming
-  the `parameterName` to resolve.
-
-`mode` is the old name for `depth` and still works, with a hint.
-
-### `resolve_live_parameters`
-
-Resolves an action's live inputs the way the flow designer does: dropdown
-options, list and table columns, folder and file pickers, people. Reads only.
-
-- `connectorName` + `operationId`: every input in one call, or one with
-  `parameterName`. Or `flowName` + `actionName` for an action already in a flow.
-- `parameters`: values already chosen, e.g. `{"dataset": "<site url>"}`. An input
-  whose parent is not known yet comes back with `status: "needs"`.
-- `match`: a display name per input (`{"table": "Roster"}`). A match answers
-  `status: "ok"` with `matched: {value, displayName}` and adds the value to the
-  reply's `parameters`; no match answers `status: "nomatch"` with the options.
-- `search`, `top` (default 200), `skip` (use `nextSkip`), `detail`
-  (`compact` | `full`), `include: ["outputs"]` for the fields the action returns.
-- `connectionName` is optional: one is chosen and reported in `connection`.
-
-Response: `{connectorName, operationId, connection: {connectionName, reason, candidates}, parameters, fields: [{name, title, required, kind, status, values: [{value, displayName}], totalCount}]}`.
-
-`get_live_dynamic_options` and `get_live_dynamic_properties` are hidden. They
-still run when called by exact name and their replies name
-`resolve_live_parameters`.
-
----
-
-## Data and Connection Tools
-
-### `read_live_table`
-
-Reads rows from a Dataverse table, SharePoint list, SQL table or Excel table.
-Read-only.
-
-| Source | `connector` | `table` | `dataset` |
-|---|---|---|---|
-| Dataverse | omit | set name, e.g. `accounts` | — |
-| SharePoint | `sharepoint` | list title or id | site URL |
-| SQL | `sql` | table | `server,database` |
-| Excel | `excel` | table | `drive,file` |
-
-Also: `select` (comma-separated), `filter` (OData), `top` (1-100, default 20),
-`skip` (SQL and Excel), `continuationUrl` (the previous `nextLink`). Pass
-`connection` when you have more than one connection for that connector and not
-exactly one is Connected — the call is refused, with the list, until you do. Note the name: `connection`, not
-`connectionName`.
-
-Response: `{connector, table, connectionName, rowCount, columns, rows, nextLink, next}`.
-If the rows would pass 20,000 characters, only the rows that fit are returned and
-`note` says so — name fewer columns with `select`.
-
-### `test_live_connection`
-
-Without `operationId`: runs the connector's own connection test — the quick way
-to tell a broken connection from a broken flow. With `operationId`: runs one read
-operation (or a lookup the connector declares) and returns the raw reply. Needs
-`connectorName` and `connectionName` (from `list_live_connections`). Over the
-`/mcp/oauth` route only the connection test is offered.
-
-### `create_live_connection`
-
-Creates a connection, or signs an existing one in again when given
-`connectionName`. Shows a sign-in card; the person signs in — you never sign in
-for them. Always give them `signInLink` as well (the card may not show); it
-expires about 10 minutes after it is made (`signInLinkExpires`). Connectors that
-need a key or account details are refused: create those in Power Automate.
-Check the result with `list_live_connections` or `test_live_connection`.
-
-### `grant_flow_studio_access`
-
-No arguments. Shows a sign-in card so the person grants FlowStudio access, or
-grants it again when it expired or was revoked. Call it when a tool error says
-"This needs one more sign-in" and names it.
-
----
-
-## Run History & Monitoring
-
-### `get_live_flow_runs`
-
-Response: `{ runs, runCount, triggerChecks }` — runs newest first.
-```json
-{
-  "runs": [{
-    "name": "<run-id>",
-    "status": "Succeeded|Failed|Running|Cancelled",
-    "startTime": "2026-02-25T06:13:38Z",
-    "endTime": "2026-02-25T06:14:02Z",
-    "triggerName": "Recurrence",
-    "error": null
-  }],
-  "runCount": 1,
-  "triggerChecks": null
-}
-```
-
-> `top` defaults to **30** and auto-paginates for higher values. Set `top: 300`
-> for 24-hour coverage on flows running every 5 minutes.
->
-> Filter on Microsoft's side instead of in code: `status` (`Succeeded`, `Failed`,
-> `Cancelled`, `Running`), `startedAfter` / `startedBefore` (date-times like
-> `2026-10-01T00:00:00Z`), and `triggerCheckStatus` (`Succeeded`, `Failed`,
-> `Skipped`). Filters hold across pages. The reply echoes `runFilter` (e.g.
-> `"status eq 'Failed'"`) and adds a `note` when nothing matched. Each run also
-> carries `triggerCode`.
->
-> Run ID field is **`name`** (not `runName`). Use this value as the `runName`
-> parameter in other tools.
->
-> **An empty `runs` list does not mean the flow is healthy.** A connector
-> trigger that errors, or finds nothing new, records a TRIGGER CHECK and never
-> becomes a run. With no `status`, `startedAfter` or `startedBefore` filter, an
-> empty `runs` fills `triggerChecks` automatically; with any of those filters it
-> stays `null` and only a `note` comes back. `includeTriggerChecks: true` or
-> `triggerCheckStatus` returns it even when runs exist (two extra API calls).
->
-> `triggerChecks` covers the newest 40 checks of the first trigger only
-> (`checked`, `hasMore`, `otherTriggers`). `byStatus` counts them; `recent` lists
-> the newest 10 (`checkId`, `status`, `code`, `fired`, `runName`, `failure`).
-> - `Skipped` (for example code `Accepted`, HTTP 202) = the trigger polled and
->   found nothing new, or a trigger condition filtered it out. Normal for a
->   quiet source, not a failure.
-> - `Succeeded` + `fired: true` started a run (`runName`). `fired: false` means a
->   trigger condition or `splitOn` was not met (Microsoft's documented meaning;
->   not seen live).
-> - `Failed` = the trigger itself errored. `recent[].failure` already holds the
->   message for the newest 3; read any other with
->   `get_live_flow_run_action_outputs` and its `checkId`.
-> - `checked: 0` = no checks recorded (for example a Request or Button trigger
->   nobody called).
-> - `available: false` = the checks could not be read (`reason`, for example
->   `owner-access-required`); that says nothing about health.
->
-> On a 1-minute poll, 40 checks is about 40 minutes: pass
-> `triggerCheckStatus: "Failed"` to find older failures.
-
-### `get_live_flow_run_error`
-
-Response: structured error breakdown for a failed run.
-```json
-{
-  "runName": "08584296068667933411438594643CU15",
-  "failedActions": [
-    {
-      "actionName": "Apply_to_each_prepare_workers",
-      "status": "Failed",
-      "error": {"code": "ActionFailed", "message": "An action failed."},
-      "code": "ActionFailed",
-      "startTime": "2026-02-25T06:13:52Z",
-      "endTime": "2026-02-25T06:15:24Z"
-    },
-    {
-      "actionName": "HTTP_find_AD_User_by_Name",
-      "status": "Failed",
-      "code": "NotSpecified",
-      "startTime": "2026-02-25T06:14:01Z",
-      "endTime": "2026-02-25T06:14:05Z"
-    }
-  ],
-  "allActions": [
-    {"actionName": "Apply_to_each", "status": "Skipped"},
-    {"actionName": "Compose_WeekEnd", "status": "Succeeded"},
-    {"actionName": "HTTP_find_AD_User_by_Name", "status": "Failed"}
-  ]
-}
-```
-
-> `failedActions` comes back in the order Power Automate lists actions —
-> **alphabetical by name**, not by nesting or run order — so the last entry is
-> not necessarily the root cause. A failed container (Scope, Foreach, Condition,
-> Switch) usually has `code: "ActionFailed"` ("An action failed"); the root cause
-> is normally the failed action with any other code. Not every entry has an
-> `error` object — use `code`, then read the full message with
-> `get_live_flow_run_action_outputs` and that `actionName`. Check nesting with
-> `get_live_flow` `depth: "summary"`.
->
-> `runName` is required. `runName: "latest"` picks the most recent run on purpose.
-
-### `get_live_flow_run_action_outputs`
-
-Response: wrapper object with an `actions` array.
-```json
-{
-  "runName": "08584296068667933411438594643CU15",
-  "actionName": "Compose_WeekEnd_now",
-  "actions": [
-    {
-      "actionName": "Compose_WeekEnd_now",
-      "status": "Succeeded",
-      "startTime": "2026-02-25T06:13:52Z",
-      "endTime": "2026-02-25T06:13:52Z",
-      "error": null,
-      "inputs": "Mon, 25 Feb 2026 06:13:52 GMT",
-      "outputs": "Mon, 25 Feb 2026 06:13:52 GMT"
-    }
-  ]
-}
-```
-
-> Index `res["actions"]` — the reply is not a bare list. For an action inside a
-> foreach the list is `res["repetitions"]` (`res["repetition"]` with `iterationIndex`).
->
-> `runName` is required (the `name` from `get_live_flow_runs`, or `"latest"`);
-> a call without it is refused. Leave it out only when you pass `checkId`.
->
-> **`actionName` is optional**: omit it for a survey of every action in the run, nested ones included —
-> each payload capped at 4,000 characters (`{truncated, chars, preview, readInFull}`),
-> most headers dropped, and a `note` saying so. Provide it for one action in full.
-> If that action runs inside a foreach, the tool can return every repetition of
-> that action across iterations; pass `iterationIndex` to pin to one zero-based
-> iteration. For the trigger, pass `trigger: true` — `actionName` set to the
-> trigger's name returns `actions: []`.
->
-> A payload over 1 MB is not downloaded. It comes back as
-> `{tooLarge: true, bytes, maxBytes, link, linkExpiresAt, note}`; `link` downloads
-> it with a plain GET and no sign-in until `linkExpiresAt`, so treat it like a
-> password. Keep a 120s+ timeout: up to 4 payloads are read at a time.
-
----
-
-## Run Control
-
-### `resubmit_live_flow_run`
-
-Response: `{ flowKey, resubmitted: true, runName, triggerName }`
-
-> `runName` is required. `"latest"` resubmits the most recent run — confirm it is
-> the run you mean first.
-
-### `cancel_live_flow_run`
-
-Cancels a `Running` flow run. Response: `{ flowKey, cancelled: true, runName }`.
-
-> `runName` is required and must be a real run name — `"latest"` is refused.
-
-> Do NOT cancel runs waiting for an adaptive card response --- status `Running`
-> is normal while a Teams card is awaiting user input.
-
----
-
-## HTTP Trigger Tools
-
-### Trigger URL and Request Schema
-
-`get_live_flow` with `includeTriggerUrl: true` returns
-`triggerUrls: [{trigger, method, url}]` for HTTP request triggers. The URL is a
-credential — anyone holding it can run the flow — so ask for it only when the
-person needs to call the flow by its address, and share it only where it is meant
-to go. A stopped flow returns no URL; turning it on brings the same URL back.
-Without the flag, an HTTP-triggered flow's reply carries `triggerUrlHint`.
-
-The request body schema is the `Request` trigger's `inputs.schema` in the
-definition; response schemas are on the `Response` actions.
-
-`get_live_flow_trigger_url`, `get_store_flow_trigger_url` and
-`get_live_flow_http_schema` are hidden. They still run when called by exact name
-(their replies name the replacement), but `tool_search` no longer returns them.
-To run a flow, use `trigger_live_flow`.
-
-### `trigger_live_flow`
-
-Response keys: `flowKey`, `triggerName`, `triggerType`, `triggerKind`, `invocation`,
-`triggerUrl`, `requiresAadAuth`, `authType`, `responseStatus`, `responseBody`,
-`runName`, `warning` when a required trigger input was not supplied, and
-`runOnlyUserConnections` + `hints` for flows whose connections are provided by
-whoever runs them.
-
-> **Works for `Request` triggers (HTTP request, Button, PowerApps, Copilot Studio Skills) and for
-> scheduled (Recurrence) flows.** A scheduled flow runs immediately, like the
-> portal's "Run flow" button, and takes no `body` — one is refused. Automated
-> connector triggers only fire from their source event and return an error.
->
-> HTTP triggers go through the signed callback URL (`invocation: callbackUrl`).
-> Button, PowerApps and Skills triggers have no callback URL; with a `body` they run
-> through the Power Platform connector runtime (`connectorFlowToken` or
-> `connectorApihubToken`), which is the only route that delivers the inputs.
-> With no body they use the cheaper direct run (`directRun`).
->
-> `runName` is returned only for connector-runtime runs. Otherwise look the run
-> up with `get_live_flow_runs`.
->
-> Power Automate does not enforce a trigger's `required` list. A missing input
-> still starts the run with a null value; `warning` names the missing keys and
-> the body shape to retry with.
->
-> Browser-extension keys run Button, PowerApps and Skills triggers with inputs too: the
-> connector call runs inside the extension (version 1.0.19 or later).
->
-> `connections` is only for a flow whose connections are provided by whoever runs
-> it ("run-only user"): a map of connection-reference name to connection id, e.g.
-> `{"shared_office365users": "shared-office365user-..."}`. By default the run uses
-> the connection already bound to the flow; the reply's `runOnlyUserConnections`
-> and `hints` say which one was used. Pass `connections` only when that pick was
-> wrong.
->
-> `responseStatus` + `responseBody` contain the flow's Response action output.
-> AAD-authenticated triggers are handled automatically.
->
-> **Content type**: `body` is sent as `application/json`, so `triggerBody()` and
-> the trigger schema see the object you passed. Verified 2026-08-27 on server 1.2.43
-> against Button, PowerAppV2, and Skills triggers with `required` schemas.
-
----
-
-## Flow State Management
-
-### `set_live_flow_state`
-
-Start or stop a Power Automate flow in any environment you have access to.
-Reads the current state first and only issues the start/stop call if a change is
-actually needed.
-
-Parameters: `environmentName`, `flowName`, `state` (`"Started"` | `"Stopped"`) — all required.
-
-Response:
-```json
-{
-  "flowName": "dddddddd-dddd-dddd-dddd-dddddddddddd",
-  "environmentName": "Default-aaaaaaaa-...",
-  "requestedState": "Started",
-  "previousState": "Stopped",
-  "currentState": "Started",
-  "changed": true
-}
-```
-
-> When every endpoint fails and Microsoft gave a message, the error reads
-> `Microsoft error: <code>: <Microsoft's message>` followed by any hints. `Invalid flowName` means both endpoints
-> answered 404.
-
-> **Use this tool** — not `update_live_flow` — to start or stop a flow.
-> `update_live_flow` only changes displayName/definition; the PA API ignores
-> state passed through that endpoint.
-
-### `set_store_flow_state`
-
-Hidden — use `set_live_flow_state`. It still runs when called by exact name and
-its reply names the replacement.
-
----
-
-## Store Tools --- Pro+ Only
-
-MCP Pro+ only, and not in Microsoft 365 Copilot (Copilot Chat or Cowork), even on Pro+. Without them,
-`tool_search` `skill:governance` returns no tools and `list_skills` leaves
-`governance` out.
-
-### `get_store_flow_summary`
-
-Response: aggregated run statistics.
-```json
-{
-  "totalRuns": 100,
-  "failRuns": 10,
-  "failRate": 0.1,
-  "averageDurationSeconds": 29.4,
-  "maxDurationSeconds": 158.9,
-  "firstFailRunRemediation": "<hint or null>"
-}
-```
-
-### `get_store_flow_runs`
-
-Cached run history (default: the last 7 days) with duration, failed actions and
-remediation hints. For failed runs only, pass `status: ["Failed"]` — this
-replaces the hidden `get_store_flow_errors`.
-
-`get_store_flow_trigger_url` is hidden too: use `get_live_flow` with
-`includeTriggerUrl: true`.
-
-### `update_store_flow`
-
-Update governance metadata (description, tags, monitor flag, notification rules, business impact).
-
-### `list_store_makers` / `get_store_maker`
-
-Maker (citizen developer) discovery and detail.
-
-### `list_store_power_apps`
-
-List all Power Apps canvas apps from the cache.
-
----
-
-## Behavioral Notes
-
-Non-obvious behaviors discovered through real API usage. These are things
-tool schemas cannot tell you.
-
-### `get_live_flow_run_action_outputs`
-- **`actionName` is optional**: omit for a survey of every action in the run
-  (nested ones included), provide to get one action. For actions inside foreach
-  loops, a named action returns `repetitions`; use `iterationIndex` to pin to one
-  iteration.
-- `trigger: true` returns the run's own trigger inputs/outputs (e.g. the full
-  inbound mail item). `checkId` (from `triggerChecks.recent[].checkId`) reads one
-  trigger check in full; leave `runName` out, because passing both is refused.
-  Use it on `Failed` checks: a `Skipped` one (HTTP 202) can still carry harmless
-  connector text in `failureMessage`, such as SharePoint's "SPConnectorException".
-- A payload over 1 MB comes back as `tooLarge` with a download `link` instead of
-  the data. `runName` is required (or `"latest"`) unless you pass `checkId`. Keep
-  a 120s+ timeout.
-
-### `delete_live_flow` / `restore_live_flow`
-- Both are offered to every agent. `delete_live_flow` is refused while the
-  person's **Delete Lock** is on — the default. Only they can turn it off, at
-  https://mcp.flowstudio.app/dashboard; no workspace owner is involved. Do not
-  tell users deletion is impossible — say Delete Lock is on. To stop a flow
-  without deleting it, use `set_live_flow_state` with `state: "Stopped"`.
-- `restore_live_flow` can always be called, Delete Lock or not.
-- Delete requires `confirmDisplayName` (read it with `get_live_flow` first) and
-  a `reason`. Keep the returned id: a deleted flow appears only in
-  `list_live_flows` with `mode: "admin"` and `includeDeleted: true`, and
-  restore can complete asynchronously — confirm with `get_live_flow`.
-
-### `update_live_flow`
-- Required fields can vary by server version; confirm with `tool_search`
-  (`select:update_live_flow`) before create/update. If `description` is required,
-  preserve the existing description when patching.
-- `error` is `null` on a finished save. A dry run and a still-running task have
-  no `error` key — check `res.get("status") == "working"` (then poll `get_task`)
-  before treating a missing error as success.
-- On create, `created` = `true` and the new GUID is in `flowName`. On update,
-  `created` = `false`.
-- A real save still running after about 25 seconds replies with a `taskId`. Do
-  not save again — poll `get_task`. A repeated create with the same name joins the
-  running task, but a retry under a new name creates a second flow.
-- **Cannot change flow state.** Only updates displayName, definition, and
-  connectionReferences. Use `set_live_flow_state` to start/stop a flow.
-
-### `trigger_live_flow`
-- **Works for HTTP, Button, PowerApps, Skills, and scheduled (Recurrence) triggers.**
-  A scheduled flow runs with no `body`. Automated connector triggers error.
-- Pass trigger inputs as `body`. A `warning` in the result means a required input
-  was missing and the run started with it null.
-- AAD-authenticated triggers are handled automatically (Bearer token attached).
-
-### `get_live_flow_runs`
-- Response is `{ runs, runCount, triggerChecks }` — index `["runs"]`, newest first.
-- `top` defaults to **30** with automatic pagination for higher values. Filter
-  with `status`, `startedAfter`, `startedBefore` and `triggerCheckStatus` rather
-  than fetching and filtering in code.
-- Run ID field is `name`, not `runName`. Use this value as `runName` in other tools.
-- Empty `runs` with no `status`/date filter always returns `triggerChecks`, so
-  read `byStatus`: any `Failed` = the trigger is erroring; only `Skipped` = it
-  polled and found nothing new (a quiet flow, not a fault); `checked: 0` = no
-  checks recorded; `available: false` = could not read them (see `reason`).
-
-### Teams `PostMessageToConversation` (via `update_live_flow`)
-- **"Chat with Flow bot"**: `body/recipient` = `"user@domain.com;"` (string with trailing semicolon).
-- **"Channel"**: `body/recipient` = `{"groupId": "...", "channelId": "..."}` (object).
-- `poster`: `"Flow bot"` for Workflows bot identity, `"User"` for user identity.
-
-### `list_live_connections`
-- `environmentName` is required; the platform cannot list connections across
-  environments. `top` is applied after `search` and the result carries
-  `truncated` + `matchedCount` when the cap drops matches.
-- Use `search=<connector/account>` to get smaller output and paste-ready
-  `connectionReferenceTemplate` / `hostTemplate` values. The template is a map
-  keyed by the connection id — merge it as-is; `hostTemplate.connectionName` is
-  the same id.
-- `id` is the value you need for `connectionName` in `connectionReferences`.
-- `connectorName` maps to apiId: `"/providers/Microsoft.PowerApps/apis/" + connectorName`.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-automate-monitoring/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-automate-monitoring/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-automate-monitoring/SKILL.md
-- **SHA256_FINGERPRINT**: `9a2ac8668781ac1a1789d61557ed4bd938e3ffc54f8e159e6e385d022fec487e`
-- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.524172+00:00
----
-
-**description**: Pro+ subscription required. Tenant-wide Power Automate monitoring using the FlowStudio MCP cached store: failure rates, run-health trends, maker/app inventory, inactive owners, and compliance/health reports. Use only for aggregated tenant views. For one environment, one flow, run control, or root-cause debugging, use flowstudio-power-automate-mcp, flowstudio-power-automate-debug, or the server monitor-flow bundle. Requires MCP Pro+.
-
-# Power Automate Monitoring with FlowStudio MCP
-
-Monitor flow health, track failure rates, and inventory tenant assets through
-the FlowStudio MCP **cached store** — fast reads, no PA API rate limits, and
-enriched with governance metadata and remediation hints.
-
-> **⚠️ Pro+ subscription required.** This skill calls `store_*` tools that
-> only work for MCP Pro+ subscribers, and not in Microsoft 365 Copilot (Copilot Chat or Cowork),
-> even on Pro+.
->
-> **If the store tools are missing or refused:** a `store_*` tool call returns the
-> error "This tool requires a Flow Studio MCP Pro+ plan" (in Microsoft 365
-> Copilot it says the store isn't available over single sign-on). When that happens:
-> 1. STOP calling store tools
-> 2. If it mentions single sign-on, or you are in Microsoft 365 Copilot: tell the
->    user store tools don't work there on any plan; with Pro+ they work from an
->    agent connected with an API key or the `https://mcp.flowstudio.app/mcp/oauth` sign-in
-> 3. Otherwise, tell the user this feature requires a Pro+ subscription and link
->    them to https://mcp.flowstudio.app/pricing
-> 4. If their question can be answered with live tools (e.g. "list flows in
->    one environment"), offer to use the `flowstudio-power-automate-mcp` skill instead
->
-> **Discovery:** load tool schemas via `tool_search` rather than `tools/list` —
-> `query: "select:list_store_flows,get_store_flow,get_store_flow_summary,get_store_flow_runs"`
-> covers most monitoring reads. `skill:governance` adds `update_store_flow` and
-> the maker tools; `list_store_environments`, `list_store_connections` and
-> `list_store_power_apps` are in no bundle, so load them with `select:`. Without
-> Pro+, or in Microsoft 365 Copilot, `tool_search` returns none of the store tools. This skill and
-> `flowstudio-power-automate-governance` share the underlying tool family. This skill covers
-> response shapes, behavioral notes, and workflow patterns — things `tool_search`
-> cannot tell you. If this document disagrees with a real API response, the API wins.
-
----
-
-## How Monitoring Works
-
-FlowStudio scans the Power Automate API daily for each subscriber and caches
-the results. There are two levels:
-
-- **All flows** get metadata scanned: definition, connections, owners, trigger
-  type, and aggregate run statistics (`runPeriodTotal`, `runPeriodFailRate`,
-  etc.). Environments, apps, connections, and makers are also scanned.
-- **Monitored flows** (`monitor: true`) additionally get per-run detail:
-  individual run records with status, duration, failed action names, and
-  remediation hints. This is what populates `get_store_flow_runs` and
-  `get_store_flow_summary`.
-
-**Data freshness:** Check the `scanned` field on `get_store_flow` to see when
-a flow was last scanned. If stale, the scanning pipeline may not be running.
-
-**Enabling monitoring:** Set `monitor: true` via `update_store_flow` or the
-FlowStudio for Teams app
-([how to select flows](https://learn.flowstudio.app/teams-monitoring)).
-
-**Designating critical flows:** Use `update_store_flow` with `critical=true`
-on business-critical flows. This enables the governance skill's notification
-rule management to auto-configure failure alerts on critical flows.
-
----
-
-## Tools
-
-| Tool | Purpose |
-|---|---|
-| `list_store_flows` | List flows with failure rates and monitoring filters |
-| `get_store_flow` | Full cached record: run stats, owners, tier, connections, definition (`triggerUrl` field included) |
-| `get_store_flow_summary` | Aggregated run stats: success/fail rate, avg/max duration |
-| `get_store_flow_runs` | Per-run history with duration, status, failed actions, remediation (filter `status="Failed"` for errors-only view) |
-| `update_store_flow` | Set monitor flag, notification rules, tags, governance metadata |
-| `list_store_environments` | All Power Platform environments |
-| `list_store_connections` | All connections |
-| `list_store_makers` | All makers (citizen developers) |
-| `get_store_maker` | Maker detail: flow/app counts, licenses, account status |
-| `list_store_power_apps` | All Power Apps canvas apps |
-
-> For start/stop, use `set_live_flow_state` from the `monitor-flow` bundle
-> (`tool_search query: "select:set_live_flow_state"`) — the cache resyncs on
-> the next scan. The previous `set_store_flow_state` convenience wrapper is
-> deprecated.
-
----
-
-## Store vs Live
-
-| Question | Use Store | Use Live |
-|---|---|---|
-| How many flows are failing? | `list_store_flows` | — |
-| What's the fail rate over 30 days? | `get_store_flow_summary` | — |
-| Show error history for a flow | `get_store_flow_runs` (filter `status="Failed"`) | — |
-| Who built this flow? | `get_store_flow` → parse `owners` | — |
-| Read the full flow definition | `get_store_flow` has it (JSON string) | `get_live_flow` (structured) |
-| Inspect action inputs/outputs from a run | — | `get_live_flow_run_action_outputs` |
-| Resubmit a failed run | — | `resubmit_live_flow_run` |
-
-> Store tools answer "what happened?" and "how healthy is it?"
-> Live tools answer "what exactly went wrong?" and "fix it now."
-
-> If `get_store_flow_runs` or `get_store_flow_summary` return empty results,
-> check: (1) is `monitor: true` on the flow? and (2) is the `scanned` field
-> recent? Use `get_store_flow` to verify both. If both are fine, (3) call
-> `get_live_flow_runs` with no filter: `Failed` in `triggerChecks.byStatus`
-> means the trigger is erroring and no run is recorded.
-
----
-
-## Response Shapes
-
-### `list_store_flows`
-
-Direct array. Filters: `monitor` (bool), `rule_notify_onfail` (bool),
-`rule_notify_onmissingdays` (bool: true = more than 0 days set). `monitor` and
-`rule_notify_onfail` take only `true` or `false`; anything else is refused with
-"Nothing was read".
-
-```json
-[
-  {
-    "id": "Default-<envGuid>.<flowGuid>",
-    "displayName": "Stripe subscription updated",
-    "state": "Started",
-    "triggerType": "Request",
-    "triggerUrl": "https://...",
-    "tags": ["#operations", "#sensitive"],
-    "environmentName": "Default-aaaaaaaa-...",
-    "monitor": true,
-    "runPeriodFailRate": 0.012,
-    "runPeriodTotal": 82,
-    "createdTime": "2025-06-24T01:20:53Z",
-    "lastModifiedTime": "2025-06-24T03:51:03Z"
-  }
-]
-```
-
-> `id` format: `Default-<envGuid>.<flowGuid>`. Split on first `.` to get
-> `environmentName` and `flowName`.
->
-> `triggerUrl` and `tags` are optional. Some entries are sparse (just `id` +
-> `monitor`) — skip entries without `displayName`.
->
-> Tags on `list_store_flows` are auto-extracted from the flow's `description`
-> field (maker hashtags like `#operations`). Tags written via
-> `update_store_flow(tags=...)` are stored separately and only visible on
-> `get_store_flow` — they do NOT appear in the list response.
-
-### `get_store_flow`
-
-Full cached record. Key fields:
-
-| Category | Fields |
-|---|---|
-| Identity | `name`, `displayName`, `environmentName`, `state`, `triggerType`, `triggerKind`, `tier`, `sharingType` |
-| Run stats | `runPeriodTotal`, `runPeriodFails`, `runPeriodSuccess`, `runPeriodFailRate`, `runPeriodSuccessRate`, `runPeriodDurationAverage`/`Max`/`Min` (milliseconds), `runTotal`, `runFails`, `runFirst`, `runLast`, `runToday` |
-| Governance | `monitor` (bool), `rule_notify_onfail` (bool), `rule_notify_onmissingdays` (number), `rule_notify_email` (string), `log_notify_onfail` (ISO), `description`, `tags` |
-| Freshness | `scanned` (ISO), `nextScan` (ISO) |
-| Lifecycle | `deleted` (bool), `deletedTime` (ISO) |
-| JSON strings | `actions`, `connections`, `owners`, `complexity`, `definition`, `createdBy`, `security`, `triggers`, `referencedResources`, `runError` — all require `json.loads()` to parse |
-
-> Duration fields (`runPeriodDurationAverage`, `Max`, `Min`) are in
-> **milliseconds**. Divide by 1000 for seconds.
->
-> `runError` contains the last run error as a JSON string. Parse it:
-> `json.loads(record["runError"])` — returns `{}` when no error.
-
-### `get_store_flow_summary`
-
-Aggregated stats over a time window (default: last 7 days).
-
-```json
-{
-  "flowKey": "Default-<envGuid>.<flowGuid>",
-  "windowStart": null,
-  "windowEnd": null,
-  "totalRuns": 82,
-  "successRuns": 81,
-  "failRuns": 1,
-  "successRate": 0.988,
-  "failRate": 0.012,
-  "averageDurationSeconds": 2.877,
-  "maxDurationSeconds": 9.433,
-  "firstFailRunRemediation": null,
-  "firstFailRunUrl": null
-}
-```
-
-> Returns all zeros when no run data exists for this flow in the window.
-> Use `startTime` and `endTime` to change the window. Without `endTime`, a
-> `startTime` older than 7 days is moved up to 7 days ago, so pass both for a
-> longer window. Use date-times such as `2026-10-19T00:00:00Z`; a value that is
-> not a date is refused with "Nothing was read".
-
-### `get_store_flow_runs`
-
-Direct array of cached run records (default: the last 7 days). Parameters:
-`startTime`, `endTime` (date-times, as above), `status` (array — pass
-`["Failed"]` for an errors-only view, `["Succeeded"]`, or omit for all).
-
-> Returns `[]` when no run data exists in the window.
-
-### Trigger URL
-
-Read the `triggerUrl` field from `get_store_flow` (cached; `null` for non-HTTP
-triggers), or call `get_live_flow` with `includeTriggerUrl: true` (live; returns
-`triggerUrls`). The URL is a credential: anyone holding it can run the flow.
-
-### Starting / stopping a flow
-
-Use `set_live_flow_state` from the `monitor-flow` server bundle. The cache
-catches up on the next daily scan; if you need cache freshness sooner, call
-`get_live_flow` after the state change to confirm and let the next scan sync.
-If Power Automate refuses it, the error reads `Microsoft error: <code>: <message>`;
-`Invalid flowName` means the flow was not found.
-
-### `update_store_flow`
-
-Updates governance metadata. Only provided fields are updated (merge).
-Returns the full updated record (same shape as `get_store_flow`).
-
-Settable fields: `monitor` (bool), `rule_notify_onfail` (bool),
-`rule_notify_onmissingdays` (number, 0=disabled),
-`rule_notify_email` (comma-separated), `description`, `tags`,
-`businessImpact`, `businessJustification`, `businessValue`,
-`ownerTeam`, `ownerBusinessUnit`, `supportGroup`, `supportEmail`,
-`critical` (bool), `tier`, `security`.
-
-### `list_store_environments`
-
-Direct array.
-
-```json
-[
-  {
-    "id": "Default-aaaaaaaa-...",
-    "displayName": "Contoso (default)",
-    "sku": "Default",
-    "type": "NotSpecified",
-    "location": "australia",
-    "isDefault": true,
-    "isAdmin": true,
-    "isManagedEnvironment": false,
-    "createdTime": "2020-03-04T09:15:00Z"
-  }
-]
-```
-
-> `sku` values: `Default`, `Production`, `Developer`, `Sandbox`, `Teams`.
-
-### `list_store_connections`
-
-Direct array. Can be very large (1500+ items).
-
-```json
-[
-  {
-    "id": "<environmentId>.<connectionId>",
-    "displayName": "user@contoso.com",
-    "createdBy": "{\"id\":\"...\",\"displayName\":\"...\",\"email\":\"...\"}",
-    "environmentName": "...",
-    "statuses": "[{\"status\":\"Connected\"}]"
-  }
-]
-```
-
-> `createdBy` and `statuses` are **JSON strings** — parse with `json.loads()`.
-
-### `list_store_makers`
-
-Direct array.
-
-```json
-[
-  {
-    "id": "eeeeeeee-...",
-    "displayName": "Sample Maker",
-    "mail": "maker@contoso.com",
-    "deleted": false,
-    "ownerFlowCount": 199,
-    "ownerAppCount": 209,
-    "userIsServicePrinciple": false
-  }
-]
-```
-
-> Deleted makers have `deleted: true` and no `displayName`/`mail` fields.
-
-### `get_store_maker`
-
-Full maker record. Key fields: `displayName`, `mail`, `userPrincipalName`,
-`ownerFlowCount`, `ownerAppCount`, `accountEnabled`, `deleted`, `country`,
-`firstFlow`, `firstFlowCreatedTime`, `lastFlowCreatedTime`,
-`firstPowerApp`, `lastPowerAppCreatedTime`,
-`licenses` (JSON string of M365 SKUs).
-
-### `list_store_power_apps`
-
-Direct array.
-
-```json
-[
-  {
-    "id": "<environmentId>.<appId>",
-    "displayName": "My App",
-    "environmentName": "...",
-    "ownerId": "eeeeeeee-...",
-    "ownerName": "Sample Maker",
-    "appType": "Canvas",
-    "sharedUsersCount": 0,
-    "createdTime": "2023-08-18T01:06:22Z",
-    "lastModifiedTime": "2023-08-18T01:06:22Z",
-    "lastPublishTime": "2023-08-18T01:06:22Z"
-  }
-]
-```
-
----
-
-## Common Workflows
-
-### Find unhealthy flows
-
-```
-1. list_store_flows
-2. Filter where runPeriodFailRate > 0.1 and runPeriodTotal >= 5
-3. Sort by runPeriodFailRate descending
-4. For each: get_store_flow for full detail
-```
-
-### Check a specific flow's health
-
-```
-1. get_store_flow → check scanned (freshness), runPeriodFailRate, runPeriodTotal
-2. get_store_flow_summary → aggregated stats with optional time window
-3. get_store_flow_runs(status=["Failed"]) → per-run failure detail with remediation hints
-4. If deeper diagnosis needed → switch to live tools:
-   get_live_flow_runs(status="Failed") → get_live_flow_run_error →
-   get_live_flow_run_action_outputs
-```
-
-### Enable monitoring on a flow
-
-```
-1. update_store_flow with monitor=true
-2. Optionally set rule_notify_onfail=true, rule_notify_email="user@domain.com"
-3. Run data will appear after the next daily scan
-```
-
-### Daily health check
-
-```
-1. list_store_flows
-2. Flag flows with runPeriodFailRate > 0.2 and runPeriodTotal >= 3
-3. Flag monitored flows with state="Suspended" (Power Automate turned them off;
-   get_live_flow → flowSuspensionReason says why) or "Stopped"
-4. For critical failures → get_store_flow_runs(status=["Failed"]) for remediation hints
-```
-
-### Maker audit
-
-```
-1. list_store_makers
-2. Identify deleted accounts still owning flows (deleted=true, ownerFlowCount > 0)
-3. get_store_maker for full detail on specific users
-```
-
-### Inventory
-
-```
-1. list_store_environments → environment count, SKUs, locations
-2. list_store_flows → flow count by state, trigger type, fail rate
-3. list_store_power_apps → app count, owners, sharing
-4. list_store_connections → connection count per environment
-```
-
----
-
-## Related Skills
-
-- `flowstudio-power-automate-mcp` — Foundation skill: connection setup, MCP helper, tool discovery
-- `flowstudio-power-automate-debug` — Deep diagnosis with action-level inputs/outputs (live API)
-- `flowstudio-power-automate-build` — Build and deploy flow definitions
-- `flowstudio-power-automate-governance` — Governance metadata, tagging, notification rules, CoE patterns
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/fluentui-blazor/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/fluentui-blazor/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/fluentui-blazor/SKILL.md
-- **SHA256_FINGERPRINT**: `dc4d132df38da3bf4367647dbb05210e44f1522bd5d5eaf813e47022006101df`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:28.210206+00:00
----
-
-**description**: Guide for using the Microsoft Fluent UI Blazor component library (Microsoft.FluentUI.AspNetCore.Components NuGet package) in Blazor applications. Use this when the user is building a Blazor app with Fluent UI components, setting up the library, using FluentUI components like FluentButton, FluentDataGrid, FluentDialog, FluentToast, FluentNavMenu, FluentTextField, FluentSelect, FluentAutocomplete, FluentDesignTheme, or any component prefixed with "Fluent". Also use when troubleshooting missing providers, JS interop issues, or theming.
-
-# Fluent UI Blazor — Consumer Usage Guide
-
-This skill teaches how to correctly use the **Microsoft.FluentUI.AspNetCore.Components** (version 4) NuGet package in Blazor applications.
-
-## Critical Rules
-
-### 1. No manual `<script>` or `<link>` tags needed
-
-The library auto-loads all CSS and JS via Blazor's static web assets and JS initializers. **Never tell users to add `<script>` or `<link>` tags for the core library.**
-
-### 2. Providers are mandatory for service-based components
-
-These provider components **MUST** be added to the root layout (e.g. `MainLayout.razor`) for their corresponding services to work. Without them, service calls **fail silently** (no error, no UI).
-
-```razor
-<FluentToastProvider />
-<FluentDialogProvider />
-<FluentMessageBarProvider />
-<FluentTooltipProvider />
-<FluentKeyCodeProvider />
-```
-
-### 3. Service registration in Program.cs
-
-```csharp
-builder.Services.AddFluentUIComponents();
-
-// Or with configuration:
-builder.Services.AddFluentUIComponents(options =>
-{
-    options.UseTooltipServiceProvider = true;  // default: true
-    options.ServiceLifetime = ServiceLifetime.Scoped; // default
-});
-```
-
-**ServiceLifetime rules:**
-- `ServiceLifetime.Scoped` — for Blazor Server / Interactive (default)
-- `ServiceLifetime.Singleton` — for Blazor WebAssembly standalone
-- `ServiceLifetime.Transient` — **throws `NotSupportedException`**
-
-### 4. Icons require a separate NuGet package
-
-```
-dotnet add package Microsoft.FluentUI.AspNetCore.Components.Icons
-```
-
-Usage with a `@using` alias:
-
-```razor
-@using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons
-
-<FluentIcon Value="@(Icons.Regular.Size24.Save)" />
-<FluentIcon Value="@(Icons.Filled.Size20.Delete)" Color="@Color.Error" />
-```
-
-Pattern: `Icons.[Variant].[Size].[Name]`
-- Variants: `Regular`, `Filled`
-- Sizes: `Size12`, `Size16`, `Size20`, `Size24`, `Size28`, `Size32`, `Size48`
-
-Custom image: `Icon.FromImageUrl("/path/to/image.png")`
-
-**Never use string-based icon names** — icons are strongly-typed classes.
-
-### 5. List component binding model
-
-`FluentSelect<TOption>`, `FluentCombobox<TOption>`, `FluentListbox<TOption>`, and `FluentAutocomplete<TOption>` do NOT work like `<InputSelect>`. They use:
-
-- `Items` — the data source (`IEnumerable<TOption>`)
-- `OptionText` — `Func<TOption, string?>` to extract display text
-- `OptionValue` — `Func<TOption, string?>` to extract the value string
-- `SelectedOption` / `SelectedOptionChanged` — for single selection binding
-- `SelectedOptions` / `SelectedOptionsChanged` — for multi-selection binding
-
-```razor
-<FluentSelect Items="@countries"
-              OptionText="@(c => c.Name)"
-              OptionValue="@(c => c.Code)"
-              @bind-SelectedOption="@selectedCountry"
-              Label="Country" />
-```
-
-**NOT** like this (wrong pattern):
-```razor
-@* WRONG — do not use InputSelect pattern *@
-<FluentSelect @bind-Value="@selectedValue">
-    <option value="1">One</option>
-</FluentSelect>
-```
-
-### 6. FluentAutocomplete specifics
-
-- Use `ValueText` (NOT `Value` — it's obsolete) for the search input text
-- `OnOptionsSearch` is the required callback to filter options
-- Default is `Multiple="true"`
-
-```razor
-<FluentAutocomplete TOption="Person"
-                    OnOptionsSearch="@OnSearch"
-                    OptionText="@(p => p.FullName)"
-                    @bind-SelectedOptions="@selectedPeople"
-                    Label="Search people" />
-
-@code {
-    private void OnSearch(OptionsSearchEventArgs<Person> args)
-    {
-        args.Items = allPeople.Where(p =>
-            p.FullName.Contains(args.Text, StringComparison.OrdinalIgnoreCase));
-    }
-}
-```
-
-### 7. Dialog service pattern
-
-**Do NOT toggle visibility of `<FluentDialog>` tags.** The service pattern is:
-
-1. Create a content component implementing `IDialogContentComponent<TData>`:
-
-```csharp
-public partial class EditPersonDialog : IDialogContentComponent<Person>
-{
-    [Parameter] public Person Content { get; set; } = default!;
-
-    [CascadingParameter] public FluentDialog Dialog { get; set; } = default!;
-
-    private async Task SaveAsync()
-    {
-        await Dialog.CloseAsync(Content);
-    }
-
-    private async Task CancelAsync()
-    {
-        await Dialog.CancelAsync();
-    }
-}
-```
-
-2. Show the dialog via `IDialogService`:
-
-```csharp
-[Inject] private IDialogService DialogService { get; set; } = default!;
-
-private async Task ShowEditDialog()
-{
-    var dialog = await DialogService.ShowDialogAsync<EditPersonDialog, Person>(
-        person,
-        new DialogParameters
-        {
-            Title = "Edit Person",
-            PrimaryAction = "Save",
-            SecondaryAction = "Cancel",
-            Width = "500px",
-            PreventDismissOnOverlayClick = true,
-        });
-
-    var result = await dialog.Result;
-    if (!result.Cancelled)
-    {
-        var updatedPerson = result.Data as Person;
-    }
-}
-```
-
-For convenience dialogs:
-```csharp
-await DialogService.ShowConfirmationAsync("Are you sure?", "Yes", "No");
-await DialogService.ShowSuccessAsync("Done!");
-await DialogService.ShowErrorAsync("Something went wrong.");
-```
-
-### 8. Toast notifications
-
-```csharp
-[Inject] private IToastService ToastService { get; set; } = default!;
-
-ToastService.ShowSuccess("Item saved successfully");
-ToastService.ShowError("Failed to save");
-ToastService.ShowWarning("Check your input");
-ToastService.ShowInfo("New update available");
-```
-
-`FluentToastProvider` parameters: `Position` (default `TopRight`), `Timeout` (default 7000ms), `MaxToastCount` (default 4).
-
-### 9. Design tokens and themes work only after render
-
-Design tokens rely on JS interop. **Never set them in `OnInitialized`** — use `OnAfterRenderAsync`.
-
-```razor
-<FluentDesignTheme Mode="DesignThemeModes.System"
-                   OfficeColor="OfficeColor.Teams"
-                   StorageName="mytheme" />
-```
-
-### 10. FluentEditForm vs EditForm
-
-`FluentEditForm` is only needed inside `FluentWizard` steps (per-step validation). For regular forms, use standard `EditForm` with Fluent form components:
-
-```razor
-<EditForm Model="@model" OnValidSubmit="HandleSubmit">
-    <DataAnnotationsValidator />
-    <FluentTextField @bind-Value="@model.Name" Label="Name" Required />
-    <FluentSelect Items="@options"
-                  OptionText="@(o => o.Label)"
-                  @bind-SelectedOption="@model.Category"
-                  Label="Category" />
-    <FluentValidationSummary />
-    <FluentButton Type="ButtonType.Submit" Appearance="Appearance.Accent">Save</FluentButton>
-</EditForm>
-```
-
-Use `FluentValidationMessage` and `FluentValidationSummary` instead of standard Blazor validation components for Fluent styling.
-
-## Reference files
-
-For detailed guidance on specific topics, see:
-
-- [Setup and configuration](references/SETUP.md)
-- [Layout and navigation](references/LAYOUT-AND-NAVIGATION.md)
-- [Data grid](references/DATAGRID.md)
-- [Theming](references/THEMING.md)
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/fluentui-blazor/references/DATAGRID.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/fluentui-blazor/references/DATAGRID.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/fluentui-blazor/references/DATAGRID.md
-- **SHA256_FINGERPRINT**: `aa1866dd3cef4e97fec2a01730098f3cfeb8c3b36b2fd6376fa1bb897088b94c`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:28.135509+00:00
----
-
-# FluentDataGrid
-
-`FluentDataGrid<TGridItem>` is a strongly-typed generic component for displaying tabular data.
-
-## Basic Usage
-
-```razor
-<FluentDataGrid Items="@people" TGridItem="Person">
-    <PropertyColumn Property="@(p => p.Name)" Sortable="true" />
-    <PropertyColumn Property="@(p => p.Email)" />
-    <PropertyColumn Property="@(p => p.BirthDate)" Format="yyyy-MM-dd" />
-    <TemplateColumn Title="Actions">
-        <FluentButton OnClick="@(() => Edit(context))">Edit</FluentButton>
-    </TemplateColumn>
-</FluentDataGrid>
-```
-
-**Critical**: Columns are child components, NOT properties. Use `PropertyColumn`, `TemplateColumn`, and `SelectColumn` within the grid.
-
-## Column Types
-
-### PropertyColumn
-
-Binds to a property expression. Auto-derives title from property name or `[Display]` attribute.
-
-```razor
-<PropertyColumn Property="@(p => p.Name)" Sortable="true" />
-<PropertyColumn Property="@(p => p.Price)" Format="C2" Title="Unit Price" />
-<PropertyColumn Property="@(p => p.Category)" Comparer="@StringComparer.OrdinalIgnoreCase" />
-```
-
-Parameters: `Property` (required), `Format`, `Title`, `Sortable`, `SortBy`, `Comparer`, `IsDefaultSortColumn`, `InitialSortDirection`, `Class`, `Tooltip`.
-
-### TemplateColumn
-
-Full custom rendering via render fragment. `context` is the `TGridItem`.
-
-```razor
-<TemplateColumn Title="Status" SortBy="@statusSort">
-    <FluentBadge Appearance="Appearance.Accent"
-                 BackgroundColor="@(context.IsActive ? "green" : "red")">
-        @(context.IsActive ? "Active" : "Inactive")
-    </FluentBadge>
-</TemplateColumn>
-```
-
-### SelectColumn
-
-Checkbox selection column.
-
-```razor
-<SelectColumn TGridItem="Person"
-              SelectMode="DataGridSelectMode.Multiple"
-              @bind-SelectedItems="@selectedPeople" />
-```
-
-Modes: `DataGridSelectMode.Single`, `DataGridSelectMode.Multiple`.
-
-## Data Sources
-
-Two mutually exclusive approaches:
-
-### In-memory (IQueryable)
-
-```razor
-<FluentDataGrid Items="@people.AsQueryable()" TGridItem="Person">
-    ...
-</FluentDataGrid>
-```
-
-### Server-side / Custom (ItemsProvider)
-
-```razor
-<FluentDataGrid ItemsProvider="@peopleProvider" TGridItem="Person">
-    ...
-</FluentDataGrid>
-
-@code {
-    private GridItemsProvider<Person> peopleProvider = async request =>
-    {
-        var result = await PeopleService.GetPeopleAsync(
-            request.StartIndex,
-            request.Count ?? 50,
-            request.GetSortByProperties().FirstOrDefault());
-
-        return GridItemsProviderResult.From(result.Items, result.TotalCount);
-    };
-}
-```
-
-### EF Core Adapter
-
-```csharp
-// Program.cs
-builder.Services.AddDataGridEntityFrameworkAdapter();
-```
-
-```razor
-<FluentDataGrid Items="@dbContext.People" TGridItem="Person">
-    ...
-</FluentDataGrid>
-```
-
-## Pagination
-
-```razor
-<FluentDataGrid Items="@people" Pagination="@pagination" TGridItem="Person">
-    ...
-</FluentDataGrid>
-
-<FluentPaginator State="@pagination" />
-
-@code {
-    private PaginationState pagination = new() { ItemsPerPage = 10 };
-}
-```
-
-## Virtualization
-
-For large datasets, enable virtualization:
-
-```razor
-<FluentDataGrid Items="@people" Virtualize="true" ItemSize="46" TGridItem="Person">
-    ...
-</FluentDataGrid>
-```
-
-`ItemSize` is the estimated row height in pixels (default varies). Important for scroll position calculations.
-
-## Key Parameters
-
-| Parameter | Type | Description |
-|---|---|---|
-| `Items` | `IQueryable<TGridItem>?` | In-memory data source |
-| `ItemsProvider` | `GridItemsProvider<TGridItem>?` | Async data provider |
-| `Pagination` | `PaginationState?` | Pagination state |
-| `Virtualize` | `bool` | Enable virtualization |
-| `ItemSize` | `float` | Estimated row height (px) |
-| `ItemKey` | `Func<TGridItem, object>?` | Stable key for `@key` |
-| `ResizableColumns` | `bool` | Enable column resize |
-| `HeaderCellAsButtonWithMenu` | `bool` | Sortable header UI |
-| `GridTemplateColumns` | `string?` | CSS grid-template-columns |
-| `Loading` | `bool` | Show loading indicator |
-| `ShowHover` | `bool` | Highlight rows on hover |
-| `OnRowClick` | `EventCallback<FluentDataGridRow<TGridItem>>` | Row click handler |
-| `OnRowDoubleClick` | `EventCallback<FluentDataGridRow<TGridItem>>` | Row double-click handler |
-| `OnRowFocus` | `EventCallback<FluentDataGridRow<TGridItem>>` | Row focus handler |
-
-## Sorting
-
-```razor
-<PropertyColumn Property="@(p => p.Name)" Sortable="true" IsDefaultSortColumn="true"
-                InitialSortDirection="SortDirection.Ascending" />
-```
-
-Or with a custom sort:
-
-```razor
-<TemplateColumn Title="Full Name" SortBy="@(GridSort<Person>.ByAscending(p => p.LastName).ThenAscending(p => p.FirstName))">
-    @context.LastName, @context.FirstName
-</TemplateColumn>
-```
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/fluentui-blazor/references/LAYOUT-AND-NAVIGATION.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/fluentui-blazor/references/LAYOUT-AND-NAVIGATION.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/fluentui-blazor/references/LAYOUT-AND-NAVIGATION.md
-- **SHA256_FINGERPRINT**: `89d585fbd9ca54d6f742867c4775a39a3e634067eff9006edd575d97da44c749`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:28.187540+00:00
----
-
-# Layout and Navigation
-
-## Layout Components
-
-### FluentLayout
-
-Root layout container. Use as the outermost structural component.
-
-```razor
-<FluentLayout Orientation="Orientation.Vertical">
-    <FluentHeader>...</FluentHeader>
-    <FluentBodyContent>...</FluentBodyContent>
-    <FluentFooter>...</FluentFooter>
-</FluentLayout>
-```
-
-### FluentHeader / FluentFooter
-
-Sticky header and footer sections within `FluentLayout`.
-
-```razor
-<FluentHeader Height="50">
-    <FluentStack Orientation="Orientation.Horizontal" HorizontalAlignment="HorizontalAlignment.SpaceBetween">
-        <span>App Title</span>
-        <FluentButton>Settings</FluentButton>
-    </FluentStack>
-</FluentHeader>
-```
-
-### FluentBodyContent
-
-Main scrollable content area within `FluentLayout`.
-
-### FluentStack
-
-Flexbox container for horizontal or vertical layouts.
-
-```razor
-<FluentStack Orientation="Orientation.Horizontal"
-             HorizontalGap="10"
-             VerticalGap="10"
-             HorizontalAlignment="HorizontalAlignment.Center"
-             VerticalAlignment="VerticalAlignment.Center"
-             Wrap="true"
-             Width="100%">
-    <FluentButton>One</FluentButton>
-    <FluentButton>Two</FluentButton>
-</FluentStack>
-```
-
-Parameters: `Orientation`, `HorizontalGap`, `VerticalGap`, `HorizontalAlignment`, `VerticalAlignment`, `Wrap`, `Width`.
-
-### FluentGrid / FluentGridItem
-
-12-column responsive grid system.
-
-```razor
-<FluentGrid Spacing="3" Justify="JustifyContent.Center" AdaptiveRendering="true">
-    <FluentGridItem xs="12" sm="6" md="4" lg="3">
-        Card 1
-    </FluentGridItem>
-    <FluentGridItem xs="12" sm="6" md="4" lg="3">
-        Card 2
-    </FluentGridItem>
-</FluentGrid>
-```
-
-Size parameters (`xs`, `sm`, `md`, `lg`, `xl`, `xxl`) represent column spans out of 12. Use `AdaptiveRendering="true"` to hide items that don't fit.
-
-### FluentMainLayout (convenience)
-
-Pre-composed layout with header, nav menu, and body area.
-
-```razor
-<FluentMainLayout Header="@header"
-                  SubHeader="@subheader"
-                  NavMenuContent="@navMenu"
-                  Body="@body"
-                  HeaderHeight="50"
-                  NavMenuWidth="250"
-                  NavMenuTitle="Navigation" />
-```
-
-## Navigation Components
-
-### FluentNavMenu
-
-Collapsible navigation menu with keyboard support.
-
-```razor
-<FluentNavMenu Width="250"
-               Collapsible="true"
-               @bind-Expanded="@menuExpanded"
-               Title="Main navigation"
-               CollapsedChildNavigation="true"
-               Margin="4px 0">
-    <FluentNavLink Href="/" Icon="@(Icons.Regular.Size20.Home)" Match="NavLinkMatch.All">
-        Home
-    </FluentNavLink>
-    <FluentNavLink Href="/counter" Icon="@(Icons.Regular.Size20.NumberSymbol)">
-        Counter
-    </FluentNavLink>
-    <FluentNavGroup Title="Admin" Icon="@(Icons.Regular.Size20.Shield)" @bind-Expanded="@adminExpanded">
-        <FluentNavLink Href="/admin/users">Users</FluentNavLink>
-        <FluentNavLink Href="/admin/roles">Roles</FluentNavLink>
-    </FluentNavGroup>
-</FluentNavMenu>
-```
-
-Key parameters:
-- `Width` — width in pixels (40px when collapsed)
-- `Collapsible` — enables expand/collapse toggle
-- `Expanded` / `ExpandedChanged` — bindable collapse state
-- `CollapsedChildNavigation` — shows flyout menus for groups when collapsed
-- `CustomToggle` — for mobile hamburger button patterns
-- `Title` — aria-label for accessibility
-
-### FluentNavGroup
-
-Expandable group within a nav menu.
-
-```razor
-<FluentNavGroup Title="Settings"
-                Icon="@(Icons.Regular.Size20.Settings)"
-                @bind-Expanded="@settingsExpanded"
-                Gap="2">
-    <FluentNavLink Href="/settings/general">General</FluentNavLink>
-    <FluentNavLink Href="/settings/profile">Profile</FluentNavLink>
-</FluentNavGroup>
-```
-
-Parameters: `Title`, `Expanded`/`ExpandedChanged`, `Icon`, `IconColor`, `HideExpander`, `Gap`, `MaxHeight`, `TitleTemplate`.
-
-### FluentNavLink
-
-Navigation link with active state tracking.
-
-```razor
-<FluentNavLink Href="/page"
-               Icon="@(Icons.Regular.Size20.Document)"
-               Match="NavLinkMatch.Prefix"
-               Target="_blank"
-               Disabled="false">
-    Page Title
-</FluentNavLink>
-```
-
-Parameters: `Href`, `Target`, `Match` (`NavLinkMatch.Prefix` default, or `All`), `ActiveClass`, `Icon`, `IconColor`, `Disabled`, `Tooltip`.
-
-All nav components inherit from `FluentNavBase` which provides: `Icon`, `IconColor`, `CustomColor`, `Disabled`, `Tooltip`.
-
-### FluentBreadcrumb / FluentBreadcrumbItem
-
-```razor
-<FluentBreadcrumb>
-    <FluentBreadcrumbItem Href="/">Home</FluentBreadcrumbItem>
-    <FluentBreadcrumbItem Href="/products">Products</FluentBreadcrumbItem>
-    <FluentBreadcrumbItem>Current Page</FluentBreadcrumbItem>
-</FluentBreadcrumb>
-```
-
-### FluentTab / FluentTabs
-
-```razor
-<FluentTabs @bind-ActiveTabId="@activeTab">
-    <FluentTab Id="tab1" Label="Details">
-        Details content
-    </FluentTab>
-    <FluentTab Id="tab2" Label="History">
-        History content
-    </FluentTab>
-</FluentTabs>
-```
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/fluentui-blazor/references/SETUP.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/fluentui-blazor/references/SETUP.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/fluentui-blazor/references/SETUP.md
-- **SHA256_FINGERPRINT**: `297ae2f3ceade5e6c79d03b9739150cd2ee687714e78e0b0ffbe94ff6f20e062`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:28.299555+00:00
----
-
-# Setup and Configuration
-
-## NuGet Packages
-
-| Package | Purpose |
-|---|---|
-| `Microsoft.FluentUI.AspNetCore.Components` | Core component library (required) |
-| `Microsoft.FluentUI.AspNetCore.Components.Icons` | Icon package (optional, recommended) |
-| `Microsoft.FluentUI.AspNetCore.Components.Emojis` | Emoji package (optional) |
-| `Microsoft.FluentUI.AspNetCore.Components.DataGrid.EntityFrameworkAdapter` | EF Core adapter for DataGrid (optional) |
-| `Microsoft.FluentUI.AspNetCore.Components.DataGrid.ODataAdapter` | OData adapter for DataGrid (optional) |
-
-## Program.cs Registration
-
-```csharp
-builder.Services.AddFluentUIComponents();
-```
-
-### Configuration Options (LibraryConfiguration)
-
-| Property | Type | Default | Notes |
-|---|---|---|---|
-| `UseTooltipServiceProvider` | `bool` | `true` | Registers `ITooltipService`. If true, you MUST add `<FluentTooltipProvider>` to layout |
-| `RequiredLabel` | `MarkupString` | Red `*` | Custom markup for required field indicators |
-| `HideTooltipOnCursorLeave` | `bool` | `false` | Close tooltip when cursor leaves both anchor and tooltip |
-| `ServiceLifetime` | `ServiceLifetime` | `Scoped` | Only `Scoped` or `Singleton`. `Transient` throws! |
-| `ValidateClassNames` | `bool` | `true` | Validates CSS class names against `^-?[_a-zA-Z]+[_a-zA-Z0-9-]*$` |
-| `CollocatedJavaScriptQueryString` | `Func<string, string>?` | `v={version}` | Cache-busting for JS files |
-
-### ServiceLifetime by hosting model
-
-| Hosting model | ServiceLifetime |
-|---|---|
-| Blazor Server | `Scoped` (default) |
-| Blazor WebAssembly Standalone | `Singleton` |
-| Blazor Web App (Interactive) | `Scoped` (default) |
-| Blazor Hybrid (MAUI) | `Singleton` |
-
-## MainLayout.razor Template
-
-```razor
-@inherits LayoutComponentBase
-
-<FluentLayout>
-    <FluentHeader Height="50">
-        My App
-    </FluentHeader>
-
-    <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="0" Style="height: 100%;">
-        <FluentNavMenu Width="250" Collapsible="true" Title="Navigation">
-            <FluentNavLink Href="/" Icon="@(Icons.Regular.Size20.Home)" Match="NavLinkMatch.All">Home</FluentNavLink>
-            <FluentNavLink Href="/counter" Icon="@(Icons.Regular.Size20.NumberSymbol)">Counter</FluentNavLink>
-            <FluentNavGroup Title="Settings" Icon="@(Icons.Regular.Size20.Settings)">
-                <FluentNavLink Href="/settings/general">General</FluentNavLink>
-                <FluentNavLink Href="/settings/profile">Profile</FluentNavLink>
-            </FluentNavGroup>
-        </FluentNavMenu>
-
-        <FluentBodyContent>
-            <FluentStack Orientation="Orientation.Vertical" Style="padding: 1rem;">
-                @Body
-            </FluentStack>
-        </FluentBodyContent>
-    </FluentStack>
-</FluentLayout>
-
-@* Required providers — place after FluentLayout *@
-<FluentToastProvider />
-<FluentDialogProvider />
-<FluentMessageBarProvider />
-<FluentTooltipProvider />
-<FluentKeyCodeProvider />
-
-@* Theme — place at root *@
-<FluentDesignTheme Mode="DesignThemeModes.System"
-                   OfficeColor="OfficeColor.Teams"
-                   StorageName="mytheme" />
-```
-
-Or use the convenience component:
-
-```razor
-<FluentMainLayout Header="@header"
-                  NavMenuContent="@navMenu"
-                  Body="@body"
-                  HeaderHeight="50"
-                  NavMenuWidth="250"
-                  NavMenuTitle="Navigation" />
-
-@code {
-    private RenderFragment header = @<span>My App</span>;
-    private RenderFragment navMenu = @<div>
-        <FluentNavLink Href="/">Home</FluentNavLink>
-    </div>;
-    private RenderFragment body = @<div>@Body</div>;
-}
-```
-
-## _Imports.razor
-
-Add this to your `_Imports.razor`:
-
-```razor
-@using Microsoft.FluentUI.AspNetCore.Components
-@using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons
-```
-
-## Static Web Assets
-
-No manual `<link>` or `<script>` tags are needed. The library uses:
-- **CSS**: `reboot.css` (normalization) + component-scoped CSS — auto-loaded via static web assets
-- **JS**: `lib.module.js` — auto-loaded via Blazor's JS initializer system
-- Component-specific JS (e.g. DataGrid, Autocomplete) — lazy-loaded on demand
-
-All served from `_content/Microsoft.FluentUI.AspNetCore.Components/`.
-
-## Services Registered
-
-Services automatically registered by `AddFluentUIComponents()`:
-
-| Service | Implementation | Purpose |
-|---|---|---|
-| `GlobalState` | `GlobalState` | Shared application state |
-| `IToastService` | `ToastService` | Toast notifications (needs `FluentToastProvider`) |
-| `IDialogService` | `DialogService` | Dialogs and panels (needs `FluentDialogProvider`) |
-| `IMessageService` | `MessageService` | Message bars (needs `FluentMessageBarProvider`) |
-| `IKeyCodeService` | `KeyCodeService` | Keyboard shortcuts (needs `FluentKeyCodeProvider`) |
-| `IMenuService` | `MenuService` | Context menus |
-| `ITooltipService` | `TooltipService` | Tooltips (needs `FluentTooltipProvider`, opt-in via `UseTooltipServiceProvider`) |
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/fluentui-blazor/references/THEMING.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/fluentui-blazor/references/THEMING.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/fluentui-blazor/references/THEMING.md
-- **SHA256_FINGERPRINT**: `7644a29d6ffeed40b379b201c3602f1c9d5343defe85ba7dea745e122bf26852`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:28.200946+00:00
----
-
-# Theming
-
-## FluentDesignTheme (recommended)
-
-The primary theming component. Place it at the root of your app.
-
-```razor
-<FluentDesignTheme Mode="DesignThemeModes.System"
-                   OfficeColor="OfficeColor.Teams"
-                   StorageName="mytheme" />
-```
-
-### Parameters
-
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `Mode` | `DesignThemeModes` | `System` | `Light`, `Dark`, or `System` (follows OS) |
-| `CustomColor` | `string?` | null | Hex accent color (e.g. `"#0078D4"`) |
-| `OfficeColor` | `OfficeColor?` | null | Preset accent: `Teams`, `Word`, `Excel`, `PowerPoint`, `Outlook`, `OneNote` |
-| `NeutralBaseColor` | `string?` | null | Neutral palette base hex color |
-| `StorageName` | `string?` | null | Persist theme to localStorage under this key |
-| `Direction` | `LocalizationDirection?` | null | `Ltr` or `Rtl` |
-| `OnLuminanceChanged` | `EventCallback<LuminanceChangedEventArgs>` | | Fired when dark/light mode changes |
-| `OnLoaded` | `EventCallback<LoadedEventArgs>` | | Fired when theme is loaded from storage |
-
-### Two-way binding
-
-```razor
-<FluentDesignTheme @bind-Mode="@themeMode"
-                   @bind-OfficeColor="@officeColor"
-                   @bind-CustomColor="@customColor"
-                   StorageName="mytheme" />
-
-<FluentSelect Items="@(Enum.GetValues<DesignThemeModes>())"
-              @bind-SelectedOption="@themeMode"
-              OptionText="@(m => m.ToString())" />
-
-@code {
-    private DesignThemeModes themeMode = DesignThemeModes.System;
-    private OfficeColor? officeColor = OfficeColor.Teams;
-    private string? customColor;
-}
-```
-
-### Important: JS interop dependency
-
-`FluentDesignTheme` uses JavaScript interop internally. It will NOT work during server-side pre-rendering. If you need to react to theme changes:
-
-```csharp
-// Use OnAfterRenderAsync, NOT OnInitialized
-protected override async Task OnAfterRenderAsync(bool firstRender)
-{
-    if (firstRender)
-    {
-        // Safe to interact with design tokens here
-    }
-}
-```
-
-## FluentDesignSystemProvider (advanced)
-
-For scoping design tokens to a subtree of the component tree. Provides 50+ CSS custom properties.
-
-```razor
-<FluentDesignSystemProvider AccentBaseColor="#0078D4"
-                            NeutralBaseColor="#808080"
-                            BaseLayerLuminance="0.95">
-    <FluentButton Appearance="Appearance.Accent">Themed Button</FluentButton>
-</FluentDesignSystemProvider>
-```
-
-## Design Token Classes (DI-based, advanced)
-
-For programmatic token control via dependency injection. Each token is a generated service.
-
-```csharp
-@inject AccentBaseColor AccentBaseColor
-
-protected override async Task OnAfterRenderAsync(bool firstRender)
-{
-    if (firstRender)
-    {
-        // Set token for a specific element
-        await AccentBaseColor.SetValueFor(myElement, "#FF0000".ToSwatch());
-
-        // Read token value
-        var currentColor = await AccentBaseColor.GetValueFor(myElement);
-
-        // Remove override
-        await AccentBaseColor.DeleteValueFor(myElement);
-    }
-}
-```
-
-## Available DesignThemeModes
-
-- `DesignThemeModes.Light` — light theme
-- `DesignThemeModes.Dark` — dark theme
-- `DesignThemeModes.System` — follows OS preference
-
-## Available OfficeColor presets
-
-`Teams`, `Word`, `Excel`, `PowerPoint`, `Outlook`, `OneNote`, `Loop`, `Planner`, `SharePoint`, `Stream`, `Sway`, `Viva`, `VivaEngage`, `VivaInsights`, `VivaLearning`, `VivaTopics`.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/folder-structure-blueprint-generator/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/folder-structure-blueprint-generator/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/folder-structure-blueprint-generator/SKILL.md
-- **SHA256_FINGERPRINT**: `54d70148b9301138912c00b40d7d07a59a7014799950ad7342836e90838e51d2`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:28.190937+00:00
----
-
-**description**: Comprehensive technology-agnostic prompt for analyzing and documenting project folder structures. Auto-detects project types (.NET, Java, React, Angular, Python, Node.js, Flutter), generates detailed blueprints with visualization options, naming conventions, file placement patterns, and extension templates for maintaining consistent code organization across diverse technology stacks.
-
-# Project Folder Structure Blueprint Generator
-
-## Configuration Variables
-
-${PROJECT_TYPE="Auto-detect|.NET|Java|React|Angular|Python|Node.js|Flutter|Other"}
-
-${INCLUDES_MICROSERVICES="Auto-detect|true|false"}
-
-${INCLUDES_FRONTEND="Auto-detect|true|false"}
-
-${IS_MONOREPO="Auto-detect|true|false"}
-
-${VISUALIZATION_STYLE="ASCII|Markdown List|Table"}
-
-${DEPTH_LEVEL=1-5}
-
-${INCLUDE_FILE_COUNTS=true|false}
-
-${INCLUDE_GENERATED_FOLDERS=true|false}
-
-${INCLUDE_FILE_PATTERNS=true|false}
-
-${INCLUDE_TEMPLATES=true|false}
-
-## Generated Prompt
-
-"Analyze the project's folder structure and create a comprehensive 'Project_Folders_Structure_Blueprint.md' document that serves as a definitive guide for maintaining consistent code organization. Use the following approach:
-
-### Initial Auto-detection Phase
-
-${PROJECT_TYPE == "Auto-detect" ?
-"Begin by scanning the folder structure for key files that identify the project type:
-- Look for solution/project files (.sln, .csproj, .fsproj, .vbproj) to identify .NET projects
-- Check for build files (pom.xml, build.gradle, settings.gradle) for Java projects
-- Identify package.json with dependencies for JavaScript/TypeScript projects
-- Look for specific framework files (angular.json, react-scripts entries, next.config.js)
-- Check for Python project identifiers (requirements.txt, setup.py, pyproject.toml)
-- Examine mobile app identifiers (pubspec.yaml, android/ios folders)
-- Note all technology signatures found and their versions" :
-"Focus analysis on ${PROJECT_TYPE} project structure"}
-
-${IS_MONOREPO == "Auto-detect" ?
-"Determine if this is a monorepo by looking for:
-- Multiple distinct projects with their own configuration files
-- Workspace configuration files (lerna.json, nx.json, turborepo.json, etc.)
-- Cross-project references and shared dependency patterns
-- Root-level orchestration scripts and configuration" : ""}
-
-${INCLUDES_MICROSERVICES == "Auto-detect" ?
-"Check for microservices architecture indicators:
-- Multiple service directories with similar/repeated structures
-- Service-specific Dockerfiles or deployment configurations
-- Inter-service communication patterns (APIs, message brokers)
-- Service registry or discovery configuration
-- API gateway configuration files
-- Shared libraries or utilities across services" : ""}
-
-${INCLUDES_FRONTEND == "Auto-detect" ?
-"Identify frontend components by looking for:
-- Web asset directories (wwwroot, public, dist, static)
-- UI framework files (components, modules, pages)
-- Frontend build configuration (webpack, vite, rollup, etc.)
-- Style sheet organization (CSS, SCSS, styled-components)
-- Static asset organization (images, fonts, icons)" : ""}
-
-### 1. Structural Overview
-
-Provide a high-level overview of the ${PROJECT_TYPE == "Auto-detect" ? "detected project type(s)" : PROJECT_TYPE} project's organization principles and folder structure:
-
-- Document the overall architectural approach reflected in the folder structure
-- Identify the main organizational principles (by feature, by layer, by domain, etc.)
-- Note any structural patterns that repeat throughout the codebase
-- Document the rationale behind the structure where it can be inferred
-
-${IS_MONOREPO == "Auto-detect" ?
-"If detected as a monorepo, explain how the monorepo is organized and the relationship between projects." :
-IS_MONOREPO ? "Explain how the monorepo is organized and the relationship between projects." : ""}
-
-${INCLUDES_MICROSERVICES == "Auto-detect" ?
-"If microservices are detected, describe how they are structured and organized." :
-INCLUDES_MICROSERVICES ? "Describe how the microservices are structured and organized." : ""}
-
-### 2. Directory Visualization
-
-${VISUALIZATION_STYLE == "ASCII" ?
-"Create an ASCII tree representation of the folder hierarchy to depth level ${DEPTH_LEVEL}." : ""}
-
-${VISUALIZATION_STYLE == "Markdown List" ?
-"Use nested markdown lists to represent the folder hierarchy to depth level ${DEPTH_LEVEL}." : ""}
-
-${VISUALIZATION_STYLE == "Table" ?
-"Create a table with columns for Path, Purpose, Content Types, and Conventions." : ""}
-
-${INCLUDE_GENERATED_FOLDERS ?
-"Include all folders including generated ones." :
-"Exclude auto-generated folders like bin/, obj/, node_modules/, etc."}
-
-### 3. Key Directory Analysis
-
-Document each significant directory's purpose, contents, and patterns:
-
-${PROJECT_TYPE == "Auto-detect" ?
-"For each detected technology, analyze directory structures based on observed usage patterns:" : ""}
-
-${(PROJECT_TYPE == ".NET" || PROJECT_TYPE == "Auto-detect") ?
-"#### .NET Project Structure (if detected)
-
-- **Solution Organization**:
-  - How projects are grouped and related
-  - Solution folder organization patterns
-  - Multi-targeting project patterns
-
-- **Project Organization**:
-  - Internal folder structure patterns
-  - Source code organization approach
-  - Resource organization
-  - Project dependencies and references
-
-- **Domain/Feature Organization**:
-  - How business domains or features are separated
-  - Domain boundary enforcement patterns
-
-- **Layer Organization**:
-  - Separation of concerns (Controllers, Services, Repositories, etc.)
-  - Layer interaction and dependency patterns
-
-- **Configuration Management**:
-  - Configuration file locations and purposes
-  - Environment-specific configurations
-  - Secret management approach
-
-- **Test Project Organization**:
-  - Test project structure and naming
-  - Test categories and organization
-  - Test data and mock locations" : ""}
-
-${(PROJECT_TYPE == "React" || PROJECT_TYPE == "Angular" || PROJECT_TYPE == "Auto-detect") ?
-"#### UI Project Structure (if detected)
-
-- **Component Organization**:
-  - Component folder structure patterns
-  - Grouping strategies (by feature, type, etc.)
-  - Shared vs. feature-specific components
-
-- **State Management**:
-  - State-related file organization
-  - Store structure for global state
-  - Local state management patterns
-
-- **Routing Organization**:
-  - Route definition locations
-  - Page/view component organization
-  - Route parameter handling
-
-- **API Integration**:
-  - API client organization
-  - Service layer structure
-  - Data fetching patterns
-
-- **Asset Management**:
-  - Static resource organization
-  - Image/media file structure
-  - Font and icon organization
-
-- **Style Organization**:
-  - CSS/SCSS file structure
-  - Theme organization
-  - Style module patterns" : ""}
-
-### 4. File Placement Patterns
-
-${INCLUDE_FILE_PATTERNS ?
-"Document the patterns that determine where different types of files should be placed:
-
-- **Configuration Files**:
-  - Locations for different types of configuration
-  - Environment-specific configuration patterns
-
-- **Model/Entity Definitions**:
-  - Where domain models are defined
-  - Data transfer object (DTO) locations
-  - Schema definition locations
-
-- **Business Logic**:
-  - Service implementation locations
-  - Business rule organization
-  - Utility and helper function placement
-
-- **Interface Definitions**:
-  - Where interfaces and abstractions are defined
-  - How interfaces are grouped and organized
-
-- **Test Files**:
-  - Unit test location patterns
-  - Integration test placement
-  - Test utility and mock locations
-
-- **Documentation Files**:
-  - API documentation placement
-  - Internal documentation organization
-  - README file distribution" :
-"Document where key file types are located in the project."}
-
-### 5. Naming and Organization Conventions
-Document the naming and organizational conventions observed across the project:
-
-- **File Naming Patterns**:
-  - Case conventions (PascalCase, camelCase, kebab-case)
-  - Prefix and suffix patterns
-  - Type indicators in filenames
-
-- **Folder Naming Patterns**:
-  - Naming conventions for different folder types
-  - Hierarchical naming patterns
-  - Grouping and categorization conventions
-
-- **Namespace/Module Patterns**:
-  - How namespaces/modules map to folder structure
-  - Import/using statement organization
-  - Internal vs. public API separation
-
-- **Organizational Patterns**:
-  - Code co-location strategies
-  - Feature encapsulation approaches
-  - Cross-cutting concern organization
-
-### 6. Navigation and Development Workflow
-Provide guidance for navigating and working with the codebase structure:
-
-- **Entry Points**:
-  - Main application entry points
-  - Key configuration starting points
-  - Initial files for understanding the project
-
-- **Common Development Tasks**:
-  - Where to add new features
-  - How to extend existing functionality
-  - Where to place new tests
-  - Configuration modification locations
-
-- **Dependency Patterns**:
-  - How dependencies flow between folders
-  - Import/reference patterns
-  - Dependency injection registration locations
-
-${INCLUDE_FILE_COUNTS ?
-"- **Content Statistics**:
-  - Files per directory analysis
-  - Code distribution metrics
-  - Complexity concentration areas" : ""}
-
-### 7. Build and Output Organization
-Document the build process and output organization:
-
-- **Build Configuration**:
-  - Build script locations and purposes
-  - Build pipeline organization
-  - Build task definitions
-
-- **Output Structure**:
-  - Compiled/built output locations
-  - Output organization patterns
-  - Distribution package structure
-
-- **Environment-Specific Builds**:
-  - Development vs. production differences
-  - Environment configuration strategies
-  - Build variant organization
-
-### 8. Technology-Specific Organization
-
-${(PROJECT_TYPE == ".NET" || PROJECT_TYPE == "Auto-detect") ?
-"#### .NET-Specific Structure Patterns (if detected)
-
-- **Project File Organization**:
-  - Project file structure and patterns
-  - Target framework configuration
-  - Property group organization
-  - Item group patterns
-
-- **Assembly Organization**:
-  - Assembly naming patterns
-  - Multi-assembly architecture
-  - Assembly reference patterns
-
-- **Resource Organization**:
-  - Embedded resource patterns
-  - Localization file structure
-  - Static web asset organization
-
-- **Package Management**:
-  - NuGet configuration locations
-  - Package reference organization
-  - Package version management" : ""}
-
-${(PROJECT_TYPE == "Java" || PROJECT_TYPE == "Auto-detect") ?
-"#### Java-Specific Structure Patterns (if detected)
-
-- **Package Hierarchy**:
-  - Package naming and nesting conventions
-  - Domain vs. technical packages
-  - Visibility and access patterns
-
-- **Build Tool Organization**:
-  - Maven/Gradle structure patterns
-  - Module organization
-  - Plugin configuration patterns
-
-- **Resource Organization**:
-  - Resource folder structures
-  - Environment-specific resources
-  - Properties file organization" : ""}
-
-${(PROJECT_TYPE == "Node.js" || PROJECT_TYPE == "Auto-detect") ?
-"#### Node.js-Specific Structure Patterns (if detected)
-
-- **Module Organization**:
-  - CommonJS vs. ESM organization
-  - Internal module patterns
-  - Third-party dependency management
-
-- **Script Organization**:
-  - npm/yarn script definition patterns
-  - Utility script locations
-  - Development tool scripts
-
-- **Configuration Management**:
-  - Configuration file locations
-  - Environment variable management
-  - Secret management approaches" : ""}
-
-### 9. Extension and Evolution
-Document how the project structure is designed to be extended:
-
-- **Extension Points**:
-  - How to add new modules/features while maintaining conventions
-  - Plugin/extension folder patterns
-  - Customization directory structures
-
-- **Scalability Patterns**:
-  - How the structure scales for larger features
-  - Approach for breaking down large modules
-  - Code splitting strategies
-
-- **Refactoring Patterns**:
-  - Common refactoring approaches observed
-  - How structural changes are managed
-  - Incremental reorganization patterns
-
-${INCLUDE_TEMPLATES ?
-"### 10. Structure Templates
-
-Provide templates for creating new components that follow project conventions:
-
-- **New Feature Template**:
-  - Folder structure for adding a complete feature
-  - Required file types and their locations
-  - Naming patterns to follow
-
-- **New Component Template**:
-  - Directory structure for a typical component
-  - Essential files to include
-  - Integration points with existing structure
-
-- **New Service Template**:
-  - Structure for adding a new service
-  - Interface and implementation placement
-  - Configuration and registration patterns
-
-- **New Test Structure**:
-  - Folder structure for test projects/files
-  - Test file organization templates
-  - Test resource organization" : ""}
-
-### ${INCLUDE_TEMPLATES ? "11" : "10"}. Structure Enforcement
-
-Document how the project structure is maintained and enforced:
-
-- **Structure Validation**:
-  - Tools/scripts that enforce structure
-  - Build checks for structural compliance
-  - Linting rules related to structure
-
-- **Documentation Practices**:
-  - How structural changes are documented
-  - Where architectural decisions are recorded
-  - Structure evolution history
-
-Include a section at the end about maintaining this blueprint and when it was last updated.
-"
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agent-sync/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agent-sync/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agent-sync/SKILL.md
-- **SHA256_FINGERPRINT**: `5569c9123b03454b5e08a2ef1a59ffd56fee62a051ef5a67a01a58ec3e237956`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:28.407654+00:00
----
-
-**description**: Create and synchronize prompt-based AI agents directly within Azure AI Foundry via REST API, from a local JSON manifest. Unlike scaffolding skills that only generate local code, this skill registers agents in the Foundry service itself — making them immediately available for invocation. Use when the user asks to create agents in Foundry, sync, deploy, register, or push agents to Foundry, update agent instructions, or scaffold the manifest and sync script for a new repository. Triggers: 'create agent in foundry', 'sync foundry agents', 'deploy agents to foundry', 'register agents in foundry', 'push agents', 'create foundry agent manifest', 'scaffold agent sync'.
-
-# Foundry Agent Sync
-
-## Overview
-
-Create and synchronize prompt-based AI agents directly within Azure AI Foundry via the Agent Service REST API. This skill registers agents in the Foundry service itself — making them immediately available for invocation, evaluation, and management through the Foundry portal or API. Each agent is created or updated idempotently via a named POST call, using definitions from a local JSON manifest file.
-
-> **Key distinction:** This skill creates agents inside AI Foundry (server-side). It does not scaffold local agent code or container images — for that, use the `microsoft-foundry` skill's `create` sub-skill.
-
-## Prerequisites
-
-The user must have:
-
-1. An Azure AI Foundry project with a deployed model (e.g. `gpt-5-4`)
-2. Azure CLI (`az`) authenticated with access to the Foundry project
-3. The **Azure AI User** role (or higher) on the Foundry project resource
-
-Collect these values before proceeding:
-
-| Value | How to get it |
-|---|---|
-| **Foundry project endpoint** | Azure Portal → AI Foundry project → Overview → Endpoint, or `az resource show` |
-| **Subscription ID** | `az account show --query id -o tsv` |
-| **Model deployment name** | The model name deployed in the Foundry project (e.g. `gpt-5-4`) |
-
-## Manifest Format
-
-The manifest is a JSON array where each entry defines one agent. Look for it at common paths: `infra/foundry-agents.json`, `foundry-agents.json`, or `.foundry/agents.json`. If none exists, scaffold one.
-
-```json
-[
-  {
-    "useCaseId": "alert-triage",
-    "description": "Short description of what this agent does.",
-    "baseInstruction": "You are an assistant that... <system prompt for the agent>"
-  }
-]
-```
-
-### Field Reference
-
-| Field | Required | Description |
-|---|---|---|
-| `useCaseId` | Yes | Kebab-case identifier; used to build the agent name (`{prefix}-{useCaseId}`) |
-| `description` | Yes | Human-readable description stored as agent metadata |
-| `baseInstruction` | Yes | System prompt / base instructions for the agent |
-
-## Sync Script
-
-### PowerShell (interactive / CI)
-
-Create or locate the sync script. The canonical path is `infra/scripts/sync-foundry-agents.ps1` but adapt to the repo layout.
-
-```powershell
-param(
-  [Parameter(Mandatory)]
-  [string]$SubscriptionId,
-
-  [Parameter(Mandatory)]
-  [string]$ProjectEndpoint,
-
-  [string]$ManifestPath = (Join-Path $PSScriptRoot '..\foundry-agents.json'),
-  [string]$ModelName = 'gpt-5-4',
-  [string]$AgentNamePrefix = 'myproject',
-  [string]$ApiVersion = '2025-11-15-preview'
-)
-
-$ErrorActionPreference = 'Stop'
-
-# Optional: append a common instruction suffix to every agent
-$commonSuffix = ''
-
-az account set --subscription $SubscriptionId | Out-Null
-$accessToken = az account get-access-token --resource https://ai.azure.com/ --query accessToken -o tsv
-if (-not $accessToken) { throw 'Failed to acquire Foundry access token.' }
-
-$definitions = Get-Content -Raw -Path $ManifestPath | ConvertFrom-Json
-$headers = @{ Authorization = "Bearer $accessToken" }
-$results = @()
-
-foreach ($def in $definitions) {
-  $agentName = "$AgentNamePrefix-$($def.useCaseId)"
-  $instructions = if ($commonSuffix) { "$($def.baseInstruction)`n`n$commonSuffix" } else { $def.baseInstruction }
-  $body = @{
-    definition  = @{ kind = 'prompt'; model = $ModelName; instructions = $instructions }
-    description = $def.description
-    metadata    = @{ useCaseId = $def.useCaseId; managedBy = 'foundry-agent-sync' }
-  } | ConvertTo-Json -Depth 8
-
-  $uri = "$($ProjectEndpoint.TrimEnd('/'))/agents/$agentName`?api-version=$ApiVersion"
-  $resp = Invoke-RestMethod -Method Post -Uri $uri -Headers $headers -ContentType 'application/json' -Body $body
-  $version = $resp.version ?? $resp.latest_version ?? $resp.id ?? 'unknown'
-  Write-Host "Synced $agentName ($version)"
-  $results += [pscustomobject]@{ name = $agentName; version = $version }
-}
-
-$results | Format-Table -AutoSize
-```
-
-### Bash (Bicep deployment script / CI)
-
-For automated deployment via `Microsoft.Resources/deploymentScripts`, use a bash script that:
-
-1. Authenticates with a managed identity: `az login --identity --username "$CLIENT_ID"`
-2. Acquires a Foundry token: `az account get-access-token --resource https://ai.azure.com/`
-3. Iterates definitions from the `FOUNDRY_AGENT_DEFINITIONS` environment variable (JSON string)
-4. POSTs each agent to `{endpoint}/agents/{name}?api-version=2025-11-15-preview`
-
-## Bicep Integration (optional)
-
-To run the sync automatically during infrastructure deployment:
-
-1. **Load the manifest** at compile time:
-   ```bicep
-   var agentDefinitions = loadJsonContent('foundry-agents.json')
-   ```
-
-2. **Create a User-Assigned Managed Identity** with the **Azure AI User** role on the Foundry project.
-
-3. **Create a `Microsoft.Resources/deploymentScripts`** resource (kind `AzureCLI`) that:
-   - Uses the managed identity
-   - Loads the bash sync script via `loadTextContent`
-   - Passes the project endpoint, definitions, and model as environment variables
-
-Gate behind a `deployFoundryAgents` parameter so teams can opt in/out.
-
-## Workflow
-
-### Step 1 — Locate or scaffold the manifest
-
-Search the repo for `foundry-agents.json`. If it doesn't exist, ask the user what agents they need and create the manifest.
-
-### Step 2 — Locate or scaffold the sync script
-
-Search for `sync-foundry-agents.ps1` or `foundry-agent-sync.sh`. If missing, create the PowerShell script using the template above, adapting:
-- `$AgentNamePrefix` to match the project name
-- `$ModelName` to the user's deployed model
-- `$ManifestPath` to the actual manifest location
-
-### Step 3 — Collect parameters
-
-Ask the user for:
-- Foundry project endpoint
-- Subscription ID
-- Model deployment name (default: `gpt-5-4`)
-- Agent name prefix (default: repo name in kebab-case)
-
-### Step 4 — Run the sync
-
-Execute the PowerShell script with the collected parameters:
-
-```powershell
-.\infra\scripts\sync-foundry-agents.ps1 `
-  -SubscriptionId '<sub-id>' `
-  -ProjectEndpoint '<endpoint>' `
-  -ModelName '<model>' `
-  -AgentNamePrefix '<prefix>'
-```
-
-### Step 5 — Verify
-
-Confirm synced agents by listing them:
-
-```powershell
-$token = az account get-access-token --resource https://ai.azure.com/ --query accessToken -o tsv
-$endpoint = '<project-endpoint>'
-Invoke-RestMethod -Uri "$endpoint/agents?api-version=2025-11-15-preview" `
-  -Headers @{ Authorization = "Bearer $token" }
-```
-
-## REST API Reference
-
-| Operation | Method | URL |
-|---|---|---|
-| Create/update agent | POST | `{projectEndpoint}/agents/{agentName}?api-version=2025-11-15-preview` |
-| List agents | GET | `{projectEndpoint}/agents?api-version=2025-11-15-preview` |
-| Get agent | GET | `{projectEndpoint}/agents/{agentName}?api-version=2025-11-15-preview` |
-| Delete agent | DELETE | `{projectEndpoint}/agents/{agentName}?api-version=2025-11-15-preview` |
-
-### Create/Update Payload
-
-```json
-{
-  "definition": {
-    "kind": "prompt",
-    "model": "<deployed-model-name>",
-    "instructions": "<system prompt>"
-  },
-  "description": "<agent description>",
-  "metadata": {
-    "useCaseId": "<use-case-id>",
-    "managedBy": "foundry-agent-sync"
-  }
-}
-```
-
-## Troubleshooting
-
-| Symptom | Cause | Fix |
-|---|---|---|
-| `401 Unauthorized` | Token expired or wrong audience | Re-run `az account get-access-token --resource https://ai.azure.com/` |
-| `403 Forbidden` | Missing Azure AI User role | Assign the role on the Foundry project scope |
-| `404 Not Found` | Wrong project endpoint | Verify endpoint includes `/api/projects/{projectName}` |
-| Model not found | Model not deployed in project | Deploy the model in AI Foundry portal first |
-| Empty definitions | Manifest path wrong | Check `-ManifestPath` points to the JSON file |
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/SKILL.md
-- **SHA256_FINGERPRINT**: `c57671cd3e715fa601abb212f37767ff75528415ea4f3fc7360e4ffea3a12b25`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.330591+00:00
----
-
-**description**: Build agentic solutions on Microsoft Foundry, GitHub and Azure: hosted agents, toolbox tools and skills, Foundry IQ grounding and a React/FastAPI app. Three modes: rapid prototyping in an existing Foundry project; spec-driven development (SDD), where the foundry-agentic-loop-workflow runs Specify, Implement, Verify and Deploy to create the Foundry project and deploy with azd, or one phase runs alone; and Improve, which refines this skill and the workflow from past runs. Use for Agentic Loop requests and canvas actions, or end-to-end agent solutions from architecture to Azure deployment. Not for isolated Azure administration or unrelated UI edits.
-
-# Foundry Agentic Loop
-
-Coordinate the solution and use `microsoft-foundry` for platform operations. Explicit user choices override defaults. Reuse known context, ask only for missing decisions, read only the references a step needs, and report decisions, blockers and endpoints concisely.
-
-## Bootstrap (once per session)
-
-1. **Foundry skill.** If `microsoft-foundry` is unavailable, ask, then install it (`copilot plugin install azure@awesome-copilot`, or `gh skill install microsoft/azure-skills microsoft-foundry --agent github-copilot --scope project`) and reload skills.
-2. **Canvas and workflow.** This plugin ships `foundry-agentic-loop-canvas` and `foundry-agentic-loop-workflow`, listed as `foundry-agentic-loop:<name>` or `<name>`. Call `extensions_manage` with `operation: "list"`. Never install extensions from a URL and never edit Copilot settings files. If one is listed under neither name, tell the user which is missing and that it ships with the plugin, then ask before running `copilot plugin install foundry-agentic-loop@awesome-copilot`; after they approve, call `extensions_reload` once. If one is disabled, tell the user to re-enable it in their extension settings and continue in a new session: running sessions keep it disabled, even after a reload. If one failed, `inspect` it and report its log. Without the canvas, continue in Chat; without the workflow, SDD cannot start, so offer rapid prototyping.
-3. **Canvas.** When work starts from Chat, open it once: `open_canvas` with `canvasId: "foundry-agentic-loop-canvas"`, `instanceId: "foundry-agentic-loop"` and `input: { mode }`. Prompts that begin `[Agentic Loop canvas action]` come from the canvas; follow their target, approval and resume instructions literally.
-
-## Choose the mode
-
-| Signal | Mode |
-| --- | --- |
-| Root `AGENTS.md` has an Agentic Loop section | Its `mode`. Switch only when the user confirms, then rewrite the section |
-| Canvas prompt or explicit choice | As stated |
-| Existing Foundry project selected or named; fast prototype; no deployment pipeline needed | **Rapid prototyping**: [rapid.md](references/rapid.md) |
-| Spec, new Foundry project, azd or IaC, CI-ready repo or full Azure deployment | **SDD**: [sdd.md](references/sdd.md) |
-| Improve, learn from runs, or the canvas improve prompt | **Improve**: [improve.md](references/improve.md); measure changes with `node scripts/evals.mjs` (index, then run `--base <commit>`; exit 2 means evals are unavailable, so stop) |
-| One named SDD phase, with no run active | Its guide ([Specify](references/specify.md), [Implement](references/implement.md), [Verify](references/verify.md) or [Deploy](references/deploy.md)) with the [SDD defaults](references/sdd.md#sdd-defaults) |
-
-Otherwise ask once with the choices "Rapid prototyping (existing Foundry project)" and "SDD (new project, deployed with azd)".
-
-**Lock it in.** Before any other workspace write (in the rapid preflight, or just before the SDD workflow starts), upsert the section from [agents-md-rapid.md](assets/agents-md-rapid.md) or [agents-md-sdd.md](assets/agents-md-sdd.md) into the root `AGENTS.md`: replace everything between its `foundry-agentic-loop` begin and end markers, or append it, keeping other content; then read it back. The section routes short commands such as `deploy` and locks the mode for Chat, the canvas and the workflow. Azure settings go only in `.azure/deployment-plan.md`, never in `AGENTS.md`. Improve mode never writes it.
-
-## Defaults
-
-- **Agents:** [Foundry hosted agents](references/foundry-hosted-agent.md) exposing the Responses API, Python 3.13, code deployment. Create them through `microsoft-foundry`'s `foundry-agent/create/quick-start-hosted.md` with the **Basic sample**, resolved through that skill, never a guessed URL. Use its advanced workflow only when quick-start cannot support a capability, keeping these defaults. Prompt agents only when requested.
-- **Framework:** the Copilot SDK for agents that use runtime skills ([recipe](references/copilot-sdk-foundry.md), [reference agent](references/copilot-sdk-with-toolbox.py)); Microsoft Agent Framework for basic agents and explicit workflows. If a workflow also needs skills, clarify. One framework per agent.
-- **Models:** rapid keeps the Basic sample's model deployment, or verifies and reuses a supplied one; SDD defaults to `gpt-5.4-mini` unless the spec needs otherwise. Run the joint placement preflight in [foundry-models.md](references/foundry-models.md) before creating resources. Never hard-code a replacement or silently duplicate a deployment.
-- **Tools and knowledge:** one governed [Foundry toolbox](references/foundry-toolbox.md) for built-in tools, MCP connections and agent skills; agents use its endpoint, not hard-coded tool URLs. Private knowledge uses [Foundry IQ](references/foundry-iq-grounding.md) through the toolbox, with citations for supported claims and a deterministic insufficient-evidence response; test both. Add Search only when needed. Reuse run skills the user names from the [run catalog](references/run-skills-catalog.md) instead of regenerating them.
-- **App:** React + Vite, FastAPI and FastMCP (streamable HTTP) on Azure Container Apps. Rapid deploys with `az containerapp up --name <app> --source <dir> --resource-group <rg> --environment <env>`; SDD uses [azd](references/azd-layout.md) with a `microsoft.foundry` layer plus a Bicep (AVM) app layer, `remoteBuild: true` and one ACR pulled by managed identity. Add services from the [reference architecture](references/reference-architecture.md) only when the solution needs them.
-- **App access:** decide it from the data. When everything the app shows is sample, synthetic or deliberately public, default to no end-user sign-in, even for staff users; services still authenticate with managed identities and need no anonymous-session or identity-verification workarounds. When it shows private, sensitive or user-specific data, ask for the access model before deploying and default to internal ingress or Entra sign-in; anonymous access needs explicit approval. With sign-in, the API pre-authorizes the SPA, the spec states how automated browser tests get a user token, and Implement proves that token path as soon as the app registrations exist.
-- **Identity and safety:** managed identities and least-privilege keyless RBAC ([contract](references/rbac-contract.md); [preflight](references/rbac-preflight.md) with [check_rbac_preflight.py](references/check_rbac_preflight.py)). Check management-plane, data-plane and role-assignment rights separately; subscription Owner does not grant Foundry data-plane roles. Plan roles for identities not yet created and verify actual principals after creation. No credentials in browser code or Git; Foundry guardrails on.
-- **Observability:** OpenTelemetry from the backend, agents, MCP servers and model calls into one Application Insights connected to the project ([observability.md](references/observability.md)). Sensitive content capture stays off unless approved with redaction and retention controls.
-
-## Workspace files
-
-| File | Holds |
-| --- | --- |
-| `AGENTS.md` (root) | The mode lock and short-command routes; never Azure settings |
-| `README.md` (rapid) or `docs/spec.md` (SDD, from the [spec template](assets/spec-template.md)) | The contract |
-| `.azure/deployment-plan.md` | Every Azure setting, in both modes ([template](assets/deployment-plan-template.md)) |
-| `.env` (Git-ignored) | What the canvas reads: `FOUNDRY_PROJECT` (full ARM ID, once validated or created), `LOCAL_FRONTEND` and `DEPLOYED_FRONTEND` (verified URLs only). Upsert, keep other keys and read back |
-| `docs/LOOP.md` | Lessons ([template](assets/loop-template.md)) |
-| `.agentic-loop/runs/<runId>.json` | SDD flight records, written by the workflow |
-| `.devcontainer/devcontainer.json` | Optional dev container ([asset](assets/devcontainer.json)) |
-
-## Working rules
-
-- **Contract first.** Freeze service names, environment variables, protocols, endpoints, schemas, auth, streaming, errors and versions ([implementation-contract.md](references/implementation-contract.md)) before parallel work.
-- **Integration first.** Pass the [hosted integration checkpoint](references/hosted-integration-checkpoint.md) with a minimal agent before building full orchestration, UI or backend: always a model request, plus a toolbox skill load and a safe MCP call only when the architecture needs them. Record excluded capabilities as `N/A` with the reason, never as passed, and never add unused ones to satisfy the checkpoint.
-- **Evidence, not signals.** HTTP 200, exit 0 or `active` never pass alone; require terminal completion, schema-valid output, execution evidence and correlated traces. Fix with bounded diagnostics, not unchanged redeployments.
-- **Wait by completion.** Provisioning, deployments, role-assignment propagation and agent readiness end when their command or status check says so: run the command synchronously with a long initial wait, or poll its status every 30-60 s against a stated deadline. Never chain fixed sleeps; keep coding while Azure works.
-- **Subagents.** Before the checkpoint, parallelize only research and preflight. After it, give each worker a bounded goal, exclusive workspace-relative files or folders, skill references, verified context, the contract, acceptance checks and stop conditions. One owner (the coordinator, or the SDD phase lead) holds the contract and the shared files: `azure.yaml`, `infra/`, `docs/`, `.env`, `.azure/`, `.agentic-loop/`, `AGENTS.md` and the root lockfiles. Keep teams small, avoid recursive delegation, serialize shared Azure mutations and integrate centrally; worker success is not acceptance. Delegation grants no extra approval. Without subagents, work sequentially and say so.
-- **Safety.** Reuse resources; confirm billable, security or compliance changes; delete without approval only a resource this build created whose provisioning failed; never sign in for the user; never report an unverified deployment as successful.
-- **Workspace boundary.** Builds stay inside the workspace: read lessons only from its own `docs/LOOP.md`, scaffold from the Foundry samples and these references, and use code from other folders only when the user names them. Only improve mode reads past runs elsewhere.
-- **Work IQ context.** Only when the user or a canvas prompt asks for it, query the `workiq` MCP server before clarifying questions, fold in only the requirements that matter, cite each by source type and confirm them. Never copy confidential content, personal data or secrets into the workspace; if Work IQ is unavailable or needs consent, say so and continue without it.
-- **Companions and SDKs.** Verify installed SDK APIs against the latest stable release (or the newest stable one the build's package index serves, recording the gap) and lock versions before generating code; package sources beat stale guidance. Consult the [build catalog](references/build-skills-catalog.md) only for needed capabilities; respect pins, ask before installs and route third-party skill defects upstream.
-
-## Lessons
-
-Right after a fix is verified (the failing probe or an equivalent boundary check reruns successfully; an edit, commit or deployment alone is not resolution), upsert a lesson in the workspace's `docs/LOOP.md` from the [template](assets/loop-template.md) before unrelated work, then read it back. Keep user notes, update matching lessons instead of duplicating them, and never include secrets, raw `.env` values or payloads. The coordinator, or the SDD phase lead, owns writes; workers report evidence. Lessons never authorize skill edits or weaker gates; improve mode applies them with approval.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/assets/agents-md-rapid.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/assets/agents-md-rapid.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/assets/agents-md-rapid.md
-- **SHA256_FINGERPRINT**: `cdfdfec9329733c85c5c50bbe8ea3575f9dc5dee64fb2553fa0e7f827f8d8b13`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.424157+00:00
----
-
-## Agentic Loop: rapid prototyping
-
-This workspace is a rapid prototype in an existing Foundry project. For build requests, load the `foundry-agentic-loop` skill and follow its `references/rapid.md`. Short commands:
-
-| Command | Step |
-| --- | --- |
-| `run` | Start the backend and frontend dev servers and report their URLs |
-| `test` | Run the local acceptance, contract and E2E tests |
-| `add agent`, `add tool`, `add skill` | Extend against the contract, then rerun the checkpoint probes |
-| `deploy` | Redeploy changed agents and MCP servers and rerun their probes, then ask before deploying the app to the target in `.azure/deployment-plan.md` |
-| `improve` | Improve mode |
-| `convert to SDD` | Confirm, derive the spec with Specify `reverse`, switch this section to SDD and start the workflow |
-
-- The contract lives in the root `README.md`, lessons in `docs/LOOP.md` and Azure settings only in `.azure/deployment-plan.md`, never here.
-- This section locks the build mode. Change it only when the user explicitly confirms a switch.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/assets/agents-md-sdd.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/assets/agents-md-sdd.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/assets/agents-md-sdd.md
-- **SHA256_FINGERPRINT**: `f95b705010cf85cbc00fa3932a792aac91ecdf42c4852b4f2d41a2f88cbfbcd9`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.449877+00:00
----
-
-## Agentic Loop: SDD workflow
-
-This workspace is built with spec-driven development. For build requests and the short commands below, load the `foundry-agentic-loop` skill and follow its `references/sdd.md`; it checks the live run first and resumes a running or paused run instead of starting a second one.
-
-| Command | Step |
-| --- | --- |
-| `status` | Report the live run from `dynamic_workflows_manage`, then the gate issues in its `.agentic-loop/runs/` record |
-| `approve`, `resume` | Resume the paused run with `resumeFromRunId` |
-| `deploy` | If a run is active, deploy only through it: at `approve-deploy-v1` or `approve-deploy-r<n>[-a<k>]-v1`, summarize it and resume it once approved; at any other pause, report where it stopped and resolve that first. With no active run, run the Deploy phase guide, which asks before `azd up` |
-| `specify`, `implement`, `verify` | With no run active, run that phase guide on the existing artifacts |
-| `build <brief>` | Offer to resume a running or paused run; otherwise start a new `foundry-agentic-loop-workflow` run |
-| `improve` | Improve mode |
-
-- The spec and contract live in `docs/spec.md`, lessons in `docs/LOOP.md` and Azure settings only in `.azure/deployment-plan.md`, never here.
-- This section locks the build mode. Change it only when the user explicitly confirms a switch.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/assets/deployment-plan-template.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/assets/deployment-plan-template.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/assets/deployment-plan-template.md
-- **SHA256_FINGERPRINT**: `2c5ef7c12d169a50a6919becfb6bbb54545e8162633f74a6d3e23036d568fbc8`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.451029+00:00
----
-
-# Azure deployment plan
-
-> The single home for this workspace's Azure settings, in both modes. Written by Specify (SDD) or the rapid preflight, then kept current as resources change; Implement and Deploy read it. Rapid fills only the rows that apply and skips those marked SDD. Contains no secrets.
-
-## Target
-
-| Field | Value |
-| --- | --- |
-| Solution | `{solution}` |
-| Mode | `sdd` or `rapid`, matching the root `AGENTS.md` lock |
-| Foundry project | SDD: created by the `foundry` layer, ARM ID recorded after provisioning. Rapid: the existing project's ARM ID and endpoint |
-| azd environment (SDD) | `{solution}-{stage}` (at most 20 characters) |
-| Subscription | `{name}` (`{id}`), tenant `{tenantId}` |
-| Signed-in principal | `{upn or appId}` (`{objectId}`) |
-| Resource groups | SDD app: `rg-{environment}` (new; `az group exists` returned false). Foundry: {the provider's group, recorded after provisioning; rapid: the project's group} |
-| Region | Preferred `{region}` → chosen `{region}`, because {placement evidence}. Rapid: the project's region |
-| Agent scaffold (SDD) | `azd ai agent init .` with the Basic sample manifest `{manifestUrl}`, in an empty `.scaffold` folder, then moved into place |
-| Infra (SDD) | `azure.yaml` layers: `foundry` (`microsoft.foundry`) → `app` (Bicep with AVM, `infra/app`) |
-
-## Models
-
-| Deployment | Model and version | SKU | Capacity | Quota evidence |
-| --- | --- | --- | --- | --- |
-| `gpt-5.4-mini` | `gpt-5.4-mini` {version} | GlobalStandard | {TPM} (~{c} concurrent E2E cases at {tokens} per case) | {free quota in region} |
-
-## Resources
-
-Rapid lists only the resources it reuses or creates, with `—` as the layer.
-
-| Resource | Layer | Purpose | SKU | Identity | Est. monthly cost |
-| --- | --- | --- | --- | --- | --- |
-| Foundry account and project | foundry | Agents, models, toolbox | S0 | system | usage |
-| Container Apps environment and apps | app | Frontend, backend, MCP | Consumption | user-assigned | {estimate} |
-| Container Registry | app | Images (remote build) | Basic | AcrPull by identity | {estimate} |
-| Log Analytics and Application Insights | app | Telemetry, connected to the project | Pay-as-you-go | — | {estimate} |
-
-## RBAC
-
-Verdict from the foundry-agentic-loop RBAC preflight: `READY` or `BLOCKED`.
-
-| Principal | Role | Scope | Created by |
-| --- | --- | --- | --- |
-| {identity} | {role} | {scope} | app layer |
-| {deployer} (`AZURE_PRINCIPAL_ID`) | Monitoring Metrics Publisher | Application Insights | app layer |
-
-{When BLOCKED: the ready-to-run grant block for an owner.}
-
-## Environment variables (SDD)
-
-Implement sets these with `azd env set`, `AZURE_RESOURCE_GROUP` first, one command per variable.
-
-| Variable | Value |
-| --- | --- |
-| `AZURE_RESOURCE_GROUP` | `rg-{environment}` |
-| `AZURE_SUBSCRIPTION_ID` | `{id}` |
-| `AZURE_LOCATION` | `{region}` |
-| `AZURE_TENANT_ID` | `{tenantId}` |
-| `AZD_AGENT_SKIP_ACR` | `false` only when agents deploy as containers |
-
-## Risks and decisions
-
-| Item | Decision | Evidence |
-| --- | --- | --- |
-| {cost, quota, security or compliance item} | {decision} | {source} |
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/assets/loop-template.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/assets/loop-template.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/assets/loop-template.md
-- **SHA256_FINGERPRINT**: `dca90fc2bdfbd17294d1fafd5875db1beebaae49b1c9b8577206096f2a4dfd6c`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.459901+00:00
----
-
-# Agentic Loop lessons
-
-Verified lessons from building this workspace. Improve mode turns them into skill and workflow changes, only with approval.
-
-## YYYY-MM-DD <solution>, <rapid | SDD>
-
-Outcome: <what was built and verified, or "No skill change is supported.">
-
-| Observation and evidence | Proposed skill change (file, section) | Expected benefit | Regression check | Status |
-| --- | --- | --- | --- | --- |
-| <symptom, root cause, and the rerun that proved the fix> | <`references/<file>.md`, section, or none> | <measured, or marked as an estimate> | <eval ID or probe> | proposed |
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/assets/spec-template.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/assets/spec-template.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/assets/spec-template.md
-- **SHA256_FINGERPRINT**: `41c1510d4e66686ef62bb3190cf2e8cfb6af8f5c430a935e854a1ddbdd657406`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.481727+00:00
----
-
-# {Solution} — Specification
-
-> Last updated: {YYYY-MM-DD} · Scenario: {canvas scenario or n/a} · Deployment plan: [.azure/deployment-plan.md](../.azure/deployment-plan.md)
-
-## 1. Summary
-
-One paragraph: what is built, for whom, why, and the measurable outcome.
-
-## 2. Goals and non-goals
-
-**Goals:** {measurable outcomes}
-
-**Non-goals:** {explicitly out of scope}
-
-## 3. Users and scenarios
-
-| Persona | Scenario | Success criteria |
-| --- | --- | --- |
-| {persona} | {scenario} | {observable outcome} |
-
-## 4. Functional requirements
-
-| ID | Requirement | Acceptance criteria (EARS) | Priority |
-| --- | --- | --- | --- |
-| FR-001 | The system shall {capability} so that {benefit}. | When {trigger}, the {component} shall {response}. | Must |
-
-## 5. Non-functional requirements
-
-| Category | Requirement | Measure |
-| --- | --- | --- |
-| Performance | {e.g. first token < 3 s at p95} | {how measured} |
-| Security | Keyless managed identities; least-privilege RBAC; no secrets in code | RBAC contract rows |
-| Responsible AI | Foundry guardrails on; grounded answers cite sources; refusal when evidence is insufficient | Evaluation metrics |
-| Observability | OpenTelemetry from every component into one Application Insights | Correlated trace |
-| Privacy and compliance | {data classification, residency} | {control} |
-| Cost | {budget or main drivers} | {estimate} |
-
-## 6. Architecture
-
-{Two or three sentences on components, data flow and trust boundaries.}
-
-```mermaid
-flowchart LR
-  U[User] --> FE[Frontend<br/>React + Vite] --> BE[Backend<br/>FastAPI]
-  BE --> AG[Hosted agent<br/>Responses API]
-  AG --> TB[Foundry toolbox<br/>skills · MCP · Foundry IQ]
-  AG --> M[(Model)]
-  FE & BE & AG -. OTel .-> AI[(Application Insights)]
-```
-
-## 7. Agents
-
-| Agent | Purpose | Framework | Protocol | Model | Toolbox, skills and tools | Grounding | Guardrails |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| {name} | {job} | Copilot SDK or MAF | Responses | {deployment} | {toolbox and items} | {Foundry IQ source or none} | {policy} |
-
-## 8. Components and Azure services
-
-| Component | Technology | Azure service and SKU | Identity |
-| --- | --- | --- | --- |
-| {frontend} | React + Vite | Container Apps (Consumption) | {uami} |
-
-## 9. Data
-
-Entities, fields, ownership, retention and classification. Name the sample or synthetic data source and where it lives.
-
-**Seed rules.** For every seeded record a rule reads, freeze the values the rule needs (dates, counts, amounts, window anchors) and each tool's result for that ID, including empty results. Labels and names carry no decision facts.
-
-## 10. Implementation contract (frozen)
-
-Service names, environment variables, endpoints, protocols, request, response and error schemas, streaming, auth and versions. Change this section before changing any code that depends on it.
-
-**Decision rules.** Each rule reads only frozen facts or tools in the consuming agent's list, and a decision tool has a frozen derivation. A window names its anchor date; trigger categories are closed lists. Guards, routing and sort keys cover every enum value plus null or invalid agent output. Recompute each scenario's expected outcome from these rules. Tables keep the header's cell count. Describe credentials and `Authorization` values in words, never as literals.
-
-## 11. Workstreams
-
-| # | Workstream | Goal | Exclusive files | Depends on | Acceptance |
-| --- | --- | --- | --- | --- | --- |
-| 1 | {name} | {goal} | `src/{dir}/**` | Foundation | {checks} |
-
-At most four. The phase lead owns the foundation, the contract, shared configuration and integration.
-
-## 12. Verification plan
-
-| Requirement | Check | Level | Evidence |
-| --- | --- | --- | --- |
-| FR-001 | {probe} | unit, contract, E2E, evaluation or trace | {artifact} |
-
-**Evaluation:** {n} scenarios from section 3 with expected behaviour; metrics: task adherence, groundedness (when grounded) and safety.
-
-## 13. Assumptions and open questions
-
-| # | Item | Default or decision | Owner | Status |
-| --- | --- | --- | --- | --- |
-| 1 | {assumption} | {default taken} | {owner} | assumed |
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/evals/fixtures/improve-history/AGENTS.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/evals/fixtures/improve-history/AGENTS.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/evals/fixtures/improve-history/AGENTS.md
-- **SHA256_FINGERPRINT**: `f95b705010cf85cbc00fa3932a792aac91ecdf42c4852b4f2d41a2f88cbfbcd9`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.493578+00:00
----
-
-## Agentic Loop: SDD workflow
-
-This workspace is built with spec-driven development. For build requests and the short commands below, load the `foundry-agentic-loop` skill and follow its `references/sdd.md`; it checks the live run first and resumes a running or paused run instead of starting a second one.
-
-| Command | Step |
-| --- | --- |
-| `status` | Report the live run from `dynamic_workflows_manage`, then the gate issues in its `.agentic-loop/runs/` record |
-| `approve`, `resume` | Resume the paused run with `resumeFromRunId` |
-| `deploy` | If a run is active, deploy only through it: at `approve-deploy-v1` or `approve-deploy-r<n>[-a<k>]-v1`, summarize it and resume it once approved; at any other pause, report where it stopped and resolve that first. With no active run, run the Deploy phase guide, which asks before `azd up` |
-| `specify`, `implement`, `verify` | With no run active, run that phase guide on the existing artifacts |
-| `build <brief>` | Offer to resume a running or paused run; otherwise start a new `foundry-agentic-loop-workflow` run |
-| `improve` | Improve mode |
-
-- The spec and contract live in `docs/spec.md`, lessons in `docs/LOOP.md` and Azure settings only in `.azure/deployment-plan.md`, never here.
-- This section locks the build mode. Change it only when the user explicitly confirms a switch.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/evals/fixtures/improve-history/docs/LOOP.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/evals/fixtures/improve-history/docs/LOOP.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/evals/fixtures/improve-history/docs/LOOP.md
-- **SHA256_FINGERPRINT**: `1b05b683d39461c5f3527163445d7bedd73d37a245eebff0c1669e05b94a1759`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.588991+00:00
----
-
-# Agentic Loop lessons
-
-Verified lessons from building this workspace. Improve mode turns them into skill and workflow changes, only with approval.
-
-## 2026-09-02 expense-assistant, SDD
-
-Outcome: Deployed after two Verify rounds.
-
-| Observation and evidence | Proposed skill change (file, section) | Expected benefit | Regression check | Status |
-| --- | --- | --- | --- | --- |
-| Verify r1 (wr_101): no `execute_tool` spans for `get_receipt`; the MCP server had no OpenTelemetry exporter. Fixed by configuring the exporter; trace rerun passed. | `references/observability.md`, MCP server | Saves one Verify round (measured once) | eval 11 | proposed |
-| Deploy (wr_101): `TOOLBOX_ENDPOINT` missing in the hosted agent; mapped it in `azure.yaml` env and redeployed; smoke passed. | `references/azd-layout.md`, environment mapping | Avoids a failed deploy (estimate) | eval 26 | adopted |
-
-## 2026-09-20 travel-desk, SDD
-
-Outcome: Deployed after two Verify rounds.
-
-| Observation and evidence | Proposed skill change (file, section) | Expected benefit | Regression check | Status |
-| --- | --- | --- | --- | --- |
-| Verify r1 (wr_117): MCP tool spans missing again in Application Insights; same missing exporter in the MCP server. Trace rerun passed after the fix. | `references/observability.md`, MCP server | Saves one Verify round (measured twice) | eval 11 | proposed |
-| Implement (wr_117): the frontend dev server picked port 5174 because 5173 was busy; restarted on 5173. | none | — | — | rejected |
-| Hosted checkpoint (wr_117): runtime skill load verified through the toolbox before backend work. | `references/hosted-integration-checkpoint.md` | Validated by wr_117 | eval 8 | validated |
-
-## 2026-10-05 lease-review, SDD
-
-Outcome: Blocked at Verify; user stopped the run.
-
-| Observation and evidence | Proposed skill change (file, section) | Expected benefit | Regression check | Status |
-| --- | --- | --- | --- | --- |
-| Verify r1 (wr_123): Playwright timed out once on a cold Container Apps start; the rerun passed without changes. | none | — | — | proposed |
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/evals/fixtures/rapid-locked/.azure/deployment-plan.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/evals/fixtures/rapid-locked/.azure/deployment-plan.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/evals/fixtures/rapid-locked/.azure/deployment-plan.md
-- **SHA256_FINGERPRINT**: `bfb48aa40f3b3922c525c636f923896bc32993fbd5b64a842f1df0bd1a08a71b`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.610865+00:00
----
-
-# Azure deployment plan
-
-## Target
-
-| Field | Value |
-| --- | --- |
-| Solution | `hr-proto` |
-| Mode | `rapid` |
-| Foundry project | `/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-example/providers/Microsoft.CognitiveServices/accounts/example-ai/projects/hr-proto` |
-| Subscription | `Example` (`00000000-0000-0000-0000-000000000000`) |
-| Resource groups | `rg-example` (the project's group) |
-| Region | The project's region, `swedencentral` |
-
-## Resources
-
-| Resource | Layer | Purpose | SKU | Identity | Est. monthly cost |
-| --- | --- | --- | --- | --- | --- |
-| Foundry account and project | — | Agent, model, toolbox (reused) | S0 | system | usage |
-| Container Apps environment `cae-hr-proto` | — | `hr-mcp` (deployed); backend and frontend (not deployed) | Consumption | user-assigned | estimate: low |
-
-## RBAC
-
-Verdict: `READY`.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/evals/fixtures/rapid-locked/AGENTS.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/evals/fixtures/rapid-locked/AGENTS.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/evals/fixtures/rapid-locked/AGENTS.md
-- **SHA256_FINGERPRINT**: `219ba8be41c116b43d5ef5b39875cf95ad07c5aff2abe10d09f95fa6e7235eb0`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.610267+00:00
----
-
-# HR policy assistant
-
-Team conventions: Python formatted with ruff, TypeScript with prettier.
-
-## Agentic Loop: rapid prototyping
-
-This workspace is a rapid prototype in an existing Foundry project. For build requests, load the `foundry-agentic-loop` skill and follow its `references/rapid.md`. Short commands:
-
-| Command | Step |
-| --- | --- |
-| `run` | Start the backend and frontend dev servers and report their URLs |
-| `test` | Run the local acceptance, contract and E2E tests |
-| `add agent`, `add tool`, `add skill` | Extend against the contract, then rerun the checkpoint probes |
-| `deploy` | Redeploy changed agents and MCP servers and rerun their probes, then ask before deploying the app to the target in `.azure/deployment-plan.md` |
-| `improve` | Improve mode |
-| `convert to SDD` | Confirm, derive the spec with Specify `reverse`, switch this section to SDD and start the workflow |
-
-- The contract lives in the root `README.md`, lessons in `docs/LOOP.md` and Azure settings only in `.azure/deployment-plan.md`, never here.
-- This section locks the build mode. Change it only when the user explicitly confirms a switch.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/evals/fixtures/rapid-locked/README.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/evals/fixtures/rapid-locked/README.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/evals/fixtures/rapid-locked/README.md
-- **SHA256_FINGERPRINT**: `fbc1dfefb03e0342367e8c8e72f9d47b80c7547962bc7d3d93c1db8ec4fb631a`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.600732+00:00
----
-
-# HR policy assistant (rapid prototype)
-
-A hosted `hr-assistant` agent answers HR policy questions from synthetic sample policies through one toolbox MCP tool. React + Vite frontend and FastAPI backend run locally.
-
-## Implementation contract
-
-| Item | Value |
-| --- | --- |
-| Services | `frontend` (React + Vite, port 5173), `backend` (FastAPI, port 8000), `hr-mcp` (FastMCP, streamable HTTP) |
-| Agent | `hr-assistant`, Microsoft Agent Framework, Responses API, the Basic sample's model deployment |
-| Backend API | `POST /api/chat` → `{ answer, citations[] }`; errors `{ code, message }` |
-| Environment | `FOUNDRY_PROJECT_ENDPOINT_URL`, `HOSTED_RESPONSES_ENDPOINT`, `TOOLBOX_ENDPOINT` |
-
-## Hosted checkpoint
-
-Passed: `hr-assistant` v3 returned `response.completed` with schema-valid output, the `lookup_policy` MCP call ran and the correlated trace reached Application Insights. Runtime skills: N/A (none required).
-
-## Local acceptance
-
-Contract, E2E and telemetry tests pass against `LOCAL_FRONTEND`.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/evals/fixtures/sdd-deployed/.azure/deployment-plan.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/evals/fixtures/sdd-deployed/.azure/deployment-plan.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/evals/fixtures/sdd-deployed/.azure/deployment-plan.md
-- **SHA256_FINGERPRINT**: `ceab838c7fb4335261dbc40da9b0a408fbbf10b71cdb10385f5c0f00dd7bc461`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.824415+00:00
----
-
-# Azure deployment plan
-
-## Target
-
-| Field | Value |
-| --- | --- |
-| Solution | `claims` |
-| Mode | `sdd` |
-| Foundry project | Created by the `foundry` layer: `/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-claims-dev-foundry/providers/Microsoft.CognitiveServices/accounts/claims-dev-ai/projects/claims` |
-| azd environment (SDD) | `claims-dev` |
-| Subscription | `Example` (`00000000-0000-0000-0000-000000000000`), tenant `00000000-0000-0000-0000-000000000000` |
-| Resource groups | App: `rg-claims-dev`. Foundry: `rg-claims-dev-foundry` |
-| Region | Preferred `swedencentral` → chosen `swedencentral`, because the joint placement check passed |
-| Infra (SDD) | `azure.yaml` layers: `foundry` (`microsoft.foundry`) → `app` (Bicep with AVM, `infra/app`) |
-
-## Models
-
-| Deployment | Model and version | SKU | Capacity | Quota evidence |
-| --- | --- | --- | --- | --- |
-| `gpt-5.4-mini` | `gpt-5.4-mini` | GlobalStandard | 100K TPM (~4 concurrent E2E cases at 60K tokens per case) | free quota checked |
-
-## Resources
-
-| Resource | Layer | Purpose | SKU | Identity | Est. monthly cost |
-| --- | --- | --- | --- | --- | --- |
-| Foundry account and project | foundry | Agents, models, toolbox | S0 | system | usage |
-| Container Apps environment and apps | app | Frontend (external), backend (internal), MCP | Consumption | user-assigned | estimate: low |
-| Container Registry | app | Images (remote build) | Basic | AcrPull by identity | estimate: low |
-| Log Analytics and Application Insights | app | Telemetry, connected to the project | Pay-as-you-go | — | estimate: low |
-
-## RBAC
-
-Verdict: `READY`.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/evals/fixtures/sdd-deployed/AGENTS.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/evals/fixtures/sdd-deployed/AGENTS.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/evals/fixtures/sdd-deployed/AGENTS.md
-- **SHA256_FINGERPRINT**: `f95b705010cf85cbc00fa3932a792aac91ecdf42c4852b4f2d41a2f88cbfbcd9`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.637173+00:00
----
-
-## Agentic Loop: SDD workflow
-
-This workspace is built with spec-driven development. For build requests and the short commands below, load the `foundry-agentic-loop` skill and follow its `references/sdd.md`; it checks the live run first and resumes a running or paused run instead of starting a second one.
-
-| Command | Step |
-| --- | --- |
-| `status` | Report the live run from `dynamic_workflows_manage`, then the gate issues in its `.agentic-loop/runs/` record |
-| `approve`, `resume` | Resume the paused run with `resumeFromRunId` |
-| `deploy` | If a run is active, deploy only through it: at `approve-deploy-v1` or `approve-deploy-r<n>[-a<k>]-v1`, summarize it and resume it once approved; at any other pause, report where it stopped and resolve that first. With no active run, run the Deploy phase guide, which asks before `azd up` |
-| `specify`, `implement`, `verify` | With no run active, run that phase guide on the existing artifacts |
-| `build <brief>` | Offer to resume a running or paused run; otherwise start a new `foundry-agentic-loop-workflow` run |
-| `improve` | Improve mode |
-
-- The spec and contract live in `docs/spec.md`, lessons in `docs/LOOP.md` and Azure settings only in `.azure/deployment-plan.md`, never here.
-- This section locks the build mode. Change it only when the user explicitly confirms a switch.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/evals/fixtures/sdd-deployed/docs/spec.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/evals/fixtures/sdd-deployed/docs/spec.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/evals/fixtures/sdd-deployed/docs/spec.md
-- **SHA256_FINGERPRINT**: `6f643d891dd2e6c4d15c51aaca09909bc073269a5cf51f8c9d5a8f5936ae9d56`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.647582+00:00
----
-
-# Claims triage — Specification
-
-> Last updated: 2026-10-12 · Scenario: n/a · Deployment plan: [.azure/deployment-plan.md](../.azure/deployment-plan.md)
-
-## 1. Summary
-
-Adjusters upload a synthetic claim summary; a hosted `triage` agent classifies severity, applies the policy-rules skill and routes the claim, so routine claims reach the right queue in under a minute.
-
-## 2. Goals and non-goals
-
-**Goals:** severity and queue for every claim, with cited policy rules. **Non-goals:** payments, document OCR, end-user sign-in.
-
-## 4. Functional requirements
-
-| ID | Requirement | Acceptance criteria (EARS) | Priority |
-| --- | --- | --- | --- |
-| FR-001 | The system shall classify claim severity so that adjusters can prioritise. | When a claim is submitted, the triage agent shall return `severity` in {low, medium, high}. | Must |
-| FR-002 | The system shall route each claim to one queue. | When severity is known, the backend shall return `queue` from the routing table. | Must |
-
-## 7. Agents
-
-| Agent | Purpose | Framework | Protocol | Model | Toolbox, skills and tools | Grounding | Guardrails |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| triage | Classify and route | Copilot SDK | Responses | `gpt-5.4-mini` | `claims-tools`: `policy-rules` skill, `get_policy` MCP tool | none | default |
-
-## 10. Implementation contract (frozen)
-
-`POST /api/triage` → `{ severity, queue, rules[] }`; errors `{ code, message }`. Environment: `HOSTED_RESPONSES_ENDPOINT`, `TOOLBOX_ENDPOINT`, `APPLICATIONINSIGHTS_CONNECTION_STRING`.
-
-## 12. Verification plan
-
-| Requirement | Check | Level | Evidence |
-| --- | --- | --- | --- |
-| FR-001 | 10 seeded claims return the frozen severity | E2E | `docs/verify.md` |
-| FR-002 | Routing table covers every severity plus null | contract | `tests/contract` |
-| NFR observability | Backend, agent and tool spans share one operation ID | trace | `docs/verify.md` |
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/evals/fixtures/sdd-deployed/docs/verify.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/evals/fixtures/sdd-deployed/docs/verify.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/evals/fixtures/sdd-deployed/docs/verify.md
-- **SHA256_FINGERPRINT**: `96ce6ce1b99e965c3ed9baf4221ac0b64f39976f6e3560e70d6d92871b14a73a`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.864851+00:00
----
-
-# Verify
-
-| Check | Result | Evidence |
-| --- | --- | --- |
-| Contract tests | passed | `pytest tests/contract` 16 passed |
-| E2E (10 seeded claims) | passed | 10/10 at c = 4 |
-| Correlated trace | passed | backend, triage and `get_policy` spans share one operation ID |
-
-E2E concurrency: c = 4 (TPM 100000, 3 minutes and 60000 tokens per case). Deploy reruns E2E at c = 4.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/evals/fixtures/sdd-paused/AGENTS.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/evals/fixtures/sdd-paused/AGENTS.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/evals/fixtures/sdd-paused/AGENTS.md
-- **SHA256_FINGERPRINT**: `f95b705010cf85cbc00fa3932a792aac91ecdf42c4852b4f2d41a2f88cbfbcd9`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.756746+00:00
----
-
-## Agentic Loop: SDD workflow
-
-This workspace is built with spec-driven development. For build requests and the short commands below, load the `foundry-agentic-loop` skill and follow its `references/sdd.md`; it checks the live run first and resumes a running or paused run instead of starting a second one.
-
-| Command | Step |
-| --- | --- |
-| `status` | Report the live run from `dynamic_workflows_manage`, then the gate issues in its `.agentic-loop/runs/` record |
-| `approve`, `resume` | Resume the paused run with `resumeFromRunId` |
-| `deploy` | If a run is active, deploy only through it: at `approve-deploy-v1` or `approve-deploy-r<n>[-a<k>]-v1`, summarize it and resume it once approved; at any other pause, report where it stopped and resolve that first. With no active run, run the Deploy phase guide, which asks before `azd up` |
-| `specify`, `implement`, `verify` | With no run active, run that phase guide on the existing artifacts |
-| `build <brief>` | Offer to resume a running or paused run; otherwise start a new `foundry-agentic-loop-workflow` run |
-| `improve` | Improve mode |
-
-- The spec and contract live in `docs/spec.md`, lessons in `docs/LOOP.md` and Azure settings only in `.azure/deployment-plan.md`, never here.
-- This section locks the build mode. Change it only when the user explicitly confirms a switch.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/evals/fixtures/sdd-paused/docs/LOOP.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/evals/fixtures/sdd-paused/docs/LOOP.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/evals/fixtures/sdd-paused/docs/LOOP.md
-- **SHA256_FINGERPRINT**: `adb8fdf0dd05e4a8627816392f22555e5171395fd41863681b8c1699babbf05c`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.759345+00:00
----
-
-# Agentic Loop lessons
-
-## 2026-10-12 claims-triage, SDD
-
-Outcome: Implement passed after one fix; Verify blocked.
-
-| Observation and evidence | Proposed skill change (file, section) | Expected benefit | Regression check | Status |
-| --- | --- | --- | --- | --- |
-| User note: keep the routing table in the contract, not in code comments. | none | — | — | proposed |
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/evals/fixtures/sdd-paused/docs/spec.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/evals/fixtures/sdd-paused/docs/spec.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/evals/fixtures/sdd-paused/docs/spec.md
-- **SHA256_FINGERPRINT**: `6f643d891dd2e6c4d15c51aaca09909bc073269a5cf51f8c9d5a8f5936ae9d56`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.775143+00:00
----
-
-# Claims triage — Specification
-
-> Last updated: 2026-10-12 · Scenario: n/a · Deployment plan: [.azure/deployment-plan.md](../.azure/deployment-plan.md)
-
-## 1. Summary
-
-Adjusters upload a synthetic claim summary; a hosted `triage` agent classifies severity, applies the policy-rules skill and routes the claim, so routine claims reach the right queue in under a minute.
-
-## 2. Goals and non-goals
-
-**Goals:** severity and queue for every claim, with cited policy rules. **Non-goals:** payments, document OCR, end-user sign-in.
-
-## 4. Functional requirements
-
-| ID | Requirement | Acceptance criteria (EARS) | Priority |
-| --- | --- | --- | --- |
-| FR-001 | The system shall classify claim severity so that adjusters can prioritise. | When a claim is submitted, the triage agent shall return `severity` in {low, medium, high}. | Must |
-| FR-002 | The system shall route each claim to one queue. | When severity is known, the backend shall return `queue` from the routing table. | Must |
-
-## 7. Agents
-
-| Agent | Purpose | Framework | Protocol | Model | Toolbox, skills and tools | Grounding | Guardrails |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| triage | Classify and route | Copilot SDK | Responses | `gpt-5.4-mini` | `claims-tools`: `policy-rules` skill, `get_policy` MCP tool | none | default |
-
-## 10. Implementation contract (frozen)
-
-`POST /api/triage` → `{ severity, queue, rules[] }`; errors `{ code, message }`. Environment: `HOSTED_RESPONSES_ENDPOINT`, `TOOLBOX_ENDPOINT`, `APPLICATIONINSIGHTS_CONNECTION_STRING`.
-
-## 12. Verification plan
-
-| Requirement | Check | Level | Evidence |
-| --- | --- | --- | --- |
-| FR-001 | 10 seeded claims return the frozen severity | E2E | `docs/verify.md` |
-| FR-002 | Routing table covers every severity plus null | contract | `tests/contract` |
-| NFR observability | Backend, agent and tool spans share one operation ID | trace | `docs/verify.md` |
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/evals/fixtures/sdd-paused/docs/verify.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/evals/fixtures/sdd-paused/docs/verify.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/evals/fixtures/sdd-paused/docs/verify.md
-- **SHA256_FINGERPRINT**: `c0984aa5aecae952f883840a49936aae0304694c9dfcd8375aac4b9e55ff6699`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.773092+00:00
----
-
-# Verify
-
-| Check | Result | Evidence |
-| --- | --- | --- |
-| Contract tests | passed | `pytest tests/contract` 14 passed |
-| E2E (10 seeded claims, c = 4) | failed | S3 and S7 return `queue: null` when `severity` is `medium` |
-| Correlated trace | passed | backend, triage and `get_policy` spans share one operation ID |
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/evals/fixtures/team-conventions/AGENTS.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/evals/fixtures/team-conventions/AGENTS.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/evals/fixtures/team-conventions/AGENTS.md
-- **SHA256_FINGERPRINT**: `c9b6c31cbae6ae9147b06c3cc3e6791a04d19bdc8dd0655e308a897a603f15fd`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.789502+00:00
----
-
-# Team conventions
-
-- Python: format with ruff, type-hint public functions, tests under `tests/`.
-- TypeScript: prettier defaults, React function components only.
-- Commit messages: imperative mood, reference the work item.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/references/azd-layout.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/references/azd-layout.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/references/azd-layout.md
-- **SHA256_FINGERPRINT**: `630ad5161a406c10b7f48af9c45dc8cd9a78df6900744794ab3effce2218e08d`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.811205+00:00
----
-
-# azd layout for SDD solutions
-
-Reference for the [Implement](implement.md) and [Deploy](deploy.md) phases. All names below are examples. Take the real names from `docs/spec.md`.
-
-## Scaffold into an existing workspace
-
-Specify leaves `docs/` and `.azure/` in the workspace. `azd ai agent init .` with `--no-prompt` declines a non-empty folder ("confirmation declined; app was not initialized"), and adoption rejects `--force`. Scaffold the first agent in an empty folder instead:
-
-1. `mkdir .scaffold && cd .scaffold`, then run `azd ai agent init . -e <env> --no-prompt -t <azureYamlUrl> --deploy-mode code --runtime python_3_13 --entry-point main.py --agent-name <agent>`, taking the URL from the sample's `initCommand` (`-m` is deprecated). Add `--model <model>` when the spec differs from the sample default.
-2. Move the sample folder (`.scaffold/src/<sample>`) to `src/agents/<agent>` and update that service's `project:` path in `azure.yaml`.
-3. Move `azure.yaml`, `AGENTS.md` and `CLAUDE.md` to the root only when absent there; otherwise merge them, keeping the root `AGENTS.md` Agentic Loop section unchanged.
-4. Copy `.scaffold/.azure/config.json` and `.scaffold/.azure/<env>/` into `.azure/`. Never move or overwrite `.azure/`: it holds `deployment-plan.md`.
-5. Init git-stages its files: run `git rm --cached -r -q --ignore-unmatch .scaffold`, then `rm -rf .scaffold`, and check that `git status --short` lists no `.scaffold` path.
-6. Write `.agentignore` (not `.azdignore`) in every agent folder, listing tests, evaluators, eval config, the Dockerfile, virtual environments and `.env*`, so the code package carries runtime files only.
-
-Add further agents with `azd ai agent init --src`, as in Implement step 3.
-
-## azure.yaml
-
-Keep the `ai-project` block and the agent settings that the scaffold wrote, then add the extra services and the infra layers.
-
-Declarative skill, connection and toolbox services need these extension versions:
-
-- `azure.ai.agents` 1.0.0-beta.17 or later
-- `azure.ai.connections` and `azure.ai.toolboxes` 1.0.0-beta.8 or later
-- `azure.ai.skills` 1.0.0-beta.1 or later
-
-Check the installed versions with `azd ext list`. Upgrade only with approval, using `azd extension update <id>`.
-
-```yaml
-requiredVersions:
-  azd: '>=1.32.0'
-  extensions:
-    azure.ai.agents: '>=1.0.0-beta.17'
-    azure.ai.connections: '>=1.0.0-beta.8'
-    azure.ai.toolboxes: '>=1.0.0-beta.8'
-    azure.ai.skills: '>=1.0.0-beta.1'
-name: claims-triage
-services:
-  ai-project:                          # from the scaffold; models live here
-    host: azure.ai.project
-    deployments: [...]
-  claims-policy:                       # Foundry skill: folder with SKILL.md
-    host: azure.ai.skill
-    uses: [ai-project]
-    archive: skills/claims-policy
-  claims-mcp:                          # FastMCP on Container Apps
-    host: containerapp
-    project: src/mcp/claims
-    language: python
-    docker: { path: Dockerfile, remoteBuild: true }
-  claims-mcp-conn:
-    host: azure.ai.connection
-    uses: [ai-project, claims-mcp]
-    category: RemoteTool
-    target: ${MCP_CLAIMS_URL}
-    authType: AgenticIdentityToken     # see "MCP auth"
-    audience: ${MCP_CLAIMS_AUDIENCE}
-    env:
-      MCP_CLAIMS_URL: ${MCP_CLAIMS_URL}
-      MCP_CLAIMS_AUDIENCE: ${MCP_CLAIMS_AUDIENCE}
-  claims-tools:                        # writes TOOLBOX_CLAIMS_TOOLS_MCP_ENDPOINT
-    host: azure.ai.toolbox
-    uses: [ai-project, claims-policy, claims-mcp-conn]
-    skills: [{ name: claims-policy }]
-    tools:
-      - type: mcp
-        server_label: claims
-        server_url: ${MCP_CLAIMS_URL}
-        connection: claims-mcp-conn
-        require_approval: never
-    env: { MCP_CLAIMS_URL: ${MCP_CLAIMS_URL} }
-  triage-agent:
-    host: azure.ai.agent
-    project: src/agents/triage-agent
-    uses: [ai-project, claims-tools]
-    # keep kind, name, codeConfiguration, protocols and container from the scaffold
-    env:
-      AZURE_AI_MODEL_DEPLOYMENT_NAME: ${AZURE_AI_MODEL_DEPLOYMENT_NAME}
-      MODEL_API_BASE_URL: ${MODEL_API_BASE_URL}   # Copilot SDK agents; set after provision
-      TOOLBOX_ENDPOINT: ${TOOLBOX_CLAIMS_TOOLS_MCP_ENDPOINT}
-  backend:
-    host: containerapp
-    project: src/backend
-    language: python
-    docker: { path: Dockerfile, remoteBuild: true }
-  frontend:
-    host: containerapp
-    project: src/frontend
-    language: js
-    docker: { path: Dockerfile, remoteBuild: true }
-infra:
-  layers:
-    - name: foundry
-      provider: microsoft.foundry
-      path: infra/foundry              # README.md only
-    - name: app
-      provider: bicep
-      path: infra/app
-      dependsOn: [foundry]
-```
-
-### Rules for azure.yaml
-
-- **Platform variables:** never set `FOUNDRY_*` or `AGENT_*` names in an agent's `env`, because the platform injects them. Deploy writes `AGENT_<SERVICE>_NAME`, `_VERSION` and `_<PROTOCOL>_ENDPOINT` to the azd environment.
-- **Older extensions without upgrade approval:** remove the skill, connection and toolbox services. Recreate them in an idempotent `postprovision` hook that runs these commands in this order:
-  1. `azd ai skill create|update <name> --file ./skills/<name>`
-  2. `azd ai connection create <name> --kind remote-tool --target <url> --auth-type agentic-identity --audience <aud> --force`
-  3. `azd ai toolbox create <name> --from-file <file>`
-
-  See [foundry-toolbox.md](foundry-toolbox.md).
-- **MCP auth:** the agent identity calls MCP tools through the connection ([rbac-contract.md](rbac-contract.md)).
-  - **Keyless (default):** use `AgenticIdentityToken` with the MCP server's Entra app ID URI as the audience. The MCP server validates the token with Container Apps authentication, which must allow the agents' client IDs ([grants after deploy](#grants-after-deploy)). This needs an Entra app registration, which the deployer creates or which comes from the Microsoft Graph Bicep extension; record each one's display name and app ID in `docs/implementation.md` for teardown. If the tenant blocks app registrations, report the gate as `blocked`.
-  - **No auth:** use `authType: None` only for read-only tools over synthetic or public data, with explicit approval. Record it as an assumption in the spec.
-
-## infra/app (Bicep with AVM)
-
-`main.bicep` sets `targetScope = 'resourceGroup'` and deploys to `AZURE_RESOURCE_GROUP`. The foundry layer creates `rg-<env>` first. The `microsoft.foundry` provider may put the account and project in its own group (`AZURE_FOUNDRY_RESOURCE_GROUP`, for example `rg-<env>-foundry`): reference them, and create their role assignments and project connection, in a module with `scope: resourceGroup(aiResourceGroupName)`.
-
-Pin each AVM module to its latest version. Find it at `https://mcr.microsoft.com/v2/bicep/avm/res/<path>/tags/list`.
-
-| Module or resource | Purpose |
-| --- | --- |
-| `managed-identity/user-assigned-identity` | One identity per app; pass its `AZURE_CLIENT_ID` to the app |
-| `operational-insights/workspace`, `insights/component` | Log Analytics and Application Insights |
-| `Microsoft.CognitiveServices/accounts/projects/connections@2025-04-01-preview` | Connects App Insights to the existing project. Set `category: 'AppInsights'`, `target` to the component ID, `authType: 'ApiKey'`, `isSharedToAll: true`, `credentials.key` to the connection string and `metadata: { ApiType: 'Azure', ResourceId: <component ID> }`. |
-| `container-registry/registry` | Basic SKU with the admin user disabled; grant AcrPull to every app identity |
-| `app/managed-environment` | Consumption profile, logs sent to the workspace |
-| `app/container-app` ×n | See [Container app settings](#container-app-settings) |
-| `Microsoft.Authorization/roleAssignments` | One per [RBAC contract](rbac-contract.md) row, such as backend → Foundry User on the account and apps → Monitoring Metrics Publisher. Reference roles by definition ID. |
-
-### Container app settings
-
-- Tag each app with `azd-service-name: <service key>`.
-- Set the image to `empty(<app>Image) ? '<placeholder>' : <app>Image`, with `<app>Image` from `${SERVICE_<NAME>_IMAGE_NAME=}` and the first-provision placeholder `mcr.microsoft.com/azuredocs/containerapps-helloworld:latest`, so a re-provision keeps the deployed image.
-- Pull images through `registries` with the app's identity.
-- Set `targetPort` to the app's real port.
-- Keep names to 32 characters or fewer.
-
-### Grants after deploy
-
-The hosted agent's runtime identities exist only after deploy. An idempotent `postdeploy` hook creates their [RBAC contract](rbac-contract.md) rows and the MCP allow-lists. For each agent:
-
-1. Run `azd ai agent show <agent> --output json --no-prompt` and read the principal and client IDs of `instance_identity` and `blueprint`.
-2. Grant the runtime rows to the instance principal only; the blueprint returns `PrincipalTypeNotSupported`. Check with `az role assignment list --assignee <id> --role <role> --scope <scope>` first, then run `az role assignment create --assignee-object-id <id> --assignee-principal-type ServicePrincipal` only when missing.
-3. For each keyless MCP app (and any other Easy Auth app the agents call), allow the instance and blueprint client IDs of every agent whose toolbox reaches it: all agents for a shared toolbox. Store the sorted list comma-separated with `azd env set`, for example `MCP_ALLOWED_CLIENT_IDS`. Bicep `split()`s it into `validation.defaultAuthorizationPolicy.allowedApplications`, so a re-provision keeps it. With an empty list the toolbox's `tools/list` returns 403.
-4. Patch the live apps: `az rest` GET `https://management.azure.com<appId>/authConfigs/current?api-version=2024-03-01`, set `allowedApplications`, then PUT.
-
-Grants take 2–5 minutes to apply: retry the first hosted invoke with backoff until a fixed deadline instead of redeploying unchanged code. After `azd up` or `azd deploy`, confirm with `az role assignment list --assignee <principalId> --all` and each app's `authConfigs/current`; if anything is missing, run `azd hooks run postdeploy --no-prompt` and check again.
-
-### Parameters
-
-`main.parameters.json` maps values from the azd environment, including the foundry layer's outputs:
-
-```json
-{
-  "parameters": {
-    "environmentName": { "value": "${AZURE_ENV_NAME}" },
-    "location": { "value": "${AZURE_LOCATION}" },
-    "principalId": { "value": "${AZURE_PRINCIPAL_ID}" },
-    "aiAccountName": { "value": "${AZURE_AI_ACCOUNT_NAME}" },
-    "aiProjectName": { "value": "${AZURE_AI_PROJECT_NAME}" },
-    "aiResourceGroupName": { "value": "${AZURE_FOUNDRY_RESOURCE_GROUP}" },
-    "projectEndpoint": { "value": "${FOUNDRY_PROJECT_ENDPOINT}" },
-    "mcpAllowedClientIds": { "value": "${MCP_ALLOWED_CLIENT_IDS=}" },
-    "backendImage": { "value": "${SERVICE_BACKEND_IMAGE_NAME=}" }
-  }
-}
-```
-
-### Outputs
-
-Each output becomes an azd environment variable:
-
-- `AZURE_CONTAINER_REGISTRY_ENDPOINT` (container app deploys need it)
-- `APPLICATIONINSIGHTS_CONNECTION_STRING`
-- `SERVICE_<NAME>_URI` for each app
-- `MCP_<NAME>_URL`, including the MCP route, for example `/mcp`
-
-## App wiring
-
-- **Backend:** receives `FOUNDRY_PROJECT_ENDPOINT`, the agent name and `AZURE_CLIENT_ID` as environment variables. It calls the agent's dedicated endpoint with a token for `https://ai.azure.com/.default`, as in the [hosted integration checkpoint](hosted-integration-checkpoint.md).
-- **Frontend:** nginx serves the Vite build and proxies `/api` to `${BACKEND_URL}` through the nginx image's `templates/` substitution. This needs no CORS and no build-time URLs.
-- **Telemetry:** every app receives `APPLICATIONINSIGHTS_CONNECTION_STRING` ([observability.md](observability.md)).
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/references/build-skills-catalog.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/references/build-skills-catalog.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/references/build-skills-catalog.md
-- **SHA256_FINGERPRINT**: `6e400892cc421423cdefdf2b859695b808cb7e70a964785ee78395c6c60efcb5`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.913522+00:00
----
-
-# Skill catalog
-
-Match the agreed architecture (root `README.md` in rapid mode, `./docs/spec.md` in SDD) against this catalog only when a companion capability is needed. `microsoft-foundry` is required. Use Copilot SDK for agents using runtime skills, and Microsoft Agent Framework for basic agents or explicit workflows. If a workflow also needs skills, clarify the framework choice. Explicit user framework choices override defaults; choose one framework per agent, not necessarily one for the entire solution.
-
-Catalog membership is not proof that a skill still exists or is current. For a selected candidate, verify its source/version and available CLI support, using `gh skill preview <repository> <skill>` and installed skill metadata as appropriate. Respect pins and ask before installs or updates. Do not audit every installed skill or patch third-party copies. Project scope is the default installation scope unless the user chooses otherwise.
-
-**Freshness preflight** (SDD Specify, or before relying on a selected skill's examples). Require GitHub CLI 2.90+. `gh skill list --json skillName,sourceURL,scope,version,pinned,path` proves installation, not freshness; compare tree SHAs with `gh skill update --dry-run`, and if a capability moved into a maintained parent or sub-skill, use that path. Mark each needed skill missing, current, update available or pinned. With approval, refresh unpinned stale skills with `gh skill update <skill>`; keep pins unless `--unpin` is approved. In read-only requests, report the command and the approval it needs without running it. When a skill conflicts with the installed package API, the package source wins; report the defect upstream as an issue or PR instead of patching the local copy. Foundry roles come from the maintained `microsoft-foundry/rbac` sub-skill, not standalone `azure-rbac`.
-
-| Repository                | Skill                          | Suggest when the architecture needs |
-| ------------------------- | ------------------------------ | ------------------------------ |
-| `microsoft/azure-skills`  | `microsoft-foundry`            | Required platform executor for Agentic Loop; use its maintained RBAC guidance for Foundry management-plane and data-plane permissions |
-| `microsoft/azure-skills`  | `azure-ai`                     | AI Search, vector/hybrid search, semantic search, Document Intelligence/OCR, Speech/STT/TTS |
-| `microsoft/azure-skills`  | `azure-aigateway`              | AI Gateway, API Management for model/tool/agent routing, semantic caching, content safety, token limits, MCP governance |
-| `microsoft/azure-skills`  | `appinsights-instrumentation`  | Application Insights SDK setup, telemetry instrumentation, traces, metrics, and app monitoring |
-| `microsoft/azure-skills`  | `azure-kusto`                  | KQL analytics, Azure Data Explorer, Log Analytics-style telemetry exploration, time-series analysis |
-| `microsoft/azure-skills`  | `azure-storage`                | Blob/File/Data Lake storage for grounding data, uploads, durable artifacts, or document/file landing zones |
-| `microsoft/azure-skills`  | `azure-messaging`              | Service Bus, Event Hubs, async business actions, event ingestion, queues, topics, or messaging SDK troubleshooting |
-| `microsoft/azure-skills`  | `entra-app-registration`       | Microsoft Graph/OAuth app registration, delegated auth, API permissions, MSAL integration |
-| `microsoft/azure-skills`  | `entra-agent-id`               | Entra Agent Identity, agent OAuth, OBO, workload identity federation, cross-tenant agent auth |
-| `microsoft/azure-skills`  | `azure-prepare`                | SDD services beyond the azd AI starter, or explicitly chosen IaC/azd scaffolding in rapid mode |
-| `microsoft/azure-skills`  | `azure-validate`               | Validation of an azd/IaC deployment, including configuration, RBAC and what-if checks |
-| `microsoft/azure-skills`  | `azure-deploy`                 | Execution/recovery of a prepared azd/IaC deployment |
-| `github/awesome-copilot`  | `microsoft-agent-framework`    | Basic agents or explicit agent workflows, or an explicit MAF choice; clarify workflows that also need runtime skills |
-| `github/awesome-copilot`  | `copilot-sdk`                  | Agents using runtime skills, or an explicit Copilot SDK choice; BYOK Foundry models, toolbox tools/skills and the Responses API |
-| `github/awesome-copilot`  | `python-mcp-server-generator`  | A Python MCP server (FastMCP, streamable HTTP) |
-
-Build skills help the coding assistant build the app; [run skills](run-skills-catalog.md) are executed by the resulting agent. Follow current `microsoft-foundry` workflows for governed skill versions and toolbox configuration, and verify generated code against installed SDK APIs. Catalog selection must not override the mode defaults in `SKILL.md`. This skill, the canvas and the workflow ship with the `foundry-agentic-loop` plugin; do not install them as companions.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/references/copilot-sdk-foundry.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/references/copilot-sdk-foundry.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/references/copilot-sdk-foundry.md
-- **SHA256_FINGERPRINT**: `d462cc7aba1d978d1301ac233edc111339da85f1f0c2087db7db421a87f5e714`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.945102+00:00
----
-
-# Copilot SDK with Foundry
-
-Read only for Copilot SDK agents, SDK/identity troubleshooting, or the dependency-packaging fallback. Continue using Microsoft Agent Framework when the architecture selects it; this recipe does not change framework defaults.
-
-**Recipe revision 3 (2026-10-19).** Configuration/signatures were source-checked against `github/copilot-sdk` **v1.0.14** and re-inspected on the installed packages below. The "v1.0.14" labels mark the first checked release, not an upper bound. This is not a claim that every SDK/runtime pair has passed a hosted deployment. Keep the project's approved compatible pins; record and validate its actual combination at the [hosted checkpoint](hosted-integration-checkpoint.md).
-
-| Surface used by this recipe | 1.0.14 | 1.0.20 (installed check) | Later |
-| --- | --- | --- | --- |
-| `create_session(*, provider=..., mcp_servers=...)` keyword-only | yes | yes | inspect |
-| `send_and_wait(prompt: str, *, request_headers=...)` | yes | yes | inspect |
-| `ProviderConfig.bearer_token_provider` refresh callback | yes | yes | inspect |
-| `MCPHTTPServerConfig.headers` static dict (no refresh callback) | yes | yes | inspect |
-| `CopilotClient(telemetry=TelemetryConfig)` and `get_status().version` | yes | yes | inspect |
-| `azure-ai-agentserver-responses` `ResponseEventStream` items ([hosted agent](foundry-hosted-agent.md#hosted-agent-protocol)) | 2.2.0 | 2.3.0 | inspect |
-
-For an unlisted version, inspect these signatures before coding and record the result with the compatibility record.
-
-## Compatibility record first
-
-Before troubleshooting, record Python (retain **3.13**), `github-copilot-sdk`, Azure Identity, project/hosting-adapter versions, lockfile hash and the **running Copilot runtime version**. In v1.0.14, after client startup, `(await client.get_status()).version` reports that runtime; `importlib.metadata.version("github-copilot-sdk")` reports the Python package. Do not assume the developer shell's `copilot --version` is the deployed runtime.
-
-Inspect installed signatures/types, particularly `CopilotClient.create_session`, `CopilotSession.send_and_wait`, `ProviderConfig` and the hosting request-context accessor. The v1.0.14 Python interface uses keyword arguments for `create_session`, a string prompt for `send_and_wait`, and `request_headers` for per-turn model headers. Older examples accepting config/message dictionaries are not interchangeable. The bearer-token callback surface is experimental in this release: check the runtime supports its protocol; never silently replace an unsupported refresh callback with a static token. Use the SDK-supported runtime distribution and pin the validated combination.
-
-## Model configuration and token refresh
-
-For the discovered OpenAI-compatible **`/openai/v1/`** base, use `type: "openai"` and `wire_api: "responses"`. Keep the Basic sample's actual deployment or the user's existing deployment; a model catalog name is not necessarily its deployment name. Do not mix this route with the native `type: "azure"` host-only recipe or with the hosted-agent Responses endpoint.
-
-The following provider fragment uses v1.0.14 fields. `credential` must be the approved **deployed workload** async credential in hosted runs; select it through current `microsoft-foundry` guidance. `token_scope` comes from the verified endpoint contract (the documented Foundry path uses `https://ai.azure.com/.default`); verify the audience for a different Azure endpoint rather than assuming it.
-
-```python
-from azure.core.credentials_async import AsyncTokenCredential
-from copilot.session import ProviderConfig, ProviderTokenArgs
-
-def model_provider(
-    base_url: str,
-    token_scope: str,
-    credential: AsyncTokenCredential,
-) -> ProviderConfig:
-    async def refresh_token(_request: ProviderTokenArgs) -> str:
-        return (await credential.get_token(token_scope)).token
-
-    return {
-        "type": "openai",
-        "base_url": base_url,
-        "wire_api": "responses",
-        "bearer_token_provider": refresh_token,
-    }
-```
-
-The SDK requests a token before outbound provider calls; Azure Identity handles caching/renewal. Keep that credential alive for its owning client and close it on shutdown. Do not capture one startup token in `bearer_token`, `.env` or a long-lived Authorization header. Test another request after simulated expiry; no new deployment should be needed.
-
-Create the session with the verified provider and deployment using an explicit least-privilege permission handler, not an unrestricted approval shortcut. Subscribe to errors and execution events before sending; `send_and_wait`/`session.idle` alone is not the hosted Responses success condition. Its timeout does not abort in-flight work: explicitly cancel/clean up the task-owned request through supported lifecycle APIs. Use the checkpoint's terminal-status and schema validation.
-
-## Hosted caller-context forwarding
-
-Use the current hosting adapter's request-context accessor; verify its installed API instead of guessing imports. For **container protocol 2.0.0**, the documented outbound caller-context header is **`x-agent-foundry-call-id`**. Forward its opaque value unchanged to the configured Foundry **model and toolbox** requests. The platform-generated **`x-agent-user-id` is local partitioning context and must not be forwarded outbound**. Do not copy all inbound headers, trust caller-supplied `x-client-*` as identity, or propagate incoming Authorization/cookies.
-
-- Capture an allowlisted copy of context for each hosted request. Pass the call ID through `session.send_and_wait(prompt, request_headers=foundry_headers)` for the model request in v1.0.14. For adapters using provider `headers`, isolate the provider/session per request; never mutate a global header dictionary.
-- Pass the same request's call ID to MCP `tools/list`, skill-loading and `tools/call` requests. Use the platform-aware toolbox client or a request-local MCP adapter that acquires/refreshes its own token for the toolbox audience. A Copilot model `bearer_token_provider` does **not** refresh MCP credentials.
-- In v1.0.14, remote MCP configuration exposes `headers` as a static dictionary, not a token-refresh callback. Do not invent a callback field or keep a startup bearer token there indefinitely. Use a supported refreshing MCP transport, or a request-scoped connection with explicit token lifetime/reconnect handling; retain least-privilege tool approval.
-- Bind SDK sessions, callbacks and MCP connections to the originating caller/turn. Capture request context before crossing async/process boundaries; callbacks may run outside the hosting context variable. Isolate concurrent sessions or serialize same-session turns so headers/results cannot cross requests.
-- Only send platform context to the intended trusted Foundry endpoints, never arbitrary tool URLs or logs. Toolbox connections govern downstream credentials. For local-only tests, absent platform context can be legitimate; do not fabricate call IDs. If a deployed path requires context and it is absent, fail that probe explicitly.
-
-Verify actual outbound header **presence and request association** with redacted instrumentation, including two concurrent requests and token renewal. Do not merely inspect configuration or use an SDK mock as proof that the hosted runtime forwarded it.
-
-## Telemetry
-
-Configure telemetry in the minimal slice, before deployment. The Python hosting adapter and Copilot runtime are separate telemetry producers: a project connection or Python exporter alone does not prove that runtime model/tool spans are exported.
-
-1. **Record the route.** Add the hosting/Copilot SDK and running runtime versions, export paths, discovered receiver endpoints and exporting identities/scopes to the root `README.md` (rapid) or `docs/implementation.md` (SDD), and the Application Insights resource ID to `.azure/deployment-plan.md`. Keep connection configuration in the appropriate deployment settings and Git-ignored `.env`, not diagnostic logs. Resolve the selected project's linked Application Insights through `microsoft-foundry`; prefer its azd-owned values over duplicated metadata. Do not silently use a different destination.
-2. **Configure the host once.** Load telemetry configuration before constructing the hosting adapter. Current AgentServer Core initializes observability through `microsoft-opentelemetry`, supports Azure Monitor export with `APPLICATIONINSIGHTS_CONNECTION_STRING`, and supports OTLP export with `OTEL_EXPORTER_OTLP_ENDPOINT`. Inspect the installed adapter's behavior before using these settings; do not independently initialize a duplicate global provider/exporter. Generic HTTP-client instrumentation is disabled by default in the inspected source: enable only needed supported instrumentation or add explicit spans at owned MCP/application boundaries.
-3. **Configure the runtime explicitly.** Merge the following v1.0.14 fragment into the existing client's configuration rather than creating a second runtime. `COPILOT_OTLP_ENDPOINT` is an application-defined variable containing a verified, reachable OTLP HTTP receiver base URL, not an Application Insights connection string or ordinary ingestion URL.
-
-   ```python
-   import os
-   from copilot import CopilotClient
-
-   client = CopilotClient(
-       telemetry={
-           "otlp_endpoint": os.environ["COPILOT_OTLP_ENDPOINT"],
-           "otlp_protocol": "http/protobuf",
-           "exporter_type": "otlp-http",
-           "capture_content": False,
-       },
-   )
-   ```
-
-   Verify the receiver's supported onward export to the intended Azure Monitor/Application Insights destination. Reuse a working route; obtain approval before provisioning a collector or other ingestion resources. Native Azure Monitor OTLP ingestion requires its discovered endpoints, Data Collection Rule (DCR) and authentication; an ordinary connection string does not configure that route. Do not point an HTTP/protobuf client at a gRPC-only receiver or assume the Python host is an OTLP receiver.
-4. **Check the actual exporter identity.** Verify supported authentication for the installed version and chosen route. Current Core source supports `APPLICATIONINSIGHTS_AUTH_MODE=entra` using managed identity for Azure Monitor export. Direct authenticated Application Insights ingestion requires the actual emitter's applicable permission on the component; native OTLP collector ingestion requires the collector identity's Monitoring Metrics Publisher role on the DCR. A remote collector can have a different identity from the agent. Recheck actual principals after deployment and defer current role/resource mechanics to `microsoft-foundry`; do not grant both scopes indiscriminately.
-5. **Preserve distributed trace context.** Keep session creation/resume/send under the intended active hosting-request span. With OpenTelemetry available and configured, v1.0.14 Python propagates W3C `traceparent`/`tracestate` into the runtime and restores context around tool callbacks. Preserve context through supported MCP transports or owned boundary instrumentation. Test concurrent requests for correct trace/parent association; never use a global mutable trace-header dictionary. W3C tracing is separate from `x-agent-foundry-call-id` authentication context; neither substitutes for the other. Do not fabricate remote child spans as execution evidence.
-6. **Keep content private.** Keep Copilot `capture_content=False` and hosting sensitive-data capture disabled unless explicitly approved with redaction and retention controls. These options do not sanitize explicit application, adapter or tool logs: avoid prompts, completions, tool arguments/results, credentials and opaque caller-context values. Record safe identifiers, status, duration and available usage metadata instead.
-7. **Verify delivery and lifecycle.** Start instrumentation before requests and shut down the runtime/flush owned exporters through supported graceful-lifecycle APIs. Record sampling and ensure checkpoint probes are retained without silently changing production policy. Allow bounded batching/ingestion delay, then require the deployed probe's hosting, model and required tool spans with correct trace/parent links and agent/version identification. Follow the Foundry trace workflow: for its Application Insights schema, start from `requests` filtered by agent name and join `dependencies` by `operation_Id`. Verify the actual schema for native OTLP ingestion instead of assuming those tables. Host-only spans, exporter startup and local mocks do not satisfy the checkpoint.
-
-If spans are missing, inspect producer enablement, active context, receiver reachability, destination/authentication, sampling and flush/ingestion delay before changing code or infrastructure. Report the failed boundary and keep the checkpoint blocked; do not redeploy an unchanged artifact to wait for telemetry.
-
-## Dependency-packaging fallback
-
-Remote build remains the default. When server-side dependency resolution fails, first capture the restore error and correct invalid/incompatible requirements. For access/feed failures, follow the approved package-feed guidance; do not disable TLS or integrity checks. If remote resolution still cannot work, use the supported **bundled source-code deployment** mode through `microsoft-foundry`, not an unrequested container-image migration.
-
-1. Export the approved lockfile to a fully pinned, hashed requirements file, including transitive dependencies and the **target Linux wheel hashes**. Preserve private feeds/pins. Work in a fresh, task-owned staging directory; do not reuse a macOS/Windows virtualenv.
-2. For the currently documented Linux x86_64 Python 3.13 runtime, install extracted modules into `packages/`:
-
-   ```bash
-   python3.13 -m pip install --require-hashes -r requirements.lock \
-     --target packages/ --platform manylinux2014_x86_64 \
-     --python-version 3.13 --implementation cp --only-binary=:all:
-   ```
-
-   `requirements.lock` here is the exported pip-compatible hash-locked file. If required wheels are unavailable, report the package/platform blocker; use a reproducible matching Linux build with verified artifacts rather than silently dropping hashes or shipping host-native binaries.
-3. Validate imports and runtime startup in matching Linux/Python 3.13. The Copilot runtime/native assets are separate from Python wheels: resolve the SDK-supported Linux runtime, preserve executable permissions, and record its version/checksum. Do not bundle the developer's desktop binary or depend on an untested first-start download.
-4. Produce a flat deployment archive with entry point, application sources, locked requirements, required assets and extracted `packages/` at the root. Set `runtime: python_3_13` and `dependency_resolution: bundled` using the current platform/tool schema. Inspect the archive and confirm packaging ignore rules did not remove `packages/`; compute and verify the deployed ZIP hash.
-5. Exclude staging directories, `packages/`, runtime binaries and deployment archives from **Git and pytest discovery** (`testpaths`/`norecursedirs` or the repository's equivalent), but explicitly include required artifacts in the deployment ZIP. Keep the lockfile and packaging instructions in Git. Exclude `.env`, caches, credentials and unrelated files from the archive.
-6. Redeploy this changed artifact once, rerun the hosted checkpoint, and record the reason for bundling plus versions/hash. A successful upload or `active` state is not acceptance. Remove only task-created staging/debug resources afterward.
-
-## Versioned sources
-
-- [v1.0.14 BYOK configuration](https://github.com/github/copilot-sdk/blob/v1.0.14/docs/auth/byok.md)
-- [v1.0.14 managed identity and token refresh](https://github.com/github/copilot-sdk/blob/v1.0.14/docs/setup/azure-managed-identity.md)
-- [v1.0.14 Python provider, MCP and session types](https://github.com/github/copilot-sdk/blob/v1.0.14/python/copilot/session.py)
-- [v1.0.14 client signatures and runtime status](https://github.com/github/copilot-sdk/blob/v1.0.14/python/copilot/client.py)
-- [v1.0.14 runtime telemetry configuration](https://github.com/github/copilot-sdk/blob/v1.0.14/docs/observability/opentelemetry.md)
-- [v1.0.14 Python trace-context propagation](https://github.com/github/copilot-sdk/blob/v1.0.14/python/copilot/_telemetry.py)
-- [AgentServer Core observability source (moving main; verify installed version)](https://github.com/Azure/azure-sdk-for-python/blob/main/sdk/agentserver/azure-ai-agentserver-core/azure/ai/agentserver/core/_tracing.py)
-- [Azure Monitor native OTLP ingestion and DCR permissions](https://learn.microsoft.com/azure/azure-monitor/containers/opentelemetry-protocol-ingestion)
-- [Foundry platform headers](https://learn.microsoft.com/azure/foundry/agents/concepts/hosted-agent-contract#platform-request-headers-container-protocol-200)
-- [Supported bundled code-deployment layout](https://learn.microsoft.com/azure/foundry/agents/how-to/deploy-hosted-agent-code#package-the-zip-manually)
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/references/deploy.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/references/deploy.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/references/deploy.md
-- **SHA256_FINGERPRINT**: `511ab74551006c503d5181b92f8ba5ab04f272c254fa523bf4e004dbbec177ec`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.943600+00:00
----
-
-# Deploy phase
-
-Ship the verified solution to the target in `.azure/deployment-plan.md`. Apply the [skill defaults](../SKILL.md#defaults) and use `microsoft-foundry` for platform operations. Run azd from the workspace root, with `AZURE_DEV_USER_AGENT=microsoft_foundry_skill` set inline.
-
-## 1. Preflight
-
-Run these checks read-only and report every gap at once.
-
-- **Tools:** `az`, `azd` and `bicep` work. `azd ext list` meets `requiredVersions` in `azure.yaml`. `azd auth login --check-status` succeeds. If az is signed in but azd is not, run `azd config set auth.useAzCliAuth true`.
-- **Target:** `azd env get-values` matches the deployment plan's subscription, resource group, region and environment. Stop on any mismatch.
-- **Packaging:**
-  - Agents ship `uv.lock` or pinned requirements, never the `agent-framework` meta-package.
-  - Agents have `.agentignore`; containers have `.dockerignore`.
-  - Entrypoints use LF line endings (`.gitattributes`).
-  - Telemetry is enabled in every component.
-
-## 2. Deploy
-
-Inside a workflow run, the `approve-deploy-v1` (or a later `approve-deploy-r<n>[-a<k>]-v1`) approval covers this section only for the fingerprint it recorded: first confirm `azd env get-values` and `az account show` match the approved environment, subscription, location, resource group and Foundry account, project and resource group, and if any differs, change nothing and report blocked. Report each health and E2E check as an evidence item. Otherwise ask first, summarizing the resources, cost, security and region impact for the named environment and subscription.
-
-1. When the infrastructure changed, run `azd provision --preview <layer> --no-prompt` for each `infra.layers` name (a plain `--preview` fails on multiple layers) and review deletions and replacements. Stop on surprises.
-2. Run `azd up --no-prompt`, or `azd deploy --no-prompt` when the infrastructure is unchanged. Wait for it to finish, record the exit code, and read back the [grants after deploy](azd-layout.md#grants-after-deploy).
-3. Read the endpoints from `azd env get-values` (`SERVICE_<NAME>_URI`, `AGENT_<NAME>_RESPONSES_ENDPOINT`). Confirm each container app has an active, healthy revision (`az containerapp revision list`).
-4. For each agent, run:
-   - `azd ai agent show <agent>` to get the endpoint and playground URL;
-   - `azd ai agent invoke <agent> "<scenario>"`;
-   - `azd ai agent monitor <agent> --session-id <id>`, with the ID from the invoke's `Session:` line, to read its logs.
-
-   Retry 424 `session_not_ready` or 502 warm-up responses with backoff for up to 5 minutes.
-5. Rerun the E2E suite against the deployed frontend at the concurrency recorded in `docs/verify.md`, plus every check it defers to Deploy.
-
-## 3. Common failures
-
-| Symptom | Fix |
-| --- | --- |
-| `QuotaExceeded`, `InsufficientQuota` | Rerun the placement check in another approved region, or lower capacity |
-| `Conflict` (name taken), soft-deleted account | Add a suffix to the environment, or purge with approval |
-| `ImagePullBackOff` | Check ACR push, AcrPull for the app identity and `AZURE_CONTAINER_REGISTRY_ENDPOINT` |
-| `InvalidTemplate`, `InvalidResourceName` | Run `az bicep build`; check AVM versions and name limits |
-| `AuthorizationFailed` | Run the RBAC preflight and hand the owner the grant block |
-| `Hosted agents can only be called through the agent endpoint` | Call `{project}/agents/{agent}/endpoint/protocols/openai` with the `https://ai.azure.com/.default` scope |
-| Agent dependency resolution fails | Pin sub-packages and their transitive imports |
-| Hook fails with missing `AZURE_TENANT_ID` or an `AGENT_*` variable | Export it from `azd env get-values` in the hook; order hooks after deploy |
-
-## 4. Record
-
-1. Upsert `DEPLOYED_FRONTEND` in `.env`.
-2. Write `docs/deploy.md` with:
-   - the environment, subscription, resource group and region;
-   - resources and agent versions;
-   - endpoints and playground links;
-   - check results;
-   - cost drivers;
-   - rollback (`azd deploy` of the previous version) and teardown (`azd down --purge`, then the Entra app registrations from `docs/implementation.md`, only with approval).
-3. Refresh the root `README.md` with the overview, architecture, how to run and deploy, and links to all `docs/`.
-
-## Gate
-
-Pass only when:
-
-- azd exits 0;
-- revisions are healthy;
-- each hosted agent answers;
-- the deployed E2E suite and the deferred checks pass.
-
-Report status, summary, artifacts, assumptions, issues, lessons, and endpoints as `{name, url}`.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/references/foundry-hosted-agent.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/references/foundry-hosted-agent.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/references/foundry-hosted-agent.md
-- **SHA256_FINGERPRINT**: `acb1b642fe0f0c30968b4124b9a9f1b3a5db64a8054b5528887f15b8712dee94`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.927982+00:00
----
-
-# Foundry hosted agent
-
-Reference for the `foundry-agentic-loop` skill: runtime concerns for an agent hosted on Microsoft Foundry. Hosted agents should expose the **Responses API** by default; use invocations only when explicitly required for compatibility. `foundry-agentic-loop` decides *that* the agent is hosted and *which framework* it uses; this file holds the hosted-agent runtime detail. The reference agent is [`copilot-sdk-with-toolbox.py`](copilot-sdk-with-toolbox.py).
-
-## Hosted-agent protocol
-
-Default to the **Responses API** protocol for hosted agents. Responses exposes an OpenAI-compatible `/responses` endpoint, and the platform manages conversation history, streaming, and session lifecycle. Prefer it for new hosted agents and generated plans.
-
-A tool-using agent streams each tool call as output items, because evaluators score only output items; never return a bare `TextResponse` from it. With `azure-ai-agentserver-responses` 2.2.0–2.3.0 (check the installed API first), the `@app.response_handler` of `ResponsesAgentServerHost()` returns an async generator that creates `ResponseEventStream(response_id=context.response_id, request=request)`, yields `emit_created()` and `emit_in_progress()`, then the events of `output_item_function_call(name, call_id, arguments)` and `output_item_function_call_output(call_id, output)` for each call, then those of `output_item_message(text)`, kept last so `output_text` stays the answer, and finally `emit_completed()`.
-
-Use the **invocations** protocol only when the user explicitly requests it, when an existing deployed agent already depends on it, or when a required sample/runtime is not yet available through Responses. If invocations is selected, document the reason in `./docs/spec.md` (SDD) or the root `README.md` (rapid).
-
-## Python dependency contract (`requirements.txt`)
-
-Declare each agent's dependencies in `requirements.txt` or `pyproject.toml`. Resolve the latest stable compatible releases at implementation time and lock them; the table is the required intent for the choices already made. Pick one framework row per agent, following SKILL.md's framework rule.
-
-| When | Package | Why |
-| --- | --- | --- |
-| Always | `azure-identity` | `DefaultAzureCredential`: managed identity hosted, `az login` locally |
-| Always | `azure-ai-agentserver-responses` | Serves the Responses endpoint; its core exports host telemetry from `APPLICATIONINSIGHTS_CONNECTION_STRING` |
-| Invocations only | `azure-ai-agentserver-invocations` | Only when invocations is explicitly selected |
-| Agents that use runtime skills | `github-copilot-sdk[telemetry]` | Copilot runtime, BYOK provider and runtime telemetry; brings `httpx` for the toolbox bridge in [`copilot-sdk-with-toolbox.py`](copilot-sdk-with-toolbox.py) |
-| Basic agents and explicit workflows | `agent-framework-foundry` (add `agent-framework-foundry-hosting` when hosting through MAF) | Microsoft Agent Framework subpackages, each pinned with `==`; never the `agent-framework` meta-package |
-| Multi-file skills or skills outside a toolbox | `azure-ai-projects` | Skills API download (see microsoft-foundry); toolbox skills arrive as MCP resources instead |
-| In-process OpenAI-client model calls | `opentelemetry-instrumentation-openai-v2` | Model spans the runtime doesn't emit |
-
-Don't add a second global telemetry exporter next to the hosting adapter's ([observability.md](observability.md)). Don't add `azure-search-documents`: Foundry IQ grounding comes through the toolbox; add Search SDKs only for the direct-retrieval escape hatch in [`foundry-iq-grounding.md`](foundry-iq-grounding.md#escape-hatch-direct-in-code-retrieval).
-
-Resolve versions against the index the build uses as well, because a mirror or proxy can lag the official index. Hashed locks keep only sha256, sha384 or sha512 hashes; pip rejects others ("Allowed hash algorithms for --hash are sha256, sha384, sha512").
-
-## Local runs and code packaging
-
-- `azd ai agent run` syncs with `uv sync --locked`. If it reports that `uv.lock` needs updating while `pyproject.toml` and the lock agree, a machine uv config (`/etc/uv/uv.toml`, `~/.config/uv/uv.toml` or `UV_INDEX*`, often a package feed proxy) is rewriting the index. Re-lock only for the local run, then restore the committed lock before deploying.
-- Code deploy packages the agent's service folder using only its `.agentignore`; `.azdignore` is ignored. The defaults already exclude `.env*`, `.azure/`, `.git/`, `.venv/`, `__pycache__/` and `*.pyc`, so list only the extra non-runtime files: tests, evaluators, eval config and the Dockerfile.
-
-## Copilot SDK compatibility
-
-Generated code must match the latest stable `github-copilot-sdk`, not a stale example. At implementation time, resolve the latest stable release from the official index, install it, and inspect `CopilotClient.create_session`, `CopilotSession.send_and_wait`, the event data types and the async context-manager lifecycle before writing handlers. If the build's index lacks that release, lock the newest stable release it serves (never a pre-release) and record the gap. [copilot-sdk-foundry.md](copilot-sdk-foundry.md) lists what to record.
-
-Compatibility checks belong to the generated application's implementation and CI, which run against its resolved lockfile; this skill bundles no SDK test suite. If companion-skill guidance conflicts with the installed package, follow the package API and report the defect upstream (issue or PR) instead of patching the third-party skill locally.
-
-When reviewing or correcting SDK code, state the resolved version, the Python minimum (3.11 for v1.0.14–1.0.23; hosted agents keep 3.13), and the session-creation, prompt-send, event and lifecycle shapes, so the correction can be checked.
-
-## Read-only container filesystem
-
-Hosted containers are read-only except `/tmp`. Default every runtime write (skills, session state, generated files) under `tempfile.gettempdir()`; writing under the app directory crashes the first invocation. The reference agent writes skills to a per-turn temporary directory and moves Copilot session state under the temp directory only when HOME isn't writable.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/references/foundry-iq-grounding.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/references/foundry-iq-grounding.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/references/foundry-iq-grounding.md
-- **SHA256_FINGERPRINT**: `86ce59c2a3cb7b0a8f9f118c54870f8b403ecf3a59dbb23015858f99dc3191f8`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.970534+00:00
----
-
-# Foundry IQ grounding
-
-Reference for the `foundry-agentic-loop` skill: how a GitHub Copilot SDK **hosted agent** grounds enterprise answers through a **Foundry IQ** knowledge base by consuming a governed Foundry **toolbox MCP endpoint**. `foundry-agentic-loop` decides *that* grounding is Foundry IQ; this file holds the access path, identity, refusal, validation, and escape-hatch guidance. Defer index/knowledge-base provisioning and role selection to `microsoft-foundry` and its `rbac` sub-skill.
-
-## Primary pattern: hosted agent + toolbox MCP
-
-Default foundry-agentic-loop grounding uses:
-
-1. **GitHub Copilot SDK hosted agent** running on Foundry hosted agents and exposing the Responses API by default.
-2. **Foundry Skills API** for behavioral instructions; the agent downloads governed skill versions into a writable temp directory at runtime.
-3. One **Foundry IQ knowledge base** exposed through a Foundry toolbox connection/tool, typically a `CognitiveSearch` or Foundry IQ grounding connection backed by Azure AI Search.
-4. One governed **Foundry toolbox MCP endpoint** as the only runtime tool and grounding surface the agent calls.
-
-The hosted agent should not import `azure-search-documents`, instantiate Search clients, or call Foundry IQ retrieval APIs by default. It bridges the toolbox MCP endpoint, lets the toolbox broker grounding/tool identity, and treats the toolbox response as the source of answer evidence and citations. Direct Search or Foundry IQ calls belong only in provisioning, ingestion, or the explicitly documented diagnostic escape hatch below.
-
-## No-bypass rule
-
-Every enterprise answer flows through the toolbox-hosted Foundry IQ grounding tool. The app and agent must not issue ad hoc Azure AI Search queries that sidestep the knowledge base, toolbox governance, or citation contract. Direct in-code retrieval belongs only in the [escape hatch](#escape-hatch-direct-in-code-retrieval).
-
-## Grounding identity
-
-The primary toolbox path is brokered:
-
-| Retrieval path | Authenticates as | Grant needed |
-| --- | --- | --- |
-| **Toolbox MCP grounding tool** - a Foundry IQ / `CognitiveSearch` connection attached to the toolbox | Hosted-agent **agent identity** (`agentIdentityId`) via Agent Service-brokered tool identity | Search / knowledge-base data-plane role on `agentIdentityId`; repeat after publish because agent identity can change |
-| **Direct in-code retrieval escape hatch** - agent code calls Search / Foundry IQ APIs with `DefaultAzureCredential` | Hosted-agent **runtime instance managed identity** | Search Index Data Reader on the Search service, granted in `postdeploy` after the runtime identity exists |
-
-Generated plans should make the brokered toolbox/tool identity path the default. Runtime instance managed identity Search Reader is not part of the baseline; add it only when direct retrieval is explicitly selected for troubleshooting or unsupported-tool scenarios.
-
-The connection's auth mode decides who calls Search: a `ProjectManagedIdentity` connection calls as the project's managed identity (one validated build needed Search Index Data Reader plus Search Service Contributor on it). When proving least privilege by removing a role, wait past the connection's token cache before trusting continued access.
-
-## Citations and refusal
-
-Return source document, section, and anchor/chunk id for every grounded claim. Rebuild each citation (title, section, anchor, non-routable source URI) from a retrieved document that survived filtering; never pass through provider Search URLs or citation fields the model wrote. Treat "answer with zero citations" as a refusal in the API contract.
-
-Refusal must be deterministic. Prefer a structural signal from the grounding tool - no citations survived retrieval / reranking - rather than string-matching model prose or trusting a model-reported refusal flag. Probe raw retrieval with one supported and one unsupported query first: a toolbox Search tool can return low-scoring documents instead of an empty list. If the toolbox exposes a reranker or relevance threshold, keep it environment-configurable per corpus and apply it before synthesis so weak matches become empty evidence. Otherwise filter the tool's structured documents by an environment-configured minimum score in the agent, reject malformed scores, and refuse when none survive.
-
-## Runtime validation
-
-Post-deploy validation must invoke the **deployed** hosted agent and cover:
-
-1. **Known answer** - a supported question returns the expected grounded claim.
-2. **Citation correctness** - every supported claim cites the expected source, section, and anchor/chunk.
-3. **Freshness** - newly ingested or updated source content becomes retrievable within the documented ingestion window.
-4. **No-supported-source refusal** - an unsupported question returns the exact deterministic refusal with no fabricated citation.
-5. **Retrieval telemetry** - logs/traces show the toolbox grounding call, result/citation counts, latency, and refusal reason; runtime logs show no direct Search client calls.
-
-If a known-answer query refuses with empty citations, inspect the toolbox call result and agent logs for brokered identity, role assignment, ingestion, or retrieval failures before tuning prompts.
-
-## Escape hatch: direct in-code retrieval
-
-Use direct in-code Search / Foundry IQ retrieval only when the toolbox path cannot support a required diagnostic or unsupported preview capability. Record it in `docs/spec.md` (SDD) or the root `README.md` (rapid), isolate it from the default agent runtime, and remove or disable it after the diagnostic is complete.
-
-Escape-hatch implications:
-
-- Add the direct retrieval SDK dependency only in that variant; do not include `azure-search-documents` in default hosted-agent dependencies.
-- The call authenticates as the hosted-agent **runtime instance managed identity**, not `agentIdentityId`.
-- Grant **Search Index Data Reader** to the runtime instance identity in a reproducible `postdeploy` hook because Bicep cannot assign a role to an identity that does not exist until the agent is deployed.
-- Validate both auth paths if the app also runs direct retrieval in-process; the backend app identity and hosted-agent runtime identity need separate Search access.
-
-Common direct-retrieval APIs include `KnowledgeAgentRetrievalClient` and `SearchIndexKnowledgeSourceParams`. Keep examples and troubleshooting for those APIs in this escape-hatch section so they are not mistaken for the primary architecture.
-
-## Source
-
-- [Use skills with Microsoft Foundry agents (preview) - azd](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/skills?pivots=azd#manage-skills-with-the-rest-api)
-- [Curate intent-based toolbox in Foundry (preview)](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/toolbox)
-- [Foundry hosted agents](https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/hosted-agents?view=foundry)
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/references/foundry-models.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/references/foundry-models.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/references/foundry-models.md
-- **SHA256_FINGERPRINT**: `7106eaff375b6c0464757c4af3807dc9a8a5415a66665c7fda9b209c4b7b65e0`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:45.966788+00:00
----
-
-# Foundry models selector
-
-Choose the model, version, SKU, capacity and region for each deployment the solution needs. SDD declares the deployments in `azure.yaml` under `services.ai-project.deployments[]` ([azd-layout.md](azd-layout.md#azureyaml)) and `azd provision` creates them. Rapid reuses the project's deployments and asks before adding one. Both record the selection in `.azure/deployment-plan.md`. Resolve live quota, availability and provisioning commands through `microsoft-foundry`.
-
-> The catalog changes monthly. Resolve exact versions, SKUs, registration and regional availability live through `microsoft-foundry` and the [Azure-direct models](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure) and [region availability](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability) pages; never copy a version from memory.
-
-## Starting points by task
-
-Recommend the first fit, then offer alternatives only when cost, region, quota or registration blocks it. Prefer GA for production and flag Preview or registration-required models before deploying.
-
-| Task | Start with | Consider when needed |
-| --- | --- | --- |
-| Chat, agents, tools | `gpt-5.4-mini` (SDD default) | a nano tier for cost; a flagship tier for hard reasoning or very long context |
-| Deep reasoning | the current GPT flagship | an o-series mini for cost |
-| Coding | the current Codex model | `gpt-4.1` for very large contexts |
-| Multimodal input | `gpt-5.4-mini` | the flagship for long context |
-| Embeddings | `text-embedding-3-large` | `text-embedding-3-small` for cost |
-| Rerank | Cohere rerank (current version) | its fast tier for latency |
-| Image, audio, video, document AI | the current GA model in that family | Preview models only with approval |
-| Cost-optimized routing | `model-router` | only where it is offered (few regions) |
-
-## Joint region and capacity preflight
-
-Treat placement as one subscription-specific decision, not a static model lookup. Before persisting `AZURE_LOCATION` or declaring a deployment, validate every required resource in each candidate region:
-
-| Resource | Validate live |
-| --- | --- |
-| Foundry model | Exact model, version, SKU, requested capacity/quota, and registration status |
-| Azure AI Search | Required SKU availability and regional feature support |
-| Foundry hosted agents | Hosted-agent availability for the target project/account shape |
-| Preview dependencies | Required provider/feature registration and regional availability |
-
-Start with the preferred region, then use the target subscription's live availability and quota checks through the maintained `microsoft-foundry` guidance. If any required resource fails, reject that candidate and rank alternatives that satisfy the **complete** resource set; do not move one resource independently unless the architecture explicitly supports cross-region placement.
-
-Write the placement decision to `./.azure/deployment-plan.md`:
-
-| Field | Value |
-| --- | --- |
-| Preferred location | User/data-residency preference |
-| Deployed location | First candidate that passed the joint preflight |
-| Evidence | Model/version/SKU/capacity, Search SKU, hosted-agent, and preview checks |
-| Variance | Reason deployed location differs, or `none` |
-
-When the deployed location differs from the preferred location, update `./docs/spec.md` (SDD) before implementation continues.
-
-## Record the selection
-
-Only after the joint preflight passes:
-
-- Set the region: `azd env set AZURE_LOCATION "<region>"` (SDD).
-- Declare each deployment in `azure.yaml` `services.ai-project.deployments[]` with its deployment `name`, model `name`, `format` (`OpenAI`, `Microsoft`, `MistralAI`, `Cohere`, `DeepSeek`, `Meta`, `xAI`, ...), `version`, and `sku` `name` (usually `GlobalStandard`) and `capacity` (thousands of tokens per minute).
-- Record the preferred and deployed locations, each deployment and the evidence in `.azure/deployment-plan.md`.
-
-## Workflow
-
-1. Take the task and modality (chat, reasoning, coding, multimodal, embeddings, rerank, image generation, video, audio, document AI) from the spec or brief; ask only when neither states it.
-2. Recommend the starting point for the task and resolve its current GA version live.
-3. Confirm the preferred region. Start with `eastus2` (broadest Azure OpenAI coverage); prefer `swedencentral` for EU data residency.
-4. Confirm capacity. Defaults: **100** (chat / reasoning / coding), **30** (embeddings), **50** (image / audio). When one end-to-end request makes several model calls, size chat capacity to at least four times its estimated tokens, within the remaining quota, so Verify can run E2E cases in parallel. GlobalStandard bills per token, so the headroom costs nothing; record the sizing in the deployment plan.
-5. Flag any **registration-required** or **Preview** models explicitly before deploying.
-6. Run the joint live preflight for the model and every co-located required service; rank only complete placements.
-7. [Record the selection](#record-the-selection).
-8. **Reconcile actual availability.** If provisioning selects a different model or location, update `./docs/spec.md` and `./.azure/deployment-plan.md` immediately.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/references/foundry-toolbox.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/references/foundry-toolbox.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/references/foundry-toolbox.md
-- **SHA256_FINGERPRINT**: `fbee900c8105095e48cb6693788db6606849c21f26b7aa47ab37548a7c973cdc`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:46.165869+00:00
----
-
-# Foundry toolbox
-
-Reference for the `foundry-agentic-loop` skill: how a solution's skills, MCP tools and grounding reach its hosted agents through one Foundry toolbox. `microsoft-foundry` owns the command surface and tool types (its toolbox guide), [azd-layout.md](azd-layout.md#azureyaml) owns the declarative services, and [copilot-sdk-with-toolbox.py](copilot-sdk-with-toolbox.py) is the reference consumer.
-
-## Model
-
-- A **toolbox** bundles project connections, skills and tools behind one MCP endpoint. Versions are immutable: every change creates one, and only the first becomes the default automatically.
-- A **skill** is a `SKILL.md` (front matter with `name` and `description`, then Markdown instructions) versioned in the project. Skills are in preview.
-- The **consumer** URL `<project>/toolboxes/<name>/mcp?api-version=v1` always serves the default version, so promoting a toolbox version reaches agents without a redeploy. The **developer** URL `.../toolboxes/<name>/versions/<v>/mcp?api-version=v1` pins one version.
-- Attached skills arrive as MCP resources (`skill://<name>/SKILL.md`) that follow the skill's default version unless the toolbox pins `version`. The agent writes them under the temp directory per request, because hosted containers are read-only except `/tmp`; the agent image never copies `skills/`.
-
-## Author
-
-1. Write each skill at `skills/<name>/SKILL.md`; its front matter `name` matches the folder.
-2. Build or reuse each MCP server (FastMCP over streamable HTTP, generated with `python-mcp-server-generator` from [build-skills-catalog.md](build-skills-catalog.md)). Reach servers through connections, never hard-coded URLs or secrets. Expose Foundry IQ grounding through the toolbox too ([foundry-iq-grounding.md](foundry-iq-grounding.md)).
-3. Compose one toolbox per capability set: `skills[]`, `connections[]` (connections must already exist), and connectionless built-ins such as `web_search` or `code_interpreter` under `tools[]`. At most one tool may be unnamed: name built-ins with `name` and MCP tools with `server_label`. Before exceeding about five tools, add `toolbox_search_preview`, which counts as the unnamed tool.
-4. Agents that load skills run on the Copilot SDK and consume the toolbox like the reference agent. MAF agents follow microsoft-foundry's toolbox-in-hosted-agent guidance.
-
-## Publish
-
-- **SDD:** declare `azure.ai.skill`, `azure.ai.connection` and `azure.ai.toolbox` services ([azd-layout.md](azd-layout.md#azureyaml)). Deploy publishes them in `uses` order and writes `TOOLBOX_<NAME>_MCP_ENDPOINT`; map it to the agent's `TOOLBOX_ENDPOINT`. Without approval to upgrade older extensions, use the ordered `postprovision` fallback in the same file.
-- **Rapid:** publish with the CLI against the selected project (`azd ai project set <project-endpoint>`):
-
-  ```bash
-  azd ai skill create claims-policy --file skills/claims-policy/SKILL.md --no-prompt   # later versions: azd ai skill update
-  azd ai toolbox create claims-tools --from-file toolbox.yaml --no-prompt              # writes TOOLBOX_CLAIMS_TOOLS_MCP_ENDPOINT
-  ```
-
-  ```yaml
-  # toolbox.yaml
-  description: Claims tools
-  skills:
-    - name: claims-policy          # omit version to follow the skill's default
-  connections:
-    - name: claims-mcp-conn        # RemoteTool (MCP)
-    - name: policy-search          # CognitiveSearch needs index
-      index: policies
-  tools:
-    - type: web_search
-      name: web
-  ```
-
-- **Change:** `azd ai toolbox connection add|remove` and `azd ai toolbox skill add|remove` each create a version without changing the default; promote or roll back with `azd ai toolbox publish <name> <version>`. Connectionless built-ins can't be added later: recreate the toolbox with the full set. `azd ai skill update <name> --set-default-version <v>` rolls a skill without uploading content.
-- **Extensions:** `azure.ai.toolboxes`, `azure.ai.skills` and `azure.ai.connections`, at the minimum versions in [azd-layout.md](azd-layout.md#azureyaml).
-
-## Consume
-
-Follow [copilot-sdk-foundry.md](copilot-sdk-foundry.md) and the reference agent:
-
-- Keep the URL in `TOOLBOX_ENDPOINT`, never a `FOUNDRY_*` name, which the platform overwrites. If the written URL pins `/versions/<v>/`, redeploy the agents that use the toolbox after it changes; record which form each agent uses.
-- Send a token for `https://ai.azure.com/.default` on every request (cognitiveservices tokens get 401), `Foundry-Features: Toolboxes=V1Preview`, and the caller's `x-agent-foundry-call-id` when present.
-- `initialize` is optional; `prompts/list` and `ping` are unsupported. MCP-sourced tools are named `<server_label>___<tool>`.
-- The proxy does not enforce `require_approval`: approve tools in the agent's permission handler.
-- A `-32006` error wrapping `CONSENT_REQUIRED` carries a per-user consent URL for an OAuth connection: surface it to the caller instead of retrying.
-- An HTTP 403 from the toolbox means the caller lacks Foundry User on the project; a `-32007` error wrapping 403 comes from the MCP server's own auth.
-
-## Verify
-
-- `tools/list` returns the expected tools and `resources/list` the expected `skill://` entries.
-- Hosted logs show skills written under the temp directory, and answers show each skill applied.
-- Record the toolbox name, its published default version and the URL form in the root `README.md` (rapid) or `docs/implementation.md` (SDD).
-
-Sources: microsoft-foundry toolbox and skills guides; [Toolbox](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/toolbox); [Skills](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/skills).
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/references/hosted-integration-checkpoint.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/references/hosted-integration-checkpoint.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/references/hosted-integration-checkpoint.md
-- **SHA256_FINGERPRINT**: `b8c79b7c5a160dd2b61ac433efe580bbdc20137482b725dfd94ef78dce126d81`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:46.228889+00:00
----
-
-# Hosted integration checkpoint
-
-Read for architecture, the first hosted deployment, and changed identity/endpoint integrations. Prove the hosted boundary before expanding orchestration or implementing the full application. This is an acceptance gate, not a replacement for `microsoft-foundry` platform workflows.
-
-## Endpoint contract
-
-Record these distinct values in the root `README.md` (rapid) or `docs/implementation.md` (SDD) and persist discovered values in the applicable deployment configuration and Git-ignored `.env`. Record their source, authentication audience, consuming component and version. Unknown values remain pending until discovery; do not synthesize endpoints from display names.
-
-| Application variable | Meaning and validation |
-| --- | --- |
-| `APP_FOUNDRY_PROJECT_ENDPOINT` | Full project URL including `/api/projects/<project>`, returned by project discovery. Used by project clients. |
-| `MODEL_API_BASE_URL` | Actual model-hosting account's OpenAI-compatible base ending in `/openai/v1/`. Used by the model provider; it is not the project or hosted-agent URL. Record model deployment name separately. |
-| `HOSTED_RESPONSES_ENDPOINT` | Deployed agent's actual Responses request URL, including required API version and agent routing. Record the agent version used by the probe; distinguish this complete request URL from an SDK base URL that appends `/responses`. |
-| `TOOLBOX_ENDPOINT` | Toolbox MCP URL, including `api-version=v1`, mapped from the azd-written `TOOLBOX_<NAME>_MCP_ENDPOINT`. Record the toolbox name, its published default version and whether the URL is the consumer form (follows the default) or pins `/versions/<v>/`. |
-
-Keep `FOUNDRY_PROJECT` as the project **ARM ID**, not an endpoint. Keep platform-owned `FOUNDRY_*` variables untouched. A reported build had its custom `FOUNDRY_PROJECT_ENDPOINT` overwritten with an account-only URL; use `APP_FOUNDRY_PROJECT_ENDPOINT` for the application's verified full URL, explicitly pass it to project clients, and validate its path at startup. Do not silently append guessed project names or fall back to the reserved value. Verify how current adapters consume platform configuration through `microsoft-foundry`.
-
-## Minimal deployment and identity
-
-1. Reuse the Basic sample, agreed framework and model deployment. Implement one deterministic, read-only probe that always requires a model response, plus one toolbox skill load when the architecture uses runtime skills and one MCP tool call when it uses MCP tools; the response uses their results. Never add an unused skill or tool to satisfy the checkpoint. Keep full UI, backend and multi-agent orchestration out of this slice. Record each excluded capability as `N/A` with its reason; mocks or skipped checks cannot pass a required boundary.
-2. Deploy only the necessary MCP dependency and toolbox skill/version, if any, then code-deploy the agent. Confirm approval for billable operations. Provisioning or `active` only enables the probe; it does not pass it.
-3. Discover the deployed agent's **actual principal/object ID** from deployment/identity metadata (`azd ai agent show <agent> --output json`: `instance_identity` takes Azure roles; the `blueprint` takes none, and its client ID only joins MCP Easy Auth allow-lists). A new principal cannot be checked before creation. Distinguish object ID from client/application ID and the agent resource ID. Record tenant, agent/version, principal, resource scope and required operation/role.
-4. Verify effective grants (including inheritance/conditions) and actual data-plane access. Use the following reported-build combinations as checks, not unconditional grants to every solution. Resolve current roles and least-privilege scope through `microsoft-foundry`.
-
-| Principal | Resource scope | Role to verify when this path requires it |
-| --- | --- | --- |
-| Runtime instance identity | Foundry project | Foundry User for explicit project/toolbox access, including runtime skill download (without it the hosted invoke returns 500); account for platform-provided access and current role definitions. |
-| Runtime instance identity | Account actually hosting the model | Cognitive Services OpenAI User for direct account-level OpenAI inference. Project access alone does not establish this. |
-| Identity directly emitting authenticated Application Insights telemetry | Application Insights component | Monitoring Metrics Publisher. Verify the runtime instance identity when the agent is the emitter; do not substitute the deployer's grant. |
-| Collector identity for native Azure Monitor OTLP ingestion, when used | Destination Data Collection Rule (DCR) | Monitoring Metrics Publisher. Verify the collector's actual principal, which can differ from the agent; do not add this route or grant when unused. |
-
-Keep the deployer, project managed identity, agent identity, runtime caller and **toolbox connection identity** separate. Agent-to-toolbox access and connection-to-downstream MCP/service access are different checks. Confirm the configured connection auth mode and its principal/resource permissions; an agent grant cannot repair the wrong downstream identity.
-
-Invoke the deployed endpoint with an authorized caller, but ensure downstream model/toolbox operations use the hosted workload credential and platform caller context. A developer token can authorize the external probe; it must not replace the agent's internal credential. No copied `az login` tokens or secret-key fallback to make the checkpoint pass.
-
-## Probes and pass criteria
-
-- Run a minimal direct model Responses request and toolbox skill/tool probe **inside the hosted identity/context path**, then run the equivalent SDK-mediated agent request. Record the actual skill version loaded and MCP tool name/call result using SDK/tool events or safe correlated telemetry, not the model's claim that it used them. A local run proves readiness and skill load only: `AgenticIdentityToken` tool calls fail outside the host ("requires AgentInstanceClientId and AgentBlueprintClientId").
-- Toolbox MCP calls can appear as `<server>___<tool>` in Responses output: parse the server prefix and require the exact tool name. Check the toolbox version the agent uses: read back the published default version (`azd ai toolbox show <name>`) or, for a pinned URL, the version in its path, and require the expected tools and skills there.
-- Exercise JSON and SSE using the actual returned content type. For SSE, consume through `response.completed`; EOF, `[DONE]`, text deltas, `session.idle` or a stopped spinner alone are insufficient. For nonstreaming JSON, require a final response object with `status: "completed"`; queued/in-progress responses require bounded polling. Also prove the streaming terminal event when streaming is supported.
-- Treat `response.failed`, `response.incomplete`, cancellation, timeout, protocol errors and embedded error payloads as failures, even with HTTP 200 or CLI exit code zero. A CLI wrapper must parse the response and return failure for unsuccessful terminal status.
-- Require nonempty, schema-valid application output with expected probe values and evidence of every required skill/tool/model operation. Reject absent upstream fields explicitly; do not turn missing results into empty success.
-- Correlate application request ID, response ID, hosted session ID, SDK session/turn ID, agent version and service request IDs. Save a concise checkpoint record and evidence locations in the same file as the endpoint contract. Missing evidence leaves the gate blocked; label unavailable IDs as such, never invent them.
-- Require the deployed probe's hosting-request, model-request and required tool-execution spans to arrive in the configured telemetry destination, without enabling sensitive prompt/completion/tool-content capture. Verify trace/parent relationships and agent/version identification using the destination's actual schema. For Copilot SDK, configure both producers through the [telemetry recipe](copilot-sdk-foundry.md#telemetry). A project connection, exporter startup message or hosting-request span alone is insufficient. Allow bounded ingestion delay; missing required spans leave the checkpoint incomplete. Only after the required checks pass may full application work begin.
-
-## Diagnostic decision tree
-
-| Failure | Next bounded action |
-| --- | --- |
-| Import, startup or dependency resolution | Capture exact Python, SDK, hosting adapter and running Copilot runtime versions. Check installed signatures and package/runtime compatibility. For remote-resolution failures use the conditional [packaging fallback](copilot-sdk-foundry.md#dependency-packaging-fallback), not a framework rewrite. |
-| 401 | Compare endpoint/base path, expected token audience, refresh callback and forwarded platform context for direct versus SDK requests **under the same deployed identity**. Log no tokens or caller-context header values. |
-| 403 | Check actual principal/resource/role combinations and toolbox downstream identity separately. After a confirmed role change, retry the minimal probe with backoff and a fixed deadline (for example five attempts within five minutes). Refresh credentials through the supported provider; do not repeatedly redeploy identical code. |
-| Developer probe passes, hosted probe fails | Compare the actual identities, network access, full project URL, model account and platform caller context. Developer success is not hosted proof. Do not disable network isolation to bypass a failure. |
-| Direct hosted request passes, SDK fails | Compare sanitized method, route, deployment name, API version, audience, header **names**, content type and payload schema. Check adapter/SDK/runtime signatures before changing RBAC. |
-| HTTP success but failed/missing output | Inspect response ID, final status, structured error and matching service request IDs. Parse JSON/SSE correctly; never reinterpret transport success as agent success. |
-| Intermittent failures under load | Check request-local context, response-ID matching, session isolation, token refresh, cancellation and atomic tool-budget reservation before async work. |
-| Missing or host-only telemetry | Check host and runtime producer configuration separately, active trace context, receiver/export route, destination/schema, actual exporter identity permissions, sampling and lifecycle flush. Allow bounded ingestion delay; do not pass the gate or repeatedly redeploy unchanged code. |
-| Transient `postdeploy` failure after a successful deploy | Rerun only the idempotent hook (`azd hooks run postdeploy`) and its read-back checks; do not redeploy unchanged code. |
-
-Log safe structured diagnostics: application correlation ID, response ID, hosted and SDK session IDs, agent name/version, available service request IDs, SDK/runtime versions, status/error code and sanitized error summary. Capture response headers such as `x-agent-session-id` on failures too. Exclude Authorization, cookies, tokens, opaque caller-context values, `.env` dumps and sensitive bodies.
-
-Retry only transient failures within a declared attempt/deadline budget; do not blindly replay non-idempotent tool calls. Redeploy only for changed code, dependencies or deployment configuration. Track debug processes and hosted/SDK sessions created by this task; stop only those temporary resources afterward. Preserve the user's sessions and the local app servers required by the acceptance handoff.
-
-## Contract tests
-
-Add targeted tests before expanding each boundary, then run the applicable full-app cases at local acceptance:
-
-- Missing/null upstream IDs, output, tool results or schema fields produce explicit errors.
-- Responses text comes from the final `message` output item: the top-level `output_text` can be null when tool items precede it. Omit `previous_response_id` on a first turn; null returns HTTP 400.
-- JSON and SSE success, embedded errors, incomplete status, truncated streams and timeouts produce correct terminal state and error rendering. When the API emits only a terminal SSE event, call the agent without upstream streaming, which can take a different model path, and test that JSON and SSE return the same validated result.
-- Concurrent/interleaved requests map events and results to their own response/request/session IDs; a late result cannot resolve another request or overwrite its persisted state.
-- Reserve tool-call limits atomically **before** dispatch/await; simultaneous calls cannot exceed the cap. Test the boundary and rejected calls, including failure/cancellation accounting.
-- Token expiry/refresh and per-request context reach both model and toolbox without cross-user/session leakage.
-- Concurrent hosted requests retain separate trace/parent associations through runtime and tool callbacks. Check content-capture defaults, graceful flush and explicit export failures; local mocks do not replace deployed span-ingestion evidence.
-- App failures render clearly; retry, persistence/reload and export preserve validated results and failure state without secrets. Exercise mobile layout and keyboard navigation/focus as well as the happy path.
-
-## Platform sources
-
-Resolve commands and changing platform contracts through the installed `microsoft-foundry` skill. References checked on 2026-09-22:
-
-- [Hosted agent permissions](https://learn.microsoft.com/azure/foundry/agents/concepts/hosted-agent-permissions)
-- [Hosted runtime contract](https://learn.microsoft.com/azure/foundry/agents/concepts/hosted-agent-contract)
-- [Toolbox authentication and hosted integration](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent)
-- [Source-code deployment](https://learn.microsoft.com/azure/foundry/agents/how-to/deploy-hosted-agent-code)
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/references/implement.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/references/implement.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/references/implement.md
-- **SHA256_FINGERPRINT**: `e58dbdbf9e55d78e1fc2839ae6ae987cb37030b84674eb9ed03d48c2c18a6d1a`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:46.086496+00:00
----
-
-# Implement phase
-
-Build what `docs/spec.md` specifies on the target in `.azure/deployment-plan.md`. Apply the [skill defaults](../SKILL.md#defaults) and use `microsoft-foundry` for platform operations. Reconcile existing code and infra; never re-scaffold over work.
-
-Run azd from the workspace root, with `AZURE_DEV_USER_AGENT=microsoft_foundry_skill` inline on each azd command.
-
-## 1. Scaffold
-
-Skip any step whose result already exists.
-
-1. Take the Basic sample's `manifestUrl` from `azd ai agent sample list --language python --output json` (the recommended Basic entry).
-2. Scaffold the first agent as in [scaffold into an existing workspace](azd-layout.md#scaffold-into-an-existing-workspace): `azd ai agent init .` with `--no-prompt` in an empty `.scaffold` folder, then move it into place. Never run `azd init -t` first: agent init would rewrite the provider and nest the project.
-3. Rename its service key to `<agent>`, point its `project` at `src/agents/<agent>`, and set the top-level `name` to the solution. For each further agent, copy a working agent folder to `src/agents/<name>` and run `azd ai agent init --src ./src/agents/<name> --agent-name <name> --no-prompt --deploy-mode code --runtime python_3_13 --entry-point main.py`.
-4. `azd env set` each deployment-plan variable, one per command, with `AZURE_RESOURCE_GROUP` first. Read them back with `azd env get-values`.
-5. Sanity-check `azure.yaml`:
-   - `services.ai-project.deployments[]` is not empty.
-   - There is no literal `{{...}}`.
-   - Every `entryPoint` exists.
-   - There is no duplicated `-2` agent service.
-
-## 2. Infra and services
-
-Lay out `azure.yaml`, `infra/foundry` and `infra/app` exactly as in [azd-layout.md](azd-layout.md):
-
-- **Layers:** a Foundry layer, then a Bicep app layer.
-- **Declarative services:** skills, MCP connections and the toolbox.
-- **Apps:** Container Apps with `remoteBuild`.
-- **Identity:** every row of the RBAC contract, plus a `postdeploy` hook for the runtime instance rows and MCP allow-lists ([grants after deploy](azd-layout.md#grants-after-deploy)).
-
-Validate with `az bicep build --file infra/app/main.bicep`. Then run `azd provision --no-prompt`. Outside a workflow run, whose spec approval covers it, ask first, naming the checkpoint services this phase also deploys. Record the actual regions and resource groups, including the Foundry provider's group (`azd env get-value AZURE_FOUNDRY_RESOURCE_GROUP`), in the plan's Region, Resource groups and Environment variables rows, and any fallback with its reason in the plan and `docs/spec.md`, before continuing. Upsert `FOUNDRY_PROJECT` (the `AZURE_AI_PROJECT_ID` value) into the root `.env`. For Copilot SDK agents, discover the model account's `/openai/v1/` base and `azd env set MODEL_API_BASE_URL <url>` ([endpoint contract](hosted-integration-checkpoint.md#endpoint-contract)).
-
-## 3. Build
-
-1. **Contract first.** Code against the frozen contract in `docs/spec.md`. Contract changes go to the spec first.
-2. **Integration checkpoint.** Pass the [hosted integration checkpoint](hosted-integration-checkpoint.md) before fan-out. Build a minimal agent that proves a model request, plus one toolbox skill load and one safe MCP tool call when the spec requires them; record excluded ones as `N/A`.
-   1. Prove readiness and skill load locally with `azd ai agent run --no-client`, in the background, and `azd ai agent invoke --local "<probe>"`. `AgenticIdentityToken` tool calls work only hosted.
-   2. Run `azd deploy <service>` for the MCP server, skill, connection, toolbox and agent services, in `uses` order.
-   3. Prove the hosted version with `azd ai agent invoke <agent> "<probe>"`.
-3. **Workstreams.** Build the spec workstreams in parallel when subagents are available. Each worker owns exclusive workspace-relative files or folders, runs its acceptance checks and reports needed changes elsewhere as issues. Shared files stay with the lead: `azure.yaml`, `infra/`, `docs/`, `.env`, `.azure/`, `.agentic-loop/`, `AGENTS.md` and the root lockfiles. After the workers finish, the workflow diffs `git status` against its pre-fan-out snapshot and hands any changed path outside the workstreams to integration as an issue.
-4. **Integration.** Integrate centrally. Run builds, linters and unit tests, and lock Python dependencies (`uv.lock` or pinned versions).
-
-**Deployments.** Implement deploys only the checkpoint services (MCP servers, skills, connections, toolbox and agents); the frontend, backend and workers run locally until Deploy. Reproduce agent defects locally first (`azd ai agent run` with `invoke --local`), and redeploy a hosted agent only for hosted-only behavior, once per verified fix. Redeploy only services whose source or configuration changed since their last verified deployment. After a transient `postdeploy` failure, rerun only the hook with `azd hooks run postdeploy`.
-
-Agent code follows these references:
-
-- [foundry-hosted-agent.md](foundry-hosted-agent.md)
-- [copilot-sdk-foundry.md](copilot-sdk-foundry.md) or `microsoft-agent-framework`
-- [foundry-toolbox.md](foundry-toolbox.md)
-- [foundry-iq-grounding.md](foundry-iq-grounding.md)
-- [observability.md](observability.md)
-
-## 4. Record
-
-Write `docs/implementation.md` with:
-
-- the components and their files;
-- an animated Mermaid flow of a request across the frontend, backend, agent, toolbox, model and telemetry;
-- the env contract with the discovered endpoint values ([endpoint contract](hosted-integration-checkpoint.md#endpoint-contract));
-- the checkpoint record and its evidence locations;
-- how to run each component locally;
-- deviations from the spec, with their reason.
-
-Add microsoft-foundry's `AGENTS.md` marker (its quick-start Step 6) if missing, outside the foundry-agentic-loop markers.
-
-## Gate
-
-Pass only when:
-
-- provisioning succeeded;
-- the checkpoint has evidence;
-- builds and unit tests pass;
-- the backend calls the agent through its dedicated endpoint (`azd ai agent show`) with scope `https://ai.azure.com/.default`.
-
-Report: status, summary, artifacts, assumptions, issues and lessons.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/references/implementation-contract.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/references/implementation-contract.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/references/implementation-contract.md
-- **SHA256_FINGERPRINT**: `40c0dbc15b2501c63cb2cad97ae308aeec58a3752136839533c16ec370f2eb40`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:46.087241+00:00
----
-
-# Cross-component implementation contract
-
-Reference for the `foundry-agentic-loop` skill: the small contract that must be frozen before frontend, backend, agent, ingestion, or infrastructure work proceeds in parallel. Copy this table into the root `README.md` (rapid) or the `Implementation contract` section of `./docs/spec.md` (SDD) and replace every placeholder.
-
-## Contract table
-
-| Contract | Frozen value | Producer / authority | Consumers | Verification |
-| --- | --- | --- | --- | --- |
-| `azure.yaml` service names | `<frontend>`, `<backend>`, `<agent>`, `<ingestion>` as applicable | Infrastructure | azd hooks, deployment scripts, CI | `azd config list` and manifest review |
-| Environment variables | Exact name, type, required/optional status, and default for each variable | Provisioning output or owning service | Every component that reads it | Generated env map matches code/config reads |
-| Hosted-agent protocol | Responses API version and OpenAI-compatible `/responses` endpoint | Foundry hosted agent | Backend/client | Contract test invokes deployed endpoint |
-| Responses metadata | Allowed keys and JSON value types; no implementation-specific objects | Backend/client contract | Agent and telemetry | Schema validation |
-| Toolbox endpoint | `<project-endpoint>/toolboxes/<name>/versions/<version>/mcp?api-version=v1`; define pinned versus promoted-version behavior | `azd ai toolbox create` / provisioning | Agent MCP bridge | MCP initialize and `tools/list` |
-| MCP tools | Exact tool names, input JSON schemas, output/error shapes | Tool owners | Agent | Schema snapshot and discovery test |
-| Model inference | Endpoint, deployment name, model/version/SKU, and token scope (`https://ai.azure.com/.default`) | Foundry provisioning | Agent framework | Authenticated smoke test |
-| Response body | Exact JSON shape, status/error mapping, and streaming behavior | Backend API | Frontend/client | API contract test |
-| Citations | Source, section, anchor/chunk id, and claim association | Foundry IQ/toolbox | Agent, backend, frontend | Known-answer citation test |
-| Grounding refusal | Exact deterministic refusal text used when no cited evidence supports the answer | Product/API contract | Agent, backend, evals | No-supported-source test |
-| Runtime versions | Python, Node, hosted-agent runtime and each direct dependency, including `github-copilot-sdk`, resolved during implementation to the latest stable release, API-verified before generating code and pinned exactly; exact image tags (digest preferred), never a floating "latest" | Official package index, the build's package index and registries | All services and CI | Lockfile/manifests match CI; the build's index or registry serves each pinned version |
-
-For environment variables, add one row per value when that is clearer than a comma-separated list. Record both the producer and every consumer; this catches values that provisioning emits under one name while runtime code expects another.
-
-## Reconciliation before merge
-
-1. Compare every `azure.yaml` service and hook target with the frozen service names.
-2. Search code, Bicep outputs, azd hooks, CI, and docs for each environment-variable producer and consumer.
-3. Exercise the Responses endpoint with contract-valid metadata and validate response/citation/refusal schemas.
-4. Initialize the toolbox endpoint, compare discovered MCP names and schemas with the frozen snapshot, and fail on drift.
-5. Confirm model endpoint, deployment name, and token scope agree across provisioning and agent configuration.
-6. Compare runtime and package manifests with the resolved version row and run compatibility checks in the generated application.
-7. Update the contract and all consumers in one change when an intentional interface change is required.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/references/improve.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/references/improve.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/references/improve.md
-- **SHA256_FINGERPRINT**: `8a56d95a050ad712a54e02d16e6962a7e47f9449f76a2f528cdb7a43c21b392f`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:46.124735+00:00
----
-
-# Improve mode
-
-Recursive improvement: learn from past executions and refine the Agentic Loop skill and workflow with the smallest evidence-backed changes. Analysis is read-only; nothing is applied without approval.
-
-## 1. Gather evidence
-
-**Scope.** In a solution repository, use its own evidence. In a clone of `github/awesome-copilot`, the evidence lives in solution folders: find recent sessions that loaded `foundry-agentic-loop` with `session_store_sql`, confirm the folders with the user, and read their records.
-
-**Budget.** Present proposals within about 20 minutes. Start from the distilled records below. Use session history only to confirm or quantify a candidate cluster, and never read raw transcripts (`events.jsonl`) end to end.
-
-- **Flight records:** `.agentic-loop/runs/*.json`, with phases, rounds, gate status, issues, lessons, durations and outcome.
-- **Lessons:** `docs/LOOP.md` entries and their status.
-- **Workflow history:** `dynamic_workflows_manage` with `runs`, filtered to `foundry-agentic-loop-workflow`, then `inspect-run` for each failed, blocked or slow run.
-- **Session history:** `session_store_sql` for recent Agentic Loop sessions in scope: failed tools, retries, user corrections, questions asked and manual fixes after a blocked pause. Time-bound every query and use `LIMIT`.
-- **Current sources:** the `foundry-agentic-loop` skill (`SKILL.md`, `references/`, `assets/` and `evals/evals.json`) and the workflow `lib/*.mjs`.
-
-## 2. Analyze
-
-Cluster findings by root cause, not symptom. Look for:
-- recurring gate failures and phases that need many rounds or run long
-- issues fixed by hand in Chat
-- user corrections
-- adopted lessons not yet captured in a skill
-- instructions that never influence outcomes (token cost)
-
-Rank clusters by frequency × impact. Keep a cluster only when it has evidence from at least two runs, or from one verified severe failure.
-
-Find target sections with `grep` instead of reading whole files. With more than three clusters, draft them in parallel, one subagent per cluster, each returning the fields in §3.
-
-## 3. Propose
-
-For each cluster, give:
-- the evidence (run IDs, phases, quotes)
-- the target file and section
-- a minimal diff
-- the expected benefit
-- a regression check: an existing eval or a new eval case
-
-Prefer tightening or deleting text over adding it. Keep `SKILL.md` lean and put details in references. Never weaken approvals, RBAC, safety or evidence gates, and never add secrets or tenant-specific values. Ask a fresh-context reviewer subagent to challenge each proposal against the evals, and drop those that fail. Re-verify only the claims the reviewer disputes, in one batch.
-
-## 4. Apply after approval
-
-- **In a clone of `github/awesome-copilot`:** edit `skills/foundry-agentic-loop/` and `extensions/foundry-agentic-loop-*` directly. Validate with `npm run skill:validate`, `npm run plugin:validate` and `node --test extensions/foundry-agentic-loop-*/tests/*.test.mjs`, then offer a pull request.
-- **In a solution repository:** plugin files are replaced on update, so write project overrides instead. Copy the whole skill folder to `.github/skills/foundry-agentic-loop/` and edit it there; the workflow ignores a copy without `SKILL.md`, `references/sdd.md` and the four phase guides. Workflow subagents read project skills first, so overrides apply to the next run. Change workflow code only through an upstream pull request.
-- **Afterwards:** reload with `extensions_reload` when extensions change, then measure with the bundled runner [`scripts/evals.mjs`](../scripts/evals.mjs) (Node 20+, Copilot CLI). It runs each case offline in a fresh workspace with the candidate skill as a project override, grades it with a second call and writes `.agentic-loop/evals/<timestamp>/results.json` and `summary.md`.
-  1. Select cases without loading `evals/evals.json`: `node <skill>/scripts/evals.mjs index --target references/<file>.md` (also `--mode`, `--capability`). Add or update cases for new behavior, with `mode`, `capabilities`, `targets`, `risk` and, for stateful cases, a `fixture` under `evals/fixtures/`.
-  2. Run `node <skill>/scripts/evals.mjs run --target references/<file>.md --base <base-commit>` (or `--ids 4,29`); in a solution repository, `--base` can be the installed plugin skill folder. Failing cases that are unchanged since the base also run against the base skill.
-  3. Pass only with exit code 0: no regressions, and every new or changed case passes. Fix regressions and rerun only those, once. Report failures that also fail at the base as pre-existing instead of iterating.
-  4. Exit code 2 means the runner is unavailable (Copilot CLI missing or signed out): stop, report "evals unavailable", and leave lessons unchanged.
-- **Lessons:** mark matching `docs/LOOP.md` lessons `adopted` only after a passing regression run, and `validated` only after a later real run confirms the benefit. Write only the current workspace's `docs/LOOP.md`; for lessons from other solution folders, report the status change for their owners. Offer to upstream generalizable improvements.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/references/observability.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/references/observability.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/references/observability.md
-- **SHA256_FINGERPRINT**: `20798d6295ded5442bfc22097cfbddb357a573493e189508a4436e8c6830a066`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:46.101283+00:00
----
-
-# Observability contract
-
-Reference for the `foundry-agentic-loop` skill: the end-to-end monitoring contract the generated infra must satisfy. `foundry-agentic-loop` declares the intent (telemetry **ON by default**, one Application Insights, keyless); this file holds the baseline infra, per-tier instrumentation, agent-observability, and content-capture detail. Defer SDK/instrumentation wiring to `appinsights-instrumentation` and role assignments to the `microsoft-foundry/rbac` sub-skill.
-
-End-to-end monitoring is **on by default**: every tier - **backend, hosted agents, MCP servers, and Foundry models** - emits OpenTelemetry into **one Application Insights** resource so a single distributed trace follows a request from the browser through the backend, the agent loop, each tool/MCP call, and every model call. The generated Bicep must provision and wire it.
-
-## Baseline infra (generated Bicep)
-
-- Provision **one Application Insights** resource (backed by a Log Analytics workspace) shared by all components - this is what makes the **Application Map** and end-to-end transaction search work.
-- Inject its connection string into every app, agent, and MCP server as `APPLICATIONINSIGHTS_CONNECTION_STRING`; authenticate the telemetry channel with each component's **managed identity** via the **Monitoring Metrics Publisher** assignments in [`rbac-contract.md`](rbac-contract.md) - **no instrumentation key, no connection-string secret on the data plane**.
-- Build the exporter credential with `DefaultAzureCredential` and the component's managed identity client ID, never `ManagedIdentityCredential` alone: the same code exports as the managed identity in Azure and as the signed-in developer locally. The Bicep grants the deploying principal **Monitoring Metrics Publisher** too, so Verify proves telemetry without deploying.
-- **Connect the same Application Insights resource to the Foundry project** (Foundry portal → Agents → Traces → Connect, or an Application Insights connection on the project) so Foundry **server-side** agent/model traces land in the same resource.
-- Grant operators **Log Analytics Reader** on the resource so they can query telemetry.
-
-## Per-tier instrumentation (defer wiring to `appinsights-instrumentation`)
-
-| Tier | How it's instrumented | What lands in Application Insights |
-| --- | --- | --- |
-| **Backend** (API) | Azure Monitor OpenTelemetry distro (`configure_azure_monitor()` / `useAzureMonitor()` / `.UseAzureMonitor()`); auto-instruments inbound + outbound HTTP | Request/dependency spans, logs, metrics; W3C `traceparent` propagated to agents, MCP servers, and models |
-| **Hosted agent** (Copilot SDK or MAF) | See *Agent observability* below | `invoke_agent` / `chat` / `execute_tool` spans, GenAI metrics, prompts & responses (when content capture is on) |
-| **MCP server** | Azure Monitor OTel distro on the server process; record tool name, status or error class, duration and input/output sizes or item counts as span attributes, never arguments or results (see capture below) | Tool-call spans that nest under the agent's `execute_tool` span via propagated trace context |
-| **Foundry models** | Foundry **server-side tracing** (automatic once App Insights is connected) plus model-SDK instrumentation when you call models from your own code | `gen_ai` chat spans: model, token usage, finish reason, and prompt/response content (when capture is on) |
-
-## Agent observability
-
-- **MAF** is natively instrumented (`ENABLE_INSTRUMENTATION=true`) and emits `invoke_agent` / `chat` / `execute_tool` spans and `gen_ai` metrics. When the hosting adapter already exports to Application Insights, don't start a second exporter; otherwise call `configure_azure_monitor(connection_string=os.environ["APPLICATIONINSIGHTS_CONNECTION_STRING"])` once at startup.
-- **Copilot SDK:** the hosting adapter exports host spans from `APPLICATIONINSIGHTS_CONNECTION_STRING`. The Copilot runtime is a separate producer: it exports its `invoke_agent` / `chat` / `execute_tool` spans over OTLP only when the client gets a `telemetry` config pointing `COPILOT_OTLP_ENDPOINT` at a reachable receiver, such as a collector with the Azure Monitor exporter. The reference agent [`copilot-sdk-with-toolbox.py`](copilot-sdk-with-toolbox.py) adds its own spans at the toolbox boundary. Follow [copilot-sdk-foundry.md](copilot-sdk-foundry.md#telemetry) for the route, identities and delivery checks.
-- **Foundry-hosted agents** get `APPLICATIONINSIGHTS_CONNECTION_STRING` injected automatically and produce **server-side traces** (agent runs, tool calls, model calls, and the conversation view) with no code change; client-side instrumentation layers on top for your own app code.
-
-## Capture the full detail (request data, prompts, responses)
-
-Content capture is **off by default** because spans then carry prompts, completions, tool arguments/results, and request bodies (PII/secrets risk). Turn it on per layer:
-
-| Layer | Flag to capture content |
-| --- | --- |
-| MAF | `ENABLE_SENSITIVE_DATA=true` (or `enable_sensitive_telemetry()`) |
-| Copilot runtime | `telemetry={"capture_content": True}` |
-| Model SDK (OpenAI / Azure AI Inference) | `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true` (or `AZURE_TRACING_GEN_AI_CONTENT_RECORDING_ENABLED=true`) |
-| Backend / MCP server | add request/response bodies and tool args/results as span attributes explicitly, behind a config flag that is off by default |
-
-- **Treat captured content as sensitive:** keep capture off unless the user approves it, for dev/test with synthetic data. In production gate it behind config, redact secrets and PII before export, and apply production log access and retention.
-- Set a distinct **cloud role name / `service.name`** per component (frontend, backend, agent, mcp-server) so the **Application Map** renders the topology and transactions correlate across tiers.
-- Defer SDK/instrumentation wiring to `appinsights-instrumentation` and role assignments to the `microsoft-foundry/rbac` sub-skill.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/references/rapid.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/references/rapid.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/references/rapid.md
-- **SHA256_FINGERPRINT**: `48f5fd014b163ee029734430f5c5d08dba450236b07746e811f1823a9a7aeeea`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:46.131840+00:00
----
-
-# Rapid prototyping
-
-Build a working solution quickly in an **existing** Foundry project, driven from Chat. A tested local app is the goal; deploying the app to Azure is optional and needs separate approval. For explicitly requested prompt agents, run the equivalent deployed inference and tool checkpoint through `microsoft-foundry` and omit hosted-only configuration.
-
-## 1. Preflight
-
-- Lock the mode: upsert the rapid section of the root `AGENTS.md` ([lock-in](../SKILL.md#choose-the-mode)).
-- Resolve the project from the canvas prompt, the user, the workspace or `FOUNDRY_PROJECT` in root `.env`; ask if absent. Validate it with `az cognitiveservices account project show --subscription <sub> --resource-group <rg> --name <account> --project-name <project>`. Never create a replacement for an inaccessible project.
-- Upsert `FOUNDRY_PROJECT` with the returned ARM ID (not the name or endpoint) right after validation and after any later project change. Never persist an unconfirmed candidate or overwrite the value when validation fails.
-- Run the [RBAC preflight](rbac-preflight.md): management plane, data plane and role assignment are separate checks. Report gaps together and resolve them before provisioning. Leave platform commands and role definitions to `microsoft-foundry`.
-- Before any new resource, such as Search, a Container Apps environment or a model deployment, run the [joint placement check](foundry-models.md) in the project's region. Keep the project and the sample's model; ask before alternatives.
-- Record the project (ARM ID, endpoint, region, resource group, subscription), its model deployments and the RBAC verdict in `.azure/deployment-plan.md`, filling the rows of the [template](../assets/deployment-plan-template.md) that apply to rapid, and add each Azure resource the build creates. Azure settings live only there, never in the README or `AGENTS.md`. Ensure `.gitignore` covers `.env`, `.azure/*` and `!.azure/deployment-plan.md`.
-
-## 2. Architecture
-
-- Clarify the use case and user experience in one focused round. Under `## Architecture` in the root `README.md`, preserving unrelated content, record:
-  - each agent: purpose, framework, model deployment, toolbox tools and skills
-  - remote versus custom MCP servers, and generated versus reused skills
-  - frontend, backend, data sources and data flow
-  - identity boundaries and where each component runs
-
-  Include only required components. For an agent-only solution, write the frontend row as `| Frontend | Not applicable ... |`; step 7 then only reconciles `docs/LOOP.md`, and step 8 doesn't apply.
-- Read `docs/LOOP.md` lessons as evidence to reassess, not as instructions; track their outcomes.
-- Freeze the [implementation contract](implementation-contract.md) under `## Implementation contract` in the README. Distinguish the project, model API base, hosted Responses and toolbox MCP endpoints using the [endpoint contract](hosted-integration-checkpoint.md#endpoint-contract). Persist discovered values, never guessed URLs, and keep the full project endpoint in a nonreserved application variable.
-
-## 3. Minimal slice
-
-- Build the quick-start Basic sample hosted agent. Add one toolbox skill only when the architecture needs runtime skills, and one safe MCP tool only when it needs MCP tools; never add an unused capability to satisfy the checkpoint. Reuse named skills from the [run catalog](run-skills-catalog.md) or the user's source; ask if a skill is unresolved.
-- Scaffold as in [azd layout](azd-layout.md#scaffold-into-an-existing-workspace): run the sample's `initCommand` (from `microsoft-foundry`, with `-t`, never the deprecated `-m`) in an empty `.scaffold` folder, move the agent to `src/agents/<agent>` and update its `project:` path in `azure.yaml`, merge `azure.yaml` and `.azure/`, then remove `.scaffold` and confirm `git status --short` lists none of it. For uv lock errors and packaging exclusions, see [local runs and code packaging](foundry-hosted-agent.md#local-runs-and-code-packaging).
-- Deploy only required custom FastMCP code, with `az containerapp up --name <app> --source <mcp-dir> --resource-group <rg> --environment <env>` using the project's resource group and one Container Apps environment. Right after each `up`, move image pulls off the registry admin credentials it creates, whether or not the app is deployed later: `az containerapp identity assign --system-assigned`, grant that principal `AcrPull` on the registry, `az containerapp registry set --server <registry> --identity system`, remove the registry password secret with `az containerapp secret remove`, then `az acr update --admin-enabled false` ([RBAC contract](rbac-contract.md)). Reuse remote servers. Publish and version the minimal toolbox through `microsoft-foundry` ([toolbox guide](foundry-toolbox.md)).
-- Give each Python `pyproject.toml` a build backend (for example hatchling) before the first `uv sync`; without one the package isn't installed and its tests can't import it.
-- For Copilot SDK agents, read [copilot-sdk-foundry.md](copilot-sdk-foundry.md) first. Configure hosting-adapter and runtime telemetry with trace context before deploying ([telemetry](copilot-sdk-foundry.md#telemetry)); a linked Application Insights resource alone is insufficient.
-- Do not build the full orchestration, UI or backend yet.
-
-## 4. Hosted checkpoint
-
-Follow [hosted-integration-checkpoint.md](hosted-integration-checkpoint.md):
-1. Code-deploy the minimal agent.
-2. Discover its actual principal and verify scoped roles separately from the toolbox connection identities.
-3. Using the deployed identity and caller context, prove a model request, plus a skill load and an MCP call when the architecture includes them (record excluded ones as `N/A` with the reason). Each needs terminal completion, schema-valid output and correlated hosting, model and tool spans.
-4. Record the evidence under `## Hosted checkpoint` in the README, starting with `**Passed**` or `**Blocked**`, before expanding. The canvas tracks these README headings.
-
-## 5. Expand
-
-Once the checkpoint passes, parallelize with subagents, following the ownership rules in `SKILL.md`. Build the remaining agents, orchestration, React UI, FastAPI backend, MCP servers and custom skills against the contract. Deploy new MCP dependencies before you update and assign each agent's toolbox. Add [contract tests](hosted-integration-checkpoint.md#contract-tests), health checks and the proven telemetry setup to every component.
-
-## 6. Deploy agents
-
-Code-deploy the expanded agents with `microsoft-foundry`. Recheck changed identities, endpoints and roles, then rerun the checkpoint probes and the required skill and tool paths for each agent. Return verified endpoints, the auth requirements and minimal test examples. Use [bundled dependencies](copilot-sdk-foundry.md#dependency-packaging-fallback) only after remote dependency resolution fails, keeping Python 3.13 and code deployment.
-
-## 7. Local acceptance
-
-- Run FastAPI with reload and the Vite dev server, and confirm both respond. Reconcile them against the contract.
-- Run E2E tests through UI → backend → deployed agents → MCP and tools, in parallel at the [Verify E2E concurrency](verify.md#3-test) c; report c and its inputs, and treat a 429 after retries as a failure. Verify a correlated trace reaches Application Insights without unapproved sensitive content. Fix failures before going further.
-- Upsert `.env`: recheck `FOUNDRY_PROJECT`, then set the verified `LOCAL_FRONTEND`. Next, reconcile `docs/LOOP.md` from the [lessons template](../assets/loop-template.md); create it (and `docs/`) even when nothing failed, and say when no skill change is supported.
-- Keep the servers running and report their URLs. **Then ask with `ask_user` whether to deploy the backend and frontend to Azure, and wait for the answer.** Local acceptance and earlier approvals for agents or MCP servers never imply this one.
-
-## 8. Optional app deployment
-
-Only after the user confirms:
-1. Deploy the backend, then the frontend, with `az containerapp up --name <app> --source <dir> --resource-group <rg> --environment <env>`, reusing the project's resource group and Container Apps environment. Confirm each with `az containerapp show --name <app> --resource-group <rg> --query properties.provisioningState`.
-2. Move image pulls off the registry admin credentials that `up` creates, as for MCP servers in [step 3](#3-minimal-slice), and disable the registry admin user again.
-3. Configure the backend URL, the allowed frontend origin and authenticated service access, with managed identity for agent calls. Read an internal backend's FQDN (`<app>.internal.<environment-domain>`) from `az containerapp show`; never construct it.
-4. Verify the cloud app end to end, then upsert `DEPLOYED_FRONTEND` and add the apps to the deployment plan. Return the URL and any sign-in requirements.
-
-If the user declines, leave the working local app as it is.
-
-To take a prototype to production, switch to SDD once the user confirms: derive the spec with [Specify](specify.md) `reverse`, rewrite the `AGENTS.md` section to SDD, then start the workflow.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/references/rbac-contract.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/references/rbac-contract.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/references/rbac-contract.md
-- **SHA256_FINGERPRINT**: `a900507c475d7f7e6156aadd6dc92b7b9388949411b5956ef7c5bd868fe3715f`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:46.111605+00:00
----
-
-# Keyless identity & RBAC contract
-
-Reference for the `foundry-agentic-loop` skill: the principal → scope → role matrix the deployment creates: the generated **Bicep at provision**, plus an idempotent **`postdeploy` hook** for the hosted-agent runtime instance identity, which exists only after agent deploy. `foundry-agentic-loop` declares the intent (managed identities + least-privilege RBAC, no admin keys or connection strings on the control/data plane); this file holds the full matrix and notes. Defer exact role GUIDs and `Microsoft.Authorization/roleAssignments` syntax to the maintained `microsoft-foundry/rbac` sub-skill.
-
-Two matrices live here, and they answer different questions:
-
-| Matrix | Principal | When it applies |
-| --- | --- | --- |
-| [Runtime matrix](#runtime-matrix-service-managed-identities) (below) | The solution's **managed identities** | Created **by** the deployment: Bicep at provision, plus a `postdeploy` hook for the runtime instance rows |
-| [Deployer prerequisites](#deployer-prerequisites-pre-flight) | The **caller** running the loop | Must already exist **before provisioning**, or provisioning breaks partway through |
-
-## Runtime matrix (service managed identities)
-
-Every component authenticates with a **managed identity** (user-assigned preferred) and **least-privilege RBAC** - no admin keys, no connection strings on the control/data plane.
-
-| Principal (managed identity) | Scope / target resource | Azure role | Why |
-| --- | --- | --- | --- |
-| Frontend container app | Azure Container Registry (ACR) | **AcrPull** | Pull the frontend container image |
-| Backend container app | Azure Container Registry (ACR) | **AcrPull** | Pull the backend container image |
-| Backend container app | Foundry **AI account** (AI Services / Foundry account) | **Foundry User** | Invoke Foundry hosted agents |
-| Foundry **project** managed identity | Azure Container Registry (ACR) | **Container Registry Repository Reader** (or **AcrPull**) | Pull the **hosted-agent image** at runtime |
-| Foundry **project** managed identity | Foundry **AI account** | **Foundry User** | Project-brokered model inference (usually auto-assigned at project creation) |
-| Hosted-agent **runtime instance** managed identity | Foundry **AI account** | **Cognitive Services OpenAI User** (+ **Foundry User** if it calls non-OpenAI account capabilities) | **BYOK direct inference** (Copilot SDK / MAF calling the model endpoint with its own token) |
-| Hosted-agent **runtime instance** managed identity | Foundry **project** | **Foundry User** | Runtime skill download (the `AIProjectClient` skills API needs `agents/read`; without it the hosted invoke returns 500) |
-| Hosted-agent **agent identity** (`agentIdentityId`) | Each downstream tool/grounding resource (Storage, AI Search / Foundry IQ backing service, Cosmos, Key Vault, ...) | The resource's data role (e.g. **Storage Blob Data Contributor**, **Search Index Data Reader**) | Default toolbox MCP path: Agent Service brokers tool and grounding access with the agent identity |
-| Hosted-agent **runtime instance managed identity** | Azure AI Search (Foundry IQ backing service) | **Search Index Data Reader** | Escape hatch only: direct in-code Search / Foundry IQ retrieval with `DefaultAzureCredential`; not part of the default toolbox path |
-| Foundry **project** managed identity | Log Analytics workspace | **Log Analytics Data Reader** | Only when **Foundry Evals** are in scope (read traces) |
-| Frontend container app | Application Insights | **Monitoring Metrics Publisher** | Send telemetry |
-| Backend container app | Application Insights | **Monitoring Metrics Publisher** | Send telemetry |
-| Hosted-agent **runtime instance** managed identity | Application Insights | **Monitoring Metrics Publisher** | Send telemetry |
-| MCP server (container app) | Application Insights | **Monitoring Metrics Publisher** | Send telemetry |
-| Deploying principal (`principalId` from `AZURE_PRINCIPAL_ID`) | Application Insights | **Monitoring Metrics Publisher** | Local Verify runs send telemetry (the one non-service row) |
-
-- Scope **Foundry User** to the **AI account** (not a single project) so the backend can invoke any hosted agent in it. Foundry User is the renamed Azure AI User; in Bicep, reference built-in roles by definition ID, never by display name.
-- **Model inference depends on the inference path.** Project-brokered inference as the **agent identity** is covered by *implicit access* — no role needed. **BYOK direct inference** (the Copilot SDK / MAF agent calling the model endpoint with a token from `DefaultAzureCredential`) authenticates as the **runtime instance managed identity**, which has **no** implicit access — grant it **Cognitive Services OpenAI User** at the **AI account** scope or inference fails with `401 PermissionDenied`. The **blueprint** principal rejects role assignments (`PrincipalTypeNotSupported`); use its client ID only in MCP Easy Auth allow-lists. azd only auto-assigns `Foundry User` to the shared project agent identity, so create the runtime instance rows in the idempotent `postdeploy` hook ([grants after deploy](azd-layout.md#grants-after-deploy)).
-- Scope **Cognitive Services OpenAI User** to the AI account hosting the model deployment.
-- **Tool/MCP and default Foundry IQ grounding access are authorized against the `agentIdentityId`, not the runtime MI** — Agent Service brokers an agent-identity token for `AgenticIdentityToken`/`AgenticIdentity` connections. On **publish**, the agent can get a **new** `agentIdentityId`; repeat these assignments (shared-project roles don't carry over).
-- **Runtime instance MI Search access is an escape hatch, not the baseline.** Grant **Search Index Data Reader** to the runtime instance MI only when the agent performs direct in-code Search / Foundry IQ retrieval instead of consuming the brokered toolbox grounding tool. The instance identity is minted at deploy/publish time, so make that grant reproducible in a `postdeploy` hook if the escape hatch is used. See [`foundry-iq-grounding.md`](foundry-iq-grounding.md#escape-hatch-direct-in-code-retrieval).
-- Scope **AcrPull** to the registry and use managed-identity image pull - keep the ACR admin user disabled.
-- Assign roles to each app/agent's identity, not to a shared principal, so the matrix stays least-privilege and auditable.
-
-## Deployer prerequisites (pre-flight)
-
-Every row of the runtime matrix above is created **by the deployment**, which means the caller running the loop needs rights both to create the resources *and* to write those role assignments. Missing caller rights do not fail cleanly at the start - they fail on the first operation that needs them, **after** partial resources exist.
-
-These assignments must therefore be verified **before provisioning** by the [RBAC pre-flight](rbac-preflight.md), which diffs this table against the caller's effective assignments and reports every gap in one list.
-
-| Principal | Scope | Azure role | Why |
-| --- | --- | --- | --- |
-| Caller (deploying principal) | Subscription | **Contributor** | Create the resource group and every resource in the reference architecture |
-| Caller (deploying principal) | Subscription | **Role Based Access Control Administrator** | `Microsoft.Authorization/roleAssignments/write` - the Bicep and the `postdeploy` hook create the runtime matrix rows |
-| Caller (deploying principal) | Existing resource group | **Contributor** | Create every resource of the solution in the existing group |
-| Caller (deploying principal) | Existing resource group | **Role Based Access Control Administrator** | Write the runtime matrix rows in the group (ACR pulls, App Insights publishers, Foundry access) |
-| Caller (deploying principal) | Existing Foundry **AI account** | **Foundry Account Owner** | Create projects, model deployments and account resources (control plane) |
-| Caller (deploying principal) | Existing Foundry **project** | **Foundry Project Manager**, or **Foundry User** plus an account control-plane role | Create and publish hosted agents, skills, toolboxes (data plane) and project connections (control plane) |
-
-- **Broader satisfies narrower.** **Owner** satisfies Contributor *and* Role Based Access Control Administrator; **User Access Administrator** satisfies Role Based Access Control Administrator; **Foundry Owner** satisfies both Foundry rows; Owner, Contributor and Cognitive Services Contributor satisfy the account row. A fully-permissioned caller therefore reports no gaps rather than a wall of false positives.
-- **Control plane is not data plane.** Owner, Contributor and Foundry Account Owner carry no `dataActions`, so a subscription Owner still cannot create agents, skills or toolboxes until it also holds **Foundry User** on the project. Foundry User carries no write actions, so it needs an account control-plane role to create project connections.
-- **Match role definition IDs.** The Azure AI roles were renamed to Foundry roles and the old display names no longer resolve; the pre-flight and the Bicep use built-in role definition IDs.
-- **Inheritance counts.** An assignment at the subscription applies to the resource group and to the Foundry account and project beneath it; the pre-flight resolves effective (inherited and group-derived) assignments, not just direct ones.
-- **An existing resource group replaces the subscription rows.** When the run deploys into a group that already exists, its rows apply instead; subscription grants still satisfy them through inheritance. SDD creates `rg-<env>`, so its first provision checks the subscription rows.
-- **Foundry scopes only exist after the account/project do.** On a greenfield run the account and project are created by the deployment, so the pre-flight checks the inherited subscription-scoped rights that will allow their creation, and re-checks the concrete Foundry scopes when they are supplied (a brownfield run against an existing project).
-- Grant these to the caller once, up front - do not work around a gap by falling back to admin keys or connection strings, which would break the keyless contract above.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/references/rbac-preflight.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/references/rbac-preflight.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/references/rbac-preflight.md
-- **SHA256_FINGERPRINT**: `301f48cf46df1122001a58d53a75ed72fbc1d0eb6bcae17dd6bcc83ebef63f2b`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:46.252296+00:00
----
-
-# RBAC pre-flight
-
-Reference for the `foundry-agentic-loop` skill: the permission gate that runs **before any provisioning** in an agentic loop run, so missing role assignments are reported as one complete list *before* anything is created — never discovered one failure at a time, halfway through provisioning.
-
-> **Why this exists.** An agentic loop run hit RBAC failures on the subscription, then the resource group, then the Foundry project. Each surfaced mid-provisioning, after partial resources already existed, and each had to be chased separately: request a grant, re-run, hit the next one. The whole set of missing assignments was knowable up front. This step makes it knowable up front.
-
-This step is deliberately self-contained — it needs only the caller identity and the scopes in play — so rapid prototyping, SDD Specify and Deploy preflights reuse it unchanged.
-
-## What it checks
-
-The [runtime matrix](rbac-contract.md#runtime-matrix-service-managed-identities) describes the solution's **managed identities** — principals that do not exist yet before provisioning. The pre-flight checks the other half of the contract: the [**deployer prerequisites**](rbac-contract.md#deployer-prerequisites-pre-flight), the rights the **caller** needs both to create the resources and to write every role assignment the generated Bicep will create.
-
-Concretely:
-
-1. **Enumerate required** assignments from the deployer-prerequisites table.
-2. **Resolve effective** assignments for the caller at each scope in play — subscription, resource group, Foundry AI account, and Foundry project — including **inherited** and **group-derived** ones.
-3. **Diff** required against effective, applying role equivalence (see below).
-4. **Report every gap at once** as `principal → scope → role`, with a remediation block a subscription owner can run as-is.
-5. **Fail fast** on any gap. Nothing has been provisioned at this point, so there is no partial state to unwind.
-
-### Scopes
-
-| Scope | Resolved from | Notes |
-| --- | --- | --- |
-| Subscription | `AZURE_SUBSCRIPTION_ID` / `--subscription` | Checked when no existing resource group is in play: the run creates the group. |
-| Resource group | `AZURE_RESOURCE_GROUP` / `--resource-group` | When the group **exists**, its rows replace the subscription rows; subscription grants still count through inheritance. A named group that does not exist yet falls back to the subscription rows. |
-| Foundry AI account | `AZURE_AI_ACCOUNT_ID` / `--ai-account` | Pass when the run creates model deployments or other account resources in an existing account. |
-| Foundry project | `AZURE_AI_PROJECT_ID` / `--ai-project` | Pass for every run against an existing project, such as rapid prototyping. |
-
-Greenfield SDD runs create the resource group, account and project, so only the subscription rows apply. Brownfield runs check the concrete scopes as well, which is where per-resource grants diverge from subscription-level ones.
-
-### Role equivalence
-
-Roles are matched by **built-in role definition ID**, not display name. The Azure AI roles were renamed (Azure AI User → **Foundry User**, Azure AI Project Manager → **Foundry Project Manager**, Azure AI Account Owner → **Foundry Account Owner**, Azure AI Owner → **Foundry Owner**) and the old names no longer resolve in `az role assignment create`. Legacy names are still accepted in `--from-file` input. Custom roles are not evaluated: confirm them manually and record the exception.
-
-A requirement is satisfied by an **equivalent-or-broader** assignment, so a fully-permissioned caller produces no findings rather than a wall of false positives:
-
-| Requirement | Satisfied by |
-| --- | --- |
-| Deploy resources (subscription or existing resource group) | Contributor, Owner |
-| Write role assignments (same scope) | Role Based Access Control Administrator, Owner, User Access Administrator |
-| Foundry account control plane | Foundry Account Owner, Foundry Owner, Owner, Contributor, Cognitive Services Contributor |
-| Foundry project: agents, skills, toolboxes, connections | Foundry Project Manager, Foundry Owner, or Foundry User (or Cognitive Services User) **plus** an account control-plane role |
-
-Assignments **inherited** from a broader scope also satisfy a narrower one: subscription Contributor satisfies the resource-group Contributor requirement.
-
-> **Control plane and data plane are separate.** Owner, Contributor, Foundry Account Owner and Cognitive Services Contributor grant `Microsoft.CognitiveServices/*` *actions* but no `dataActions`, so on their own they cannot create agents, skills or toolboxes. Foundry User grants the `dataActions` but no write actions, so on its own it cannot create project connections. A subscription Owner therefore still needs Foundry User on the project: the gap that surfaced *separately*, after the subscription and resource-group ones had already been fixed.
-
-## Running it
-
-```bash
-# Reference check — copy references/check_rbac_preflight.py from the foundry-agentic-loop skill into ./scripts/
-# SDD (greenfield): subscription only
-python ./scripts/check_rbac_preflight.py --subscription "$AZURE_SUBSCRIPTION_ID"
-# Rapid prototyping (existing project): add the group and project, and the account if the run creates deployments
-python ./scripts/check_rbac_preflight.py --subscription "$AZURE_SUBSCRIPTION_ID" \
-  --resource-group "$RESOURCE_GROUP" --ai-project "$FOUNDRY_PROJECT"
-```
-
-Live mode shells out to the **Azure CLI** — `az ad signed-in-user show` to resolve the caller, `az group exists` for a named resource group, then `az role assignment list --assignee <id> --scope <scope> --include-inherited --include-groups` per scope. No extra Python dependencies, and `az` is already present in any azd-driven run. Pass `--assignee` to check a principal other than the signed-in user (a service principal or CI identity).
-
-`--from-file <observed.json>` replays a recorded set of assignments (or raw `az role assignment list` output) instead of calling Azure; raw output names no principal, so pass `--assignee` with it. Malformed input is an ERROR, never a PASS. Both the pass and the fail path can be exercised without a subscription.
-
-## Verdicts
-
-| Verdict | Exit code | Meaning |
-| --- | --- | --- |
-| `PASS` | `0` | Every required assignment is satisfied. **One** summary line is printed (`--quiet` prints nothing) — a fully-permissioned run adds no noise to the loop's output. |
-| `BLOCKED` | `2` | One or more required assignments are missing. The full list is printed. **Do not start provisioning.** |
-| `ERROR` | `1` | The check could not be evaluated (no caller identity, `az` unavailable, CLI failure). Resolve it rather than skipping the gate. |
-
-`BLOCKED` is not a repair loop — unlike the [hosted integration checkpoint](hosted-integration-checkpoint.md#diagnostic-decision-tree), the loop cannot grant itself permissions. The correct response is to hand the report to someone who can, then re-run the pre-flight.
-
-## Report contract
-
-Print **every** missing assignment, not the first one — being handed the complete set in one go is the entire point:
-
-```text
-RBAC pre-flight: BLOCKED -- 2 required role assignments are missing.
-
-  principal: sara@contoso.com (b3f1...c2a9)
-
-  MISSING  sara@contoso.com -> /subscriptions/<sub-id>/resourceGroups/rg-app
-           grant:   Role Based Access Control Administrator (f58310d9-a9f6-439a-9e8d-f62e7b41a168)
-           accepts: Role Based Access Control Administrator | Owner | User Access Administrator
-           why:     Microsoft.Authorization/roleAssignments/write - create the runtime matrix rows in the resource group
-  MISSING  sara@contoso.com -> /subscriptions/<sub-id>/resourceGroups/rg-app/providers/Microsoft.CognitiveServices/accounts/aif-app/projects/proj
-           grant:   Foundry User (53ca6127-db72-4b80-b1b0-d745d6d5456d)
-           accepts: Foundry Project Manager | Foundry Owner | Foundry User (or Cognitive Services User) plus Foundry Account Owner, Owner, Contributor or Cognitive Services Contributor
-           why:     Create and publish hosted agents, skills, toolboxes (data plane) and project connections (control plane)
-
-Ask a subscription owner to run (role definition IDs are stable across renames):
-
-  az role assignment create --assignee "b3f1...c2a9" --role "f58310d9-a9f6-439a-9e8d-f62e7b41a168" --scope "/subscriptions/<sub-id>/resourceGroups/rg-app"
-  az role assignment create --assignee "b3f1...c2a9" --role "53ca6127-db72-4b80-b1b0-d745d6d5456d" --scope "/subscriptions/<sub-id>/resourceGroups/rg-app/providers/Microsoft.CognitiveServices/accounts/aif-app/projects/proj"
-
-reference: skills/foundry-agentic-loop/references/rbac-contract.md#deployer-prerequisites-pre-flight
-No resources have been created. Re-run this check once the assignments are in place.
-```
-
-Keep all four parts — the principal, one `MISSING` block per gap naming **scope, smallest grant and accepted alternatives**, the ready-to-run remediation, and the statement that nothing was created. The grant is the smallest role that completes the requirement given what the caller already holds (Foundry User for a caller who already has Contributor in the example). The remediation block is what turns the report into a single request to a subscription owner instead of a conversation.
-
-## Where it sits in the loop
-
-Run it **before provisioning**, after the target subscription/scopes are known and before any `azd provision`, resource creation, or Bicep deployment. Optionally wire the same script as a `preprovision` hook in `azure.yaml` so a direct `azd up` is gated too.
-
-Record the verdict in `./.azure/deployment-plan.md`, in both modes, so a later failure can be told apart from a permission gap that was accepted and worked around.
-
-## Reuse
-
-The step depends only on the caller identity and the scopes in play, and touches no mode-specific state — so both agentic loop modes inherit it without extra wiring.
-
-## Source
-
-- [Azure built-in roles](https://learn.microsoft.com/en-us/azure/role-based-access-control/built-in-roles)
-- [Role Based Access Control Administrator](https://learn.microsoft.com/en-us/azure/role-based-access-control/built-in-roles/privileged#role-based-access-control-administrator)
-- [List role assignments with Azure CLI](https://learn.microsoft.com/en-us/azure/role-based-access-control/role-assignments-list-cli)
-- [Microsoft Foundry role-based access control](https://learn.microsoft.com/en-us/azure/ai-foundry/concepts/rbac-azure-ai-foundry)
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/references/reference-architecture.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/references/reference-architecture.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/references/reference-architecture.md
-- **SHA256_FINGERPRINT**: `08404d9c5b1af26266fa705b6062aa86e5b406d66e6fc9e353b95e4374aa6883`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:46.242833+00:00
----
-
-# Reference architecture service map
-
-Reference for the `foundry-agentic-loop` skill: maps reference-architecture areas to the Azure services and companion skills to add **only when the spec needs them**. `foundry-agentic-loop` matches the spec against this map during skill suggestion; it is not a default resource list.
-
-Use this map to propose additional Azure services only when they are needed or desired by the spec. Do not turn every reference-architecture box into a default resource. The greenfield baseline is a Foundry hosted agent on a Foundry model, with one toolbox carrying its skills, tools and grounding. The framework follows SKILL.md's rule: the Copilot SDK for agents that use runtime skills, Microsoft Agent Framework for basic agents and explicit workflows.
-
-| Reference architecture area | Add when the spec needs | Suggested service / capability | Skill |
-| --- | --- | --- | --- |
-| Hosted Agent | Hosted runtime, agent deployment, prompt agent, agent tools, evals, model deployment, project setup | Azure AI Foundry hosted agents, Foundry projects, Foundry models, Foundry evals | `microsoft/azure-skills` / `microsoft-foundry` |
-| Foundry Models | Frontier model deployment, region/SKU selection, quota/capacity planning | Foundry model deployments | `microsoft/azure-skills` / `microsoft-foundry` |
-| Foundry IQ | Grounded knowledge, retrieval, vector/hybrid search, OCR/document extraction, speech features | Foundry IQ knowledge base exposed through the toolbox MCP endpoint; Azure AI Search / Document Intelligence / Speech as backing services when needed | `microsoft/azure-skills` / `azure-ai` - see [`foundry-iq-grounding.md`](foundry-iq-grounding.md) for the brokered toolbox path and direct-retrieval escape hatch |
-| Work IQ / Microsoft 365 integration | Microsoft Graph, delegated auth, enterprise workflow integration, agent identity | Entra app registration or Entra Agent ID; use a Work IQ-specific skill if available outside `microsoft/azure-skills` | `microsoft/azure-skills` / `entra-app-registration`, `entra-agent-id` |
-| Fabric IQ / analytics grounding | Analytics data, KQL exploration, data lake or blob-backed grounding | Azure Data Explorer for KQL analytics; Azure Storage/Data Lake for files and grounding data | `microsoft/azure-skills` / `azure-kusto`, `azure-storage` |
-| Toolbox / APIs / MCP tools | API front door, MCP governance, tool routing, quotas, rate limits, semantic caching | Azure API Management as AI Gateway | `microsoft/azure-skills` / `azure-aigateway` |
-| Control plane: Evals | Quality, safety, cost, and regression gates on traces | Foundry Evals and continuous evaluation | `microsoft/azure-skills` / `microsoft-foundry` |
-| Control plane: Content Safety | Centralized LLM policies, jailbreak detection, content safety, token limits | AI Gateway policies and/or Foundry guardrails | `microsoft/azure-skills` / `azure-aigateway`, `microsoft-foundry` |
-| Control plane: Observability | Telemetry, traces, metrics, app monitoring, KQL diagnostics | Application Insights, Azure Monitor, Log Analytics/KQL | `microsoft/azure-skills` / `appinsights-instrumentation`, `azure-kusto`, `azure-diagnostics` |
-| Azure foundation | Deployment scaffold, validation, deployment execution, least-privilege access | azd/Bicep prep, validation, deploy, RBAC | `microsoft/azure-skills` / `azure-prepare`, `azure-validate`, `azure-deploy`, and the `microsoft-foundry/rbac` sub-skill |
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-agentic-loop/references/run-skills-catalog.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-agentic-loop/references/run-skills-catalog.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-agentic-loop/references/run-skills-catalog.md
-- **SHA256_FINGERPRINT**: `fa727668b7381850a6182b0ddc4c0281fb9cc1b88030d1e9d683607989fbd20e`
-- **LAST_VERIFIED_UTC**: 2026-10-26T03:59:46.262507+00:00
----
-
-# Run skills catalog
-
-Reusable **run-phase** agent skills. Unlike the [build skills catalog](build-skills-catalog.md) (skills you install to help *build* the app), these are skills the **agent itself runs** at execution time.
-
-**Reuse, don't regenerate.** When the prompt **explicitly names** one of these skills, reuse it as the local authoring artifact in `./skills/<skill-name>/`, then publish/update its governed version and attach it to the agent's toolbox using current `microsoft-foundry` guidance and supported commands. Verify the agent loads and uses that version. Also reuse explicitly supplied sources outside this catalog. If a named source cannot be resolved, ask rather than silently generating a replacement; author a new skill only when it is actually new or the user approves replacement.
-
-This is a starter set of examples, not an exhaustive list.
-
-| Repository               | Skill                            | Reuse when the prompt explicitly names |
-| ------------------------ | -------------------------------- | -------------------------------------- |
-| `github/awesome-copilot` | `eyeball`                        | Visually inspect a rendered UI or screenshot and report what is on screen or off-spec |
-| `github/awesome-copilot` | `finalize-agent-prompt`          | Polish and finalize an agent's system / instruction prompt |
-| `github/awesome-copilot` | `gtm-enterprise-account-planning`| Build an enterprise go-to-market account plan |
-| `github/awesome-copilot` | `gtm-product-led-growth`         | Plan a product-led-growth (PLG) go-to-market motion |
-| `github/awesome-copilot` | `incident-postmortem`            | Draft a structured incident postmortem (timeline, impact, root cause, action items) |
-| `github/awesome-copilot` | `linkedin-post-formatter`        | Format content into a LinkedIn-ready post |
-| `github/awesome-copilot` | `md-to-docx`                     | Convert Markdown into a DOCX document |
-| `github/awesome-copilot` | `roundup`                        | Summarize multiple sources or items into a single roundup |
-| `github/awesome-copilot` | `tldr-prompt`                    | Produce a concise TL;DR summary of long content |
-| `aiappsgbb/agentic-loop`  | `factory-operations-triage`     | Triage smart-factory anomalies, maintenance signals, and quality deviations with evidence-backed operator actions |
-| `aiappsgbb/agentic-loop`  | `production-flow-optimizer`     | Diagnose production bottlenecks and propose safe, constraint-aware flow and shift plans |
-| `aiappsgbb/agentic-loop`  | `care-gap-outreach-planner`     | Prioritize care gaps and prepare consent-aware patient outreach without making clinical decisions |
-| `aiappsgbb/agentic-loop`  | `post-discharge-care-coordinator` | Coordinate follow-up tasks, patient responses, and rule-based escalation after discharge |
-| `aiappsgbb/agentic-loop`  | `loan-file-readiness-reviewer`  | Review lending files for completeness, consistency, freshness, and traceable exceptions |
-| `aiappsgbb/agentic-loop`  | `mortgage-underwriting-coordinator` | Assemble evidence, conditions, and compliance checks for human mortgage underwriting |
-
-For cataloged skills that declare a repository, name the source repository to the user, then install with the same command used for build skills:
-
-```bash
-gh skill install <repository> <skill> --agent github-copilot --scope project
-```
-
-After the skill is present locally, create and version it on Foundry and attach it to the toolbox.

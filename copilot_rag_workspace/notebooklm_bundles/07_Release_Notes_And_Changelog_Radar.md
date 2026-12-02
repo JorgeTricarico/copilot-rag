@@ -1,534 +1,7 @@
 # COMPENDIO RAG NOTEBOOKLM: 07_Release_Notes_And_Changelog_Radar
-- **Generado (UTC)**: 2026-12-01T01:30:17.413156+00:00
-- **Total Palabras**: 20,923 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-02T10:26:58.363666+00:00
+- **Total Palabras**: 18,921 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
-
-
----
-# DOCUMENT_SOURCE: microsoft_vscode-docs::release-notes/v1_147.md
-- **CANONICAL_URL**: https://code.visualstudio.com/updates/v1_147
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/release-notes/v1_147.md
-- **SHA256_FINGERPRINT**: `98817e26b28ec56e52ffefa61bb09d044cf0324a9e299dd2992d63628d38cc08`
-- **LAST_VERIFIED_UTC**: 2026-11-21T18:53:47.562044+00:00
----
-
-**MetaDescription**: Learn what's new in Visual Studio Code 1.147
-
-# Visual Studio Code 1.147
-
-## Release highlights
-
-Have a task in mind but not ready to send it? This week, save requests as drafts or schedule them for later. When you're ready, let a model router match the task to your preferred model. And when a result is easier to show than explain, ask for a chart or mockup.
-
-* [Send later (Experimental)](#send-later-for-chat-requests-experimental): Schedule local agent requests and follow-ups for later in the Agents window.
-
-* [Browser integration (Preview)](#browser-integration): Let agents control your default browser, and preview remote HTML files without copying them to your machine.
-
-* [Draft requests (Experimental)](#save-and-resume-drafts-experimental): Keep multiple unsent requests with their context and configuration in the Agents window, ready to send when you are.
-
-* [Customize assisted permissions](#more-context-for-assisted-permissions): Tell the permission reviewer which actions you consider safe and which should need your approval.
-
-* [Visual chat responses](#html-previews-and-native-visuals-in-agent-responses): Review reports, mockups, and charts inline in the Agents window with HTML previews and experimental native visuals.
-
-* [Model routers (Experimental)](#decision-model-based-model-routers-experimental): Let a model router choose from your preferred models for different tasks.
-
-<br/>
-Happy coding!
-
-## Agent sessions
-
-### Send Later for chat requests (Experimental)
-
-**Setting**: ``sessions.sendLater.enabled`` (Agents window only)
-
-Sometimes you want an agent to run a request after some time has passed. You might want to check a build after it finishes, or follow up on a review in the morning. With the Send Later feature, you can postpone sending a chat request until a specific time.
-
-You can schedule a chat request by using the **Send Later** menu on the send button in chat.
-
-![Screenshot showing the Send Later menu with preset times.](images/1_147/send-later-menu.webp)
-
-For a specific time, select **Choose Date and Time**, pick a day in the calendar and a time from the dropdown, and select **Schedule**.
-
-![Screenshot showing the Send Later date and time picker with a calendar, a time dropdown, and a Schedule button.](images/1_147/send-later-date-time.webp)
-
-Where the request waits depends on where you scheduled it:
-
-* **New session**: In the **Drafts** section of the sessions list.
-* **Existing chat**: In that chat's **Scheduled** area, with its send time. If the agent is still busy at the scheduled time, the request waits its turn instead of interrupting.
-
-![Screenshot showing a scheduled message in a chat, labeled with the date and time it will be sent.](images/1_147/send-later-scheduled-message.webp)
-
-Alternatively, you can ask the agent to schedule a request for you by using plain language in the chat prompt, for example: `"Check the build in 10 minutes."`
-
-The agent schedules a one-time, text-only request in the current chat and confirms when it will be sent. The request appears in the chat's **Scheduled** area, like one you scheduled from the menu.
-
-![Screenshot showing an agent confirming a request to check the build in 10 minutes, with the follow-up listed in the chat's Scheduled area.](images/1_147/send-later-ask-agent.webp)
-
-The local agent host must be running at the scheduled time. Scheduling doesn't wake a sleeping computer. A missed request is processed once the host is available again.
-
-To manage your scheduled requests (edit, send immediately, reschedule, or cancel), use the options available when you hover over them in the chat or session list. To find sessions with pending requests, look for the clock indicator in the session list, or select **Scheduled Only** in the sessions filter menu.
-
-Learn more about scheduling requests in the [Send Later documentation](https://code.visualstudio.com/docs/agents/run/agents-window#_send-a-request-later).
-
-> **Note**: Scheduled requests work only for sessions on **This Computer** and require automations to be enabled (``chat.automations.enabled``).
-
-### Save and resume drafts (Experimental)
-
-**Setting**: ``sessions.drafts.enabled``
-
-Previously, the new-session input held a single unsent request at a time. With drafts, you can keep several unsent requests side by side, each with its own workspace, agent, and configuration, and come back to any of them later.
-
-When you leave a new session that has content, VS Code saves it to the **Drafts** section of the sessions list. Nothing is sent, and no agent session starts. To jump right back, select **Open Draft** in the notification.
-
-![Screenshot showing the Drafts section in the sessions list with two saved drafts.](images/1_147/sessions-drafts.webp)
-
-Each draft keeps everything you set up: text, attachments, inline references, workspace, agent, model, and other configuration. Drafts survive reloads and restarts.
-
-From the Drafts list, you can preview, open, or delete a draft. When you send a draft, it's removed only after the request is accepted, so a failed send doesn't lose your work.
-
-Turning off the setting hides the Drafts section but keeps your saved drafts.
-
-### Share remote environments as GitHub Environments
-
-Share a remote as a GitHub Environment to pick up its agent sessions from another device or supported Copilot app, using your GitHub account.
-
-To share a connected SSH host, WSL distribution, or Dev Tunnel, open the Remote Environments editor in the Agents window and select **Share as GitHub Environment** (GitHub icon) on the remote's row.
-
-A shared remote stays in its group and shows a GitHub icon after its name. Select the action again to stop sharing.
-
-![Screenshot showing the Remote Environments editor with the Share Build Server as GitHub Environment action on a connected SSH host, and a Dev Tunnel that is already shared.](images/1_147/remote-environments-share-github-environment.webp)
-
-Learn more about [remote agent sessions](https://code.visualstudio.com/docs/agents/run/remote-agent-sessions).
-
-### Keep chat sessions across Dev Container rebuilds (Experimental)
-
-**Settings**: ``dev.containers.stateVolume.enabled``, ``chat.agentHost.devContainer.stateVolume.enabled``
-
-Rebuilding a Dev Container used to remove the Copilot chat sessions stored inside it. When you enable these settings, VS Code stores the user and agent state of a new Dev Container on a Docker volume, preserving your chat sessions across rebuilds.
-
-> **Important**: A container gets the volume only when it's created with the setting enabled, so rebuild once to start keeping your sessions.
-
-### Inbox mode improvements (Experimental)
-
-**Setting**: ``sessions.list.inboxEnabled``
-
-Inbox mode groups your Agents window sessions by what needs your attention. You can switch to Inbox mode at any time with **Grouping > Inbox Mode** in the sessions list. The ``sessions.list.inboxEnabled`` setting makes it the default grouping.
-
-This release builds on your feedback to make Inbox mode more useful and manageable:
-
-* **Acknowledge sessions you've handled**
-
-    If a session doesn't need your attention but isn't finished, you can mark it as acknowledged (eye icon). Acknowledging a session moves it out of the Inbox and into the **Acknowledged** section. The session isn't marked as read or done, archived, or closed.
-
-    When there is new activity in the session, it returns to the Inbox. You can acknowledge several selected sessions at once.
-
-* **Focus on one workspace or environment**
-
-    Use the workspace and environment pickers at the top of the sessions list to see only the sessions you care about right now. The filter applies to every section, including pinned and archived sessions, and is remembered across reloads.
-
-    ![Screenshot showing Inbox mode with workspace and environment pickers above the Pinned and Inbox sections.](images/1_147/sessions-inbox-scope.webp)
-
-## Agent experience
-
-### Decision model-based model routers (Experimental)
-
-**Setting**: `chat.copilot.modelRouter.enabled`
-
-With a model router, you describe which model you want for which kind of work. A decision model, `gpt-6-luna-decisions`, then matches your request to one of your routes, and VS Code runs the chat on that route's model. A router is a YAML file in `~/.agents/model-routers/` that appears in the model picker in [Copilot harness](https://code.visualstudio.com/docs/agents/run/agent-harnesses#_copilot) sessions.
-
-Model routers are at an early stage, and your feedback will help shape them. Tell us what works and what doesn't by [filing an issue](https://github.com/microsoft/vscode/issues).
-
-```yaml
-version: 1
-description: Opus to build, GPT-6 Luna for quick questions.
-routes:
-  - model: opus
-    when: Building or changing code over many steps, such as a feature, a bug fix, or a refactor.
-  - model: gpt-6-luna
-    when: Quick answers and small chores, such as where something is or what a setting does.
-```
-
-To try model routers, add `"chat.copilot.modelRouter.enabled": true` to your user [`settings.json`](https://code.visualstudio.com/docs/configure/settings#_settings-json-file) file.
-
-To author a router, type `/model-router` in a Copilot harness chat and describe how you want your requests routed. Then select the router in the model picker.
-
-### Model comparison improvements (Preview)
-
-[Model comparison](https://code.visualstudio.com/docs/agents/run/compare-models) lets you run the same prompt across models in the Agents window, so you can review, judge, and combine their results. This release makes comparisons easier to find and understand:
-
-* **Comparisons stay with their chat**: When you [ask an agent to run a comparison](https://code.visualstudio.com/docs/agents/run/compare-models#_ask-an-agent-to-run-a-comparison), it appears beneath that chat in the sessions list. The agent's response includes an **Open Comparison** action to go straight to the results.
-
-* **See how a comparison was set up**: Hover over a comparison in the sessions list to see its original settings: repository, isolation, base branch, each attempt's model and effort level, judge, and synthesizer. You no longer need to open each attempt to check.
-
-    ![Screenshot showing the Original comparison settings hover over a comparison in the sessions list, listing the repository, isolation, base branch, four attempts, judge, and synthesizer.](images/1_147/compare-models-settings-hover.webp)
-
-### HTML previews and native visuals in agent responses
-
-**Settings**: ``chat.htmlPreview.enabled``, ``chat.nativeComponents.enabled`` (Agents window only)
-
-Some agent responses are easier to review as a visual or a chart than as text, such as a comparison of approaches, a mockup, or build times before and after a change. In the [Agents window](https://code.visualstudio.com/docs/agents/run/agents-window), agents can show these inline in the response in two ways. Each has its own setting, which is off by default.
-
-* **HTML previews**: For free-form layouts, such as reports, diagrams, and mockups. Previews display HTML, CSS, tables, inline SVG, and expandable sections. Scripts, forms, external links, and external resources aren't supported. Enable ``chat.htmlPreview.enabled`` and use the built-in `/html-preview` [skill](https://code.visualstudio.com/docs/agent-customization/agent-skills) in your request, for example `/html-preview compare the two caching approaches`.
-
-* **Native visuals (Experimental)**: For data, such as key numbers and comparisons. Agents can show metrics, badges, tables, bar charts, and expandable details that VS Code renders itself, so they match your theme, including high-contrast themes. Enable ``chat.nativeComponents.enabled`` and use the built-in `/vscode-ui` skill in your request, for example `/vscode-ui compare the full and incremental build times`.
-
-<video src="images/1_147/html-preview-native-visuals.mp4" title="Video showing agent responses in the Agents window: an inline HTML preview with three mockups, native visuals with metrics, a bar chart, and a table, and an HTML preview of a chart with hover details." autoplay loop controls muted></video>
-
-Both appear as part of the response, without a title bar or permanent buttons. Right-click a preview or visual and select **Show Source** to see its markup. For an HTML preview, you can also select **Open Preview** for a larger view or **Save HTML** to export a self-contained HTML file.
-
-### Automations
-
-Automations allow you to define tasks that run automatically based on specific triggers and conditions. You can create, manage, and monitor automations from the Automations view in the Agents window. This release adds guided setup, end dates, and filters for automation runs:
-
-* **Agent-guided automation creation**
-
-    Creating an automation with an agent is now a more guided experience. The agent helps you define what a successful result looks like, decide when the automation runs, and choose where it runs. To start, ask an agent to create an automation. You can also select **Create with Agent** in the Automations view to continue in chat.
-
-    If you prefer configuring everything yourself, open the dropdown next to **Create with Agent** and select **Create Manually**.
-
-* **Set an end date for automations**
-
-    Automations can stop automatically after a specified duration. Set an end date when creating an automation with an agent, or choose **Days**, **Weeks**, or **Months** under **Advanced Settings** in the manual configuration form. Select **Never** to remove an existing end date.
-
-* **Filter automation runs in session lists**
-
-    Automation runs are hidden from session lists by default. Use the **Automations** filter to include or exclude them in the Agents window and the editor Chat sessions list.
-
-### More context for assisted permissions
-
-**Setting**: ``chat.permissions.assisted.instructions``
-
-With [assisted permissions](https://code.visualstudio.com/docs/agents/run/approvals#_permission-levels), an LLM reviewer assesses each tool call in Copilot harness sessions and approves low-risk calls for you. Previously, the reviewer relied only on its default guidance, so it couldn't account for what you consider safe or risky in your own work.
-
-Use ``chat.permissions.assisted.instructions`` to give the LLM reviewer your own instructions, for example:
-
-```text
-Always ask before installing packages or pushing to a remote.
-Running tests and read-only Git commands doesn't need my approval.
-```
-
-Your instructions take precedence over the reviewer's default guidance. Changes to the setting apply to sessions that are already open. They can't override permission rules, organization policy, or the sandbox, and they aren't sent to the agent.
-
-The reviewer also takes into account who asked for the work:
-
-* **Automations and other agents**: Requests that an [automation](https://code.visualstudio.com/docs/agents/run/automations) starts or that another agent sends are no longer treated as if you wrote them. In these sessions, tool calls might ask for approval where they previously didn't.
-
-* **Your answers**: Your answers to an agent's questions and plan reviews count, including when you decline. An approval can cover later work that your answer describes, and a refusal can block an action that was approved before.
-
-### Arrange the Details panel around the editor (Experimental)
-
-**Settings**: ``sessions.experimental.detailsPosition``, ``sessions.experimental.floatingDetails`` (Agents window only)
-
-In the Agents window, you can position Files, Changes, and other Details views around the editor to make better use of the available space. Open **View > Appearance > Details Position** and choose **Left**, **Right**, **Above Editor**, **Below Editor**, or **Floating**. **Right** is the default.
-
-Floating Details overlays the editor instead of reserving space. Hover over or focus the widget to preview its contents, then select the pin control to keep it open. You can also drag and resize it.
-
-<video src="images/1_147/details-position.mp4" title="Video showing floating and docked Details views in the Agents window." autoplay loop controls muted></video>
-
-### View extension info
-
-The Extensions section of Customizations shows the same detailed information about each installed extension, including its version, publisher, and available commands, as you can find in the Extensions view in the editor window.
-
-![Screenshot of the GitHub Pull Requests extension in the Extensions section of Customizations.](images/1_147/customizations-extensions.webp)
-
-## Chat
-
-### Attach screenshots of other apps (Experimental)
-
-**Setting**: ``chat.appWindowScreenshots.enabled``
-
-Give the agent a view of the app you're building, even when it runs in another application. Select **Add Context** > **Screenshot App Window** and choose a window, such as a browser or simulator.
-
-You can also press ``Shortcut: workbench.action.chat.attachAppWindowScreenshot`` while another app is in the foreground to capture its window and attach it to the chat. From VS Code, the shortcut captures the app window you just left. You can mark up the image before sending.
-
-<video src="images/1_147/app-screenshots-demo.mp4" title="Video showing screenshots from other apps being added to chat." autoplay loop controls muted></video>
-
-### Capture and mark up images in chat
-
-Select **Mark Up** on any image attachment in the chat input to crop it, draw arrows or shapes, or add text before sending. This works with screenshots, pasted images, and images attached from files, so you can point out a layout problem or highlight the part you want changed.
-
-### Inline chat attachment pills (Experimental)
-
-**Setting**: ``chat.inlineAttachments.enabled``
-
-[Inline chat attachments](https://code.visualstudio.com/updates/v1_145#_inline-chat-attachments-experimental) show files, images, and other context as pills at the position where you added them in your prompt, so references stay next to the instructions they belong to. Recent updates make the pills more useful in the chat input and in sent requests:
-
-* **Preview and open GitHub references**: Hover over or focus a GitHub issue or pull request pill to see its title, status, and description. Select the pill to open the issue or pull request. In sent requests, where selecting a pill previously did nothing, this also works when inline attachments are off.
-
-* **Rearrange pills by dragging**: Drag a pill to a new position in the same chat input, rather than removing the context and attaching it again.
-
-* **Clearer sent requests**: Sent requests show attached images as thumbnails above the text, in addition to the inline pills. Pills and slash commands line up with the surrounding text. Image and GitHub pills are restored after you reload the window, instead of appearing as plain links.
-
-![Screenshot showing an image pill and two file pills inline with the prompt text in the chat input, each next to the instruction it belongs to.](images/1_147/chat-inline-attachments.webp)
-
-Inline attachments are enabled by default in Insiders and off by default in Stable.
-
-## MCP
-
-### Skills over MCP
-
-[Skills over MCP](https://github.com/modelcontextprotocol/ext-skills) (SEP-2640) is now enabled by default, allowing MCP servers to automatically provide skills to the model.
-
-The first time you connect to an MCP server that provides skills, you are asked to allow them into your model context. Afterwards, the model can interact with these skills and you can see them on the **Skills** tab of the Agent Customizations editor.
-
-You can opt out of skills over MCP by disabling the ``chat.agentHost.mcpSkills.enabled`` setting.
-
-## Browser integration
-
-### Let agents use your browser with browser use (Preview)
-
-**Setting**: ``chat.agentHost.browserUse.enabled``
-
-Browser Use lets agents interact directly with your default browser (Google Chrome or Microsoft Edge). This complements VS Code's integrated browser, for example by allowing agents to reuse existing authenticated sessions and interact with web pages outside of VS Code.
-
-Browser Use requires the [GitHub Copilot browser extension](https://chromewebstore.google.com/detail/github-copilot/hblomdgalaelcilcdepgohfcogjiijhe), a [Copilot harness](https://code.visualstudio.com/docs/agents/run/agent-harnesses) session that runs on your own machine, and Node.js 22 or later on your `PATH`.
-
-To get started with Browser Use:
-
-1. Enable the ``chat.agentHost.browserUse.enabled`` setting and restart VS Code.
-1. Open a local Copilot session and enter `/plugin enable browser-use` to enable the browser-use plugin.
-1. Ask Copilot to perform a browser task, for example: `Open my app at localhost:3000, check the navigation, and capture a screenshot.`
-1. Approve site access when prompted; complete sign-in and sensitive steps yourself.
-1. Run `/browser-use:doctor` and follow its guidance to check your setup in case of any issues.
-
-### Preview remote HTML files in the integrated browser (Preview)
-
-**Setting**: ``workbench.browser.enableRemoteProxy``
-
-You can now open HTML files from a remote workspace, such as SSH, WSL, or a Dev Container, in the [integrated browser](https://code.visualstudio.com/docs/debugtest/integrated-browser), just like [local HTML files](https://code.visualstudio.com/updates/v1_134#_open-html-files-in-the-integrated-browser-by-default). In the Explorer, right-click an HTML file and select **Open in Integrated Browser**. The page keeps its `file://` address, and the file and the resources it references, such as scripts, styles, images, and fonts, load from the remote workspace. Remote files only load from folders you trust.
-
-This also works in the Agents window for sessions on a [remote agent host](https://code.visualstudio.com/docs/agents/run/remote-agent-sessions), so you and the agent can preview a page the agent wrote without copying it to your machine.
-
-Enable ``workbench.browser.enableRemoteProxy`` to try it out, and file any issues you encounter in the [VS Code repository](https://github.com/microsoft/vscode/issues).
-
-### Open non-localhost links in the integrated browser
-
-**Setting**: ``workbench.externalUriOpeners``
-
-Localhost links could already open in the integrated browser with ``workbench.browser.openLocalhostLinks``. The integrated browser is now listed as an opener in the ``workbench.externalUriOpeners`` setting, so you can choose it for other links instead of using the default browser. For example, to open links to your company's sites in the integrated browser:
-
-```json
-"workbench.externalUriOpeners": {
-  "*.contoso.com": "workbench.integratedBrowser"
-}
-```
-
-Use `*` as the pattern to open every link there instead.
-
-### Turn off dimming in the integrated browser
-
-**Setting**: ``workbench.browser.dimOnOverlay``
-
-When something overlaps the integrated browser, such as a tab hover or a tooltip, the page pauses and dims. As hovers come and go, the page repeatedly darkens and returns to normal, which might appear as flicker and be uncomfortable for users who are sensitive to it.
-
-You can now disable ``workbench.browser.dimOnOverlay`` to keep the page undimmed while it's paused. Notifications still dim the page.
-
-## Sandboxing
-
-### Retry with updated permissions inside the sandbox
-
-If a terminal command fails because it can't access a file or folder, you can grant access at the session, workspace, or user level. With [sandbox bypass](https://code.visualstudio.com/docs/agents/run/agent-sandboxing#_control-approval-and-fallback-behavior) enabled, Copilot can use that permission to retry the command inside the sandbox instead of asking to run it outside.
-
-<video src="images/1_147/sandboxing.mp4" title="Video showing file access approval and a command retry inside the sandbox." autoplay loop controls muted></video>
-
-Use the approval dropdown to choose where the permission applies:
-
-* **Allow for This Session** (default): Applies to all chats in this session, even after you resume it.
-* **Allow for This Workspace** (when available): Applies to sessions with the same workspace folders on the same Agent Host. The host saves the permission without changing your workspace settings.
-* **Allow for This User**: Saves the permission in your User settings so it applies across sessions and workspaces.
-
-The command retries inside the sandbox. None of these options grants permission to run outside it.
-
-## Accessibility
-
-### Clearer focus and session attention
-
-In high-contrast themes, Agents window controls now use a dashed outline for pointer hover and a solid outline for keyboard focus and open or expanded states. This makes it easier to follow your focus when navigating.
-
-Sessions that need input are also easier to spot: light themes use a clearer amber indicator, and high-contrast themes show a marker at the left edge of the session row. You can customize the color with `agentSessionNeedsInput.foreground` in ``workbench.colorCustomizations``.
-
-![Screenshot showing needs-input markers on session rows in high-contrast dark and light themes.](images/1_147/session-needs-input-high-contrast.webp)
-
-## Editor Experience
-
-### Customize panel corners and spacing
-
-**Setting**: ``workbench.sizeCustomizations``
-
-Customize panel corners and spacing in the editor window and in Agents windows with the Modern UI enabled. Set corner radii in whole pixels from 0 to 8 and spacing from 0 to 16. For example, you can use square panel corners, add space between panels, and give agent chat panels their own corners:
-
-```json
-{
-  "workbench.sizeCustomizations": {
-    "panels.cornerRadius": 0,
-    "panels.spacing": 12,
-    "agentsWindow.chatPanels.cornerRadius": 4
-  }
-}
-```
-
-<video src="images/1_147/size-customizations.mp4" title="Video showing size customizations in the Editor window." autoplay loop controls muted></video>
-
-Compact layouts remain gapless, and the setting doesn't change controls, individual tabs, or native window corners.
-
-### Connected panel tabs (Experimental)
-
-With the Modern UI enabled, the connected tab style now extends from editor tabs to horizontal panel and side bar tabs. Selected views visually connect to their content, including when the Activity Bar is at the top or bottom. Choose `connected` (the default) or `pill` with ``workbench.experimental.modernUIEditorTabStyle``. The default vertical Activity Bar is unchanged.
-
-![Screenshot showing connected tabs extending from editor tabs to horizontal panel and side bar tabs.](images/1_147/connected-panel-tabs.webp)
-
-### Edit Markdown tables cell by cell
-
-Editing a Markdown table in the source means keeping pipes and separator rows intact by hand. In the Markdown editor, tables stay rendered while you edit them, and you edit one cell at a time.
-
-![Screenshot of a Markdown table in the Markdown editor, with the cursor in a cell that shows its bold syntax while you edit it.](images/1_147/markdown-editor-table-editing.webp)
-
-### Collapsible details sections in the Markdown editor
-
-Long documents often hide optional content in `` sections. The Markdown editor now renders `` and `<summary>` as collapsible sections, like GitHub does. Sections with the `open` attribute start expanded, and other sections start collapsed.
-
-![Screenshot of the Markdown editor showing an expanded details section with its source tags and pin, and a collapsed section below it.](images/1_147/markdown-editor-details-sections.webp)
-
-## Enterprise
-
-### Permit Claude and Codex alongside managed settings
-
-Previously, any Copilot [enterprise-managed setting](https://code.visualstudio.com/docs/enterprise/manage-ai-settings) disabled the Claude and Codex [harnesses](https://code.visualstudio.com/docs/agents/run/agent-harnesses), because they don't enforce those settings. An organization couldn't govern Copilot and still offer Claude or Codex to its developers.
-
-Administrators can now permit one or both harnesses by listing them in `vscode.allowedHarnesses`:
-
-```json
-{
-  "permissions": {
-    "disableBypassPermissionsMode": "disable"
-  },
-  "vscode": {
-    "allowedHarnesses": ["claude", "codex"]
-  }
-}
-```
-
-![Screenshot showing a managed settings file that lists claude and codex in allowedHarnesses, next to the harness picker offering Claude and Codex below Copilot and Local.](images/1_147/allowed-harnesses.webp)
-
-* The list permits the harnesses it names and blocks the others, so an empty list blocks both. Without the setting, managed settings disable both harnesses, as before.
-* Valid entries are `claude` and `codex`, in lowercase. Other entries are ignored.
-* Permitting a harness only lifts this restriction. Other controls still apply, such as `vscode.temporaryAllowLocalHarness: false`.
-* Set it in file-based or MDM-managed settings. Server-managed settings don't support it yet.
-
-> **Note:** Permitting a harness doesn't make it enforce your managed settings. Claude and Codex sessions run without Copilot's managed permission, sandbox, MCP, and plugin controls.
-
-### Regular expressions in managed shell permission rules
-
-Previously, managed shell permission rules matched only exact text or `*` wildcards, so a single rule couldn't cover alternatives or word boundaries. In Copilot harness sessions, `Shell(...)`, `Bash(...)`, and `PowerShell(...)` rules in [enterprise-managed settings](https://code.visualstudio.com/docs/enterprise/manage-ai-settings) accept a JavaScript regular expression written as `/pattern/flags` in `permissions.deny`, `permissions.ask`, and `permissions.allow`.
-
-For example, require approval for commands that start with `git push` or `git pull`:
-
-```json
-{
-  "permissions": {
-    "ask": ["Shell(/^git\\s+(push|pull)\\b/)"]
-  }
-}
-```
-
-## Contributions to extensions
-
-### GitHub Pull Requests
-
-There has been more progress on the [GitHub Pull Requests](https://marketplace.visualstudio.com/items?itemName=GitHub.vscode-pull-request-github) extension, which enables you to work on, create, and manage pull requests and issues. New features include:
-
-* When GitHub Actions workflows are waiting for a maintainer's approval, such as for a pull request from a first-time contributor, the checks section of the pull request overview has an **Approve workflows to run** button.
-
-* Comments and other timeline items in the pull request overview use the full width once they're below the sidebar, and the overview switches to a single column below 1000px wide instead of 768px.
-
-* In the Agents window, the pull request overview can be split into **Timeline**, **Checks/Merge**, and **Metadata** tabs with the experimental setting `"githubPullRequests.experimental.agentsOverviewTabs"`. The Timeline tab shows the number of unresolved conversations, and the Checks/Merge tab shows whether the pull request is ready to merge.
-
-Review the [changelog for the 0.180.0](https://github.com/microsoft/vscode-pull-request-github/blob/main/CHANGELOG.md#01800) release of the extension to learn about everything in the release.
-
-## Deprecated features and settings
-
-### New deprecations in this release
-
-* VS Code desktop on **macOS Ventura** and **macOS Sonoma** is deprecated. For details, see the [VS Code FAQ](https://code.visualstudio.com/docs/supporting/faq#_can-i-run-vs-code-on-old-macos-versions).
-
-* VS Code desktop on **32-bit ARM Linux** is deprecated. For details, see the [VS Code FAQ](https://code.visualstudio.com/docs/supporting/faq#_can-i-run-vs-code-on-32-bit-arm-linux).
-
-* The experimental AI usage statistics in the Status Bar (`editor.aiStats.enabled`) are removed because of low usage.
-
-### Upcoming deprecations
-
-* [The Local harness is deprecated](https://code.visualstudio.com/updates/v1_146#_copilot-harness-and-deprecation-of-the-local-harness) and will be removed in February 2027.
-
-## Thank you
-
-### Issue tracking
-
-Contributions to our issue tracking:
-
-* [@gjsjohnmurray (John Murray)](https://github.com/gjsjohnmurray)
-* [@RedCMD (RedCMD)](https://github.com/RedCMD)
-* [@IllusionMH (Andrii Dieiev)](https://github.com/IllusionMH)
-* [@albertosantini (Alberto Santini)](https://github.com/albertosantini)
-
-### Pull requests
-
-Contributions to `vscode`:
-
-* [@AAAkater](https://github.com/AAAkater): agentHost: fix incorrect model attribution in Codex subagent responses [PR #340470](https://github.com/microsoft/vscode/pull/340470)
-* [@Aryan9891 (Aryan Sachin)](https://github.com/Aryan9891): fix(terminal): support multiple action view items for create terminal dropdown (#346848) [PR #346854](https://github.com/microsoft/vscode/pull/346854)
-* [@Boulea7 (Langning Zhang)](https://github.com/Boulea7): Fix PWA manifest start URL for server base paths [PR #330360](https://github.com/microsoft/vscode/pull/330360)
-* [@DivyaRaval1909 (Divya Raval)](https://github.com/DivyaRaval1909): Hide action list item icon and submenu indicator from screen readers [PR #339952](https://github.com/microsoft/vscode/pull/339952)
-* [@Iyanuoluwa007 (Oke Iyanuoluwa Enoch)](https://github.com/Iyanuoluwa007): Report problems of pending lines when a task problem collector is done [PR #346122](https://github.com/microsoft/vscode/pull/346122)
-* [@mcumming (Michael Cummings (MSFT))](https://github.com/mcumming): Never send Entra sign-in tokens to the marketplace [PR #343689](https://github.com/microsoft/vscode/pull/343689)
-* [@NeoMetric](https://github.com/NeoMetric): agentHost: stream BYOK model output as it is produced [PR #341851](https://github.com/microsoft/vscode/pull/341851)
-* [@rudy-07 (Rudransh Shekhar)](https://github.com/rudy-07): terminal-suggest: fix root directory check in npm and yarn package.json lookup [PR #347265](https://github.com/microsoft/vscode/pull/347265)
-* [@sameerihs (Sameer)](https://github.com/sameerihs)
-  * Reset notebook controller language restrictions [PR #347068](https://github.com/microsoft/vscode/pull/347068)
-  * Clean up obsolete webview resource caches [PR #346867](https://github.com/microsoft/vscode/pull/346867)
-  * Use pending URLs when restoring browser tabs [PR #346996](https://github.com/microsoft/vscode/pull/346996)
-  * Invalidate cached TS responses after document reopen [PR #347028](https://github.com/microsoft/vscode/pull/347028)
-  * Keep the latest debugger source refresh [PR #347124](https://github.com/microsoft/vscode/pull/347124)
-  * Track forwarded tunnel connections by socket [PR #347033](https://github.com/microsoft/vscode/pull/347033)
-  * Keep task problem markers scoped to each terminal [PR #346994](https://github.com/microsoft/vscode/pull/346994)
-  * Isolate copied notebook output items [PR #347117](https://github.com/microsoft/vscode/pull/347117)
-  * Cancel stale format-on-type requests [PR #347115](https://github.com/microsoft/vscode/pull/347115)
-  * Keep configuration retries on their original file [PR #347074](https://github.com/microsoft/vscode/pull/347074)
-  * Keep in-memory working copy backups distinct [PR #347066](https://github.com/microsoft/vscode/pull/347066)
-  * Serialize rapid virtual document refreshes [PR #346986](https://github.com/microsoft/vscode/pull/346986)
-  * Clear buffered results before a new Quick Search [PR #347031](https://github.com/microsoft/vscode/pull/347031)
-* [@ShakilUrRehman21 (SHAKIL UR REHMAN)](https://github.com/ShakilUrRehman21): map: preserve custom toKey and re-key on ResourceMap copy [PR #347344](https://github.com/microsoft/vscode/pull/347344)
-* [@shoutoutuoadi325 (Zhiqi Zhang)](https://github.com/shoutoutuoadi325): Fix UTF-16 column counts in TextLength [PR #345715](https://github.com/microsoft/vscode/pull/345715)
-* [@SimonSiefke (Simon Siefke)](https://github.com/SimonSiefke)
-  * fix: memory leak in word highlighter [PR #346673](https://github.com/microsoft/vscode/pull/346673)
-  * fix: memory leak in task providers [PR #338231](https://github.com/microsoft/vscode/pull/338231)
-  * fix: memory leak in untitled editor resolution [PR #346674](https://github.com/microsoft/vscode/pull/346674)
-  * perf: avoid rescanning test children in Test Explorer [PR #347176](https://github.com/microsoft/vscode/pull/347176)
-  * perf: batch Test Explorer test run updates [PR #346656](https://github.com/microsoft/vscode/pull/346656)
-  * fix: memory leak in test results terminal [PR #347183](https://github.com/microsoft/vscode/pull/347183)
-  * feature: reduce idle CPU usage by up to 75% [PR #338767](https://github.com/microsoft/vscode/pull/338767)
-  * fix: race condition in notebook kernel picker [PR #341483](https://github.com/microsoft/vscode/pull/341483)
-  * fix: memory leak in SCM repository context keys [PR #346683](https://github.com/microsoft/vscode/pull/346683)
-  * fix: memory leak in emitter warning names [PR #347966](https://github.com/microsoft/vscode/pull/347966)
-  * perf: reduce memory usage by 44 kB [PR #342392](https://github.com/microsoft/vscode/pull/342392)
-  * fix: memory leak in markersView [PR #348007](https://github.com/microsoft/vscode/pull/348007)
-* [@trivikr (Trivikram Kamat)](https://github.com/trivikr): Add --hidden-window to run extension tests without showing a window [PR #344174](https://github.com/microsoft/vscode/pull/344174)
-* [@wasim-builds (MOHAMMED WASIM KHAN)](https://github.com/wasim-builds): fix: prevent DisposableStore leak per tree node in ExtHostTreeView (#346620) [PR #346727](https://github.com/microsoft/vscode/pull/346727)
-* [@wozhenbang2004 (Kayokoi)](https://github.com/wozhenbang2004): Fix authentication provider cleanup when an extension host stops [PR #345127](https://github.com/microsoft/vscode/pull/345127)
-* [@wynnsimon (wynn)](https://github.com/wynnsimon): fix: Fix findWithArgs ignoring empty search strings (#151311) [PR #334803](https://github.com/microsoft/vscode/pull/334803)
-* [@YOSHII-Hiroto (吉井 啓人(YOSHII, Hiroto))](https://github.com/YOSHII-Hiroto): Fix element picker with mobile emulation [PR #332183](https://github.com/microsoft/vscode/pull/332183)
-
-Contributions to `vscode-pull-request-github`:
-
-* [@hungud (Uong Dong Hung)](https://github.com/hungud): fix: handle null review comment commit in parseGraphQLComment (fixes #9159) [PR #9168](https://github.com/microsoft/vscode-pull-request-github/pull/9168)
-
----
-
-We really appreciate people trying our new features as soon as they are ready, so check back here often and learn what's new.
-
->If you'd like to read release notes for previous VS Code versions, go to [Updates](https://code.visualstudio.com/updates) on [code.visualstudio.com](https://code.visualstudio.com).
-
-<a id="scroll-to-top" role="button" title="Scroll to top" aria-label="scroll to top" href="#"><span class="icon"></span></a>
-<link rel="stylesheet" type="text/css" href="css/inproduct_releasenotes.css"/>
 
 
 ---
@@ -776,41 +249,277 @@ We really appreciate people trying our new features as soon as they are ready, s
 # DOCUMENT_SOURCE: microsoft_vscode-docs::release-notes/v1_149.md
 - **CANONICAL_URL**: https://code.visualstudio.com/updates/v1_149
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/release-notes/v1_149.md
-- **SHA256_FINGERPRINT**: `2619a7bd60689216654ecfe90616399540fe1d8716fa99bf77c89d677b2daeed`
-- **LAST_VERIFIED_UTC**: 2026-12-01T01:29:45.761726+00:00
+- **SHA256_FINGERPRINT**: `0c038cc9ff4a4643f18349e081a659c1cacd5b49feec61180dab957cac2ac2fb`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.818940+00:00
 ---
 
-**MetaDescription**: Learn what's new in Visual Studio Code 1.149 (Insiders)
+**MetaDescription**: Learn what's new in Visual Studio Code 1.149
 
 # Visual Studio Code 1.149
+
+## Release highlights
+
+A faster, more capable editor at the core of all your workflows. This week, opt in to smoother scrolling and faster, lighter syntax highlighting, and preview PDFs right in VS Code. When it's time to review, catch hidden secrets with agentic security reviews.
+
+* [Editor performance](#editor-performance): Try GPU-accelerated rendering for smoother scrolling, and faster syntax highlighting with WebAssembly.
+
+* [PDF preview](#preview-pdf-files): Open PDF documents right in VS Code with text search, outline navigation, zoom, and side-by-side diffs in Source Control.
+
+* [Model routers](#model-router-configuration-editor-experimental): Create and manage model routers without writing YAML.
+
+* [Dev Containers](#agents-in-dev-containers): Reuse your Git credentials, continue editor chats without starting over, and try WSL containers without Docker.
+
+* [Review changes](#change-the-base-branch-for-branch-changes): Pick a different base branch for comparing agent work.
+
+* [Secrets detection](#detect-secrets-with-security-review-preview): Catch unstructured credentials like passwords with `/security-review`.
+
+## Editor performance
+
+The core editor is key to a smooth and responsive experience in VS Code. In this release, we've made performance improvements for syntax highlighting and rendering.
+
+### Faster syntax highlighting with WebAssembly (Experimental)
+
+**Setting**: ``editor.textMateWebAssembly``
+
+In large files, it can take a while before the whole file is highlighted. In this release, you can opt in to a new WebAssembly build of [vscode-textmate](https://github.com/microsoft/vscode-textmate), the library that highlights code with TextMate grammars, compiled from its new Rust port.
+
+The new experience produces the same colors as before, runs **two to three times faster** for most languages, and uses about **half the memory** to track each line. Some of the gain comes from the Rust port, but most comes from changes to Oniguruma, the regular expression library that TextMate grammars use. These changes speed up searches without changing their results. The [pull request for the Rust port](https://github.com/microsoft/vscode-textmate/pull/315) describes these changes and has more measurements.
+
+![Screenshot of a bar chart comparing the time to tokenize a file of each language with the JavaScript and WebAssembly builds of vscode-textmate: Rust 3.1 times faster, TypeScript 2.7, Shell script 2.6, JavaScript 2.6 (9.0 seconds to 3.5 seconds for 201,040 lines), HTML 2.5, PowerShell 2.4, Python 2.2, Markdown 2.1, YAML 1.8, JSON 1.6, C++ 1.5, and CSS 1.3.](images/1_149/textmate-webassembly-speed-2026120101.webp)
+
+![Screenshot of a bar chart comparing the memory use of the JavaScript and WebAssembly builds of vscode-textmate: keeping the state of every line of a 201,040-line JavaScript file takes 70 MB instead of 130 MB, 46% less, and the whole process after tokenizing 123 files in 58 languages uses 446 MB instead of 937 MB, 52% less.](images/1_149/textmate-webassembly-memory-2026120101.webp)
+
+To try it, enable ``editor.textMateWebAssembly`` and run **Developer: Reload Window**. VS Code reads this setting when the window starts, and it applies to all languages in the window.
+
+If a file is highlighted differently with the setting on, let us know by [filing an issue](https://github.com/microsoft/vscode/issues).
+
+### GPU rendering in the editor (Experimental)
+
+**Setting**: ``editor.experimentalGpuAcceleration``
+
+In this release, you can try an experimental GPU-accelerated renderer that reduces CPU work per frame and keeps scrolling smooth in large or dense editors. Written in Rust and compiled to WebAssembly, it draws the editor with your GPU instead of the DOM.
+
+Don't expect ordinary files to feel different: DOM rendering was already very fast, and in the first video, both renderers scroll at 120 frames per second. What changes is how much work each frame takes. GPU rendering used 27% less CPU time to scroll an ordinary file, and 57% less in a file with long lines and word wrap off, where DOM rendering needs many elements for each line. It also used less GPU time in both cases, but more when every frame shows a new screen of code, as when you drag the scrollbar through a large file.
+
+<video src="images/1_149/gpu-rendering-2026120101.mp4" title="Video showing a comparison of DOM rendering, on the left, with GPU rendering, on the right, while scrolling an ordinary file, flinging through a file with long lines, and dragging through a large file. Both scroll at 120 frames per second, and GPU rendering uses 27% to 57% less CPU time per frame. A closing table lists the frame rate, CPU time, and GPU time per frame of each case." autoplay loop controls muted></video>
+
+The more the editor has to draw, the more GPU rendering helps. We filled a window the size of a 5K display with code in a 10 px font, with whitespace rendering, bracket pair guides, inlay hints, and thousands of find matches. Both renderers still scrolled it at 120 frames per second, GPU rendering with half the CPU time. But when every frame showed a new screen of that code, as when you drag the scrollbar, DOM rendering dropped to 68 frames per second, while GPU rendering kept 115. And with the window's main thread slowed down four times, to approximate a slower computer, DOM rendering scrolled at 43 frames per second and GPU rendering at 114.
+
+<video src="images/1_149/gpu-rendering-heavy-2026120101.mp4" title="Video showing a comparison of DOM rendering, on the left, with GPU rendering, on the right, in a window the size of a 5K display full of code with whitespace, bracket pair guides, inlay hints, and find matches. Both scroll at 120 frames per second. When dragging through the file, DOM rendering drops to 68 frames per second and GPU rendering keeps 115. With the main thread slowed down four times, DOM rendering scrolls at 43 frames per second and GPU rendering at 114. A closing table lists the frame rate, CPU time, and GPU time per frame of each case." autoplay loop controls muted></video>
+
+_Both videos were measured on a MacBook Pro (M5 Pro, 120 Hz)._
+
+To try it, set ``editor.experimentalGpuAcceleration`` to `on`. Open editors switch to the new renderer right away. If the renderer fails in a window, the editor goes back to DOM rendering until you reload the window. Let us know how it works for you by [filing an issue](https://github.com/microsoft/vscode/issues).
+
+## Agents
+
+### Agents in Dev Containers
+
+**Settings**: ``chat.agentHost.devContainer.credentialForwarding.enabled``, ``chat.agentHost.devContainer.discovery.enabled``, ``chat.agentHost.devContainer.containerEngine``
+
+This release adds several improvements for running agent sessions in [Dev Containers](https://code.visualstudio.com/docs/agents/run/dev-containers):
+
+* **Use your Git credentials** (``chat.agentHost.devContainer.credentialForwarding.enabled``): Dev Container sessions automatically receive your Git configuration, credentials, and SSH and GPG agents, so agents can push, access private repositories, and sign commits without signing in again. Sessions with [terminal sandboxing](https://code.visualstudio.com/docs/agents/run/agent-sandboxing#_use-sandboxing-in-dev-containers) receive only your Git user name and email. Learn more about [Git credentials in Dev Containers](https://code.visualstudio.com/docs/agents/run/dev-containers#_git-configuration-and-credentials).
+
+* **Continue chats from Dev Container editor windows**: Select **Open in Agents Window** from the Chat view's **...** menu to continue the current chat instead of starting a new one. Enable the experimental ``chat.agentHost.devContainer.discovery.enabled`` setting to also list these chats in the Agents window. Learn more about [continuing Dev Container chats](https://code.visualstudio.com/docs/agents/run/dev-containers#_continue-chats-from-dev-container-editor-windows).
+
+    <video src="images/1_149/dev-container-discovery-2026120201.mp4" title="Video showing a folder reopened in a Dev Container, its chat continuing in the Agents window, and a new session started from the Dev Container in Remote Environments." autoplay loop controls muted></video>
+
+* **Run with WSL containers (Experimental)** (``chat.agentHost.devContainer.containerEngine``): On Windows, Dev Containers in the Agents window can run with [WSL containers](https://learn.microsoft.com/windows/wsl/wsl-container) (`wslc`, in WSL 2.9.3 and later) instead of Docker. Set this setting to `wslc`, or to `ask` to choose when both are available. Without Docker, WSL containers are used automatically. Learn more about [choosing a container engine](https://code.visualstudio.com/docs/agents/run/dev-containers#_choose-a-container-engine-experimental).
+
+### Change the base branch for Branch Changes
+
+The **Branch Changes** changeset in the Agents window compares the session's work against the base branch recorded when the session started. That base isn't always the right one to review against.
+
+You can now choose a different base branch for Branch Changes by opening the changeset dropdown in the [Changes view](https://code.visualstudio.com/docs/agents/run/review-code-edits#_review-changes-in-the-agents-window), hovering over the **Branch** row, and selecting the pen icon.
+
+<video src="images/1_149/update-base-branch.mp4" title="Video showing the base branch being updated for a Branch Changes changeset in the Agents window." autoplay loop controls muted></video>
+
+### Arrange sessions with the keyboard
+
+**Setting**: ``sessions.splitSizing``
+
+When you have several sessions side by side in the Agents window, you can now arrange them with the keyboard. These are the same shortcuts you already use for editor groups. On macOS, use ``Cmd`` instead of ``Ctrl``.
+
+* ``Ctrl+K``, then an arrow key: swap the session with the one next to it.
+* ``Ctrl+K``, then ``Shift`` and an arrow key: move the session next to the other one, changing the layout.
+* ``Ctrl+K``, then ``=``: make all sessions the same size. This also works for editor groups.
+* ``Ctrl+K Ctrl+M``: let one session take up all the space. Press it again to go back.
+
+You can also drag a session by its title onto another one to swap them.
+
+To keep all sessions the same size as you open and close them, set ``sessions.splitSizing`` to `distribute`.
+
+<video src="images/1_149/session-grid-keyboard-2026112701.mp4" title="Video showing sessions side by side in the Agents window being made the same size, swapped, moved, and maximized with keyboard shortcuts, swapped by dragging, kept the same size with a setting, and editor groups made the same size with the same shortcut." autoplay loop controls muted></video>
+
+### Add pull request comments from the Agents window (Experimental)
+
+**Settings**: ``chat.experimental.agentsWindowPRComments``, ``chat.experimental.agentsWindowEditorComments``
+
+Previously, you had to switch to GitHub to leave a review comment on a session's pull request. With ``chat.experimental.agentsWindowPRComments`` and ``chat.experimental.agentsWindowEditorComments`` enabled, you can comment on a line in the pull request diff in the Agents window and select **Add PR Comment** to post it to the pull request instead of sending it to the agent.
+
+![Screenshot showing a New Comment widget on a changed line in the Agents window Changes view, with Add PR Comment and Add Feedback buttons.](images/1_149/pr-comment-in-agents-window.webp)
+
+### Separate test files in the Changes view
+
+**Setting**: ``sessions.changes.testFilePatterns``
+
+When reviewing an agent's changes in the Agents window, test files are mixed alphabetically with implementation files in the Changes view and multi-file diff editor. You can now separate test files to simplify reviewing implementation changes.
+
+Select **Separate Test Files** from the **Toggle Details** dropdown, the **Files View** submenu, or the **Changes** view title menu:
+
+* Matching test files group into a collapsible **Test Files** section with a file count badge in list view, tree view, Floating Details, and modal diff sidebars.
+* In multi-repository sessions, test files are grouped within each repository.
+* The Changes multi-file diff editor reorders diffs to match, placing test diffs after source files.
+
+Default patterns in ``sessions.changes.testFilePatterns`` cover common test conventions across TypeScript, JavaScript, Python, Go, Rust, C, C++, Ruby, C#, Java, Kotlin, PHP, Swift, and standard test folders. The setting uses the same glob-map format as ``files.exclude``, so you can add project-specific patterns or set any default pattern to `false` in user or workspace settings. Learn more about [separating test files and customizing patterns](https://code.visualstudio.com/docs/agents/run/review-code-edits#_separate-test-files).
+
+<video src="images/1_149/separate-test-files-2026112901.mp4" title="Video showing Separate Test Files being enabled from the Toggle Details dropdown in the Agents window Changes view, grouping test files into a collapsible Test Files section, reordering diffs in the multi-file diff editor, collapsing the section, and switching to tree view." autoplay loop controls muted></video>
+
+## Chat
+
+### Model router configuration editor (Experimental)
+
+**Setting**: ``chat.copilot.modelRouter.enabled``
+
+Since we [introduced model routers](https://code.visualstudio.com/updates/v1_147#_decision-model-based-model-routers-experimental) in 1.147, we've made them easier to find, create, and understand. With a [model router](https://code.visualstudio.com/docs/agent-customization/automatic-model-selection#_use-model-routers), you describe which model you want for which kind of work, and the router picks the model for a chat from those routes.
+
+Your routers now have their own **Routers** tab in the model picker. You can pick one there, open its details to see its routes, or select **New Router** to add one without leaving the chat. Searching the model picker finds your routers along with your models. To start every new chat on a router, set ``chat.defaultModel`` to `model-router:` followed by the router's file name without `.model-router.yaml`, such as `model-router:daily-driver`.
+
+You also no longer have to write a router as a YAML file. Run **Chat: Manage Language Models** from the Command Palette and select the new **Model Routers** tab to see and search all your routers and their routes. Select **Add Router** to create one in a form: give it a name and a description, and for each route choose a model, describe when to use it, and optionally add guidance for the agent. From the same list, you can turn on **Route switching**, which lets a chat move to another route when the work clearly changes, or refine a router with **Edit with AI**.
+
+![Screenshot showing the New Model Router form with fields for name, description, and route settings.](images/1_149/model-router-form-2026113001.webp)
+
+And when you wonder why a router picked a route, you can now look. The routing line above a response says which route and model the router picked. Select it to open the router's decisions beside the chat: the routes that were offered, the score the decision model gave each one, what was sent along with your message, and how long the decision took.
+
+Model routers are still experimental, and your feedback shapes where they go next. Tell us which routes work for you and where a router picked the wrong one by [filing an issue](https://github.com/microsoft/vscode/issues).
+
+### Detect secrets with security review (Preview)
+
+**Setting**: ``chat.copilot.securityReview.secretDetection.enabled``
+
+When running an agentic security review with `/security-review` in Copilot harness sessions, you can opt in to also detect credentials without a recognizable token format, such as passwords, using GitHub's purpose-built secret detection model. The setting applies to new and resumed sessions and requires preview features to be allowed by your organization. Learn more about [secret scanning](https://docs.github.com/code-security/concepts/secret-security/secret-scanning).
+
+The scan is off by default and consumes AI credits under the Secret Protection AI Credit SKU.
+
+### Real-time chat response statistics (Experimental)
+
+**Settings**: ``chat.responseStats``, ``chat.responseStatsTokens``
+
+When an agent works on a long task, it's hard to tell how long it has been running or whether it's still producing output.
+
+While a response runs, the [progress indicator](https://code.visualstudio.com/docs/chat/chat-overview#_customize-the-chat-display) at the bottom of the response shows the working time and the output tokens after the progress message, for example `Bribing the hamster · 47s · 879 tokens`. The working time excludes the time spent waiting for your confirmation.
+
+<video src="images/1_149/chat-response-stats-2026120101.mp4" title="Video showing the progress indicator of a running chat response. After the message Bribing the hamster, the working time counts up from 47 to 51 seconds and the output token count goes from 879 to 1.8k tokens." autoplay loop controls muted></video>
+
+Use these settings to change what the stats show:
+
+* ``chat.responseStats``: Show the stats after the progress message (`progressWithMessage`, the default), in place of the progress message (`progress`), next to the chat title (`title`), or not at all (`off`).
+* ``chat.responseStatsTokens``: Show the output speed of the latest model call in tokens per second (`speed`, the default in Stable), such as `62 tk/s`, or the output tokens of the response so far (`count`, the default in Insiders), as in the video. The speed appears only when the agent reports model call timing.
+
+## Editor experience
+
+### Preview PDF files
+
+PDF files now open in a read-only preview, instead of a message that the file is binary. The preview uses [PDF.js](https://mozilla.github.io/pdf.js/) and works on desktop and in VS Code for the Web. If you installed an extension that opens PDF files, it still opens them.
+
+* Search the document with ``Ctrl+F``. The matches are highlighted and counted.
+* Go to a page by its number or label with ``Ctrl+G``, or to a section of the document's outline with ``Ctrl+Shift+O``.
+* Zoom from the editor title or the status bar, or with ``Ctrl`` and the mouse wheel.
+* Select and copy text, and follow the document's links.
+
+On macOS, use ``Cmd`` instead of ``Ctrl``, except for ``Ctrl+G``.
+
+When the file changes on disk, the preview reloads and keeps your place. When you open a changed PDF from the Source Control view, the two versions show side by side.
+
+<video src="images/1_149/pdf-preview-2026112701.mp4" title="Video showing a PDF file opening in the PDF preview, going to a section of its outline, finding text, going to a page, zooming in on a photo, and the two versions of a changed PDF side by side in the Source Control diff." autoplay loop controls muted></video>
+
+### Duplicate integrated browser tabs
+
+You can now right-click an [integrated browser](https://code.visualstudio.com/docs/debugtest/integrated-browser) tab and select **Duplicate Tab** to open the same page in a new tab next to it.
+
+### Keyboard shortcuts match your keyboard layout on Wayland
+
+**Setting**: ``keyboard.waylandKeymap``
+
+On Linux in a Wayland session, keyboard shortcuts could run the wrong command when your keyboard layout wasn't a US layout. VS Code got the layout from XWayland, which often reports a US layout or one you used earlier. For example, on a French AZERTY layout, ``Ctrl+Z`` closed the editor instead of undoing, and on Programmer Dvorak, the **Toggle Terminal** shortcut zoomed in.
+
+In this release, VS Code reads the layout from the Wayland compositor. Shortcuts run the command they're bound to, and menus and the Keyboard Shortcuts editor show them with the characters of your layout. If you replace your layout with another one while VS Code is running, for example, from French to German, shortcuts follow the new layout without a restart. Learn more about how VS Code handles [keyboard layouts](https://code.visualstudio.com/docs/configure/keybindings#_keyboard-layouts).
+
+This applies when your keymap has one layout. A keymap with several layouts, such as `us,ru`, is still read from XWayland, as before. GNOME adds the layout of your system language to the keymap, so on GNOME this applies when your layout matches your system language, such as when both are German.
+
+To read the layout from XWayland again, set ``keyboard.waylandKeymap`` to `false` and restart VS Code. Reloading the window isn't enough, because VS Code reads this setting at startup.
+
+## Deprecated features and settings
+
+### New deprecations in this release
+
+None
+
+### Upcoming deprecations
+
+* [The Local harness is deprecated](https://code.visualstudio.com/updates/v1_146#_copilot-harness-and-deprecation-of-the-local-harness) and will be removed in February 2027.
+
+## Thank you
+
+Contributions to `vscode`:
+
+* [@jimmylewis (Jimmy Lewis)](https://github.com/jimmylewis): Support Marketplace-native deprecation for extensions [PR #346881](https://github.com/microsoft/vscode/pull/346881)
+* [@wasim-builds (MOHAMMED WASIM KHAN)](https://github.com/wasim-builds): fix(terminal): avoid expired ServicesAccessor when creating terminal in multi-folder workspace [PR #350912](https://github.com/microsoft/vscode/pull/350912)
+* [@rparth07 (Parth Raiyani)](https://github.com/rparth07): feat: add support for duplicate tab functionality [PR #340912](https://github.com/microsoft/vscode/pull/340912)
+
+### Issue tracking
+
+Contributions to our issue tracking:
+
+* [@gjsjohnmurray (John Murray)](https://github.com/gjsjohnmurray)
+* [@RedCMD (RedCMD)](https://github.com/RedCMD)
+* [@IllusionMH (Andrii Dieiev)](https://github.com/IllusionMH)
+* [@albertosantini (Alberto Santini)](https://github.com/albertosantini)
+
+---
+
+We really appreciate people trying our new features as soon as they are ready, so check back here often and learn what's new.
+
+>If you'd like to read release notes for previous VS Code versions, go to [Updates](https://code.visualstudio.com/updates) on [code.visualstudio.com](https://code.visualstudio.com).
+
+<a id="scroll-to-top" role="button" title="Scroll to top" aria-label="scroll to top" href="#"><span class="icon"></span></a>
+<link rel="stylesheet" type="text/css" href="css/inproduct_releasenotes.css"/>
+
+
+---
+# DOCUMENT_SOURCE: microsoft_vscode-docs::release-notes/v1_150.md
+- **CANONICAL_URL**: https://code.visualstudio.com/updates/v1_150
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/release-notes/v1_150.md
+- **SHA256_FINGERPRINT**: `95697e7f38a7b9b98c61f5ff67a611c0268d42b085f3f725db3d20eef0f02881`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.755847+00:00
+---
+
+**MetaDescription**: Learn what is new in Visual Studio Code 1.150 (Insiders)
+
+# Visual Studio Code 1.150
 
 Follow us on [LinkedIn](https://www.linkedin.com/showcase/vs-code), [X](https://go.microsoft.com/fwlink/?LinkID=533687), [Bluesky](https://bsky.app/profile/vscode.dev), [Instagram](https://www.instagram.com/vscode)
 
 ---
 
-_Last updated: November 30, 2026_
+_Last updated: December 1, 2026_
 
-Welcome to the 1.149  release of Visual Studio Code.
+Welcome to the 1.150  release of Visual Studio Code.
 
 Happy Coding!
 
 ---
 
-## November 29, 2026
+## December 1, 2026
 
-* Dev Container sessions in the Agents window forward your Git configuration, credentials, and SSH and GPG agents, and sessions created from an existing chat inherit its model, permissions, and mode (Experimental). _[#348799: Agents window: create a dev container locally or on a remote host to use as a session environment](https://github.com/microsoft/vscode/issues/348799)_
+* Finalize `workspace.isAgentManaged` so extensions can detect agent-managed workspaces. *[#315776: Can extensions detect that they are running in the agents window](https://github.com/microsoft/vscode/issues/315776)*
 
-## November 27, 2026
+## November 30, 2026
 
-* Add support for posting pull request comments directly from the Agents window (Experimental). _[#347314: Agents Window: allow commenting on PRs](https://github.com/microsoft/vscode/issues/347314)_
-* Add support for zooming Markdown editor content independently of window zoom. _[#350336: Markdown Editor: support zooming editor content (25%-400%)](https://github.com/microsoft/vscode/issues/350336)_
-* Add support for discovering running Dev Containers opened in editor windows and opening their chats in the Agents window (Experimental). _[#350000: Agents window: list and open the chats of Dev Containers opened in an editor window](https://github.com/microsoft/vscode/issues/350000)_
-* Add support for pinning custom groups and folders in the Agents window sessions list. _[#350668: Agents window: pin custom groups and folders in the sessions list](https://github.com/microsoft/vscode/issues/350668)_
-
-## November 25, 2026
-
-* Agents can discover, inspect, and message nested sessions during remote delegation (Experimental). _[#338718: Agent cannot find remote sub-sessions](https://github.com/microsoft/vscode/issues/338718)_
-* For remote workspaces, the **About** dialog and copied details include the connection type and, when available, the remote OS and architecture. _[#349876: "Help -> About" Should also include info about the 'remote'](https://github.com/microsoft/vscode/issues/349876)_
+* Add support for filtering worktrees by machine in **Worktree Cleanup**. *[#349984: Allow filtering to remote machine in worktree cleanup page](https://github.com/microsoft/vscode/issues/349984)*
+* Refresh the **Worktree Cleanup** list with **Refresh Worktrees** to clear completed cleanup entries. *[#349983: Allow refreshing the Worktree Cleanup Page](https://github.com/microsoft/vscode/issues/349983)*
+* **Worktree Cleanup** explains background scheduling and shows overall removal progress. *[#349966: Woktree cleanup doesn't explain scheduling](https://github.com/microsoft/vscode/issues/349966)*
 
 ---
 
@@ -1771,8 +1480,8 @@ We really appreciate people trying our new features as soon as they are ready, s
 # DOCUMENT_SOURCE: vscode_insiders::endgame-plan_351147
 - **CANONICAL_URL**: https://github.com/microsoft/vscode/issues/351147
 - **RAW_SOURCE_URL**: https://github.com/microsoft/vscode/issues/351147
-- **SHA256_FINGERPRINT**: `2fbe9bbf41fa9392c0f7bd0599a12009af332dd38aeae30a65d40c80c90ab9e6`
-- **LAST_VERIFIED_UTC**: 2026-12-01T01:30:17.191128+00:00
+- **SHA256_FINGERPRINT**: `7b6221ec1de3b01bf5598febf596d45a2ef8469c4bf81750275aa4b1e81ec78d`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:58.200865+00:00
 ---
 
 # VS Code Insiders Roadmap: 1.149.0 Endgame
@@ -1829,8 +1538,8 @@ We really appreciate people trying our new features as soon as they are ready, s
 - Release notes written
 
 `@endgame-champ`:
-- [ ] Build and release Insiders from `release/<x.y>` branch so we can finish verification. ([Pipeline Link](https://dev.azure.com/monacotools/Monaco/_build?definitionId=111))
-- [ ] Build stable from `release/<x.y>` branch (do not release) so that the Zurich team would have a build to release given no candidates. ([Pipline Link](https://dev.azure.com/monacotools/Monaco/_build?definitionId=111))
+- [x] Build and release Insiders from `release/<x.y>` branch so we can finish verification. ([Pipeline Link](https://dev.azure.com/monacotools/Monaco/_build?definitionId=111))
+- [x] Build stable from `release/<x.y>` branch (do not release) so that the Zurich team would have a build to release given no candidates. ([Pipline Link](https://dev.azure.com/monacotools/Monaco/_build?definitionId=111))
 
 # Tuesday by noon CET
 
@@ -1839,20 +1548,20 @@ We really appreciate people trying our new features as soon as they are ready, s
 - Release notes
 
 `@endgame-champ`:
-- [ ] Generate "Thank you" section of the release notes in the `vnext` branch of the `vscode-docs` repo.
-    - [ ] [Acknowledge third-party pull requests](https://tools.code.visualstudio.com/acknowledgement) in release notes.
-    - [ ] Acknowledge [issue trackers](https://github.com/microsoft/vscode-internalbacklog/wiki/Community-Triage---Credits#community-triage---role-based) from the community (do the copy-paste variant) -
+- [x] Generate "Thank you" section of the release notes in the `vnext` branch of the `vscode-docs` repo.
+    - [x] [Acknowledge third-party pull requests](https://tools.code.visualstudio.com/acknowledgement) in release notes.
+    - [x] Acknowledge [issue trackers](https://github.com/microsoft/vscode-internalbacklog/wiki/Community-Triage---Credits#community-triage---role-based) from the community (do the copy-paste variant) -
 - [ ] If this is not Patch Tuesday only:
-  - [ ] Build and release insiders from release/<x.y> (if there have been newer changes since last release)
+  - [x] Build and release insiders from release/<x.y> (if there have been newer changes since last release)
   - [ ] Build stable from release/<x.y> and release to MSFT folks
-  - [ ] Reenable automatic releases
+  - [x] Reenable automatic releases
     - A build is scheduled for 7:00 PM Zurich time (`19:00 GMT+2`); make sure automatic releases are reenabled before then so we get an Insiders build from `main` on Tuesday evening.
 
 # Tuesday afternoon/Wednesday morning
 
 - In extreme cases, accept candidate changes
-    - [ ] Build stable from `release/<x.y>`. Do *not* bump the VS Code version.
-    - [ ] Release stable to MSFT folks
+    - [x] Build stable from `release/<x.y>`. Do *not* bump the VS Code version.
+    - [x] Release stable to MSFT folks
 
 # Wednesday
 `@endgame-champ`:
@@ -2505,78 +2214,78 @@ Legend of annotations:
 # DOCUMENT_SOURCE: web::github_changelog_copilot_rss
 - **CANONICAL_URL**: https://github.blog/changelog/label/copilot/feed/
 - **RAW_SOURCE_URL**: https://github.blog/changelog/label/copilot/feed/
-- **SHA256_FINGERPRINT**: `26e1ca7be22e8d4e03509f6b3021f8d26e9218322ec428cc10b2854df77120ca`
-- **LAST_VERIFIED_UTC**: 2026-12-01T01:29:49.312832+00:00
+- **SHA256_FINGERPRINT**: `25d3fbef53eef8af82e27346a821e81f615fbbd5c2bfaa3dddded0a03d1bb1d6`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:56.416841+00:00
 ---
 
 # GitHub Copilot Official Changelog Feed
 
+## Targeted organization model rules are closing down
+- **Date**: Tue, 01 Dec 2026 22:10:45 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-01-deprecation-of-org-model-targeting-rules-preview/
+
+We are closing down the preview of targeted organization model rules for Copilot Business and Copilot Enterprise on github.com and GHE.com. Support for Copilot targeted model rules ends on January 12...
+The post Targeted organization model rules are closing down appeared first on The GitHub Blog .
+
+## Upcoming GitHub platform limits protect the customer experience
+- **Date**: Tue, 01 Dec 2026 21:10:28 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-01-upcoming-github-platform-updates-to-protect-the-customer-experience/
+
+Starting January 5, 2027, GitHub will introduce platform limits for key enterprise and organization capabilities. These limits are intended to help maintain platform stability, availability, and perf...
+The post Upcoming GitHub platform limits protect the customer experience appeared first on The GitHub Blog .
+
+## The GitHub command palette, rebuilt
+- **Date**: Tue, 01 Dec 2026 20:08:10 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-01-a-rebuilt-command-palette-is-now-generally-available/
+
+GitHub's command palette has been rebuilt from the ground up, and it's now generally available. After five years in feature preview, the rebuilt palette brings keyboard-first navigation and search to...
+The post The GitHub command palette, rebuilt appeared first on The GitHub Blog .
+
+## Deprecating redirect URI fragments for OAuth and GitHub Apps
+- **Date**: Mon, 30 Nov 2026 23:04:03 +0000
+- **URL**: https://blog.github.com/changelog/2026-11-30-deprecating-redirect-uri-fragments-for-oauth-and-github-apps/
+
+Starting February 1, 2027, GitHub will reject OAuth authorization requests that use a redirect URI containing a URL fragment. If your app’s callback URL includes a fragment, remove it now to avoid di...
+The post Deprecating redirect URI fragments for OAuth and GitHub Apps appeared first on The GitHub Blog .
+
 ## Claude Opus 4.8 (fast) deprecated on November 30, 2026
 - **Date**: Mon, 30 Nov 2026 21:12:27 +0000
-- **URL**: https://github.blog/changelog/2026-11-30-claude-opus-4-8-fast-deprecated-on-november-30-2026
+- **URL**: https://blog.github.com/changelog/2026-11-30-claude-opus-4-8-fast-deprecated-on-november-30-2026/
 
-As of today, November 30, 2026, we have deprecated Claude Opus 4.8 (fast) across all GitHub Copilot experiences (including Copilot Chat, inline edits, ask and agent modes, and code completions)....
+As of today, November 30, 2026, we have deprecated Claude Opus 4.8 (fast) across all GitHub Copilot experiences (including Copilot Chat, inline edits, ask and agent modes, and code completions).
 The post Claude Opus 4.8 (fast) deprecated on November 30, 2026 appeared first on The GitHub Blog .
 
 ## Automation and more in GitHub Copilot for JetBrains
 - **Date**: Mon, 30 Nov 2026 19:59:59 +0000
-- **URL**: https://github.blog/changelog/2026-11-30-automation-and-more-in-github-copilot-for-jetbrains
+- **URL**: https://blog.github.com/changelog/2026-11-30-automation-and-more-in-github-copilot-for-jetbrains/
 
-This update brings automation, more model options, and expanded change review to GitHub Copilot for JetBrains. It also makes settings easier to navigate and chat sessions more reliable. What’s new...
+This update brings automation, more model options, and expanded change review to GitHub Copilot for JetBrains. It also makes settings easier to navigate and chat sessions more reliable.
 The post Automation and more in GitHub Copilot for JetBrains appeared first on The GitHub Blog .
+
+## GitHub Code Quality enablement and disablement fixes
+- **Date**: Mon, 30 Nov 2026 19:41:45 +0000
+- **URL**: https://blog.github.com/changelog/2026-11-30-github-code-quality-enablement-and-disablement-fixes/
+
+We’ve fixed bugs that prevented your organization-level GitHub Code Quality settings from consistently taking effect across repositories. These bugs could leave Code Quality running and incurring cha...
+The post GitHub Code Quality enablement and disablement fixes appeared first on The GitHub Blog .
+
+## npm batch approval releases for staged packages
+- **Date**: Mon, 30 Nov 2026 17:36:51 +0000
+- **URL**: https://blog.github.com/changelog/2026-11-30-npm-batch-approval-releases-for-staged-packages/
+
+npm’s Staged Publishing Plans let package maintainers bundle multiple staged versions—up to one version per package—into a single grouped batch and release them together under one two-factor authenti...
+The post npm batch approval releases for staged packages appeared first on The GitHub Blog .
 
 ## Copilot code review billing will default to the organization
 - **Date**: Wed, 25 Nov 2026 22:18:03 +0000
-- **URL**: https://github.blog/changelog/2026-11-25-copilot-code-review-billing-will-default-to-the-organization
+- **URL**: https://blog.github.com/changelog/2026-11-25-copilot-code-review-billing-will-default-to-the-organization/
 
-If you haven’t chosen how to bill Copilot code review for members with a Copilot license, those reviews will be billed to your organization starting December 30, 2026. To keep...
+If you haven’t chosen how to bill Copilot code review for members with a Copilot license, those reviews will be billed to your organization starting December 30, 2026. To keep billing unchanged, sele...
 The post Copilot code review billing will default to the organization appeared first on The GitHub Blog .
 
-## Connect Supabase, Box, Calendly, and more to Copilot
-- **Date**: Wed, 18 Nov 2026 22:04:50 +0000
-- **URL**: https://github.blog/changelog/2026-11-18-connect-supabase-box-calendly-and-more-to-copilot
+## More predictable notifications on GitHub.com
+- **Date**: Tue, 24 Nov 2026 16:40:59 +0000
+- **URL**: https://blog.github.com/changelog/2026-11-24-more-predictable-notifications-on-github-com/
 
-You can now connect eight more services to Copilot using GitHub-verified MCP servers, or connectors, available in public preview. They join more than 25 services you can already connect, like...
-The post Connect Supabase, Box, Calendly, and more to Copilot appeared first on The GitHub Blog .
-
-## Gemini 4 Neon in GitHub Copilot
-- **Date**: Wed, 18 Nov 2026 21:49:21 +0000
-- **URL**: https://github.blog/changelog/2026-11-18-gemini-4-neon-in-github-copilot
-
-Gemini 4 Neon is now generally available in GitHub Copilot. It is designed for agentic coding, multistep tool use, and knowledge work. According to Google, Gemini 4 Neon delivers quality...
-The post Gemini 4 Neon in GitHub Copilot appeared first on The GitHub Blog .
-
-## Customize GitHub Copilot for your team
-- **Date**: Wed, 18 Nov 2026 16:00:13 +0000
-- **URL**: https://github.blog/changelog/2026-11-18-customize-github-copilot-for-your-team
-
-You can now share the GitHub Copilot plugins your team relies on without asking every member to repeat the same setup. Team customizations are generally available for organization teams. Team...
-The post Customize GitHub Copilot for your team appeared first on The GitHub Blog .
-
-## OpenAI’s GPT-6.2 Astra and GPT-6.2 Sol now available
-- **Date**: Tue, 17 Nov 2026 20:20:29 +0000
-- **URL**: https://github.blog/changelog/2026-11-17-openais-gpt-6-2-astra-and-gpt-6-2-sol-now-available
-
-OpenAI’s GPT-6.2 Astra and GPT-6.2 Sol are now generally available in GitHub Copilot. Both models are designed for agentic coding and code review, with stronger coding judgment than earlier GPT-6...
-The post OpenAI’s GPT-6.2 Astra and GPT-6.2 Sol now available appeared first on The GitHub Blog .
-
-## GitHub Copilot Fusion updates: more availability, benchmarks, and models
-- **Date**: Tue, 17 Nov 2026 18:04:48 +0000
-- **URL**: https://github.blog/changelog/2026-11-17-github-copilot-fusion-updates-more-availability-benchmarks-and-models
-
-Today, we’re expanding GitHub Copilot Fusion with new models, available on more Copilot surfaces, and results on two public Terminal-Bench leaderboards, giving you more ways to use Fusion and compare...
-The post GitHub Copilot Fusion updates: more availability, benchmarks, and models appeared first on The GitHub Blog .
-
-## GitHub Copilot app, Microsoft Ignite releases
-- **Date**: Tue, 17 Nov 2026 18:03:42 +0000
-- **URL**: https://github.blog/changelog/2026-11-17-github-copilot-app-microsoft-ignite-releases
-
-Copilot is most useful when it can work where you do. The GitHub Copilot app now supports your Azure DevOps repositories, your GitHub Enterprise Server instance, and the browser you’re...
-The post GitHub Copilot app, Microsoft Ignite releases appeared first on The GitHub Blog .
-
-## Copilot code review: Adaptive effort, secret detection, and more
-- **Date**: Tue, 17 Nov 2026 18:02:05 +0000
-- **URL**: https://github.blog/changelog/2026-11-17-copilot-code-review-adaptive-effort-secret-detection-and-more
-
-GitHub Copilot code review now helps you catch more issues earlier, with less effort. Adaptive matches review depth to each pull request, so routine changes get a quick pass and...
-The post Copilot code review: Adaptive effort, secret detection, and more appeared first on The GitHub Blog .
+Starting December 1, 2026, we’re migrating notifications on GitHub.com over the course of a week to make subscriptions more predictable, correct unexpected behavior, and support the growing scale of...
+The post More predictable notifications on GitHub.com appeared first on The GitHub Blog .

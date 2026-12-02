@@ -1,6 +1,6 @@
 **title**: Plugin directories
 **shortTitle**: Plugin Directories
-**intro**: >-
+**intro**: A **plugin** is a directory that bundles SDK extensions — skills, hooks, MCP servers, custom agents, and LSP configuration — behind a single manifest. Pointing the SDK at a plugin directory loads everything the plugin contributes, so you can ship reusable capability packs without writing per-extension wiring in every host application.
 
 This guide explains the plugin folder layout, how to load a plugin from a directory, when to use plugin directories vs. registering individual extensions, and how to make plugin sets deterministic.
 
@@ -133,7 +133,7 @@ let client = Client::start(
 .await?;
 ```
 
-> The example above uses an stdio runtime connection — the default when the SDK bundles the CLI. If you connect to an external runtime via a URL (`forUri` / `ForUri`), pass `--plugin-dir` to the long-running CLI server when you start it; the SDK does not forward `--plugin-dir` to runtimes it didn't spawn.
+> The example above uses a stdio runtime connection — the default when the SDK bundles the CLI. If you connect to an external runtime via a URL (`forUri` / `ForUri`), pass `--plugin-dir` to the long-running CLI server when you start it; the SDK does not forward `--plugin-dir` to runtimes it didn't spawn.
 
 ## Per-session plugin directories
 
@@ -192,7 +192,7 @@ Loading a plugin directory makes its extensions visible to every session created
 | MCP servers (`.mcp.json`) | Tools and resources reachable through `session.mcp.*` |
 | LSP servers (`.lsp.json`) | Initialized via `session.lsp.initialize(...)` |
 
-Plugin agents are first-class sub-agents in [AUTOTITLE](/copilot/how-tos/copilot-sdk/features/fleet-mode): a parent agent can dispatch them by `agent_type`, and the runtime fires the `subagentStart` / `subagentStop` hooks for them like any other sub-agent.
+Plugin agents are first-class sub-agents in [Fleet Mode](https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/fleet-mode): a parent agent can dispatch them by `agent_type`, and the runtime fires the `subagentStart` / `subagentStop` hooks for them like any other sub-agent.
 
 ## Plugin-dir vs marketplace plugins
 
@@ -207,8 +207,7 @@ For SDK-driven applications, `--plugin-dir` is usually the right choice: it keep
 
 When the host machine may have other plugins installed (marketplace or personal), set `COPILOT_PLUGIN_DIR_ONLY=true` in the runtime's environment to suppress automatic plugin discovery. Only the directories you pass via `--plugin-dir` will load.
 
-<details open>
-<summary><strong>Node.js / TypeScript</strong></summary>
+**Node.js / TypeScript**
 
 ```typescript
 process.env.COPILOT_PLUGIN_DIR_ONLY = "true";
@@ -221,16 +220,13 @@ const client = new CopilotClient({
 await client.start();
 ```
 
-</details>
-
 Use this in CI, in headless server deployments, and anywhere you want a reproducible plugin set that doesn't depend on the host's user configuration.
 
 ## Inspecting which plugins loaded
 
 Once a session is created, list the active plugins to confirm a directory was picked up correctly:
 
-<details open>
-<summary><strong>Node.js / TypeScript</strong></summary>
+**Node.js / TypeScript**
 
 ```typescript
 const plugins = await session.rpc.plugins.list();
@@ -238,8 +234,6 @@ for (const plugin of plugins.plugins) {
   console.log(`${plugin.name} (${plugin.enabled ? "enabled" : "disabled"})`);
 }
 ```
-
-</details>
 
 Plugins loaded via `--plugin-dir` appear in this list with their cache path set to the directory you provided. Marketplace installs are tagged with their registry source.
 
@@ -249,8 +243,7 @@ When managed settings require plugins through `enabledPlugins`, the runtime inst
 
 Call it with no arguments to retry every plugin the managed settings require, or pass `plugin@marketplace` specs in `plugins` to retry only those. The result has one entry per plugin with a `status`: `installed`, `updated`, `already_present`, `failed`, `deferred`, or `not_required`. `failed` and `deferred` entries include an `error`. The session also emits the usual `session.info` progress and `session.warning` failure events.
 
-<details open>
-<summary><strong>Node.js / TypeScript</strong></summary>
+**Node.js / TypeScript**
 
 ```typescript
 // Retry every plugin the managed settings require, for example from a Retry action.
@@ -267,8 +260,6 @@ const missing = plugins
 await session.rpc.plugins.retryManaged({ plugins: missing });
 ```
 
-</details>
-
 Runtimes that do not prepare managed plugins for the session reject the call.
 
 ## Troubleshooting
@@ -280,8 +271,8 @@ Runtimes that do not prepare managed plugins for the session reject the call.
 
 ## Related
 
-* [AUTOTITLE](/copilot/how-tos/copilot-sdk/features/custom-agents): write agents that ship inside a plugin's `agents/` folder.
-* [AUTOTITLE](/copilot/how-tos/copilot-sdk/features/skills): how `SKILL.md` files are loaded, and the skill-tier ordering rules.
-* [AUTOTITLE](/copilot/how-tos/copilot-sdk/features/hooks): hooks defined by a plugin fire alongside SDK-registered hooks.
-* [AUTOTITLE](/copilot/how-tos/copilot-sdk/features/mcp): plugin-provided MCP servers integrate the same way as inline registrations.
-* [AUTOTITLE](/copilot/how-tos/copilot-sdk/features/fleet-mode): plugin-provided agents are dispatchable as sub-agents.
+* [Custom Agents](https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/custom-agents): write agents that ship inside a plugin's `agents/` folder.
+* [Skills](https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/skills): how `SKILL.md` files are loaded, and the skill-tier ordering rules.
+* [Hooks](https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/hooks): hooks defined by a plugin fire alongside SDK-registered hooks.
+* [Mcp](https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/mcp): plugin-provided MCP servers integrate the same way as inline registrations.
+* [Fleet Mode](https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/fleet-mode): plugin-provided agents are dispatchable as sub-agents.

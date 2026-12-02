@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 01_Architecture_And_Agent_Harnesses
-- **Generado (UTC)**: 2026-11-27T07:32:25.254010+00:00
-- **Total Palabras**: 25,002 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-02T10:26:58.202034+00:00
+- **Total Palabras**: 25,895 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -70,8 +70,8 @@ When auditing, ensure docs accurately cover these areas:
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/best-practices.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/best-practices
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/best-practices.md
-- **SHA256_FINGERPRINT**: `31b160393d78f44216fc7f83792a0bbb6656fb14a824e46084daa5e7372c2277`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.469518+00:00
+- **SHA256_FINGERPRINT**: `ec9ff69db0b4b6413fca57fbfc963ab0f40c7dc6de427c400ea8b36490ac2ce4`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:48.432724+00:00
 ---
 
 **MetaDescription**: Use AI effectively in VS Code by choosing the right workflow, writing focused prompts, and reviewing results.
@@ -95,7 +95,7 @@ AI in VS Code offers several interaction modes. Choosing the right one for the t
 |------|----------|---------|
 | [Inline suggestions](/docs/editing/ai-powered-suggestions.md) | Staying in the flow while writing code | Inline suggestions, variable names, boilerplate |
 | [Inline chat](/docs/chat/inline-chat.md) | Targeted, in-place edits without switching context | Refactoring a function, adding error handling |
-| [Agents](/docs/agents/overview.md) | Multi-file changes that require autonomous planning and tool use | Implementing a feature end-to-end |
+| [Agents](/docs/agents/overview.md) | Single-file or multi-file tasks that benefit from tool calls, workspace search, terminal checks, or iteration | Implementing a feature, fixing a failing test, updating project configuration |
 | [Plan](/docs/agents/run/planning.md) | Structured planning before implementation | Designing an architecture or migration strategy |
 | [Smart actions](/docs/editing/copilot-smart-actions.md) | Built-in, specialized one-step tasks | Generating commit messages, fixing errors, renaming symbols |
 
@@ -151,11 +151,18 @@ The quality of AI responses depends on the clarity and specificity of your promp
     Run the tests after implementing.
     ```
 
-* **Avoid vague prompts.** A prompt like "make this better" gives the AI no direction. Instead, specify what "better" means: "reduce the time complexity" or "add input validation for null values."
+* **Avoid vague prompts.** A prompt that omits the goal, target scope, or verification check forces the AI to guess. State what needs to change, where to look, and how to confirm the result.
+
+    | Task | Vague prompt | Actionable prompt |
+    |------|--------------|-------------------|
+    | Edit the current file | "Fix this file." | "In `#auth.ts`, return `401` when the token is expired instead of throwing an unhandled error. Keep existing error messages unchanged and run the auth unit tests." |
+    | Debug a failure | "Why is this broken?" | "Investigate this stack trace from `npm test` without editing files yet. Identify the root cause in `#checkout.ts`, then propose a fix." |
+    | Update configuration or UI | "Improve the layout." | "In `#header.css`, prevent the navigation links from wrapping below 768px while keeping the search input aligned right. Verify at mobile and desktop widths." |
+    | Explore the codebase | "How does this work?" | "Explain how background jobs are queued and retried in this repository. Cite the entry points and configuration files without editing code." |
 
 * **Iterate with follow-up prompts.** Refine responses by adding constraints or corrections in follow-up messages rather than rewriting the entire prompt.
 
-* **Course-correct early.** If the AI is heading in the wrong direction, [steer it](/docs/chat/chat-overview.md#send-messages-while-a-request-is-running) with a follow-up message to redirect the current request, queue a follow-up request, or stop and send a new prompt.
+* **Course-correct early.** If the AI is heading in the wrong direction, [steer it](/docs/chat/chat-overview.md#send-messages-while-a-request-is-running) while the request is running by opening the **Send** dropdown and selecting **Steer with Message** or **Stop and Send**. If an agent stops responding, select **Stop** and check whether a terminal command or approval prompt is waiting for your input.
 
     For help deciding whether to steer, restore changes, or start fresh, see [Get an agent back on track](/docs/agents/guides/get-agent-back-on-track.md).
 
@@ -179,17 +186,25 @@ The AI responds more accurately when it has relevant context. Use these techniqu
 
 * Give agents [browser tools](/docs/agents/run/browser-tools.md) to exercise user flows, inspect the result, fix problems, and verify their changes autonomously.
 
-* [Start a new chat for an unrelated task](/docs/agents/run/sessions/manage-sessions.md#start-a-new-or-related-conversation) instead of carrying irrelevant conversation history into the next request.
-
 For more information, see [adding context to chat prompts](/docs/chat/copilot-chat-context.md) and [configuring tools](/docs/agents/run/tools.md).
+
+### Keep sessions focused
+
+Reusing one long session across unrelated tasks fills the context window with stale files and earlier decisions, which degrades response quality and increases token usage.
+
+* **Stay in the current session** while iterating on the same task, refining an implementation, or fixing follow-up test failures.
+* **Run `/compact`** when you want to stay on the same task after long exploration, repeated command output, or superseded approaches. You can tell the agent what to retain, for example `/compact keep the API contract and test commands`.
+* **Start a fresh chat** when switching to an unrelated task or after completing a milestone. Select **New Chat**, or enter `/clear` in the Chat view to archive the current chat and open a new one in a single step. In the Agents window, select **New Session** and mark finished sessions as **Done**.
+
+None of these actions revert saved file edits. For detailed options including forks, side chats, and nested sessions, see [Manage agent sessions](/docs/agents/run/sessions/manage-sessions.md#start-a-new-or-related-conversation).
 
 ## Plan first, then implement
 
 For complex changes that span multiple files, separate planning from implementation. This approach prevents the AI from solving the wrong problem and avoids spending [AI credits](/docs/agents/concepts/language-models.md#ai-credits-and-model-costs) on code that needs to be thrown away.
 
 1. **Explore.** Use **Ask** to read the relevant code and understand how it works before making changes.
-1. **Plan.** Use the [Plan agent](/docs/agents/run/planning.md) to create a structured implementation plan. Review and refine the plan before executing.
-1. **Implement.** Select **Agent** and implement the approved plan. Include tests or expected outputs so the agent can verify its work.
+1. **Plan.** Enter `/plan` to use the [Plan agent](/docs/agents/run/planning.md) and create a structured implementation plan. Review and refine the plan before executing.
+1. **Implement.** Use the plan's handoff action to start implementing in **Agent**, or switch to **Agent** manually. Include tests or expected outputs so the agent can verify its work.
 1. **Review.** [Inspect the diff and validation results](/docs/agents/run/review-code-edits.md) before committing. If the result doesn't match the plan, request a focused revision.
 
 ## Review and verify AI output
@@ -200,7 +215,9 @@ AI-generated code can contain bugs, security issues, or subtle logic errors. Alw
 
 * **Run tests after AI changes.** Include test cases in your prompt so the AI can verify its own work. If the AI doesn't run tests automatically, run them yourself before moving on.
 
-* **Use checkpoints to rewind file edits and chat.** If the agent goes off track, use [checkpoints](/docs/agents/run/review-code-edits.md#restore-a-checkpoint) to restore affected workspace files and chat history. Checkpoints don't reverse completed commands or changes to external services.
+* **Use checkpoints to rewind file edits and chat.** If the agent goes off track, hover over an earlier request in chat and select **Restore Checkpoint** to restore affected workspace files and chat history. Learn more about [checkpoints](/docs/agents/run/review-code-edits.md#restore-a-checkpoint). Checkpoints don't reverse completed commands or changes to external services.
+
+* **Recover from unresponsive turns.** If an agent stops responding, select **Stop** to cancel the turn, check whether a terminal command or approval prompt is waiting for input, and verify your sign-in if an authorization error appears.
 
 * **Check for security issues.** Review AI-generated code for common vulnerabilities such as injection flaws, hardcoded secrets, or missing input validation. Avoid pasting credentials or sensitive data into prompts.
 
@@ -212,11 +229,11 @@ You don't need these options to complete a first task. Use them when a specific 
 
 | When you need to | Where to go |
 |------------------|-------------|
-| Balance quality, speed, and cost across models | Start with **Copilot Fusion** or **Auto**, or follow [Compare and choose models](/docs/agents/guides/choose-a-model.md) and [Compare model results](/docs/agents/run/compare-models.md). Adjust [thinking effort](/docs/agent-customization/language-models.md#configure-thinking-effort-and-context-size) only when a task needs deeper analysis. |
+| Balance quality, speed, and cost across models | Start with **Auto**, or follow [Compare and choose models](/docs/agents/guides/choose-a-model.md) and [Compare model results](/docs/agents/run/compare-models.md). Adjust [thinking effort](/docs/agent-customization/language-models.md#configure-thinking-effort-and-context-size) only when a task needs deeper analysis. |
 | Switch agent harnesses or execution environments | Keep the Copilot harness by default, or compare [agent harnesses](/docs/agents/run/agent-harnesses.md#requirements-and-setup). Use [remote sessions](/docs/agents/run/remote-agent-sessions.md) or [cloud sessions](/docs/agents/run/cloud-sandbox-sessions.md) `feature(cloud-sessions)` when tools shouldn't run locally. |
-| Stop repeating project rules or team workflows | Open the [Agent Customizations editor](/docs/agent-customization/overview.md#agent-customizations-editor) (**Chat: Open Customizations**) to add instructions, skills, custom agents, or MCP servers. Follow [Adapt agents to your project](/docs/agents/guides/customize-copilot-guide.md) to verify one change at a time. |
-| Keep long or parallel conversations organized | [Compact context](/docs/agents/run/sessions/manage-sessions.md#compact-conversation-context) or start a fresh chat when a conversation loses focus, [fork a session](/docs/agents/run/sessions/manage-sessions.md#fork-a-chat-session) to explore alternatives, delegate investigations to [subagents](/docs/agents/run/subagents.md#subagents-by-harness), or [run parallel tasks in separate worktrees](/docs/agents/guides/delegate-two-tasks.md). |
-| Reduce unexpected AI credit consumption | Follow [Optimize AI credit usage](/docs/agents/guides/optimize-usage.md) to scope tasks, trim context, and compare model costs. Use the [Cache Explorer](/docs/agents/agent-troubleshooting/cache-explorer.md) if session metrics show low prompt-cache reuse. |
+| Stop repeating project rules or team workflows | Open the [Agent Customizations editor](/docs/agent-customization/overview.md#agent-customizations-editor) (**Chat: Open Customizations**) and create one starter item, such as a workspace instruction for your test command or coding convention, or an agent skill for a repeatable task. Follow [Adapt agents to your project](/docs/agents/guides/customize-copilot-guide.md) to verify one change at a time. |
+| Keep long or parallel conversations organized | Start a fresh chat when you switch tasks or when repeated corrections create conflicting context. [Compact context](/docs/agents/run/sessions/manage-sessions.md#compact-conversation-context) with `/compact` when you want to stay on the same task with a shorter history, [fork a session](/docs/agents/run/sessions/manage-sessions.md#fork-a-chat-session) to explore alternatives, delegate investigations to [subagents](/docs/agents/run/subagents.md#subagents-by-harness), or [run parallel tasks in separate worktrees](/docs/agents/guides/delegate-two-tasks.md). |
+| Reduce unexpected AI credit consumption | Both Copilot Free and paid individual plans ([copilot.copilot_pro_short], [copilot.copilot_pro_plus_short], and [copilot.copilot_max_short]) have monthly allowances. Keep **Auto** selected and follow [Optimize AI credit usage](/docs/agents/guides/optimize-usage.md) to scope tasks, trim context, and compare model costs. Use the [Cache Explorer](/docs/agents/agent-troubleshooting/cache-explorer.md) if session metrics show low prompt-cache reuse. |
 
 ### Work with large codebases
 
@@ -875,8 +892,8 @@ The Agent Customizations editor provides a unified marketplace experience (Previ
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/concepts/language-models.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/concepts/language-models
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/concepts/language-models.md
-- **SHA256_FINGERPRINT**: `1c0b54a2651b12908760b4c9c19e1b3d5ea11562b34554b29fa4b94111210058`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.566011+00:00
+- **SHA256_FINGERPRINT**: `08d127cabfbaed2d45ad3d5c5edbfb00ccadd131f75a4c4dd5aee0cdb9eae5b0`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:48.605487+00:00
 ---
 
 **MetaDescription**: Understand language models, tokens, context limits, and model choices for AI tasks in VS Code.
@@ -967,21 +984,23 @@ You can switch approaches at any time. For setup steps, see [Choose and configur
 
 Auto model selection in GitHub Copilot routes each request to a single model based on task complexity and availability. It respects your organization's [model access settings](https://docs.github.com/en/copilot/how-tos/use-ai-models/configure-access-to-ai-models) and avoids models excluded by administrator or data-residency policies.
 
-In [Copilot harness sessions](/docs/agents/run/agent-harnesses.md#copilot), **Copilot Fusion** can replace **Auto** when dynamic Auto tiers are enabled and offered to your account. Learn how to [use auto model selection](/docs/agent-customization/language-models.md#use-auto-model-selection) or read [About Copilot auto model selection](https://docs.github.com/en/copilot/concepts/auto-model-selection) in the GitHub documentation.
+In [Copilot harness sessions](/docs/agents/run/agent-harnesses.md#copilot), **Copilot Fusion** can replace **Auto** when dynamic Auto tiers are enabled and offered to your account. Learn how to [use auto model selection](/docs/agent-customization/automatic-model-selection.md#use-auto-model-selection) or read [About Copilot auto model selection](https://docs.github.com/en/copilot/concepts/auto-model-selection) in the GitHub documentation.
 
 ### Copilot Fusion
 
 Copilot Fusion is a model orchestration system rather than an individual model. Unlike Auto, which picks one model per request, Fusion can coordinate multiple models across passes, such as drafting, critiquing, and revising, and return one final response. Because each pass processes tokens, Fusion can take longer and consume more [AI credits](#ai-credits-and-model-costs) than a single-model request.
 
-Learn how to [use Copilot Fusion](/docs/agent-customization/language-models.md#use-copilot-fusion) or read [GitHub Copilot Fusion](https://docs.github.com/en/copilot/concepts/models/copilot-fusion) in the GitHub documentation.
+Learn how to [use Copilot Fusion](/docs/agent-customization/automatic-model-selection.md#use-copilot-fusion) or read [GitHub Copilot Fusion](https://docs.github.com/en/copilot/concepts/models/copilot-fusion) in the GitHub documentation.
 
 ### Model routers
 
 `feature(model-routers)`
 
-A model router applies routing criteria that you define, matching recurring task descriptions to your chosen models, thinking effort, context size, and route guidance. Routing and guidance are model-driven, so they guide model selection without guaranteeing a specific outcome or cost.
+A model router selects from routes you define for recurring work. Each route describes the requests it should handle and the model to use, with optional thinking effort, context size, and guidance for the agent. Unlike Auto or Fusion, which choose models for you, a router uses your own model choices and routing criteria.
 
-Learn how to [create and use a model router](/docs/agent-customization/language-models.md#use-model-routers).
+Use a router when you already have model preferences for different tasks and want to reuse them. For example, choose a reasoning model for multi-file changes and a faster model for small edits. Routing and guidance are model-driven, not guarantees about the result or its cost.
+
+Model routers are available in VS Code Insiders for Copilot harness sessions. Learn how to [create and use a model router](/docs/agent-customization/automatic-model-selection.md#use-model-routers).
 
 ### AI credits and model costs
 
@@ -1322,15 +1341,15 @@ Neither replaces permission controls or your review of the result. For detailed 
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/overview.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/overview
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/overview.md
-- **SHA256_FINGERPRINT**: `d21223101dc039840b5bae536c993651c6dc478fe5d428f25a60b9f28eb8b461`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.782435+00:00
+- **SHA256_FINGERPRINT**: `538866b5da564ecaf013e7d147a9a23010f78c5e01f607ef6b907956d948dad5`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:48.990993+00:00
 ---
 
 **MetaDescription**: Choose AI workflows, models, and agents in VS Code, from inline suggestions to remote sessions.
 
 # Build with AI in VS Code
 
-Use as much or as little AI as your task needs in Visual Studio Code. Get suggestions as you type, collaborate with an agent beside your code, tests, and debugger, or coordinate tasks across projects in the Agents window. Combine these approaches as your work changes.
+Use as much or as little AI as your task needs in Visual Studio Code. Get suggestions as you type, collaborate with an agent beside your code, tests, and debugger, or coordinate concurrent and multi-day tasks in the Agents window. Combine these approaches as your work changes.
 
 Choose models from multiple providers and work with the Copilot, [product.prodname_anthropic_claude_short], or [product.prodname_openai_codex_short] agent harness, using a supported account or your own API key. A harness provides the tools and workflow around a model. Customizations and plugins help you tailor agents to your work.
 
@@ -1356,6 +1375,7 @@ Continuity lets you pick up agent work across supported interfaces without start
 </div>
 
 * **Need to connect an account first:** [Set up GitHub Copilot](/docs/setup/copilot.md) or review [other AI access options](/docs/setup/copilot.md#other-ai-access-options).
+* **Want help as you type without starting a chat:** Try [inline suggestions](/docs/editing/ai-powered-suggestions.md) for code completions and next-edit suggestions directly in the editor.
 * **Prefer to start with your own code:** [Explore a codebase without changing files](/docs/agents/guides/explore-a-codebase.md), then verify the explanation against your code.
 * **Have a specific coding task:** [Find a step-by-step guide](/docs/agents/guides/overview.md) for bugs, features, testing, refactoring, or customization.
 * **Not sure which AI feature to use:** Check the [AI features cheat sheet](/docs/agents/reference/ai-features-cheat-sheet.md#choose-a-feature) to match a task to its feature and first action.
@@ -1386,7 +1406,7 @@ Switch between different experiences depending on your task, and [continue agent
         <i class="codicon codicon-hubot" aria-hidden="true"></i>
         <div>
             <p><strong>Delegate and coordinate work</strong></p>
-            <p>Assign tasks and manage agent sessions across projects in the Agents window.</p>
+            <p>Juggle concurrent tasks and track multi-day agent sessions within one repository or across projects in the Agents window.</p>
         </div>
     </a>
 </div>
@@ -1397,8 +1417,8 @@ An [agent](/docs/agents/concepts/agents.md) uses a model and tools to find relev
 |-----------|----------|-----------------|----------------|
 | [Inline suggestions](/docs/editing/ai-powered-suggestions.md) | Staying in flow while typing completions and next edits. | Active editor file. | Single edit at cursor. |
 | [Inline chat](/docs/chat/inline-chat.md) | Focused edits or terminal commands without leaving your code. | Selected code or active terminal. | One focused prompt at a time. |
-| [Chat view](/docs/agents/run/chat-view.md) | Collaborating with an agent beside your editor, debugger, tests, and terminal. | Current workspace. | Supports multiple chats and background sessions. |
-| [Agents window](/docs/agents/run/agents-window.md) | Delegating, monitoring, and reviewing agent sessions across repositories. | Multiple projects, worktrees, or remote hosts. | Designed for parallel sessions, worktrees, and PR review. |
+| [Chat view](/docs/agents/run/chat-view.md) | Collaborating with an agent beside your editor, debugger, tests, and terminal on focused workspace tasks. | Current workspace. | Supports multiple chats and background sessions. |
+| [Agents window](/docs/agents/run/agents-window.md) | Switching between concurrent tasks, tracking ongoing multi-day sessions, and coordinating work across repositories. | One repository, multiple projects, worktrees, or remote hosts. | Designed for parallel sessions, Inbox triage, worktrees, and PR review. |
 
 For routine work, save a prompt as an [automation](/docs/agents/run/automations.md). Run it locally on a schedule, or use cloud automations `feature(cloud-automations)` for scheduled or event-triggered repository work that continues while your computer is off. Review a manual run before enabling recurring work.
 
@@ -1417,7 +1437,7 @@ For a first agent task, [use the quickstart](/docs/agents/quickstart.md) without
 
 ## Continue across interfaces and machines
 
-Continuity means picking up agent work across supported interfaces and machines without starting over. Choose where you interact with an agent while its workspace and execution stay on the host. Session support and requirements differ by harness and destination.
+You don't need remote or cloud setup to start working with agents locally. When you're ready to pick up agent work across supported interfaces and machines without starting over, choose where you interact with an agent while its workspace and execution stay on the host. Session support and requirements differ by harness and destination.
 
 | Where you want to work | Start here |
 |------------------------|------------|
@@ -1736,15 +1756,15 @@ Yes. In the Local session's chat input, open the **Session Target** dropdown and
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/setup/copilot.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/setup/copilot
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/setup/copilot.md
-- **SHA256_FINGERPRINT**: `a219dd9dfbcebd37d4568281e173a9df71b9fac98df8d24a77d7e1fdd607d0d0`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.958054+00:00
+- **SHA256_FINGERPRINT**: `fb2ac5c9b4b990d6bfabaf909111357173b0585050e57e83ed2accd11197f69c`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.788549+00:00
 ---
 
 **MetaDescription**: Set up GitHub Copilot in VS Code, understand billing and data use, and manage your account.
 
 # Set up GitHub Copilot in VS Code
 
-Use this guide to sign in to GitHub Copilot in Visual Studio Code and manage your account. If you already have Copilot access, sign in with that GitHub account.
+Use this guide to sign in to GitHub Copilot in Visual Studio Code and manage your account. If you already have Copilot access, sign in with that [product.prodname_github] account.
 
 To use another provider's account or your own API key, see [other AI access options](#other-ai-access-options).
 
@@ -1758,109 +1778,101 @@ Start with your own code or a guided sample project.
 
 ## Before you start
 
-Review these account, usage, and data-handling details before you send project content to an AI model:
+Review these account, workspace, usage, and data-handling details before you send project content to an AI model:
 
-* **Account access**: the recommended setup uses a GitHub account with a Copilot plan. If your employer provides Copilot, use the account and policies for your organization. Without a plan, signing in enrolls an eligible account in Copilot Free.
-* **Usage and billing**: models accessed through Copilot consume AI credits from your Copilot plan. Learn about [AI credits and model costs](/docs/agents/concepts/language-models.md#ai-credits-and-model-costs).
-* **Monitor usage**: open the Copilot status dashboard from the VS Code Status Bar to view the percentage of your monthly allowance that you used. Learn [how to monitor usage and what happens when you reach a limit](/docs/agents/agent-troubleshooting/faq.md#how-can-i-monitor-my-copilot-usage).
+* **Workspace Trust**: trust your project folder when prompted. [Restricted Mode](/docs/editing/workspaces/workspace-trust.md) blocks Copilot setup and prevents agents from running tools or editing files.
+* **Account access**: the recommended setup uses a [product.prodname_github] account with a Copilot plan. If your employer provides Copilot, use the account and policies for your organization. Without a plan, signing in enrolls an eligible account in Copilot Free.
+* **Usage and billing**: models accessed through Copilot consume AI credits from your Copilot plan. Both Copilot Free and paid individual plans such as [copilot.copilot_pro_short], [copilot.copilot_pro_plus_short], and [copilot.copilot_max_short] include a monthly AI credits allowance. Learn about [AI credits and model costs](/docs/agents/concepts/language-models.md#ai-credits-and-model-costs).
+* **Monitor usage**: open the Copilot status dashboard from the VS Code Status Bar to view the percentage of your monthly allowance that you used. Keep **Auto** model selection active to balance quality and credit usage, or learn [how to monitor usage and what happens when you reach a limit](/docs/agents/agent-troubleshooting/faq.md#how-can-i-monitor-my-copilot-usage).
 * **Data handling**: review the [GitHub Copilot Trust Center](https://resources.github.com/copilot-trust-center/) and your organization's policies before you send work code. VS Code [telemetry settings](/docs/configure/telemetry.md) are separate from AI-provider data handling.
 
 ## Set up GitHub Copilot
 
 Follow these steps to get started with Copilot in VS Code:
 
-1. Hover over the Copilot icon in the Status Bar and select **Use AI Features**.
+1. Start sign-in using one of these entry points:
 
-1. Choose a sign-in method and follow the prompts.
+    * Select **Sign In** in the VS Code title bar.
+    * Select the **Accounts** menu in the Activity Bar, and then select **Sign in to use GitHub Copilot**.
+    * Select the Copilot icon in the Status Bar.
+    * Alternatively, open the Chat view with **Toggle Chat** and select **Sign In** in the signed-out notification.
+
+1. If you have an untrusted project folder open and VS Code prompts you to trust the workspace, trust the folder so setup and agent tools can run.
+
+1. Choose a sign-in method in the dialog (**[product.prodname_github]**, **Google**, **Apple**, or **GHE.com**) and follow the prompts in your browser.
 
     * If you already have a Copilot subscription for your account, VS Code uses that subscription.
 
     * If you don't have a Copilot subscription yet, you sign up for the [Copilot Free plan](https://github.com/github-copilot/signup) and get a monthly allowance of inline suggestions and AI credits. Learn more about the different [GitHub Copilot plans](https://docs.github.com/en/copilot/get-started/plans).
 
-After signing in, confirm that the Copilot icon in the Status Bar shows your active status. If you arrived here from a quickstart or guide, return to it now, or pick a starting path from [Next steps](#next-steps).
+After signing in, confirm that the Copilot icon in the Status Bar shows your active status. If sign-in fails or your organization restricts access, review the [AI troubleshooting guide](/docs/agents/agent-troubleshooting/troubleshooting.md) or contact your organization administrator. If you arrived here from a quickstart or guide, return to it now, or pick a starting path from [Next steps](#next-steps).
 
 > [!IMPORTANT]
-> Telemetry in your free version of GitHub Copilot is currently enabled. By default, code suggestions that match public code, including code references in the VS Code and [github.com](https://github.com/copilot) experience, are allowed. You can opt out of telemetry data collection by disabling telemetry in VS Code by setting ``telemetry.telemetryLevel`` to `off`, or you can adjust both telemetry and code suggestion settings in [Copilot Settings](https://github.com/settings/copilot).
+> When you sign up for Copilot Free, code suggestions that match public code (including code references in VS Code and on [github.com](https://github.com/copilot)) and product-improvement data use are enabled by default. You can change these preferences anytime in [Copilot Settings](https://github.com/settings/copilot). Separately, to opt out of VS Code and Microsoft extension telemetry, set ``telemetry.telemetryLevel`` to `off`.
 
 ## Use Copilot with a GHE account
 
-If your Copilot subscription is associated with a GitHub Enterprise (GHE) account, you can sign in to Copilot in VS Code with your GHE credentials.
+If your Copilot subscription is associated with a [product.prodname_github] Enterprise (GHE) account, you can sign in to Copilot in VS Code with your GHE credentials.
 
-1. If you haven't already, hover over the Copilot icon in the Status Bar and select **Use AI Features**.
+1. Start sign-in using any entry point from [Set up GitHub Copilot](#set-up-github-copilot), such as selecting **Sign In** in the title bar or **Sign in to use GitHub Copilot** from the **Accounts** menu.
 
-1. In the sign in dialog, choose **Continue with GHE.com** and provide your GHE instance URL and credentials.
+1. In the sign-in dialog, choose **Continue with GHE.com**, enter your GHE.com instance name or HTTPS URL, and sign in with your enterprise credentials.
 
-If you need to switch between a GitHub.com account and a GHE account, see [Use a different GitHub account per workspace or profile](#use-a-different-github-account-per-workspace-or-profile) for instructions.
+If enterprise sign-in or authorization fails:
+
+* Verify your GHE.com instance URL and confirm that you are signed in to the account assigned a Copilot seat.
+* Confirm with your organization administrator that GitHub Copilot and editor policies are enabled for your enterprise account.
+* Review [Using GitHub Copilot with an account on GHE.com](https://docs.github.com/en/copilot/managing-copilot/configure-personal-settings/using-github-copilot-with-an-account-on-ghecom) and [collect network diagnostics](/docs/agents/agent-troubleshooting/troubleshooting.md#collect-network-diagnostics) if you work behind a corporate proxy or firewall.
+
+If you need to switch between a [product.prodname_github].com account and a GHE account, see [Use a different [product.prodname_github] account per workspace or profile](#use-a-different-github-account-per-workspace-or-profile) for instructions.
 
 ## Other AI access options
 
-To use another provider's account, follow the [[product.prodname_anthropic_claude] setup](/docs/agents/run/agent-harnesses.md#claude) or [[product.prodname_openai_codex] setup](/docs/agents/run/agent-harnesses.md#codex). To connect a model with your own API key, follow the [bring your own key (BYOK) setup](/docs/agent-customization/model-providers.md#bring-your-own-language-model-key). These routes have their own requirements. Some agent workflows without GitHub sign-in are experimental.
+To use another provider's account, follow the [[product.prodname_anthropic_claude] setup](/docs/agents/run/agent-harnesses.md#claude) or [[product.prodname_openai_codex] setup](/docs/agents/run/agent-harnesses.md#codex). To connect a model with your own API key, follow the [bring your own key (BYOK) setup](/docs/agent-customization/model-providers.md#bring-your-own-language-model-key) and run the [BYOK verification checks](/docs/agent-customization/model-providers.md#verify-your-byok-setup) after adding a model. These routes have their own requirements. Some agent workflows without [product.prodname_github] sign-in are experimental.
 
 Access through another provider's credentials follows that provider's usage, billing, and data-handling terms. Compare [harness authentication and billing options](/docs/agents/run/agent-harnesses.md#requirements-and-setup).
 
 BYOK can provide chat access without a Copilot plan, but it doesn't replace the GitHub Copilot service for inline suggestions, semantic search, or embeddings.
 
 > [!NOTE]
-> [product.prodname_anthropic_claude_short] and [product.prodname_openai_codex_short] harnesses are disabled when [Copilot enterprise-managed settings apply](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability), even with separate provider credentials. Contact the IT team that deployed the settings to discuss access.
+> [product.prodname_anthropic_claude_short] and [product.prodname_openai_codex_short] harnesses are disabled by default when [Copilot enterprise-managed settings apply](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability), even with separate provider credentials, unless your administrator explicitly permits them. Contact the IT team that deployed the settings to discuss access.
 
-## Use a different GitHub account with Copilot
+## Use a different [product.prodname_github] account with Copilot
 
-If your Copilot subscription is associated with another GitHub account, follow these steps to sign out of your GitHub account in VS Code, and sign in with another account.
+If your Copilot subscription is associated with another [product.prodname_github] account, sign out of your current [product.prodname_github] account in VS Code and sign in with the other account.
 
-1. Select the **Accounts** menu in the Activity Bar, and then select **Sign out** for the account you're currently signed in with.
+1. Select the **Accounts** menu in the Activity Bar, select your current [product.prodname_github] account, and then select **Sign Out**.
 
-    ![Accounts menu in VS Code, showing the option to sign out of the current GitHub account.](images/copilot/vscode-accounts-menu-signout.png)
+    ![Screenshot showing the Accounts menu in VS Code with the Sign Out option for the current [product.prodname_github] account.](images/copilot/vscode-accounts-menu-signout.png)
 
-1. Sign in to your GitHub account using any of the following methods:
+1. Sign in to your other [product.prodname_github] account using any entry point from [Set up GitHub Copilot](#set-up-github-copilot):
 
-    * Select **Sign in to use Copilot** from the Copilot menu in the Status Bar.
+    * Select **Sign In** in the title bar, or select the Copilot icon in the Status Bar.
 
-        ![Sign in to use Copilot from the Copilot status menu.](images/copilot/copilot-signedout-sign-in.png)
+        ![Screenshot showing the Sign In button highlighted in the VS Code title bar when signed out.](images/copilot/copilot-signedout-sign-in-2026120101.png)
 
-    * Select the **Accounts** menu in the Activity Bar, and then select **Sign in with GitHub to use GitHub Copilot**.
+    * Select the **Accounts** menu in the Activity Bar, and then select **Sign in to use GitHub Copilot**.
 
-        ![Accounts menu in VS Code, showing the option to sign in with GitHub to use GitHub Copilot.](images/copilot/vscode-accounts-menu.png)
+    * Run the **Chat: Use AI Features with Copilot for free** command in the Command Palette (``Shortcut: workbench.action.showCommands``).
 
-    * Run the **GitHub Copilot: Sign in** command in the Command Palette (``Shortcut: workbench.action.showCommands``).
+## Use a different [product.prodname_github] account per workspace or profile
 
-## Use a different GitHub account per workspace or profile
+You can use different [product.prodname_github] accounts for Copilot per VS Code workspace or profile. This is useful if you use Copilot with different accounts for work and personal projects, or if you want to use different accounts for different extensions that use [product.prodname_github] authentication.
 
-You can use different GitHub accounts for Copilot per VS Code workspace or profile. This is useful if you use Copilot with different accounts for work and personal projects, or if you want to use different accounts for different extensions that use GitHub authentication.
+Follow these steps to choose which account to use within your [product.prodname_github] authentication provider. This configuration is saved per workspace and per profile.
 
-Follow these steps to configure which GitHub account to use for Copilot. This configuration is saved per workspace and per profile.
+1. In the **Accounts** menu in the Activity Bar, select **Manage Extension Account Preferences**.
+1. Select **GitHub Copilot** from the list of extensions.
+1. Choose the [product.prodname_github] account you want to use for Copilot in the current workspace and profile.
 
-* For GitHub.com accounts:
-
-    1. In the Accounts menu in the Activity Bar, select **Manage Extension Account Preferences**
-    1. Select **GitHub Copilot Chat** from the list of extensions
-    1. Choose the GitHub account you want to use for Copilot in the current workspace and profile
-
-* For GHE.com accounts:
-
-    > [!TIP]
-    > If you only want to use a GHE account for Copilot, follow the steps in [Use Copilot with a GHE account](#use-copilot-with-a-ghe-account) to sign in with your GHE account.
-
-    1. Run **Preferences: Open User Settings (JSON)** or **Preferences: Open Workspace Settings (JSON)** from the Command Palette (``Shortcut: workbench.action.showCommands``)
-
-    1. Add the following setting to specify GitHub Enterprise as the authentication provider for Copilot:
-
-        ```json
-        "github.copilot.advanced": {
-            "authProvider": "github-enterprise"
-        }
-        ```
-
-    1. Re-sign in to your GitHub Enterprise account if you're not already signed in
+> [!NOTE]
+> **Manage Extension Account Preferences** switches accounts within a single authentication provider ([product.prodname_github].com or GHE.com). To use a GHE.com account, follow [Continue with GHE.com](#use-copilot-with-a-ghe-account) first. Only if an existing GHE.com workspace does not detect your enterprise authentication provider, add `"github.copilot.advanced": { "authProvider": "github-enterprise" }` to your user or workspace `settings.json` file and sign in again.
 
 ## Remove AI features from VS Code
 
 You can disable the built-in AI features in VS Code with the ``chat.disableAIFeatures`` setting, similar to how you configure other features in VS Code.
 
-This setting disables and hides features like chat or inline suggestions in VS Code and disables the Copilot extension. You can configure the setting at the workspace or user level.
-
-## Disable AI features for a workspace
-
-To disable AI features for a specific workspace, configure the ``chat.disableAIFeatures`` setting in workspace settings. This setting is available in the Settings editor (``Shortcut: workbench.action.openSettings``), or you can edit the `settings.json` file in the workspace.
+This setting disables and hides features like chat and inline suggestions in VS Code and disables the Copilot extension. You can configure it at the user or workspace level in the Settings editor (``Shortcut: workbench.action.openSettings``) or in `settings.json`.
 
 ## Next steps
 
@@ -1995,8 +2007,8 @@ observation, or a user-facing interruption classification.
 # DOCUMENT_SOURCE: microsoft_vscode::src/vs/workbench/contrib/chat/common/plugins/AGENTS_PLUGINS.md
 - **CANONICAL_URL**: https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/chat/common/plugins/AGENTS_PLUGINS.md
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/chat/common/plugins/AGENTS_PLUGINS.md
-- **SHA256_FINGERPRINT**: `7bb89cade6c9dd419700881411bb1c3ca214998f80b21177dcf3890b5d852bb8`
-- **LAST_VERIFIED_UTC**: 2026-11-14T05:39:37.170869+00:00
+- **SHA256_FINGERPRINT**: `0510411157b5d5bb51aa8f4be2796653af1cfabef919c8cbae7bdd0df91cf4b1`
+- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:53.113989+00:00
 ---
 
 # Agent Plugins Architecture
@@ -2140,7 +2152,8 @@ Manages the catalog of available and installed plugins:
 
 - **Fetch** — reads `chat.plugins.marketplaces` config (GitHub shorthand, Git URLs, or file URIs), fetches `marketplace.json` from each, and returns parsed `IMarketplacePlugin` entries.
 - **Installed storage** — persists `{ pluginUri, relativePath?, enablementUri?, marketplace, name? }` entries in `agent-plugins/installed.json`. Managed plugins resolve `relativePath` against the current plugin home so moving a portable installation does not invalidate them; external plugins retain absolute URIs. Escaping relative paths fall back to `pluginUri` and are removed or replaced with a valid managed path during migration. Descendant paths preserve plugin-directory casing and use the same casing policy as containment, including on macOS. Legacy entries under the current home and relocated absolute URIs are migrated at startup and after external edits. The store serializes its own file operations and preserves pending local changes instead of publishing stale migration results. Migration uses the file service's existing modification-time and etag checks; detected conflicts are reloaded and rescheduled. This is best-effort protection, not a cross-process transaction: same-size edits, unchanged timestamps, and changes after validation can still be overwritten. A stable `enablementUri` preserves each profile's enablement decisions through `IAgentPluginEnablementService`, including in-window profile switches and after another profile rewrites the shared manifest. Updates that move an installation transfer this identity from its previous recorded URI; a stale update whose source was already removed retains the target's established identity.
-- **Trust** — marketplace canonical IDs must be explicitly trusted before install proceeds (`chat.plugins.trustedMarketplaces.v1`).
+- **Trust** — marketplace canonical IDs must be explicitly trusted before install proceeds (`chat.plugins.trustedMarketplaces.v1`). Generic Git repository paths are case-sensitive for identity, deduplication, and strict marketplace policy matching; only GitHub.com owner/repository identities are case-folded. Host names remain case-insensitive.
+- **Trust upgrade** — legacy generic Git trust IDs were lowercased and cannot safely be migrated to an exact repository. Generic Git sources require one-time approval again when no strict policy applies; new approvals use a `case-sensitive:` prefix in the trust store. Existing GitHub approvals and strict-policy authorization are unchanged. Path case includes the `.git` suffix: `Catalog.GIT` may be a different repository from `Catalog.git` on a generic Git host, even though both suffixes are recognized by the parser.
 - **Auto-update** — checks eligible installed marketplaces approximately every 24 hours and reports their canonical IDs through `marketplacesWithUpdates`. Managed `extraKnownMarketplaces.<name>.autoUpdate` values override `extensions.autoUpdate` for that marketplace; undefined entries inherit the global setting. Checks and updates are restricted to enabled marketplaces and still enforce `strictKnownMarketplaces`.
 - **GitHub discovery and caching** — uses the shared anonymous GitHub client, resolving the configured ref (or `main` when omitted) once per discovery and reading definition candidates at that immutable commit. Parsed catalogs retain their 8-hour persisted cache. On a cache miss, ref resolution can revalidate a shared ETag with GitHub; forced refresh bypasses both the catalog cache and ref ETag caching. Raw definition downloads are uncached. Private repositories retain clone-based discovery.
 - **GitHub request priority** — user-requested discovery uses the interactive lane. Metadata hydration, recommendation checks, and automatic updates use the background lane for both ref resolution and definition downloads, independently of whether the catalog cache is bypassed.
@@ -2175,7 +2188,7 @@ Each `PluginSourceKind` has a strategy that knows how to compute cache paths, pr
 | `Npm` | `npm install` in terminal | `<cacheRoot>/npm/<sanitized-package>/` |
 | `Pip` | `pip install` in terminal | `<cacheRoot>/pip/<package>/` |
 
-Unpinned marketplace repositories use `<cacheRoot>/<host>/<path>`. Ref-specific marketplace repositories use the isolated `<cacheRoot>/.marketplace-repositories/<host>/<path>/ref_<ref>` namespace so one cache variant cannot delete another. Storage-indexed legacy locations remain usable while valid.
+GitHub marketplace repositories use `<cacheRoot>/<host>/<path>` when unpinned and the isolated `<cacheRoot>/.marketplace-repositories/<host>/<path>/ref_<ref>` namespace when pinned. Storage-indexed legacy GitHub locations remain usable while valid. Generic Git marketplaces use `<cacheRoot>/.marketplace-repositories/git/<identity-digest>`, with a lowercase hexadecimal digest of the complete case-preserving canonical ID, including any ref. This isolates repository, suffix, and ref case variants on case-insensitive filesystems. Ambiguous legacy Git cache paths and index entries are not reused; repositories are cloned into the new namespace without deleting old installations.
 
 ## Configuration & Storage Keys
 

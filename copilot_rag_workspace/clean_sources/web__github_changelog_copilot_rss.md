@@ -1,71 +1,71 @@
 # GitHub Copilot Official Changelog Feed
 
+## Targeted organization model rules are closing down
+- **Date**: Tue, 01 Dec 2026 22:10:45 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-01-deprecation-of-org-model-targeting-rules-preview/
+
+We are closing down the preview of targeted organization model rules for Copilot Business and Copilot Enterprise on github.com and GHE.com. Support for Copilot targeted model rules ends on January 12...
+The post Targeted organization model rules are closing down appeared first on The GitHub Blog .
+
+## Upcoming GitHub platform limits protect the customer experience
+- **Date**: Tue, 01 Dec 2026 21:10:28 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-01-upcoming-github-platform-updates-to-protect-the-customer-experience/
+
+Starting January 5, 2027, GitHub will introduce platform limits for key enterprise and organization capabilities. These limits are intended to help maintain platform stability, availability, and perf...
+The post Upcoming GitHub platform limits protect the customer experience appeared first on The GitHub Blog .
+
+## The GitHub command palette, rebuilt
+- **Date**: Tue, 01 Dec 2026 20:08:10 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-01-a-rebuilt-command-palette-is-now-generally-available/
+
+GitHub's command palette has been rebuilt from the ground up, and it's now generally available. After five years in feature preview, the rebuilt palette brings keyboard-first navigation and search to...
+The post The GitHub command palette, rebuilt appeared first on The GitHub Blog .
+
+## Deprecating redirect URI fragments for OAuth and GitHub Apps
+- **Date**: Mon, 30 Nov 2026 23:04:03 +0000
+- **URL**: https://blog.github.com/changelog/2026-11-30-deprecating-redirect-uri-fragments-for-oauth-and-github-apps/
+
+Starting February 1, 2027, GitHub will reject OAuth authorization requests that use a redirect URI containing a URL fragment. If your app’s callback URL includes a fragment, remove it now to avoid di...
+The post Deprecating redirect URI fragments for OAuth and GitHub Apps appeared first on The GitHub Blog .
+
 ## Claude Opus 4.8 (fast) deprecated on November 30, 2026
 - **Date**: Mon, 30 Nov 2026 21:12:27 +0000
-- **URL**: https://github.blog/changelog/2026-11-30-claude-opus-4-8-fast-deprecated-on-november-30-2026
+- **URL**: https://blog.github.com/changelog/2026-11-30-claude-opus-4-8-fast-deprecated-on-november-30-2026/
 
-As of today, November 30, 2026, we have deprecated Claude Opus 4.8 (fast) across all GitHub Copilot experiences (including Copilot Chat, inline edits, ask and agent modes, and code completions)....
+As of today, November 30, 2026, we have deprecated Claude Opus 4.8 (fast) across all GitHub Copilot experiences (including Copilot Chat, inline edits, ask and agent modes, and code completions).
 The post Claude Opus 4.8 (fast) deprecated on November 30, 2026 appeared first on The GitHub Blog .
 
 ## Automation and more in GitHub Copilot for JetBrains
 - **Date**: Mon, 30 Nov 2026 19:59:59 +0000
-- **URL**: https://github.blog/changelog/2026-11-30-automation-and-more-in-github-copilot-for-jetbrains
+- **URL**: https://blog.github.com/changelog/2026-11-30-automation-and-more-in-github-copilot-for-jetbrains/
 
-This update brings automation, more model options, and expanded change review to GitHub Copilot for JetBrains. It also makes settings easier to navigate and chat sessions more reliable. What’s new...
+This update brings automation, more model options, and expanded change review to GitHub Copilot for JetBrains. It also makes settings easier to navigate and chat sessions more reliable.
 The post Automation and more in GitHub Copilot for JetBrains appeared first on The GitHub Blog .
+
+## GitHub Code Quality enablement and disablement fixes
+- **Date**: Mon, 30 Nov 2026 19:41:45 +0000
+- **URL**: https://blog.github.com/changelog/2026-11-30-github-code-quality-enablement-and-disablement-fixes/
+
+We’ve fixed bugs that prevented your organization-level GitHub Code Quality settings from consistently taking effect across repositories. These bugs could leave Code Quality running and incurring cha...
+The post GitHub Code Quality enablement and disablement fixes appeared first on The GitHub Blog .
+
+## npm batch approval releases for staged packages
+- **Date**: Mon, 30 Nov 2026 17:36:51 +0000
+- **URL**: https://blog.github.com/changelog/2026-11-30-npm-batch-approval-releases-for-staged-packages/
+
+npm’s Staged Publishing Plans let package maintainers bundle multiple staged versions—up to one version per package—into a single grouped batch and release them together under one two-factor authenti...
+The post npm batch approval releases for staged packages appeared first on The GitHub Blog .
 
 ## Copilot code review billing will default to the organization
 - **Date**: Wed, 25 Nov 2026 22:18:03 +0000
-- **URL**: https://github.blog/changelog/2026-11-25-copilot-code-review-billing-will-default-to-the-organization
+- **URL**: https://blog.github.com/changelog/2026-11-25-copilot-code-review-billing-will-default-to-the-organization/
 
-If you haven’t chosen how to bill Copilot code review for members with a Copilot license, those reviews will be billed to your organization starting December 30, 2026. To keep...
+If you haven’t chosen how to bill Copilot code review for members with a Copilot license, those reviews will be billed to your organization starting December 30, 2026. To keep billing unchanged, sele...
 The post Copilot code review billing will default to the organization appeared first on The GitHub Blog .
 
-## Connect Supabase, Box, Calendly, and more to Copilot
-- **Date**: Wed, 18 Nov 2026 22:04:50 +0000
-- **URL**: https://github.blog/changelog/2026-11-18-connect-supabase-box-calendly-and-more-to-copilot
+## More predictable notifications on GitHub.com
+- **Date**: Tue, 24 Nov 2026 16:40:59 +0000
+- **URL**: https://blog.github.com/changelog/2026-11-24-more-predictable-notifications-on-github-com/
 
-You can now connect eight more services to Copilot using GitHub-verified MCP servers, or connectors, available in public preview. They join more than 25 services you can already connect, like...
-The post Connect Supabase, Box, Calendly, and more to Copilot appeared first on The GitHub Blog .
-
-## Gemini 4 Neon in GitHub Copilot
-- **Date**: Wed, 18 Nov 2026 21:49:21 +0000
-- **URL**: https://github.blog/changelog/2026-11-18-gemini-4-neon-in-github-copilot
-
-Gemini 4 Neon is now generally available in GitHub Copilot. It is designed for agentic coding, multistep tool use, and knowledge work. According to Google, Gemini 4 Neon delivers quality...
-The post Gemini 4 Neon in GitHub Copilot appeared first on The GitHub Blog .
-
-## Customize GitHub Copilot for your team
-- **Date**: Wed, 18 Nov 2026 16:00:13 +0000
-- **URL**: https://github.blog/changelog/2026-11-18-customize-github-copilot-for-your-team
-
-You can now share the GitHub Copilot plugins your team relies on without asking every member to repeat the same setup. Team customizations are generally available for organization teams. Team...
-The post Customize GitHub Copilot for your team appeared first on The GitHub Blog .
-
-## OpenAI’s GPT-6.2 Astra and GPT-6.2 Sol now available
-- **Date**: Tue, 17 Nov 2026 20:20:29 +0000
-- **URL**: https://github.blog/changelog/2026-11-17-openais-gpt-6-2-astra-and-gpt-6-2-sol-now-available
-
-OpenAI’s GPT-6.2 Astra and GPT-6.2 Sol are now generally available in GitHub Copilot. Both models are designed for agentic coding and code review, with stronger coding judgment than earlier GPT-6...
-The post OpenAI’s GPT-6.2 Astra and GPT-6.2 Sol now available appeared first on The GitHub Blog .
-
-## GitHub Copilot Fusion updates: more availability, benchmarks, and models
-- **Date**: Tue, 17 Nov 2026 18:04:48 +0000
-- **URL**: https://github.blog/changelog/2026-11-17-github-copilot-fusion-updates-more-availability-benchmarks-and-models
-
-Today, we’re expanding GitHub Copilot Fusion with new models, available on more Copilot surfaces, and results on two public Terminal-Bench leaderboards, giving you more ways to use Fusion and compare...
-The post GitHub Copilot Fusion updates: more availability, benchmarks, and models appeared first on The GitHub Blog .
-
-## GitHub Copilot app, Microsoft Ignite releases
-- **Date**: Tue, 17 Nov 2026 18:03:42 +0000
-- **URL**: https://github.blog/changelog/2026-11-17-github-copilot-app-microsoft-ignite-releases
-
-Copilot is most useful when it can work where you do. The GitHub Copilot app now supports your Azure DevOps repositories, your GitHub Enterprise Server instance, and the browser you’re...
-The post GitHub Copilot app, Microsoft Ignite releases appeared first on The GitHub Blog .
-
-## Copilot code review: Adaptive effort, secret detection, and more
-- **Date**: Tue, 17 Nov 2026 18:02:05 +0000
-- **URL**: https://github.blog/changelog/2026-11-17-copilot-code-review-adaptive-effort-secret-detection-and-more
-
-GitHub Copilot code review now helps you catch more issues earlier, with less effort. Adaptive matches review depth to each pull request, so routine changes get a quick pass and...
-The post Copilot code review: Adaptive effort, secret detection, and more appeared first on The GitHub Blog .
+Starting December 1, 2026, we’re migrating notifications on GitHub.com over the course of a week to make subscriptions more predictable, correct unexpected behavior, and support the growing scale of...
+The post More predictable notifications on GitHub.com appeared first on The GitHub Blog .
