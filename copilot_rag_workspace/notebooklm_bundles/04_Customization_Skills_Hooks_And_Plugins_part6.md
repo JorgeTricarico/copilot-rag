@@ -1,5 +1,5 @@
 # COMPENDIO RAG NOTEBOOKLM: 04_Customization_Skills_Hooks_And_Plugins_part6
-- **Generado (UTC)**: 2026-12-02T10:26:58.332595+00:00
+- **Generado (UTC)**: 2026-12-03T14:46:41.280796+00:00
 - **Total Palabras**: 79,886 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
@@ -9705,8 +9705,8 @@ Yes, you can use BYOK models, including local models, without a Copilot plan and
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agent-customization/overview.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agent-customization/overview
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agent-customization/overview.md
-- **SHA256_FINGERPRINT**: `491bb6b97427f47899ccd297f430e9bc7fa55a83f75d6b7efb05ea968f0f9f63`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.463274+00:00
+- **SHA256_FINGERPRINT**: `f0f40825f7693e78687166e4360a5a2ccbf471aeafcf3a37a2fc681603129fc0`
+- **LAST_VERIFIED_UTC**: 2026-12-03T14:46:35.047950+00:00
 ---
 
 **MetaDescription**: Find, create, and manage agent customizations for a session's harness, workspace, and environment in VS Code.
@@ -9823,7 +9823,7 @@ After installation, complete any publisher setup and [verify the customization](
 
 The **Browse** page appears when a marketplace source is available. Marketplace discovery is enabled by default with ``chat.customizations.marketplace.enabled``.
 
-If **Browse** isn't available, check that the setting is enabled and your organization permits **Editor preview features**. Disabling that policy forces the unified **Browse** experience and Copilot connectors off. See [organization and enterprise settings](/docs/enterprise/manage-ai-settings.md#use-github-organization-and-enterprise-settings).
+If **Browse** isn't available, check that the setting is enabled and your organization permits **Editor preview features**. Disabling that policy forces the unified **Browse** experience and Copilot connectors off. See [organization and enterprise settings](/docs/enterprise/manage-ai-settings.md#github-organization-and-enterprise-settings).
 
 The experimental GitHub Feed source is enabled by default for harnesses that provide marketplace search. Local sessions don't provide this source, and organization policy can restrict access. Use the ``chat.customizations.marketplace.sources.publicFeed.enabled`` setting to show or hide this source. For plugin discovery without the unified **Browse** page, follow the [plugin installation guide](/docs/agent-customization/agent-plugins.md#install-a-plugin-from-a-marketplace).
 

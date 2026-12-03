@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 05_Workflows_Planning_And_Remote_AHP
-- **Generado (UTC)**: 2026-12-02T10:26:58.355243+00:00
-- **Total Palabras**: 175,363 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-03T14:46:41.338505+00:00
+- **Total Palabras**: 175,174 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -5014,145 +5014,104 @@ You have explored a repository in VS Code and continued the same cloud-hosted ta
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/add-a-feature.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/add-a-feature
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/add-a-feature.md
-- **SHA256_FINGERPRINT**: `b97753feb5cdbdc7838fa14a6ac54d5f3e20fb336c66bf06a3143a293941d0ad`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.587341+00:00
+- **SHA256_FINGERPRINT**: `b6c30e71be7ef1844cc58118d46381fe4f7da653fd70b0ff66c74516179eae2e`
+- **LAST_VERIFIED_UTC**: 2026-12-03T14:46:35.063841+00:00
 ---
 
-**MetaDescription**: Add a feature to an existing project with an agent in VS Code, from a reviewed plan to a tested change.
+**MetaDescription**: Add a feature to an existing project with an agent in VS Code, from planning with /plan to reviewing and testing changes.
 
 # Add a feature to an existing project
 
-Adding a feature means more than generating new code. The change needs to fit the project's structure, preserve existing behavior, and have evidence that it works.
+Adding a feature means more than generating new code. The change needs to fit the project's structure, preserve existing behavior, and have test evidence that it works.
 
-In this guide, you use an agent to research a small feature in your own repository, review its plan, implement the change, and prepare the verified result for a pull request. You don't need to create custom agents or instructions first.
+In this guide, you use an agent in VS Code to plan a small multi-file feature in your own repository, implement the reviewed plan with controlled tool approvals, review the diffs and test results, and prepare the change for a pull request. You don't need custom agents or instructions to follow this workflow.
 
-The example adds an optional title filter to a paginated issues API. Adapt the prompts and acceptance criteria to a feature in your project. No particular framework or sample project is required.
-
-For a practice project, complete [Fix an API bug with an agent](/docs/agents/guides/fix-a-bug-with-agents.md) first, then continue with its `pagination-bug` repository and `issues-api.js` file. Finish and commit the pagination fix before adding the filter, rather than using the buggy starting version.
+<video src="images/add-a-feature/add-a-feature-demo-2026120301.mp4" title="Video showing adding a feature in the Chat view: planning with /plan, refining the plan with feedback, reviewing multi-file diffs and inline links, and verifying the live app." controls muted></video>
 
 ## Prerequisites
 
-**Project:** Your repository (or the completed sample from [Fix an API bug](/docs/agents/guides/fix-a-bug-with-agents.md)). **Harness:** Copilot. **Interface:** Chat view.
+**Project:** Your repository. **Harness:** Copilot. **Interface:** Chat view.
 
 * [Set up GitHub Copilot](/docs/setup/copilot.md).
 * Open a trusted repository with a working development environment and existing tests.
 * Choose a small feature with an observable result. If you're unfamiliar with the implementation, [explore the codebase](/docs/agents/guides/explore-a-codebase.md) first.
 * Preserve unrelated work and create a [development branch](/docs/sourcecontrol/branches-worktrees.md) using your team's normal workflow.
 
-For this guide, work in the current folder on that branch. Review the [recommended security baseline](/docs/agents/run/security.md#recommended-security-baseline) before letting an agent work in an existing project.
+Review the [recommended security baseline](/docs/agents/run/security.md#recommended-security-baseline) before letting an agent run commands or edit files in an existing project.
 
-## 1. Define the feature
+## 1. Plan the feature with /plan
 
-Describe what should change, what must stay the same, and how you will check the result. Avoid requests such as "add search" that leave important behavior for the agent to invent.
-
-For the example API, the feature brief is:
-
-| Requirement | Expected behavior |
-|---|---|
-| Optional filter | `GET /issues?q=<text>` returns issues whose titles contain the text, ignoring case. |
-| Empty filter | A missing, empty, or whitespace-only `q` preserves the unfiltered result. Leading and trailing whitespace is trimmed. |
-| Pagination | Filtering happens before pagination. The existing `total` field counts all matching issues, not only the current page. |
-| No matches | Return the existing response shape with an empty issues list and `total` equal to zero. |
-| Compatibility | Keep the existing ordering, page numbering, page size, validation, and response fields. |
-| Scope | Reuse the current API and test framework. Don't add a UI, dependencies, or a new search service. |
-
-Check that these assumptions match your API before using the prompts. For example, if your API doesn't expose a `total` field, decide how clients should determine the result count rather than adding a field unintentionally.
-
-## 2. Establish the baseline
+Start by describing what should change, what must stay the same, and how you will test the result. Avoid vague requests such as "add filters" that leave important behavior for the agent to invent.
 
 1. Open the [Chat view](/docs/agents/run/chat-view.md) and start a new chat.
-1. Select **Copilot** from the **Session Target** UI control and select the **Agent** role. Keep **Manual permissions** selected.
-1. Ask the agent to inspect the implementation and testing conventions without editing:
+1. Keep **Copilot** selected as the **Session Target**, **Agent** as the role, and **Manual permissions** enabled.
+1. Optionally, select **Maximize Secondary Side Bar** in the Chat view title bar so you have more room to read the plan.
+1. Run `/plan` with concrete requirements, constraints, and test expectations. Adapt this prompt to a feature in your repository:
 
     ```prompt
-    Find the issues-list endpoint, its pagination logic, and related
-    tests. Identify an existing optional query parameter to use as a
-    pattern, if one exists. Report the relevant files and commands for
-    running the targeted tests and related suite.
-    Do not edit files, install dependencies, or run commands yet.
+    /plan Add an author filter dropdown next to the destination search on the
+    blog page, plus an empty state with a Clear filters button when no posts
+    match.
+
+    Requirements:
+    - Filter posts by both destination text and selected author, ignoring case
+      and leading or trailing spaces in the destination query.
+    - Populate the author dropdown dynamically from the existing posts, with an
+      "All authors" default option that preserves current behavior.
+    - Reuse the existing filter helper module and add unit tests covering author
+      filtering, combined destination and author filters, empty queries, and no
+      matches.
+    - Keep the existing styling patterns and do not add dependencies.
     ```
 
-1. Review the identified files and commands. Ask the agent to run the existing tests for the affected area, and inspect the actual output.
+1. Answer any clarifying questions the agent asks as it inspects your project.
+1. When the **Review Plan** card appears, select **Open Full Plan** to inspect the affected files, approach, and verification steps in the editor.
+1. Check that the plan names real files, reuses existing helpers, and covers both new behavior and regressions. If anything is missing or out of scope, enter revisions in the card's feedback box and select **Submit Feedback** before approving.
 
-    If you're continuing from the bug tutorial, run `node issues-api.js test` in the `pagination-bug` folder. Keep the pagination regression tests as part of the baseline.
+Learn more about refining and saving plans in [Plan work with agents](/docs/agents/run/planning.md).
 
-Resolve failures that prevent you from validating the feature before you continue. Record unrelated baseline failures separately so that they aren't confused with regressions from the change.
+## 2. Implement the plan and approve tool calls
 
-## 3. Review a plan before editing
+Once the plan matches your expectations, start implementation and stay in control of side effects such as terminal commands:
 
-Provide the agreed feature brief and ask for a plan:
+1. Select **Implement Plan** on the **Review Plan** card.
+1. If you maximized the Chat view, select **Restore Secondary Side Bar** so you can watch edits and inspect files side by side.
+1. Review each tool approval prompt that appears under **Manual permissions**, such as running your project's unit tests or type checks. Inspect the exact command before selecting **Allow Once** or saving a scoped approval for the session.
 
-```prompt
-Plan the optional title filter described in the feature brief.
-Identify the implementation and test files to change, existing helpers
-to reuse, and any API documentation that needs updating.
+If the agent proposes a broader refactor or changes unrelated behavior, send a focused correction rather than letting scope expand. For repeated failures or unwanted changes, see [Get an agent back on track](/docs/agents/guides/get-agent-back-on-track.md).
 
-Include tests for missing, empty, and whitespace-only filters, trimmed
-input, mixed-case matches, no matches, and filtering before pagination.
-Preserve the existing response shape, ordering, and pagination behavior.
+## 3. Review edits and verify behavior
 
-Identify unresolved decisions and compatibility risks. Do not edit files.
-Wait for my approval before implementing.
-```
+A completion message isn't evidence that the feature works. Inspect the changed code, test output, and live behavior directly.
 
-You can also use the dedicated [planning workflow](/docs/agents/run/planning.md) to create and refine the plan. An instruction to wait for approval doesn't change the session's tool permissions.
+1. Select the inline file and symbol links in the chat response to jump directly to the updated helper logic, UI components, and tests in the editor.
+1. Use the [working set](/docs/agents/run/review-code-edits.md#review-pending-edits-with-the-working-set) above the chat input to step through pending diffs across files and select **Keep** or **Undo** as you verify each change.
+1. Check the actual test output and confirm that tests assert the agreed requirements rather than skipping cases or weakening existing assertions:
 
-Review whether the plan follows the code you inspected. It should name actual files, account for existing clients, and explain how tests demonstrate the acceptance criteria. Resolve ambiguities before approving it.
+    * Existing default behavior is unchanged when the new option isn't selected.
+    * New behavior and combined interactions work as specified.
+    * Edge cases such as empty inputs and zero matches are covered and render cleanly.
 
-For example, check that pagination tests use enough matching records to span multiple pages. A test with only one matching record might not detect filtering that happens after pagination.
+1. Run your project's required build, lint, or type checks, and exercise the feature yourself in the running app or API.
 
-## 4. Implement the approved change
+When a check fails, compare the output against your requirements before changing either the test or the implementation.
 
-Ask the agent to implement only the agreed scope:
+## 4. Prepare the change for review
 
-```prompt
-Implement the approved plan using this project's existing patterns.
-Add tests for the agreed acceptance criteria and update the API
-documentation. Do not add dependencies or refactor unrelated code.
+1. Open the **Source Control** view to review the complete diff, including tests, documentation, and any untracked files. Confirm that every change supports the approved feature.
+1. Optionally, ask the agent for a concise review summary grounded in the actual diff and checks:
 
-Run the targeted tests, then the related suite. Report the commands,
-pass and fail counts, and any checks that were skipped or could not run.
-If the plan needs to change, explain why and wait for my decision.
-```
+    ```prompt
+    Summarize this change for a pull request. Explain the user-visible
+    behavior, how existing behavior is preserved, and the validation we ran.
+    List any checks that were not run or remaining limitations. Base the
+    summary on the actual diff and command output, not only the plan.
+    Do not commit or publish anything.
+    ```
 
-Review tool requests and the changing files as the agent works. If it discovers a shared dependency or proposes a broader API change, revisit the plan rather than letting the scope expand implicitly.
+1. Commit the intended changes and open a pull request through your team's normal workflow.
 
-If the agent changes unrelated behavior, send a focused correction. For repeated failures or unwanted changes, use the [agent recovery guide](/docs/agents/guides/get-agent-back-on-track.md).
-
-## 5. Verify the feature and existing behavior
-
-A completion message isn't evidence that the feature works. Inspect the tests and their output, then exercise the behavior yourself.
-
-For the example API:
-
-1. Use known test data with mixed-case titles, nonmatching titles, and enough matches for more than one page.
-1. Compare a request without `q` with the baseline. Existing clients should receive the same behavior.
-1. Check empty, whitespace-only, and padded filter values against the agreed rules.
-1. Request each page of the filtered results. Verify the expected issue IDs, ordering, total count, and absence of gaps or duplicates.
-1. Check a filter with no matches and confirm the response shape is unchanged.
-1. Repeat the existing invalid-page checks to confirm that the feature didn't weaken validation.
-
-Run the project's required build, type check, or lint checks as appropriate. If a check can't run, record the reason and arrange verification in the required environment before treating the feature as complete.
-
-When a test fails, compare the result with the feature brief before changing either the test or implementation. Don't accept weakened assertions or skipped tests merely to obtain a passing result.
-
-## 6. Prepare the change for review
-
-[Review the complete diff](/docs/agents/run/review-code-edits.md), including tests, documentation, and untracked files. Confirm that every change supports the approved feature and that no unrelated work is included.
-
-Ask the agent for a review summary:
-
-```prompt
-Summarize this change for a pull request. Explain the user-visible
-behavior, how compatibility is preserved, and the validation performed.
-List checks that were not run and any remaining limitations. Base the
-summary on the actual diff and command output, not only the plan.
-Do not commit or publish anything.
-```
-
-Review the summary, commit the intended changes, and open a pull request through your team's normal process. Address review feedback with the same scope and acceptance criteria, then rerun the affected checks.
-
-You now have a feature whose implementation, tests, and review summary can be compared with an explicit set of requirements.
+You now have a reviewed, tested feature whose plan, code edits, and verification evidence all trace back to an explicit set of requirements.
 
 ## Next steps
 
@@ -6474,17 +6433,19 @@ You now have one tested change assembled from two independently reviewed tasks, 
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/explore-a-codebase.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/explore-a-codebase
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/explore-a-codebase.md
-- **SHA256_FINGERPRINT**: `49cfebb6847b8fab886d668ed7dff769f56315a9f5d7c1d3768c7941fe7dc17e`
-- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:48.754467+00:00
+- **SHA256_FINGERPRINT**: `f6b57b3a270fb3a299c137235bee1f864d68e102eb46f1c6769780b11d04b285`
+- **LAST_VERIFIED_UTC**: 2026-12-03T14:46:35.073711+00:00
 ---
 
-**MetaDescription**: Explore a codebase with an agent in VS Code, trace a behavior, and verify explanations against source code.
+**MetaDescription**: Explore a codebase with an agent in VS Code, inspect how a feature works, and evaluate trade-offs before editing code.
 
 # Explore a codebase with an agent
 
-Before you change an unfamiliar project, you need to know where its behavior is implemented and how to verify it. An agent can help you find entry points, follow calls across files, and locate relevant tests. Treat its explanation as a starting point to check against the code, not as an authoritative description of the project.
+Before you change an unfamiliar project, you need to understand how it is structured, where a behavior is implemented, and what trade-offs the current design makes. An agent can help you map the architecture, trace a feature across files, locate relevant tests, and weigh alternatives before you write code. Treat its explanation as a starting point to check against the source, not as an authoritative description of the project.
 
-In this guide, you investigate one behavior in an existing repository without editing it. You finish with a map of the relevant code, supporting source references, and a list of questions to resolve before making a change.
+In this guide, you investigate an existing repository without editing files. You move from a high-level architecture overview to a targeted code trace, verify claims directly in the editor, and evaluate pros, cons, and alternatives for a future change.
+
+<video src="images/explore-a-codebase/explore-a-codebase-demo-2026120201.mp4" title="Video showing exploring a codebase in the Chat view, mapping the architecture with a diagram, following inline links to verify code and tests, and weighing trade-offs." controls muted></video>
 
 ## Prerequisites
 
@@ -6492,106 +6453,78 @@ In this guide, you investigate one behavior in an existing repository without ed
 
 * [Set up GitHub Copilot](/docs/setup/copilot.md).
 * Open the repository you want to explore in VS Code.
-* Choose a question about the project, such as how a request is authorized, how a form saves data, or where an API response is assembled.
+* Have a feature or behavior in mind that you want to understand or extend, such as search filtering, request authorization, or data persistence.
 
-Review the [security guidance for working with agents](/docs/agents/run/security.md) before you trust or run unfamiliar code. You don't need to install dependencies or run the application to begin reading its source.
+Review the [security guidance for working with agents](/docs/agents/run/security.md) before you trust or run unfamiliar code. You don't need to install dependencies or run the application to start reading its source.
 
-## 1. Define the question
+## 1. Map the overall architecture
 
-Start with one behavior rather than asking the agent to explain the entire repository. A bounded question makes it easier to check whether the explanation is complete.
+Start with a broad view of the project so you know where application code, shared modules, configuration, and tests live.
 
 1. Open the [Chat view](/docs/agents/run/chat-view.md) and start a new chat.
-1. Select **Copilot** from the **Session Target** UI control and select the **Ask** role. In the Copilot harness, **Ask** uses read-only tools and can't edit files or run state-changing commands.
-1. Describe the behavior you want to understand. Include an entry point if you know one, such as a route, command, or UI element.
+1. Keep **Copilot** selected as the **Session Target**, **Agent** as the role, and **Manual permissions** enabled.
 
-For example, adapt this prompt to an endpoint in your project:
+    > [!TIP]
+    > If you want read-only tools enforced so the session cannot edit files or run state-changing commands, switch the role to **Ask**. In the **Agent** role, telling the agent not to edit or run code in a prompt is an instruction, not a permission boundary. Review [permissions](/docs/agents/run/approvals.md) and tool activity as you work.
 
-```prompt
-Explain how a request to GET /issues becomes a paginated response in
-this repository. Start with the route registration and follow the
-implementation to the returned response.
+1. Optionally, select **Maximize Secondary Side Bar** in the Chat view title bar to give long explanations and diagrams more room.
+1. Ask for an architecture overview and a diagram:
 
-Cite the files and symbols that support your explanation.
-Separate facts you verified from assumptions and open questions.
-```
+    ```prompt
+    Give me a high-level overview of this project's architecture.
+    Explain the main directories, entry points, and how data flows
+    through the application, and include an architecture diagram.
+    Do not edit files or run commands.
+    ```
 
-> [!IMPORTANT]
-> If you switch to the **Agent** role (for example, to run tests later) or use a harness without a read-only role, remember that telling an agent not to edit or run code in a prompt is an instruction, not a permission boundary. Review the session's [permissions](/docs/agents/run/approvals.md) and tool activity. Don't assume that selecting manual permissions requires approval for every file edit.
+Review the overview to identify the area of the codebase you want to inspect next. If the repository contains multiple applications or packages, name the one you care about in your follow-up prompts.
 
-## 2. Find the relevant code
+## 2. Trace how a specific feature is implemented
 
-Ask the agent for a small map of the parts that answer your question:
+Next, narrow your focus to one concrete behavior. Include an entry point if you know one, such as a UI control, route, command, or folder.
 
-```prompt
-Identify the entry point, implementation modules, configuration, and
-tests relevant to this request. Explain each file's role and why it
-belongs in the investigation. Do not summarize unrelated directories
-or read secret values.
-```
-
-Open the referenced files as you read the answer. Check that:
-
-* The route or other entry point is registered in the application you are investigating.
-* The cited functions exist in the current checkout.
-* The implementation is active code, not an unused example, generated copy, or test fixture.
-* Any configuration claim names the configuration source without exposing credentials.
-
-If the repository contains multiple applications or implementations, identify which one you mean. Add the relevant files as [chat context](/docs/chat/copilot-chat-context.md) rather than asking the agent to search the entire repository again.
-
-## 3. Trace one path through the application
-
-Follow a concrete input from entry point to result. Replace the example values with a request that your application supports:
+For example, adapt this prompt to a feature in your repository:
 
 ```prompt
-Trace GET /issues?page=2 through the files you identified. Show where
-the page parameter is parsed and validated, how records are selected,
-and how the response is constructed.
-
-For each step, cite the relevant symbol and explain the input and
-output. Include error paths and any database or external-service
-boundary. If a dependency's implementation is unavailable, identify
-what you cannot verify. Do not edit files or execute project code.
+Explain how the destination search on the blog page filters posts.
+Trace the flow from the UI input through any helper functions to the
+rendered results, cite the relevant files and symbols, and list any
+tests that cover this behavior. Do not edit files or run commands.
 ```
 
-Check the connections, not only the individual functions. Verify that callers pass the values described, that the return value reaches the response, and that error handling follows the path the agent claims.
+As you read the response, verify its claims against the actual code:
 
-Ask focused follow-ups when the explanation skips a step:
+1. If you maximized the Chat view, select **Restore Secondary Side Bar** so you can view the conversation and editor side by side.
+1. Select the file and symbol links in the chat response to jump directly to the referenced code and tests in the editor.
+1. Check that:
+
+    * The entry point is active code, not an unused example, generated copy, or test fixture.
+    * Callers pass the expected values, return values reach the UI or response, and error paths match what the agent described.
+    * Cited tests actually assert the behavior you care about, rather than only matching by name.
+
+If the explanation skips a connection, ask a focused follow-up to locate the missing call site. Add key files as [chat context](/docs/chat/copilot-chat-context.md) if you want subsequent turns focused on a specific area.
+
+If you need runtime confirmation for tests, review the project's setup instructions and test command first. Only run commands in a repository you trust, either in the terminal yourself or through the **Agent** role with **Manual permissions**. Don't treat an unexecuted test as a passing check.
+
+## 3. Evaluate pros, cons, and alternatives
+
+Once you verify how the current implementation works, use the agent to surface design trade-offs, edge cases, and options before you commit to a change:
 
 ```prompt
-You identified the pagination helper, but have not shown how the route
-calls it. Find that call site and verify which default page value it
-receives. If you cannot find a connection, revise the explanation.
+Based on the implementation and tests we inspected, what are the pros,
+cons, and limitations of the current approach? Suggest practical
+alternatives if we need to extend this feature, and note any missing
+test coverage or risks to watch out for. Do not edit files.
 ```
 
-## 4. Check the explanation against tests
+Compare the suggested alternatives against your constraints, such as performance, maintainability, backward compatibility, and existing project patterns. Ask follow-up questions to probe assumptions or clarify which files an alternative would affect.
 
-Tests can provide examples of intended behavior and reveal cases that the implementation summary missed:
+## 4. Move from exploration to your next step
 
-```prompt
-Find tests for the request path we traced. List the inputs and expected
-results they check, with source references. Identify boundary cases
-that are not covered. Do not claim that the tests pass unless they
-have been run in this environment.
-```
+When you can locate the implementation, explain its key paths and edge cases, and weigh the trade-offs, you are ready to act on what you learned:
 
-Compare the assertions with the explanation and project documentation. A test name alone isn't evidence that the test checks the behavior.
-
-If you need runtime confirmation, first review the project's setup instructions and proposed test command. Only run code from a repository you trust, using appropriate local test resources. Run the test command yourself in the terminal, or switch from **Ask** to **Agent** with manual permissions if you want the agent to run it. Record the actual result and any environment limitations. Don't treat an unavailable service or an unexecuted test as a passing check.
-
-## 5. Record what you verified
-
-Ask for a concise summary you can use when planning your first change:
-
-```prompt
-Summarize what we verified about this behavior. Include the entry point,
-the implementation path, relevant tests and commands, and unresolved
-questions. Link each important claim to its source. Distinguish tests
-we inspected from tests we ran. Do not create or edit files.
-```
-
-Review the summary yourself. You should be able to locate the implementation, explain one successful and one error or boundary path, and identify how you would validate a change. If an important connection remains uncertain, resolve it with a maintainer or further investigation before editing.
-
-Keep the verified summary with your task. Promote stable project knowledge to shared documentation only after review, rather than saving an unchecked agent-generated architecture description.
+* To design and implement a change, stay in the session (or start a fresh chat with the key files attached) and ask for a plan before editing.
+* If you want to save architecture notes for your team, verify every file reference and claim against the source first rather than committing an unchecked AI summary.
 
 ## Next steps
 
@@ -6603,8 +6536,8 @@ Keep the verified summary with your task. Promote stable project knowledge to sh
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/fix-a-bug-with-agents.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/fix-a-bug-with-agents
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/fix-a-bug-with-agents.md
-- **SHA256_FINGERPRINT**: `1be82b22a069b4a5c2ee71e96f6d08a4852af4426a1da35151d5cc18c8cad9e6`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.702829+00:00
+- **SHA256_FINGERPRINT**: `90ee2d64fbf21b63f97873cc77d5a521b2d929cc67e893f0fddee16111007db7`
+- **LAST_VERIFIED_UTC**: 2026-12-03T14:46:35.045996+00:00
 ---
 
 **MetaDescription**: Fix an API bug with an agent in VS Code, add regression tests, and verify the result.
@@ -6970,7 +6903,7 @@ If you can't reproduce the issue or the expected behavior is unclear, resolve th
 
 ## Next steps
 
-* Continue with the fixed API and [add an optional title filter](/docs/agents/guides/add-a-feature.md). Use the same repository to practice planning and testing a feature while preserving the pagination behavior you verified.
+* [Add a feature to an existing project](/docs/agents/guides/add-a-feature.md) by planning with `/plan`, implementing, and reviewing tests and diffs.
 * Explore more ways to [add and validate tests with AI](/docs/agents/guides/test-code-with-ai.md).
 * Review how to [inspect, revise, and revert agent changes](/docs/agents/run/review-code-edits.md).
 
@@ -7166,8 +7099,8 @@ Reduce the need for recovery by making the intended outcome observable:
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/monitoring-agents.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/monitoring-agents
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/monitoring-agents.md
-- **SHA256_FINGERPRINT**: `0f60e2197638b5f3438035e03860e89b842c22f3f190e310a9e8c7211e1dfc13`
-- **LAST_VERIFIED_UTC**: 2026-12-01T01:29:45.791185+00:00
+- **SHA256_FINGERPRINT**: `9e5ee44307d58faef2eb3ca8ec79837b140e48867a117e95836162a1c540eba0`
+- **LAST_VERIFIED_UTC**: 2026-12-03T14:46:35.065872+00:00
 ---
 
 **MetaDescription**: Monitor GitHub Copilot agents in VS Code with OpenTelemetry traces, metrics, events, and identity controls.
@@ -7490,7 +7423,7 @@ When ``github.copilot.chat.otel.dbSpanExporter.enabled`` is `true`, Copilot Chat
 
 Enterprises can mandate OTel export configuration centrally through Copilot enterprise-managed settings, without each developer setting `OTEL_*` environment variables. Managed telemetry configuration applies to both the Copilot Chat extension and the Agent Host process. In addition to collector export, Copilot Agent Host sessions support a managed file destination.
 
-For delivery methods, configuration fields, client support, and precedence, see [`telemetry` in the enterprise-managed settings reference](https://docs.github.com/en/copilot/reference/enterprise-administrators/enterprise-managed-settings#telemetry). For the behavior specific to VS Code, see [Apply managed telemetry in VS Code](/docs/enterprise/manage-ai-settings.md#apply-managed-telemetry-in-vs-code).
+For delivery methods, configuration fields, client support, and precedence, see [`telemetry` in the enterprise-managed settings reference](https://docs.github.com/en/copilot/reference/enterprise-administrators/enterprise-managed-settings#telemetry). For the behavior specific to VS Code, see [Configure managed OpenTelemetry](/docs/enterprise/manage-ai-settings.md#configure-managed-opentelemetry).
 
 For Local harness sessions `feature(local-harness)`, VS Code automatically tries once per editor session to restart the extension hosts when a managed OTel configuration that enables export arrives after Copilot Chat starts. The restart can interrupt other extensions. If the automatic restart can't complete, or for later policy changes, select **Reload Window** when prompted.
 
@@ -7530,7 +7463,7 @@ After VS Code resolves a managed telemetry change, it restarts the local Agent H
 The exporter creates missing parent directories and appends one span per line. If it cannot resolve the path or write to the file, the Agent Host logs an error without blocking chat. It does not fall back to a collector. Apply your organization's access and retention controls to the exported files.
 
 > [!IMPORTANT]
-> A managed `filePath` takes precedence over collector configuration. While it is configured, Agent Host telemetry goes to the file instead of the collector, and [dynamic headers](#configure-dynamic-headers) do not apply. Include the file configuration in the [highest-precedence managed telemetry block](/docs/enterprise/manage-ai-settings.md#apply-managed-telemetry-in-vs-code).
+> A managed `filePath` takes precedence over collector configuration. While it is configured, Agent Host telemetry goes to the file instead of the collector, and [dynamic headers](#configure-dynamic-headers) do not apply. Include the file configuration in the [highest-precedence managed telemetry block](/docs/enterprise/manage-ai-settings.md#configure-managed-opentelemetry).
 
 To remove the managed file destination, remove `telemetry.filePath` from the effective managed configuration. After the change is applied, another configured collector or personal Agent Host exporter can become effective again. Removing `filePath` stops all export only when no other exporter is configured. To turn off Agent Host OTel export through managed settings, set `telemetry.enabled` to `false`.
 
@@ -8022,8 +7955,8 @@ Use these measurements as an optimization loop:
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/overview.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/overview
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/overview.md
-- **SHA256_FINGERPRINT**: `48b152064657aff0eac5a8548f7f292154e1515dfc63747042f1416512da6276`
-- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:48.892735+00:00
+- **SHA256_FINGERPRINT**: `af64a1f27b3ef3046e416a39aa50d4a330d0394cf3e6a9773111601aca078811`
+- **LAST_VERIFIED_UTC**: 2026-12-03T14:46:35.049912+00:00
 ---
 
 **MetaDescription**: Find agent tutorials and guides for VS Code by task, from a first app to testing and project workflows.
@@ -8075,8 +8008,8 @@ Each guide below lists the project, agent harness, and interface it uses. Follow
 | [Explore a codebase](/docs/agents/guides/explore-a-codebase.md) | Trace a behavior without editing files and verify explanations against source references. | Your repository, Copilot in the Chat view. |
 | [Fix an API bug](/docs/agents/guides/fix-a-bug-with-agents.md) | Reproduce a pagination bug, add a regression test, and review the fix. | Sample project (or your repository), Node.js 22 or later, Git, Copilot in the Chat view. |
 | [Debug a runtime failure](/docs/agents/guides/debug-runtime-failure.md) | Pair an agent with the debugger, stack traces, and logpoints to confirm a root cause and verify a fix. | Your repository with a reproducible failure and debugger extension, Copilot in the Chat view. |
-| [Add a feature](/docs/agents/guides/add-a-feature.md) | Add filtering to the sample pagination API, or plan, implement, and test a feature in your own project. | Completed bug sample or your repository with working tests, Copilot in the Chat view. |
-| [Refactor safely](/docs/agents/guides/refactor-safely.md) | Change code structure in reviewable steps while preserving existing behavior. | Your repository, Copilot in the Chat view. |
+| [Add a feature](/docs/agents/guides/add-a-feature.md) | Plan a feature with `/plan`, implement and approve tool calls, and review diffs and tests in your own project. | Your repository with working tests, Copilot in the Chat view. |
+| [Refactor safely](/docs/agents/guides/refactor-safely.md) | Plan a multi-file refactor with `/plan`, close regression test gaps, and verify callers, checks, and diffs while preserving behavior. | Your repository with working tests, Copilot in the Chat view. |
 | [Review a pull request](/docs/agents/guides/review-pull-request.md) | Inspect a pull request diff, address review comments or failing CI checks in an isolated worktree, verify fixes, and sync the branch. | Your [product.prodname_github]-backed repository, Copilot in the Agents window. |
 | [Work with Jupyter notebooks](/docs/agents/guides/notebooks-with-ai.md) | Create or edit a notebook, run cells, and review results. | Your data, the Jupyter extension, and a notebook kernel. |
 
@@ -8477,142 +8410,142 @@ Review the proposed configuration before confirming creation, then test the auto
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/refactor-safely.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/refactor-safely
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/refactor-safely.md
-- **SHA256_FINGERPRINT**: `61dcfae28459af699aa54ff5bdef1dd2bf7a77dab14fdf1c591cf444eae20275`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.761511+00:00
+- **SHA256_FINGERPRINT**: `e8fa295f207cd049ae58f86605ff923f746c86e61840e7832ae115bad8fc3ee6`
+- **LAST_VERIFIED_UTC**: 2026-12-03T14:46:35.056639+00:00
 ---
 
-**MetaDescription**: Refactor code with an agent in VS Code while preserving behavior through focused changes and regression checks.
+**MetaDescription**: Refactor code with an agent in VS Code, from planning with /plan to checking callers, tests, and diffs.
 
 # Refactor code without changing behavior
 
-A refactor changes how code is organized without changing what it does. An agent can help find repeated logic, propose a smaller structure, and update callers, but a cleaner-looking diff doesn't prove that the behavior is preserved.
+A refactor changes how code is organized without changing what it does. For a symbol rename or a single-function extraction, the editor's [language-aware refactoring actions](/docs/editing/refactoring.md) are faster and deterministic.
 
-In this guide, you define a bounded refactor in your own repository, establish regression coverage, make the change in reviewable steps, and verify that existing callers still work. The example extracts repeated query validation into a shared helper.
+Use an agent when a refactor spans multiple files or requires design decisions and coordinated updates, such as:
 
-For a symbol rename or a supported method extraction, prefer the editor's [language-aware refactoring actions](/docs/editing/refactoring.md). Use an agent when the task also needs investigation, design decisions, or coordinated edits that those actions don't cover.
+* Splitting an overgrown file or component into smaller, focused modules while preserving public exports.
+* Consolidating duplicated logic across files where callers have subtle edge-case differences.
+* Migrating callers across multiple files from a legacy internal helper or pattern to a cleaner interface.
+* Separating data-fetching or business logic from UI components or route handlers so you can test it independently.
+
+In this guide, you use an agent in VS Code to plan a multi-file refactor with `/plan`, close regression test gaps, apply changes with controlled tool approvals, and verify callers, checks, and diffs in your own repository.
+
+<video src="images/refactor-safely/refactor-safely-demo-2026120301.mp4" title="Video showing refactoring a blog page module in the Chat view: planning with /plan using Assisted permissions, inspecting multi-file diffs and inline links, and verifying unchanged behavior in the live app." controls muted></video>
 
 ## Prerequisites
 
 **Project:** Your repository. **Harness:** Copilot. **Interface:** Chat view.
 
 * [Set up GitHub Copilot](/docs/setup/copilot.md).
-* Open a trusted repository with a working development environment.
-* Identify a small area to improve and a concrete goal, such as removing duplicate validation while preserving API responses.
-* Preserve unrelated work and create a [development branch](/docs/sourcecontrol/branches-worktrees.md) for the refactor.
+* Open a trusted repository with a working development environment and existing tests.
+* Choose a bounded area to restructure, such as splitting a growing page module or consolidating duplicated logic. If the existing behavior is unclear, [explore the codebase](/docs/agents/guides/explore-a-codebase.md) first.
+* Preserve unrelated work and create a [development branch](/docs/sourcecontrol/branches-worktrees.md) using your team's normal workflow.
 
-Work in the current folder on that branch. If the existing behavior is unclear, [trace it through the codebase](/docs/agents/guides/explore-a-codebase.md) before changing its structure.
+Review the [recommended security baseline](/docs/agents/run/security.md#recommended-security-baseline) before letting an agent run commands or edit files in an existing project.
 
-## 1. Define what must stay the same
+## 1. Establish a baseline and plan the refactor with /plan
 
-Record the behavior that callers depend on:
+Before changing code structure, confirm your current tests and checks pass so you can distinguish pre-existing failures from regressions. Then use `/plan` to map callers, surface contract differences, and agree on a bounded plan.
 
-* Accepted inputs, defaults, and validation boundaries.
-* Return values, response shapes, and ordering.
-* Error types, status codes, and messages where they are part of the contract.
-* Side effects, such as state changes or external calls.
-* Public names and interfaces that other code consumes.
+1. Run your project's relevant tests and type checks in the terminal (or ask the agent to run them under **Manual permissions**) and record the baseline result.
+1. Open the [Chat view](/docs/agents/run/chat-view.md) (``Shortcut: workbench.panel.chat``) and start a new chat.
+1. Keep **Copilot** selected as the **Session Target**, **Agent** as the role, and **Manual permissions** enabled.
 
-For the example, the goal is to extract repeated pagination validation into a helper without changing page defaults, accepted values, error responses, or the order of validation. Exclude new API behavior and unrelated cleanup.
+    > [!TIP]
+    > For a multi-file refactor with repeated test and lint runs, consider switching to [**Assisted permissions**](/docs/agents/run/approvals.md#permission-levels) instead of **Manual permissions**. Assisted permissions uses a model to decide which actions can run automatically and which need your review.
 
-1. Open the [Chat view](/docs/agents/run/chat-view.md) and start a new chat.
-1. Select **Copilot** from the **Session Target** UI control and select the **Agent** role. Keep **Manual permissions** selected.
-1. Ask the agent to investigate the proposed refactor. Replace the placeholder with the relevant files or symbols:
+1. Optionally, select **Maximize Secondary Side Bar** in the Chat view title bar so you have more room to read the plan.
+1. Run `/plan` with your structural goal, the behavior that must stay the same, and what to exclude. Adapt this prompt to a refactor in your repository:
 
     ```prompt
-    Investigate the repeated pagination validation in <files-or-symbols>.
-    Compare the implementations and identify all known callers.
-    Report differences in defaults, accepted inputs, error behavior,
-    and side effects before proposing a shared helper.
+    /plan Refactor the blog page module to separate filter state and
+    post-list rendering into focused modules without changing behavior.
 
-    Cite the relevant code and tests. Identify callers or behavior you
-    cannot verify. Do not edit files or run project code.
+    Constraints:
+    - Preserve destination search, author filtering, empty-state reset,
+      public exports, and existing styling and DOM behavior.
+    - Check all callers and tests that import from the blog page or
+      filter helpers, and flag any subtle contract differences or missing
+      regression test coverage.
+    - Split the refactor into reviewable phases if multiple callers need
+      updates.
+    - Do not fix unrelated bugs, add dependencies, or reformat
+      untouched files.
     ```
 
-Review differences before deciding to consolidate the code. Similar-looking functions might intentionally have different contracts. Don't make them behave identically merely to remove duplication.
+1. Answer any clarifying questions the agent asks as it inspects your code and callers.
+1. When the **Review Plan** card appears, select **Open Full Plan** to inspect the proposed file layout, affected callers, test gaps, and verification steps in the editor.
+1. Check that similar-looking code isn't merged if callers rely on different defaults or error behavior, and that unrelated cleanup stays out of scope. If anything needs adjustment, enter revisions in the card's feedback box and select **Submit Feedback** before approving.
 
-## 2. Establish regression coverage
+Learn more about refining and saving plans in [Plan work with agents](/docs/agents/run/planning.md).
 
-Ask the agent to identify the existing test commands and run the relevant tests after you review the commands. Record their results before any implementation changes.
+## 2. Close regression test gaps before refactoring
 
-If the behavior isn't sufficiently covered, [add tests for the existing code](/docs/agents/guides/test-code-with-ai.md) first:
+If existing tests already cover the behavior you're restructuring, select **Implement Plan** on the **Review Plan** card and continue to [refactor with controlled approvals](#3-refactor-with-controlled-approvals-and-review-edits).
 
-```prompt
-Add regression tests for the behavior we agreed to preserve.
-Cover defaults, valid values, boundary and invalid inputs, and the
-observable results for each affected caller.
+If `/plan` identifies uncovered paths (for example, combined destination and author filters, empty-state resets, or caller error handling), add targeted regression tests before moving production code. Keeping test additions separate from structural edits makes both diffs easier to review.
 
-Use the existing test framework. Keep implementation code unchanged
-and expected results explicit. Run the new tests and the related
-existing tests, then report their actual results.
-```
+1. Select **Approve Plan Only** on the **Review Plan** card so you can establish test coverage first.
+1. Ask the agent to [add targeted tests for the existing behavior](/docs/agents/guides/test-code-with-ai.md) without changing production code:
 
-Review the assertions against requirements and documented behavior, not only against the current implementation. If you discover a likely bug, decide whether to fix it as a separate change. Don't silently turn a refactor into a behavior change or encode a known defect as the intended contract.
+    ```prompt
+    Before starting the refactor, add targeted regression tests for the
+    uncovered behavior identified in the plan: combined destination and
+    author filtering, clearing filters from the empty state, and
+    preserved default ordering.
 
-Review the test-only diff separately from the implementation refactor. Preserve this verified baseline in Git so you can compare or recover the changes later.
+    Use the existing test framework, keep production code unchanged,
+    and run the tests to confirm they pass against the current
+    implementation.
+    ```
 
-## 3. Choose a bounded plan
+1. Inspect the new assertions and confirm they verify observable behavior through public entry points rather than private implementation details.
+1. Commit the passing test-only diff to your branch so the upcoming refactor diff contains only structural changes.
 
-Ask for the smallest structure that achieves your goal:
+If adding tests exposes an existing bug, fix it in a separate change. Avoid silently turning a refactor into a behavior change.
 
-```prompt
-Propose a plan to extract the agreed validation into a shared helper.
-Name the files and callers to update, and identify the tests that
-verify each step. Preserve the contracts we recorded.
+## 3. Refactor with controlled approvals and review edits
 
-Reuse existing helpers if they already solve the problem. Do not add
-dependencies, redesign public interfaces, or reformat unrelated code.
-Wait for my approval before editing.
-```
+Once your baseline and plan are ready, apply the structural changes while keeping diffs reviewable:
 
-Check that the plan accounts for every known caller and explains any behavior differences that must remain. Ask the agent to separate independent cleanup from the required refactor.
+1. Start the refactor by selecting **Implement Plan** on the **Review Plan** card (or, if you approved the plan only to add tests first, ask the agent to implement the approved refactor plan). For a large refactor touching many files, ask the agent to work one phase at a time and run targeted tests after each phase.
 
-Prompts guide the agent but don't enforce access restrictions. Review the session's [permissions and tool approvals](/docs/agents/run/approvals.md) before implementation.
+1. If you maximized the Chat view, select **Restore Secondary Side Bar** so you can watch edits and inspect files side by side.
 
-## 4. Refactor in reviewable steps
+1. Review any tool approval prompts before letting the agent run commands. With **Assisted permissions**, routine test and lint checks can run automatically while higher-risk commands still ask for confirmation.
 
-After approving the plan, start with one small step:
+1. Select the inline file and symbol links in the chat response to verify how exports, imports, and callers changed.
 
-```prompt
-Implement the first approved step and run its targeted tests.
-Preserve the baseline assertions and public behavior. Stop after this
-step so I can review the diff before you update the remaining callers.
-Report any unexpected behavior or required plan change.
-```
+1. Use the [working set](/docs/agents/run/review-code-edits.md#review-pending-edits-with-the-working-set) above the chat input to step through pending diffs and select **Keep** or **Undo** as you verify each change.
 
-Inspect the diff and test output. Continue with the next step only after the current one is understood and validated.
+Watch for existing tests that were weakened or rewritten to match new code instead of preserving observable assertions. If scope expands or an edit goes in the wrong direction, send a focused correction or [restore a checkpoint](/docs/agents/run/review-code-edits.md#restore-a-checkpoint). See [Get an agent back on track](/docs/agents/guides/get-agent-back-on-track.md) for more recovery options.
 
-Keep the tests that exercise behavior through existing public entry points. New unit tests for a helper are useful, but they don't replace evidence that the original callers still work.
+## 4. Verify callers, checks, and the complete diff
 
-If tests depend on private implementation details that the refactor removes, review any necessary test updates separately. Preserve the observable expectations instead of rewriting the tests to match the new code automatically.
+A cleaner file structure doesn't prove that existing callers still work. Verify diagnostics, tests, and live behavior directly before committing.
 
-## 5. Check callers and compatibility
+1. Check the **Problems** view and run your project's build, type check, and lint commands to confirm there are no broken imports, missing exports, or type mismatches across callers.
 
-After the planned edits are complete:
+1. Run the targeted tests and the related test suite, then inspect the actual command output. Confirm that entry-point tests still pass without skipped cases or weakened assertions.
 
-1. Inspect all references to the changed symbols. Check imports, exports, configuration references, and callers outside the edited files.
-1. Run the targeted tests and the related suite, including tests for every affected caller.
-1. Run the project's applicable build, type check, and lint checks.
-1. Exercise representative valid and invalid inputs through the original entry points.
-1. Compare the results with the recorded baseline, including errors and side effects.
+1. Exercise key flows in the running app or API to confirm that user-visible behavior, edge cases, and error responses match your baseline.
 
-Source references and passing tests don't prove that external consumers are compatible. If a published API, package export, or persisted format is affected, verify it against the relevant consumer contracts. Defer the change if you can't establish the required compatibility.
+1. For complex or high-risk refactors, optionally ask for a read-only second opinion with [Rubber Duck](/docs/agents/run/review-code-edits.md#get-a-second-opinion-with-rubber-duck) `feature(rubber-duck)`:
 
-Treat unexecuted checks as unverified. Ask the agent to report environment failures or missing test resources rather than claiming completion.
+    ```prompt
+    /rubber-duck Review this refactor for subtle behavior changes,
+    missed callers, changed error handling, or weakened test assertions.
+    ```
 
-## 6. Review and keep the refactor
+1. Open the **Source Control** view to review the complete diff across all modified and untracked files. Check for unrelated formatting churn, stray dependency changes, or unintended edits to public interfaces.
 
-[Review the complete diff](/docs/agents/run/review-code-edits.md) against the goal and preserved behavior. Check for unrelated formatting, dependency changes, weakened tests, or accidental changes to defaults and error handling.
+1. Optionally, ask the agent for a concise pull request summary grounded in the actual diff and check output, then commit the verified changes.
 
-Ask for a concise summary of the structural change, callers checked, tests run, and remaining uncertainty. Verify that summary against the diff and command output before committing the intended changes.
-
-If behavior changed unexpectedly, stop and investigate. Use your version-control baseline or the [agent recovery workflow](/docs/agents/guides/get-agent-back-on-track.md) to recover unwanted edits without discarding unrelated work.
-
-You finish with a smaller or clearer implementation and evidence that the behavior you set out to preserve still holds.
+You finish with cleaner, better-scoped modules and concrete evidence from checks, tests, and diffs that existing behavior still holds.
 
 ## Next steps
 
-* [Add new behavior as a separate feature](/docs/agents/guides/add-a-feature.md).
-* [Set up a test-driven development workflow](/docs/agents/guides/test-driven-development-guide.md).
+* [Add a feature to an existing project](/docs/agents/guides/add-a-feature.md).
+* [Practice test-driven development with AI](/docs/agents/guides/test-driven-development-guide.md).
 
 
 ---
@@ -10150,8 +10083,8 @@ For unattended repository work, [cloud automations](/docs/agents/run/automations
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/reference/ai-settings.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/reference/ai-settings
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/reference/ai-settings.md
-- **SHA256_FINGERPRINT**: `ba436d5bd1f9169597940f61b0647f64730b74d628edae2b83bbd6282ca6a422`
-- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.109750+00:00
+- **SHA256_FINGERPRINT**: `349a343f330a3dee86e6d0d00870b1eaa80d6d033c982ef64e063793b0b343d5`
+- **LAST_VERIFIED_UTC**: 2026-12-03T14:46:35.062824+00:00
 ---
 
 **MetaDescription**: Configure AI features and agents in Visual Studio Code, including chat, agent sessions, dictation, and accessibility settings.
@@ -10566,7 +10499,7 @@ Learn how to [migrate agent customizations](/docs/agent-customization/migrate-cu
 | ``chat.customizations.marketplace.enabled`` _(Preview)_<br/>Show the unified [**Browse** page](/docs/agent-customization/overview.md#discover-and-install-existing-customizations-preview) when a marketplace source is available. When disabled, discovery remains in the existing customization management pages. | `true` |
 | ``chat.customizations.copilotConnectors.enabled`` `feature(copilot-connectors)`<br/>Control [Copilot connectors](/docs/agent-customization/copilot-connectors.md) in the unified marketplace and the availability of connected connector MCP servers in Copilot agent sessions. | `true` |
 
-Organization policy forces both settings off when **Editor preview features** is disabled. See [organization and enterprise settings](/docs/enterprise/manage-ai-settings.md#use-github-organization-and-enterprise-settings).
+Organization policy forces both settings off when **Editor preview features** is disabled. See [organization and enterprise settings](/docs/enterprise/manage-ai-settings.md#github-organization-and-enterprise-settings).
 
 ## Agent plugins settings
 
@@ -14603,8 +14536,8 @@ To disable Git configuration, credential, SSH agent, and GPG agent forwarding fo
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/manage-mcp-servers.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/manage-mcp-servers
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/manage-mcp-servers.md
-- **SHA256_FINGERPRINT**: `cb9c45b56fa0a7abfffc15869be2ecda10dae66253283e0734771335c95fa3e3`
-- **LAST_VERIFIED_UTC**: 2026-11-11T05:26:59.325402+00:00
+- **SHA256_FINGERPRINT**: `6315489475fc6647b4172704815b1e92e484dca454f593b703b61c3adab8f935`
+- **LAST_VERIFIED_UTC**: 2026-12-03T14:46:35.157407+00:00
 ---
 
 **MetaDescription**: Manage MCP servers in Copilot sessions and distinguish runtime controls from editor-managed connections.
@@ -14775,7 +14708,7 @@ Start with the symptom, then inspect the server output. A running server doesn't
 | Startup is blocked by trust. | Review the server configuration and [Workspace Trust](#mcp-server-trust). Don't bypass restricted mode for a repository you haven't reviewed. |
 | A Docker stdio server exits or doesn't connect. | Check its arguments. Don't use detached mode (`-d`), because the client needs the stdio connection. |
 | An HTTP server fails to connect or authenticate. | Check the endpoint and network access. Follow the publisher's sign-in instructions and inspect authentication errors without exposing credentials. |
-| An enterprise restriction blocks a server. | Ask your administrator to check the [managed MCP allowlist and registry precedence](/docs/enterprise/manage-ai-settings.md#managed-allowlists-and-registry-precedence). For editor-managed servers, registry membership alone does not override a managed allowlist. Deny rules and explicit MCP disablement still apply. Local configuration can't override organizational restrictions. |
+| An enterprise restriction blocks a server. | Ask your administrator to check the [managed MCP allowlist and registry precedence](/docs/enterprise/manage-ai-settings.md#managed-mcp-allowlists-and-registry-precedence). For editor-managed servers, registry membership alone does not override a managed allowlist. Deny rules and explicit MCP disablement still apply. Local configuration can't override organizational restrictions. |
 | The server runs, but its tools aren't available. | Check that the server is enabled, supports the selected harness, and exposes the expected tools. Review [available tool selection](/docs/agents/run/tools.md#manage-available-tools). |
 | A tool is available, but the agent doesn't call it. | Follow [An MCP tool is not being invoked](/docs/agents/agent-troubleshooting/chat-debug-view.md#an-mcp-tool-is-not-being-invoked) to inspect tool selection and the request. |
 
@@ -15001,8 +14934,8 @@ VS Code provides commands to view and manage local memory files in Local harness
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/move-to-copilot.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/move-to-copilot
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/move-to-copilot.md
-- **SHA256_FINGERPRINT**: `105ce83289b24387b0ed2a688bf3db2f9a667bf916ebf92dbe6f9db4930c356f`
-- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.518370+00:00
+- **SHA256_FINGERPRINT**: `b3eb0c29056b0d2a93b5d1d481cb1d1b5472b55133f27f06cd59487d7bb71102`
+- **LAST_VERIFIED_UTC**: 2026-12-03T14:46:35.156346+00:00
 ---
 
 **MetaDescription**: Move from the deprecated Local harness to Copilot in VS Code before February 2027.
@@ -15052,7 +14985,7 @@ Use the Copilot harness for new workflows, but review compatibility before repla
 
 ## Before you start
 
-* Update to your organization's current approved VS Code release. Check feature-specific prerequisites and any [managed minimum-version requirement](/docs/enterprise/manage-ai-settings.md#meet-minimum-version-requirements).
+* Update to your organization's current approved VS Code release. Check feature-specific prerequisites and any [managed minimum-version requirement](/docs/enterprise/manage-ai-settings.md#meet-minimum-vs-code-version-requirements).
 * Sign in with the GitHub account that has your approved Copilot access. Follow [Copilot setup](/docs/setup/copilot.md) or the [GHE.com account guidance](/docs/agents/run/agent-harnesses.md#copilot) as applicable.
 * Choose a small task that already works in the Local harness`feature(local-harness)`. Record the expected result, required tools, customizations, and approvals so you can compare the workflow after the switch.
 * Back up customization files and settings before changing them.
@@ -15139,7 +15072,7 @@ If you want to encourage adoption without requiring the harness yet, set the `Ch
 
 Configure the team's model and permission defaults separately from the harness requirement. For example, to make Copilot Fusion the starting model, set `model` to `"auto"` and choose a `fusionTier` of `"standard"`, `"high"`, or `"max"`. See [managed model defaults](/docs/enterprise/manage-ai-settings.md#set-managed-model-defaults) and [permission-level defaults](/docs/enterprise/manage-ai-settings.md#manage-permission-levels). A default sets the starting choice for a new conversation, not a restriction on later choices.
 
-Requiring the harness doesn't turn on sandboxing or add permission rules. Deploy those controls separately. Starting with VS Code 1.143, managed nonempty `permissions.deny` rules or `sandbox.enabled: true` also require the Copilot harness unless the temporary Local default applies. Other `permissions.*` settings and an empty deny list don't trigger that routing.
+Requiring the harness doesn't turn on sandboxing or add permission rules. Deploy those controls separately. Starting with VS Code 1.143, managed nonempty `permissions.deny` rules or `sandbox.enabled: true` also require the Copilot harness unless the temporary Local default applies. Other `permissions.*` settings and an empty deny list don't trigger that routing, although empty permission rule lists still affect [tool approvals in Copilot harness sessions](/docs/enterprise/manage-ai-settings.md#manage-permission-rule-lists).
 
 The separate [Claude and Codex availability rule](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability) depends on the presence of enterprise-managed settings, not only on the deny-list and sandbox routing triggers. Setting `temporaryAllowLocalHarness` to `true` doesn't override other restrictions.
 
@@ -15149,7 +15082,7 @@ After deployment, start a new editor chat and a new Agents window session. Confi
 
 Keep the existing controls that your organization still needs. Switching harnesses doesn't replace editor-specific device policies.
 
-* Use [Copilot enterprise-managed settings](/docs/enterprise/manage-ai-settings.md#use-copilot-enterprise-managed-settings) for supported runtime controls across clients. Follow GitHub's [setup guide](https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-enterprise/use-managed-settings/get-started) and [settings reference](https://docs.github.com/en/copilot/reference/enterprise-administrators/enterprise-managed-settings) for schemas, delivery methods, supported clients, and minimum versions.
+* Use [Copilot enterprise-managed settings](/docs/enterprise/manage-ai-settings.md#copilot-enterprise-managed-settings) for supported runtime controls across clients. Follow GitHub's [setup guide](https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-enterprise/use-managed-settings/get-started) and [settings reference](https://docs.github.com/en/copilot/reference/enterprise-administrators/enterprise-managed-settings) for schemas, delivery methods, supported clients, and minimum versions.
 * Use [device policies](/docs/enterprise/policies.md) for editor-specific controls.
 * Use GitHub organization and enterprise settings for account access, approved models, and feature availability. Check **Editor preview features** before piloting connectors or other features that require it.
 
@@ -15161,7 +15094,7 @@ Check policy delivery, supported client versions, and enforcement on every appro
 
 For remote and container sessions, check the machine or container where commands run, not only the connecting device. Confirm sandbox prerequisites and effective paths there. See [sandbox prerequisites](/docs/agents/run/agent-sandboxing.md#check-platform-availability) and [sandboxing in Dev Containers](/docs/agents/run/agent-sandboxing.md#use-sandboxing-in-dev-containers).
 
-Don't treat a sandbox device policy for the Local harness `feature(local-harness)` as a Copilot runtime control. Review [sandbox administration](/docs/enterprise/manage-ai-settings.md#configure-agent-sandboxing) and the [device-policy coverage differences](/docs/enterprise/manage-ai-settings.md#use-vs-code-device-policies).
+Don't treat a sandbox device policy for the Local harness `feature(local-harness)` as a Copilot runtime control. Review [sandbox administration](/docs/enterprise/manage-ai-settings.md#configure-agent-sandboxing) and the [device-policy coverage differences](/docs/enterprise/manage-ai-settings.md#vs-code-device-policies).
 
 ## Verify the workflow and controls
 

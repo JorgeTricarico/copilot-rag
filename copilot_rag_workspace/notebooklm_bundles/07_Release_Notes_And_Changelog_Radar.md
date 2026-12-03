@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 07_Release_Notes_And_Changelog_Radar
-- **Generado (UTC)**: 2026-12-02T10:26:58.363666+00:00
-- **Total Palabras**: 18,921 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-03T14:46:41.397570+00:00
+- **Total Palabras**: 18,955 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -491,8 +491,8 @@ We really appreciate people trying our new features as soon as they are ready, s
 # DOCUMENT_SOURCE: microsoft_vscode-docs::release-notes/v1_150.md
 - **CANONICAL_URL**: https://code.visualstudio.com/updates/v1_150
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/release-notes/v1_150.md
-- **SHA256_FINGERPRINT**: `95697e7f38a7b9b98c61f5ff67a611c0268d42b085f3f725db3d20eef0f02881`
-- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.755847+00:00
+- **SHA256_FINGERPRINT**: `59ca2d1b2c4c393878f90fc3e34d0a6f8854c12d4383a28fb47b89f93e82921e`
+- **LAST_VERIFIED_UTC**: 2026-12-03T14:46:35.165121+00:00
 ---
 
 **MetaDescription**: Learn what is new in Visual Studio Code 1.150 (Insiders)
@@ -503,13 +503,17 @@ Follow us on [LinkedIn](https://www.linkedin.com/showcase/vs-code), [X](https://
 
 ---
 
-_Last updated: December 1, 2026_
+_Last updated: December 3, 2026_
 
 Welcome to the 1.150  release of Visual Studio Code.
 
 Happy Coding!
 
 ---
+
+## December 2, 2026
+
+* Group typing into word-level undo steps in the experimental Markdown editor instead of undoing one character at a time. *[#328933: Markdown editor: Undo groups typing one character at a time](https://github.com/microsoft/vscode/issues/328933)*
 
 ## December 1, 2026
 
@@ -1480,14 +1484,14 @@ We really appreciate people trying our new features as soon as they are ready, s
 # DOCUMENT_SOURCE: vscode_insiders::endgame-plan_351147
 - **CANONICAL_URL**: https://github.com/microsoft/vscode/issues/351147
 - **RAW_SOURCE_URL**: https://github.com/microsoft/vscode/issues/351147
-- **SHA256_FINGERPRINT**: `7b6221ec1de3b01bf5598febf596d45a2ef8469c4bf81750275aa4b1e81ec78d`
-- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:58.200865+00:00
+- **SHA256_FINGERPRINT**: `3bd3c8bc261db724d211c2b1585b640a4361cf99954aa2e608b72720d44a109c`
+- **LAST_VERIFIED_UTC**: 2026-12-03T14:46:41.070645+00:00
 ---
 
 # VS Code Insiders Roadmap: 1.149.0 Endgame
 - **Issue Number**: #351147
 - **Category**: `endgame-plan`
-- **State**: open
+- **State**: closed
 - **Source Issue**: https://github.com/microsoft/vscode/issues/351147
 
 [Endgame guide](https://github.com/microsoft/vscode-internalbacklog/blob/main/guidelines/endgame-guide.md)
@@ -1565,21 +1569,21 @@ We really appreciate people trying our new features as soon as they are ready, s
 
 # Wednesday
 `@endgame-champ`:
-- [ ] Publish website so that in-product release notes are ready
-- [ ] Start Stable rollout to everyone (start percentage: `20%`, end time UTC: `6AM next Wednesday`)
-- [ ] Deploy vscode.dev
-  - [ ] Verify the [release candidate](https://dev.azure.com/monacotools/Monaco/_build?definitionId=276) `release/x.y` passed the sanity tests in the last step
-  - [ ] [Kick off deploy](https://dev.azure.com/monacotools/Monaco/_build?definitionId=276) (Branch `release/x.y`, Deployment Target `prod`, needs peer approval)
-- [ ] [Publish @vscode/chat-lib](https://dev.azure.com/monacotools/Monaco/_build?definitionId=683) (Branch `release/x.y`, Release Version `auto`; the release pipeline job requires two approvals)
-- [ ] Publish socials (ping Cynthia)
-- [ ] [Publish @types/vscode](https://github.com/microsoft/vscode/wiki/Publish-vscode-types) if you find type diffs after running the steps
-- [ ] Create an official release
-  - [ ] Create a tag (make sure you pull the release branch first): `git tag <x.y.z>`
-  - [ ] Push the tag: `git push origin <x.y.z>`
-  - [ ] Create a GitHub release: [Open the GitHub tags](https://github.com/microsoft/vscode/tags), and click far right ... > Create Release. Use the version as title <x.y.z> and use the release link `https://code.visualstudio.com/updates/v<x_y>` for the description
-- [ ] Close milestone (**do not** delete it): https://github.com/microsoft/vscode/milestones
-- [ ] Move all remaining issues to "On Deck"
-- [ ] Ensure that the latest Insiders release from main has succeeded
+- [x] Publish website so that in-product release notes are ready
+- [x] Start Stable rollout to everyone (start percentage: `20%`, end time UTC: `6AM next Wednesday`)
+- [x] Deploy vscode.dev
+  - [x] Verify the [release candidate](https://dev.azure.com/monacotools/Monaco/_build?definitionId=276) `release/x.y` passed the sanity tests in the last step
+  - [x] [Kick off deploy](https://dev.azure.com/monacotools/Monaco/_build?definitionId=276) (Branch `release/x.y`, Deployment Target `prod`, needs peer approval)
+- [x] [Publish @vscode/chat-lib](https://dev.azure.com/monacotools/Monaco/_build?definitionId=683) (Branch `release/x.y`, Release Version `auto`; the release pipeline job requires two approvals)
+- [x] Publish socials (ping Cynthia)
+- [x] [Publish @types/vscode](https://github.com/microsoft/vscode/wiki/Publish-vscode-types) if you find type diffs after running the steps
+- [x] Create an official release
+  - [x] Create a tag (make sure you pull the release branch first): `git tag <x.y.z>`
+  - [x] Push the tag: `git push origin <x.y.z>`
+  - [x] Create a GitHub release: [Open the GitHub tags](https://github.com/microsoft/vscode/tags), and click far right ... > Create Release. Use the version as title <x.y.z> and use the release link `https://code.visualstudio.com/updates/v<x_y>` for the description
+- [x] Close milestone (**do not** delete it): https://github.com/microsoft/vscode/milestones
+- [x] Move all remaining issues to "On Deck"
+- [x] Ensure that the latest Insiders release from main has succeeded
 
 
 ---
@@ -2214,11 +2218,39 @@ Legend of annotations:
 # DOCUMENT_SOURCE: web::github_changelog_copilot_rss
 - **CANONICAL_URL**: https://github.blog/changelog/label/copilot/feed/
 - **RAW_SOURCE_URL**: https://github.blog/changelog/label/copilot/feed/
-- **SHA256_FINGERPRINT**: `25d3fbef53eef8af82e27346a821e81f615fbbd5c2bfaa3dddded0a03d1bb1d6`
-- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:56.416841+00:00
+- **SHA256_FINGERPRINT**: `c81ea183ff2b215d86b9ab9ddb837397f155c4083aad43fe7e4fef089b59582d`
+- **LAST_VERIFIED_UTC**: 2026-12-03T14:46:37.755163+00:00
 ---
 
 # GitHub Copilot Official Changelog Feed
+
+## Per-model token breakdown in the AI usage REST API
+- **Date**: Wed, 02 Dec 2026 18:22:05 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-02-per-model-token-breakdown-in-the-ai-usage-rest-api/
+
+You can now get a per-model breakdown of the tokens behind your AI credits from the GitHub REST API. The following AI credit usage endpoints return token counts:
+The post Per-model token breakdown in the AI usage REST API appeared first on The GitHub Blog .
+
+## Billing usage report API limited to the past 24 months
+- **Date**: Wed, 02 Dec 2026 16:31:54 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-02-billing-usage-report-api-limited-to-the-past-24-months/
+
+Starting January 1, 2027, the Get billing usage report REST API endpoints return only data from the past 24 months. This matches the retention of the other billing usage report endpoints, such as the...
+The post Billing usage report API limited to the past 24 months appeared first on The GitHub Blog .
+
+## Usage reports now include a user ID column
+- **Date**: Wed, 02 Dec 2026 16:07:21 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-02-usage-reports-now-include-a-user-id-column/
+
+Usage reports that include a username column now include a user_id column next to it. The column contains the ID of the account that generated the usage, including bot accounts, and it's empty for us...
+The post Usage reports now include a user ID column appeared first on The GitHub Blog .
+
+## pull_request_target enforcement begins December 2
+- **Date**: Wed, 02 Dec 2026 13:44:10 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/
+
+Starting Wednesday, December 2, 2026, GitHub Actions will block pull_request_target workflows by default in affected public repositories unless an applicable GitHub Actions event policy explicitly al...
+The post pull_request_target enforcement begins December 2 appeared first on The GitHub Blog .
 
 ## Targeted organization model rules are closing down
 - **Date**: Tue, 01 Dec 2026 22:10:45 +0000
@@ -2261,31 +2293,3 @@ The post Claude Opus 4.8 (fast) deprecated on November 30, 2026 appeared first o
 
 This update brings automation, more model options, and expanded change review to GitHub Copilot for JetBrains. It also makes settings easier to navigate and chat sessions more reliable.
 The post Automation and more in GitHub Copilot for JetBrains appeared first on The GitHub Blog .
-
-## GitHub Code Quality enablement and disablement fixes
-- **Date**: Mon, 30 Nov 2026 19:41:45 +0000
-- **URL**: https://blog.github.com/changelog/2026-11-30-github-code-quality-enablement-and-disablement-fixes/
-
-We’ve fixed bugs that prevented your organization-level GitHub Code Quality settings from consistently taking effect across repositories. These bugs could leave Code Quality running and incurring cha...
-The post GitHub Code Quality enablement and disablement fixes appeared first on The GitHub Blog .
-
-## npm batch approval releases for staged packages
-- **Date**: Mon, 30 Nov 2026 17:36:51 +0000
-- **URL**: https://blog.github.com/changelog/2026-11-30-npm-batch-approval-releases-for-staged-packages/
-
-npm’s Staged Publishing Plans let package maintainers bundle multiple staged versions—up to one version per package—into a single grouped batch and release them together under one two-factor authenti...
-The post npm batch approval releases for staged packages appeared first on The GitHub Blog .
-
-## Copilot code review billing will default to the organization
-- **Date**: Wed, 25 Nov 2026 22:18:03 +0000
-- **URL**: https://blog.github.com/changelog/2026-11-25-copilot-code-review-billing-will-default-to-the-organization/
-
-If you haven’t chosen how to bill Copilot code review for members with a Copilot license, those reviews will be billed to your organization starting December 30, 2026. To keep billing unchanged, sele...
-The post Copilot code review billing will default to the organization appeared first on The GitHub Blog .
-
-## More predictable notifications on GitHub.com
-- **Date**: Tue, 24 Nov 2026 16:40:59 +0000
-- **URL**: https://blog.github.com/changelog/2026-11-24-more-predictable-notifications-on-github-com/
-
-Starting December 1, 2026, we’re migrating notifications on GitHub.com over the course of a week to make subscriptions more predictable, correct unexpected behavior, and support the growing scale of...
-The post More predictable notifications on GitHub.com appeared first on The GitHub Blog .

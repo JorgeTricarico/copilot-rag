@@ -6,13 +6,17 @@ Follow us on [LinkedIn](https://www.linkedin.com/showcase/vs-code), [X](https://
 
 ---
 
-_Last updated: December 1, 2026_
+_Last updated: December 3, 2026_
 
 Welcome to the 1.150  release of Visual Studio Code.
 
 Happy Coding!
 
 ---
+
+## December 2, 2026
+
+* Group typing into word-level undo steps in the experimental Markdown editor instead of undoing one character at a time. *[#328933: Markdown editor: Undo groups typing one character at a time](https://github.com/microsoft/vscode/issues/328933)*
 
 ## December 1, 2026
 
