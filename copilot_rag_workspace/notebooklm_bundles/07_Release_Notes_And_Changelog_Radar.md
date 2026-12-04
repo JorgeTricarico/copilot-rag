@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 07_Release_Notes_And_Changelog_Radar
-- **Generado (UTC)**: 2026-12-03T14:46:41.397570+00:00
-- **Total Palabras**: 18,955 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-04T13:14:18.553130+00:00
+- **Total Palabras**: 19,746 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -1587,6 +1587,107 @@ We really appreciate people trying our new features as soon as they are ready, s
 
 
 ---
+# DOCUMENT_SOURCE: vscode_insiders::endgame-plan_351793
+- **CANONICAL_URL**: https://github.com/microsoft/vscode/issues/351793
+- **RAW_SOURCE_URL**: https://github.com/microsoft/vscode/issues/351793
+- **SHA256_FINGERPRINT**: `cf32c7e26e0ac6948f1619dbd3e185fb911c64f9bbe3b5517b6b2c1a3484f55c`
+- **LAST_VERIFIED_UTC**: 2026-12-04T13:14:18.543953+00:00
+---
+
+# VS Code Insiders Roadmap: 1.150.0 Endgame
+- **Issue Number**: #351793
+- **Category**: `endgame-plan`
+- **State**: open
+- **Source Issue**: https://github.com/microsoft/vscode/issues/351793
+
+[Endgame guide](https://github.com/microsoft/vscode-internalbacklog/blob/main/guidelines/endgame-guide.md)
+
+# Before Monday 6AM Zurich time
+
+`@team`:
+- Update endgame availability
+- Test plan items created
+- Milestone only has TPIs. All other issues need to be closed
+- All closed issues in milestone labeled `on-testplan`, `bug`, or `verification-needed`
+- Verification steps added to `bug` and `verification-needed` issues
+
+# Monday morning  (Zurich)
+
+`@endgame-champ`:
+- [ ] Unpin the previous endgame plan from the [VS Code issue tracker](https://github.com/microsoft/vscode/issues)
+- [ ] Pin this endgame plan in the [VS Code issue tracker](https://github.com/microsoft/vscode/issues)
+- [ ] Assign TPIs
+  - [ ] Create TPI's for all verification needed bugs. Visit `Testing and Verification` on tools site, and generate groupings, then create TPIs. The TPI section below  will update with all of the generated items.
+- [ ] Pause automatic releases (this also ensures chat-pre-release isn't released) after 10am. ([Pipeline Link](https://dev.azure.com/monacotools/Monaco/_build?definitionId=383))
+- [ ] Run the [Start Endgame](https://dev.azure.com/monacotools/Monaco/_build?definitionId=730) pipeline. It replaces the workflow below, which can no longer sign in to Azure. It pushes the version bump and endgame notebook branches but doesn't open their PRs: open them from the links it adds under this task, enable auto-merge, and get them approved.
+- [ ] ~~Run the [Start Endgame](https://github.com/microsoft/vscode-engineering/actions/workflows/start-endgame.yml) workflow~~
+  - ~~If you need to run these steps manually, see the [Branching guide](https://github.com/microsoft/vscode-internalbacklog/blob/main/guidelines/endgame-guide.md#branching).~~
+- [ ] In absence of the tech writer, follow the steps in the [website endgame issue](https://github.com/microsoft/vscode-website/wiki#performing-a-weekly-release)
+
+# Monday morning (Redmond and Zurich)
+
+`@team`:
+- [Test plan items](https://github.com/issues?q=org%3Amicrosoft%20milestone%3A%221.112.0%22%20is%3Aissue%20is%3Aopen%20label%3Atestplan-item). All TPIs must be finished by noon. This includes verification TPIs.
+- Make sure your TPIs are being tested and ping folks if to confirm they will finish by noon.
+
+# Monday afternoon (Redmond and Zurich)
+
+`@team`:
+- Fix essential issues. Default to pushing to next iteration
+- Release notes
+
+# Monday EOD Redmond time
+
+`@team`:
+- All issues including late fixes, are verified ([query](https://github.com/issues?q=org%3Amicrosoft+milestone%3A%221.112.0%22+is%3Aissue+is%3Aclosed+reason%3Acompleted++label%3Abug+-label%3Averified+-label%3Aon-testplan+-label%3A*duplicate+-label%3Aduplicate+-label%3Ainvalid+-label%3A*as-designed+-label%3Aerror-telemetry+-label%3Averification-steps-needed+-label%3Az-author-verified+-label%3Aunreleased+-label%3A*not-reproducible+-label%3A*out-of-scope+sort%3Aupdated-asc))
+- Release notes written
+
+`@endgame-champ`:
+- [ ] Build and release Insiders from `release/<x.y>` branch so we can finish verification. ([Pipeline Link](https://dev.azure.com/monacotools/Monaco/_build?definitionId=111))
+- [ ] Build stable from `release/<x.y>` branch (do not release) so that the Zurich team would have a build to release given no candidates. ([Pipline Link](https://dev.azure.com/monacotools/Monaco/_build?definitionId=111))
+
+# Tuesday by noon CET
+
+`@team`:
+- Fix essential issues. Default to pushing to next iteration
+- Release notes
+
+`@endgame-champ`:
+- [ ] Generate "Thank you" section of the release notes in the `vnext` branch of the `vscode-docs` repo.
+    - [ ] [Acknowledge third-party pull requests](https://tools.code.visualstudio.com/acknowledgement) in release notes.
+    - [ ] Acknowledge [issue trackers](https://github.com/microsoft/vscode-internalbacklog/wiki/Community-Triage---Credits#community-triage---role-based) from the community (do the copy-paste variant) -
+- [ ] If this is not Patch Tuesday only:
+  - [ ] Build and release insiders from release/<x.y> (if there have been newer changes since last release)
+  - [ ] Build stable from release/<x.y> and release to MSFT folks
+  - [ ] Reenable automatic releases
+    - A build is scheduled for 7:00 PM Zurich time (`19:00 GMT+2`); make sure automatic releases are reenabled before then so we get an Insiders build from `main` on Tuesday evening.
+
+# Tuesday afternoon/Wednesday morning
+
+- In extreme cases, accept candidate changes
+    - [ ] Build stable from `release/<x.y>`. Do *not* bump the VS Code version.
+    - [ ] Release stable to MSFT folks
+
+# Wednesday
+`@endgame-champ`:
+- [ ] Publish website so that in-product release notes are ready
+- [ ] Start Stable rollout to everyone (start percentage: `20%`, end time UTC: `6AM next Wednesday`)
+- [ ] Deploy vscode.dev
+  - [ ] Verify the [release candidate](https://dev.azure.com/monacotools/Monaco/_build?definitionId=276) `release/x.y` passed the sanity tests in the last step
+  - [ ] [Kick off deploy](https://dev.azure.com/monacotools/Monaco/_build?definitionId=276) (Branch `release/x.y`, Deployment Target `prod`, needs peer approval)
+- [ ] [Publish @vscode/chat-lib](https://dev.azure.com/monacotools/Monaco/_build?definitionId=683) (Branch `release/x.y`, Release Version `auto`; the release pipeline job requires two approvals)
+- [ ] Publish socials (ping Cynthia)
+- [ ] [Publish @types/vscode](https://github.com/microsoft/vscode/wiki/Publish-vscode-types) if you find type diffs after running the steps
+- [ ] Create an official release
+  - [ ] Create a tag (make sure you pull the release branch first): `git tag <x.y.z>`
+  - [ ] Push the tag: `git push origin <x.y.z>`
+  - [ ] Create a GitHub release: [Open the GitHub tags](https://github.com/microsoft/vscode/tags), and click far right ... > Create Release. Use the version as title <x.y.z> and use the release link `https://code.visualstudio.com/updates/v<x_y>` for the description
+- [ ] Close milestone (**do not** delete it): https://github.com/microsoft/vscode/milestones
+- [ ] Move all remaining issues to "On Deck"
+- [ ] Ensure that the latest Insiders release from main has succeeded
+
+
+---
 # DOCUMENT_SOURCE: vscode_insiders::iteration-plan_271045
 - **CANONICAL_URL**: https://github.com/microsoft/vscode/issues/271045
 - **RAW_SOURCE_URL**: https://github.com/microsoft/vscode/issues/271045
@@ -2218,11 +2319,60 @@ Legend of annotations:
 # DOCUMENT_SOURCE: web::github_changelog_copilot_rss
 - **CANONICAL_URL**: https://github.blog/changelog/label/copilot/feed/
 - **RAW_SOURCE_URL**: https://github.blog/changelog/label/copilot/feed/
-- **SHA256_FINGERPRINT**: `c81ea183ff2b215d86b9ab9ddb837397f155c4083aad43fe7e4fef089b59582d`
-- **LAST_VERIFIED_UTC**: 2026-12-03T14:46:37.755163+00:00
+- **SHA256_FINGERPRINT**: `463a2c0dc145a8db684894dfe2c43ceb9fd17e36eb674e8b21d3143f2f2909f7`
+- **LAST_VERIFIED_UTC**: 2026-12-04T13:14:17.114472+00:00
 ---
 
 # GitHub Copilot Official Changelog Feed
+
+## CodeQL 2.27.5/6 improves precision and updates bundled JDK
+- **Date**: Fri, 04 Dec 2026 09:57:29 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-04-codeql-2-27-5-6-improves-precision-and-updates-bundled-jdk/
+
+CodeQL is the static analysis engine behind GitHub code scanning, which finds and remediates security issues in your code. We've recently released CodeQL 2.27.5 and 2.27.6. CodeQL 2.27.5 brings detec...
+The post CodeQL 2.27.5/6 improves precision and updates bundled JDK appeared first on The GitHub Blog .
+
+## GitHub Copilot server-to-server authentication is now generally available
+- **Date**: Fri, 04 Dec 2026 01:29:34 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-03-github-copilot-server-to-server-authentication-is-now-generally-available/
+
+Server-to-server authentication for GitHub Copilot is now generally available. Introduced in public preview in October, this capability lets services and agents built with the Copilot SDK use short-l...
+The post GitHub Copilot server-to-server authentication is now generally available appeared first on The GitHub Blog .
+
+## Pull request Overview updates for comments and reviews
+- **Date**: Fri, 04 Dec 2026 00:30:02 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-03-pull-request-overview-page-improvements-nov-16-30-public-preview/
+
+You can now update branches, manage the merge queue, and scan comments and reviews more easily on the pull request Overview page.
+The post Pull request Overview updates for comments and reviews appeared first on The GitHub Blog .
+
+## Copilot code review: Dependency vulnerability and license compliance scans
+- **Date**: Thu, 03 Dec 2026 23:47:58 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-03-copilot-code-review-dependency-scans/
+
+Copilot code review can now flag a risky dependency in the pull request that adds it, so you can fix it before you merge. Both scans are in public preview and subject to change.
+The post Copilot code review: Dependency vulnerability and license compliance scans appeared first on The GitHub Blog .
+
+## Focused issue timeline in public preview
+- **Date**: Thu, 03 Dec 2026 20:26:56 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-03-focused-issue-timeline-in-public-preview/
+
+Catching up on an issue shouldn’t mean scrolling through events or repeatedly selecting Load more to follow the conversation.
+The post Focused issue timeline in public preview appeared first on The GitHub Blog .
+
+## Connect Azure DevOps, Trello, Cypress, and more to Copilot
+- **Date**: Thu, 03 Dec 2026 20:05:47 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-03-connect-azure-devops-trello-cypress-and-more-to-copilot/
+
+You can now connect 17 more services to GitHub Copilot using connectors, which are GitHub-verified MCP servers. The new connectors are available in public preview and join more than 30 services you c...
+The post Connect Azure DevOps, Trello, Cypress, and more to Copilot appeared first on The GitHub Blog .
+
+## SHA-256 Git repositories are now in public preview
+- **Date**: Thu, 03 Dec 2026 17:11:20 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-03-sha-256-git-repositories-are-now-in-public-preview/
+
+Support for Git repositories that use SHA-256 is now available in public preview on github.com and GitHub Enterprise Cloud with data residency, giving you a more secure alternative to SHA-1 for new r...
+The post SHA-256 Git repositories are now in public preview appeared first on The GitHub Blog .
 
 ## Per-model token breakdown in the AI usage REST API
 - **Date**: Wed, 02 Dec 2026 18:22:05 +0000
@@ -2244,52 +2394,3 @@ The post Billing usage report API limited to the past 24 months appeared first o
 
 Usage reports that include a username column now include a user_id column next to it. The column contains the ID of the account that generated the usage, including bot accounts, and it's empty for us...
 The post Usage reports now include a user ID column appeared first on The GitHub Blog .
-
-## pull_request_target enforcement begins December 2
-- **Date**: Wed, 02 Dec 2026 13:44:10 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/
-
-Starting Wednesday, December 2, 2026, GitHub Actions will block pull_request_target workflows by default in affected public repositories unless an applicable GitHub Actions event policy explicitly al...
-The post pull_request_target enforcement begins December 2 appeared first on The GitHub Blog .
-
-## Targeted organization model rules are closing down
-- **Date**: Tue, 01 Dec 2026 22:10:45 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-01-deprecation-of-org-model-targeting-rules-preview/
-
-We are closing down the preview of targeted organization model rules for Copilot Business and Copilot Enterprise on github.com and GHE.com. Support for Copilot targeted model rules ends on January 12...
-The post Targeted organization model rules are closing down appeared first on The GitHub Blog .
-
-## Upcoming GitHub platform limits protect the customer experience
-- **Date**: Tue, 01 Dec 2026 21:10:28 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-01-upcoming-github-platform-updates-to-protect-the-customer-experience/
-
-Starting January 5, 2027, GitHub will introduce platform limits for key enterprise and organization capabilities. These limits are intended to help maintain platform stability, availability, and perf...
-The post Upcoming GitHub platform limits protect the customer experience appeared first on The GitHub Blog .
-
-## The GitHub command palette, rebuilt
-- **Date**: Tue, 01 Dec 2026 20:08:10 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-01-a-rebuilt-command-palette-is-now-generally-available/
-
-GitHub's command palette has been rebuilt from the ground up, and it's now generally available. After five years in feature preview, the rebuilt palette brings keyboard-first navigation and search to...
-The post The GitHub command palette, rebuilt appeared first on The GitHub Blog .
-
-## Deprecating redirect URI fragments for OAuth and GitHub Apps
-- **Date**: Mon, 30 Nov 2026 23:04:03 +0000
-- **URL**: https://blog.github.com/changelog/2026-11-30-deprecating-redirect-uri-fragments-for-oauth-and-github-apps/
-
-Starting February 1, 2027, GitHub will reject OAuth authorization requests that use a redirect URI containing a URL fragment. If your app’s callback URL includes a fragment, remove it now to avoid di...
-The post Deprecating redirect URI fragments for OAuth and GitHub Apps appeared first on The GitHub Blog .
-
-## Claude Opus 4.8 (fast) deprecated on November 30, 2026
-- **Date**: Mon, 30 Nov 2026 21:12:27 +0000
-- **URL**: https://blog.github.com/changelog/2026-11-30-claude-opus-4-8-fast-deprecated-on-november-30-2026/
-
-As of today, November 30, 2026, we have deprecated Claude Opus 4.8 (fast) across all GitHub Copilot experiences (including Copilot Chat, inline edits, ask and agent modes, and code completions).
-The post Claude Opus 4.8 (fast) deprecated on November 30, 2026 appeared first on The GitHub Blog .
-
-## Automation and more in GitHub Copilot for JetBrains
-- **Date**: Mon, 30 Nov 2026 19:59:59 +0000
-- **URL**: https://blog.github.com/changelog/2026-11-30-automation-and-more-in-github-copilot-for-jetbrains/
-
-This update brings automation, more model options, and expanded change review to GitHub Copilot for JetBrains. It also makes settings easier to navigate and chat sessions more reliable.
-The post Automation and more in GitHub Copilot for JetBrains appeared first on The GitHub Blog .

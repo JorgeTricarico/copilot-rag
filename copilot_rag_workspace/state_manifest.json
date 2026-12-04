@@ -1,7 +1,7 @@
 {
   "schema_version": "2.1",
-  "last_sync_utc": "2026-12-03T14:46:41.402009+00:00",
-  "total_documents": 2148,
+  "last_sync_utc": "2026-12-04T13:14:18.561661+00:00",
+  "total_documents": 2149,
   "documents": {
     "anthropics_skills::README.md": {
       "doc_id": "anthropics_skills::README.md",
@@ -21370,10 +21370,10 @@
       "source_url": "https://raw.githubusercontent.com/github/docs/main/content/copilot/reference/copilot-cli-reference/cli-command-reference.md",
       "canonical_web_url": "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "cc11187b8b9f79f9498b1d78433a2c2157789306",
-      "content_sha256": "0f165d30d177857753208fa834f090587c6f56a76d0fb9561f44b384688fd590",
-      "word_count": 23802,
-      "last_updated_utc": "2026-12-01T01:29:46.296412+00:00",
+      "git_blob_sha": "a88f56812830e31f26d6810c77d5c49d43d457e1",
+      "content_sha256": "a143e9898118f7c275fa8e921956a979633134aa562f894b0d276927e0694668",
+      "word_count": 23912,
+      "last_updated_utc": "2026-12-04T13:14:13.914349+00:00",
       "local_clean_path": "clean_sources/github_docs__content_copilot_reference_copilot-cli-reference_cli-command-reference.md"
     },
     "github_docs::content/copilot/reference/copilot-cli-reference/cli-config-dir-reference.md": {
@@ -21381,10 +21381,10 @@
       "source_url": "https://raw.githubusercontent.com/github/docs/main/content/copilot/reference/copilot-cli-reference/cli-config-dir-reference.md",
       "canonical_web_url": "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "e756c650323ab4494dee9d18991de398e95655de",
-      "content_sha256": "1eea90bb98f6004bd5035474cd8f24f2dc9f8c828dd9433a69cae8da729471b0",
-      "word_count": 15069,
-      "last_updated_utc": "2026-11-27T20:53:41.777114+00:00",
+      "git_blob_sha": "3fc0e4d2e22ee1e7db44d2b2dce5874e2362d66e",
+      "content_sha256": "876ddf0895d3d4784af3ce530f5849b6eedcbb134f5416668ea12b4133c304c0",
+      "word_count": 15062,
+      "last_updated_utc": "2026-12-04T13:14:13.904782+00:00",
       "local_clean_path": "clean_sources/github_docs__content_copilot_reference_copilot-cli-reference_cli-config-dir-reference.md"
     },
     "github_docs::content/copilot/reference/copilot-cli-reference/cli-plugin-reference.md": {
@@ -21425,7 +21425,7 @@
       "source_url": "https://raw.githubusercontent.com/github/docs/main/content/copilot/reference/hooks-reference.md",
       "canonical_web_url": "https://docs.github.com/en/copilot/reference/hooks-reference",
       "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
-      "git_blob_sha": "99b71a1799001ff4af6e866291c2471e12ae1f40",
+      "git_blob_sha": "993e9e557e36c349882847562ec1220a03b6cfd1",
       "content_sha256": "41f1fc237f6da322501a690d4a86ef855f006b578b1901107806f8a8ad2070fa",
       "word_count": 7252,
       "last_updated_utc": "2026-11-21T06:20:14.606744+00:00",
@@ -21492,9 +21492,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-js",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "61b7c7a48dce27dbd363e714010462ef63a1dc5a852d5a5f513b1570a8237f79",
+      "content_sha256": "fb02e3dbc06347c3ebb0b690abe86377d3dbe053dcafa1a668ae8e37e1b87baa",
       "word_count": 15631,
-      "last_updated_utc": "2026-12-03T14:46:38.951789+00:00",
+      "last_updated_utc": "2026-12-04T13:14:17.683868+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-js.md"
     },
     "langgraph::changelog-py": {
@@ -21503,9 +21503,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-py",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "61b7c7a48dce27dbd363e714010462ef63a1dc5a852d5a5f513b1570a8237f79",
+      "content_sha256": "fb02e3dbc06347c3ebb0b690abe86377d3dbe053dcafa1a668ae8e37e1b87baa",
       "word_count": 15631,
-      "last_updated_utc": "2026-12-03T14:46:38.964366+00:00",
+      "last_updated_utc": "2026-12-04T13:14:17.664433+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-py.md"
     },
     "langgraph::checkpointers": {
@@ -21701,9 +21701,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/interrupts",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "b8c6077e685ff8ca5cd2ad2693d46f2d59c318305d72ddb59f51c581281ab0cb",
-      "word_count": 5527,
-      "last_updated_utc": "2026-12-02T10:26:57.154898+00:00",
+      "content_sha256": "641ae624a904776a2c59f6b0ef7d9787ec7ec799d3989e8fb6377b22d4a779e8",
+      "word_count": 5553,
+      "last_updated_utc": "2026-12-04T13:14:17.640019+00:00",
       "local_clean_path": "clean_sources/langgraph__interrupts.md"
     },
     "langgraph::local-server": {
@@ -22349,10 +22349,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/add-a-feature.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/guides/add-a-feature",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "f8890d492f692472e713bc2135265dbb32afaf8e",
-      "content_sha256": "b6c30e71be7ef1844cc58118d46381fe4f7da653fd70b0ff66c74516179eae2e",
-      "word_count": 991,
-      "last_updated_utc": "2026-12-03T14:46:35.063841+00:00",
+      "git_blob_sha": "07bb38cd4bad959bfb70ecc3b5e7e70885671a9b",
+      "content_sha256": "744d57022501288c98913de69ab84daaea9786e7e479a7981f4b3ebc454de440",
+      "word_count": 1095,
+      "last_updated_utc": "2026-12-04T13:14:13.439889+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_guides_add-a-feature.md"
     },
     "microsoft_vscode-docs::docs/agents/guides/browser-agent-testing-guide.md": {
@@ -22404,10 +22404,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/debug-runtime-failure.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/guides/debug-runtime-failure",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "ba81f27d88053999673f4aa731289669dccd09ef",
-      "content_sha256": "0b5d059bfabe7825522df78572aa686dcd902b94f5d83c32b37be18676586fe2",
-      "word_count": 1054,
-      "last_updated_utc": "2026-11-27T07:32:19.667514+00:00",
+      "git_blob_sha": "dea86e92dfcb0205f9b22ea7830fe80492d6b4c1",
+      "content_sha256": "b86635e498c3cca77760f82806b6955e26c2191adbb26fd334c87570842f9ce3",
+      "word_count": 1132,
+      "last_updated_utc": "2026-12-04T13:14:13.447773+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_guides_debug-runtime-failure.md"
     },
     "microsoft_vscode-docs::docs/agents/guides/delegate-two-tasks.md": {
@@ -22426,10 +22426,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/explore-a-codebase.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/guides/explore-a-codebase",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "ea5734b48827b96a6256bad7870f8bb57cfcdc4e",
-      "content_sha256": "f6b57b3a270fb3a299c137235bee1f864d68e102eb46f1c6769780b11d04b285",
-      "word_count": 956,
-      "last_updated_utc": "2026-12-03T14:46:35.073711+00:00",
+      "git_blob_sha": "c306773118c3a88aad97a6ec9dadc5d315d4d54e",
+      "content_sha256": "931674d35de3a14e1162dbddc9d7963d22941c4dae6e17d4647d9a2d15a3cbc4",
+      "word_count": 1032,
+      "last_updated_utc": "2026-12-04T13:14:13.434385+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_guides_explore-a-codebase.md"
     },
     "microsoft_vscode-docs::docs/agents/guides/fix-a-bug-with-agents.md": {
@@ -22437,10 +22437,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/fix-a-bug-with-agents.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/guides/fix-a-bug-with-agents",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "64ae6ba26d6feb7b8a05d8102206650ada4b2bb2",
-      "content_sha256": "90ee2d64fbf21b63f97873cc77d5a521b2d929cc67e893f0fddee16111007db7",
-      "word_count": 2056,
-      "last_updated_utc": "2026-12-03T14:46:35.045996+00:00",
+      "git_blob_sha": "271cd266a9499e3e8be304f11fb46ad45bd5a719",
+      "content_sha256": "44e178f00f9d883fd333735701c2822be7eb9fe770b82bb19268477130b5e1c7",
+      "word_count": 2130,
+      "last_updated_utc": "2026-12-04T13:14:13.418341+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_guides_fix-a-bug-with-agents.md"
     },
     "microsoft_vscode-docs::docs/agents/guides/get-agent-back-on-track.md": {
@@ -22514,10 +22514,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/refactor-safely.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/guides/refactor-safely",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "fccf8521dbf1f05f93299b7a1352fe606cf085df",
-      "content_sha256": "e8fa295f207cd049ae58f86605ff923f746c86e61840e7832ae115bad8fc3ee6",
-      "word_count": 1345,
-      "last_updated_utc": "2026-12-03T14:46:35.056639+00:00",
+      "git_blob_sha": "aad49d1b9a903149e0a21165b811cbc0fdff3404",
+      "content_sha256": "2a2532574d16900c6b8f0212b1f3bb1fbfb35b96e853e54f08e1538fea7cef60",
+      "word_count": 1419,
+      "last_updated_utc": "2026-12-04T13:14:13.431975+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_guides_refactor-safely.md"
     },
     "microsoft_vscode-docs::docs/agents/guides/review-pull-request.md": {
@@ -22525,10 +22525,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/review-pull-request.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/guides/review-pull-request",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "85d8604a4fae23e0d7e5f844d1acc5f352df157a",
-      "content_sha256": "c5a2ede8c3e0209b25855dd84ca23c57b28399963d5e737a27ca3c0d49c34182",
-      "word_count": 1195,
-      "last_updated_utc": "2026-12-02T10:26:48.940362+00:00",
+      "git_blob_sha": "6411fcc23f5c7b587846b6fe140eee3f5a7b2507",
+      "content_sha256": "6890663682804d649eb050158022a308b4cbba97af9b87fe9d3ddef48e5616df",
+      "word_count": 1278,
+      "last_updated_utc": "2026-12-04T13:14:13.448396+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_guides_review-pull-request.md"
     },
     "microsoft_vscode-docs::docs/agents/guides/test-code-with-ai.md": {
@@ -22613,10 +22613,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/reference/ai-settings.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/reference/ai-settings",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "2eb0469c8b9a144e3dcff1167b5f54fbde390b6e",
-      "content_sha256": "349a343f330a3dee86e6d0d00870b1eaa80d6d033c982ef64e063793b0b343d5",
-      "word_count": 8198,
-      "last_updated_utc": "2026-12-03T14:46:35.062824+00:00",
+      "git_blob_sha": "1e3afed8d5f5294c9582dfe3667fd9239d4defc5",
+      "content_sha256": "3133c651a2dd80998afdfff3ee2f32f27ffecaf908440227c036b6932ff5547b",
+      "word_count": 8148,
+      "last_updated_utc": "2026-12-04T13:14:13.444545+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_reference_ai-settings.md"
     },
     "microsoft_vscode-docs::docs/agents/reference/chat-pet.md": {
@@ -23543,6 +23543,17 @@
       "last_updated_utc": "2026-12-03T14:46:41.070645+00:00",
       "local_clean_path": "clean_sources/vscode_insiders__endgame-plan_351147.md"
     },
+    "vscode_insiders::endgame-plan_351793": {
+      "doc_id": "vscode_insiders::endgame-plan_351793",
+      "source_url": "https://github.com/microsoft/vscode/issues/351793",
+      "canonical_web_url": "https://github.com/microsoft/vscode/issues/351793",
+      "bundle_name": "07_Release_Notes_And_Changelog_Radar",
+      "git_blob_sha": null,
+      "content_sha256": "cf32c7e26e0ac6948f1619dbd3e185fb911c64f9bbe3b5517b6b2c1a3484f55c",
+      "word_count": 752,
+      "last_updated_utc": "2026-12-04T13:14:18.543953+00:00",
+      "local_clean_path": "clean_sources/vscode_insiders__endgame-plan_351793.md"
+    },
     "vscode_insiders::iteration-plan_271045": {
       "doc_id": "vscode_insiders::iteration-plan_271045",
       "source_url": "https://github.com/microsoft/vscode/issues/271045",
@@ -23615,9 +23626,9 @@
       "canonical_web_url": "https://github.blog/changelog/label/copilot/feed/",
       "bundle_name": "07_Release_Notes_And_Changelog_Radar",
       "git_blob_sha": null,
-      "content_sha256": "c81ea183ff2b215d86b9ab9ddb837397f155c4083aad43fe7e4fef089b59582d",
-      "word_count": 674,
-      "last_updated_utc": "2026-12-03T14:46:37.755163+00:00",
+      "content_sha256": "463a2c0dc145a8db684894dfe2c43ceb9fd17e36eb674e8b21d3143f2f2909f7",
+      "word_count": 678,
+      "last_updated_utc": "2026-12-04T13:14:17.114472+00:00",
       "local_clean_path": "clean_sources/web__github_changelog_copilot_rss.md"
     },
     "web::vscode_api_contribution_points": {

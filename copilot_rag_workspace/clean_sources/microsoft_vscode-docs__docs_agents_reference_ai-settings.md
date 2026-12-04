@@ -323,8 +323,6 @@ Use the [session lists](/docs/agents/run/sessions/manage-sessions.md#find-and-re
 |------------------------|---------------|
 | ``inlineChat.defaultModel``<br/>Configure the default language model for editor inline chat. The model you select persists during the session, but resets to this configured default after VS Code reloads. | N/A |
 | ``inlineChat.askInChat``<br/>When a file belongs to an active chat editing session, use "Ask in Chat" in the Chat view instead of opening regular inline chat when you press ``Shortcut: inlineChat.start``. When disabled, always opens regular inline chat. | `true` |
-| ``inlineChat.finishOnType``<br/>Finish an editor inline chat session when typing outside of changed regions. | `false` |
-| ``inlineChat.holdToSpeech``<br/>Holding the editor inline chat keyboard shortcut (``Shortcut: inlineChat.start``) automatically enables speech recognition. | `true` |
 | ``editor.inlineSuggest.syntaxHighlightingEnabled``<br/>Show syntax highlighting for inline suggestions. | `true` |
 | ``inlineChat.affordance`` _(Experimental)_<br/>Show a visual hint when you select text to help start inline chat. `off`: no hint, `editor`: shows at cursor position with lightbulb. | `"off"` |
 
@@ -470,7 +468,6 @@ Learn how to [use Voice Mode and built-in dictation](/docs/configure/accessibili
 
 | Setting and Description | Default |
 |------------------------|---------------|
-| ``inlineChat.accessibleDiffView``<br/>Whether the Inline Chat also renders an accessible diff viewer for its changes. | `"auto"` |
 | ``accessibility.signals.chatRequestSent``<br/>Plays a signal - sound (audio cue) and/or announcement (alert) - when a chat request is made. | `{ "sound": "auto", "announcement": "auto" }` |
 | ``accessibility.signals.chatResponseReceived``<br/>Plays a sound / audio cue when the response has been received. | `{ "sound": "auto" }` |
 | ``accessibility.signals.chatEditModifiedFile``<br/>Plays a sound / audio cue when the file has been modified by chat edits. | `{ "sound": "auto" }` |

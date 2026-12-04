@@ -33,6 +33,11 @@ Start by collecting concrete output from the failing run instead of describing t
 
 ## 2. Form testable hypotheses before editing code
 
+Record local run commands, log paths, and recurring triage steps so hypotheses start from your real environment.
+
+* [Open Skills in VS Code](vscode://chat-customizations/open?page=skills)
+* [Configure AI for your codebase](/docs/agents/guides/customize-copilot-guide.md)
+
 Ask the agent to diagnose the failure in read-only mode first. A confident explanation from static code is a hypothesis, not proof of the root cause.
 
 1. Open the [Chat view](/docs/agents/run/chat-view.md) (``Shortcut: workbench.action.chat.open``), start a new chat, and confirm **Copilot**, **Agent**, and **Manual permissions** are selected.
@@ -106,6 +111,9 @@ Runtime debugging often leaves temporary artifacts behind. Check every modified 
 1. Remove any temporary print statements, diagnostic logging, disabled checks, or unwanted edits to `.vscode/launch.json`, and remove temporary breakpoints or logpoints from the **BREAKPOINTS** section.
 
 1. Run your project's full relevant test suite yourself to verify the final clean state, then commit the fix and regression test.
+
+> [!TIP]
+> When a failure uncovers a recurring environment gotcha, log path, or diagnostic checklist, capture it in [project instructions](/docs/agent-customization/custom-instructions.md#get-started-with-project-instructions) or a triage [agent skill](/docs/agent-customization/agent-skills.md#create-a-skill) so future investigations start with that context. If you regularly pull diagnostics from external log or monitoring services, connect them through [MCP servers](/docs/agent-customization/mcp-servers.md).
 
 ## Next steps
 

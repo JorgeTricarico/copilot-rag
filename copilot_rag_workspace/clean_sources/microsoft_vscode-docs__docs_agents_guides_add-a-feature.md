@@ -21,6 +21,11 @@ Review the [recommended security baseline](/docs/agents/run/security.md#recommen
 
 ## 1. Plan the feature with /plan
 
+Move recurring architecture, styling, test, and dependency rules into project instructions so plans follow your conventions automatically.
+
+* [Open Instructions in VS Code](vscode://chat-customizations/open?page=instructions)
+* [Get started with project instructions](/docs/agent-customization/custom-instructions.md#get-started-with-project-instructions)
+
 Start by describing what should change, what must stay the same, and how you will test the result. Avoid vague requests such as "add filters" that leave important behavior for the agent to invent.
 
 1. Open the [Chat view](/docs/agents/run/chat-view.md) and start a new chat.
@@ -50,6 +55,9 @@ Start by describing what should change, what must stay the same, and how you wil
 
 Learn more about refining and saving plans in [Plan work with agents](/docs/agents/run/planning.md).
 
+> [!TIP]
+> If you repeat the same standing rules in every `/plan` prompt, such as helper locations, styling patterns, test expectations, or avoiding new dependencies, capture them once in [project or file-scoped instructions](/docs/agent-customization/custom-instructions.md#apply-instructions-to-specific-files-or-tasks). Future prompts can then focus only on the new feature requirements.
+
 ## 2. Implement the plan and approve tool calls
 
 Once the plan matches your expectations, start implementation and stay in control of side effects such as terminal commands:
@@ -77,6 +85,11 @@ A completion message isn't evidence that the feature works. Inspect the changed 
 When a check fails, compare the output against your requirements before changing either the test or the implementation.
 
 ## 4. Prepare the change for review
+
+Turn your team's verification and pull request summary steps into an agent skill you can run on every feature.
+
+* [Open Skills in VS Code](vscode://chat-customizations/open?page=skills)
+* [Create an agent skill](/docs/agent-customization/agent-skills.md#create-a-skill)
 
 1. Open the **Source Control** view to review the complete diff, including tests, documentation, and any untracked files. Confirm that every change supports the approved feature.
 1. Optionally, ask the agent for a concise review summary grounded in the actual diff and checks:

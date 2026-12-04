@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 05_Workflows_Planning_And_Remote_AHP
-- **Generado (UTC)**: 2026-12-03T14:46:41.338505+00:00
-- **Total Palabras**: 175,174 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-04T13:14:18.546185+00:00
+- **Total Palabras**: 175,716 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -273,8 +273,8 @@ For a complete list of slash commands for Copilot CLI, see [Cli Command Referenc
 # DOCUMENT_SOURCE: github_docs::content/copilot/reference/copilot-cli-reference/cli-command-reference.md
 - **CANONICAL_URL**: https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/docs/main/content/copilot/reference/copilot-cli-reference/cli-command-reference.md
-- **SHA256_FINGERPRINT**: `0f165d30d177857753208fa834f090587c6f56a76d0fb9561f44b384688fd590`
-- **LAST_VERIFIED_UTC**: 2026-12-01T01:29:46.296412+00:00
+- **SHA256_FINGERPRINT**: `a143e9898118f7c275fa8e921956a979633134aa562f894b0d276927e0694668`
+- **LAST_VERIFIED_UTC**: 2026-12-04T13:14:13.914349+00:00
 ---
 
 **title**: GitHub Copilot CLI command reference
@@ -564,7 +564,7 @@ The colors named above relate to the default chat mode. Plan mode and autopilot 
 
 ### Sessions sidebar settings
 
-Use the `/settings sidebar` slash command in an interactive CLI session to adjust these settings for the sessions sidebar.
+Enter `/settings` in a local interactive CLI session, select **Sidebar** under **Interface**, then press <kbd>Enter</kbd> to adjust these settings. You can also set individual values directly, for example with `/settings sidebar.showCloseButton on`. Running `/settings sidebar` prints the current values rather than opening an editor.
 
 <table>
   <colgroup>
@@ -894,7 +894,9 @@ These are the slash commands you can use from within an interactive CLI session.
 | `/search [QUERY]`, `/find [QUERY]`                  | Search the conversation timeline. |
 | `/security-review [PROMPT]`                         | Run a focused security review of active local code changes and return prioritized vulnerability findings with remediation suggestions. This command is not a full repository security audit. |
 | `/session [info\|checkpoints [n]\|files\|plan\|rename [NAME]\|cleanup\|prune\|delete [ID]\|delete-all]`, `/sessions [info\|checkpoints [n]\|files\|plan\|rename [NAME]\|cleanup\|prune\|delete [ID]\|delete-all]`  | Show session information and manage sessions. The `info` subcommand shows session details including the session link (when available). Subcommands: `info`, `checkpoints`, `files`, `plan`, `rename`, `cleanup`, `prune`, `delete`, `delete-all`. |
-| `/settings [--repo\|--local] [show KEY\|KEY\|KEY VALUE]`,<br>`/config [--repo\|--local] [show KEY\|KEY\|KEY VALUE]` | Open the settings dialog, open it focused on a specific setting (`KEY`), set a setting inline (`KEY VALUE`), or display a setting's current value (`show KEY`). `show` masks secret-named values (for example, tokens or API keys nested under a setting) instead of printing them in clear text. The dialog shows **User**, **Repo**, **Repo (local)**, and **Problems** tabs—switch with <kbd>Tab</kbd>/<kbd>Shift</kbd>+<kbd>Tab</kbd>; a setting overridden in another scope shows a badge naming which scope wins. The **Problems** tab is a cross-scope view of settings that need attention (for example, unknown or invalid keys); its label shows a count, such as `Problems (2)`, when any scope has an issue, and otherwise just reads `Problems`. The dialog also includes a global search that finds visible settings, areas, and local resources. Add `--repo` or `--local` to target `.github/copilot/settings.json` or `.github/copilot/settings.local.json` instead of the user settings file—for example, `/settings --repo model gpt-6-astra`. Only [repo-overridable keys](/copilot/reference/copilot-cli-reference/cli-config-dir-reference#repository-settings-githubcopilotsettingsjson) can be set this way. Rows governed by an active organization or MDM managed policy render read-only with a `(managed)` tag. See [Change Settings](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/change-settings). |
+| `/settings [KEY\|KEY VALUE\|show KEY\|unset KEY]` | With no arguments, open the configuration dashboard in a local session, or a standalone settings editor in a remote session. The dashboard groups settings and resources by area and provides global search. Settings lists use **User** by default. Where supported, choose **Repo** or **Repo (local)** to view and edit that scope's settings file instead. Labels such as `!repo` in the **Modified in** column identify scopes that override the displayed value. Policy-locked settings are read-only. **Problems** is under **Maintenance** in the sidebar. `KEY` opens a focused editor for a setting, a dedicated picker for `theme` or `model`, or prints the values of a group of settings, such as `sidebar`. `KEY VALUE` saves a user setting, `show KEY` prints its value with secret values masked, and `unset KEY` removes the saved value. See [Change Settings](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/change-settings). |
+| `/settings --repo\|--local KEY VALUE`,<br>`/settings --repo\|--local show KEY`,<br>`/settings --repo\|--local unset KEY` | Set, show, or remove a value in `.github/copilot/settings.json` (`--repo`) or `.github/copilot/settings.local.json` (`--local`). Only [repo-overridable keys](/copilot/reference/copilot-cli-reference/cli-config-dir-reference#repository-settings-githubcopilotsettingsjson) can be changed this way. For example, `/settings --repo includeCoAuthoredBy false`. A scope option alone does not open the dashboard. |
+| `/config [NAME]` | With no arguments, open the same dashboard as `/settings`. In local sessions, `NAME` opens an area only if it is not also a setting name. For example, `/config mcp` opens **MCP servers**, but `/config sandbox` prints the current settings instead. `/config model` and `/config theme` open dedicated pickers. `/config` also accepts the inline set, show, unset, and scope forms of `/settings`. Remote sessions retain the standalone settings editor and settings commands, without dashboard area navigation. |
 | `/share [link\|off\|file\|html\|gist\|research] [...]`, `/export [...]` | Share the current session. With no subcommand, opens a sharing menu without sharing or exporting anything. `link` shares the session and prints a shareable GitHub link. `off` or `link off` stops link sharing. `file [session\|research] [PATH]` exports to a Markdown file. `html [session\|research] [PATH]` exports to an HTML file. `gist [session\|research]` creates a GitHub gist. `research [PATH]` exports the research report. |
 | `/skills`                                            | Open the plugins dashboard on the Skills tab. |
 | `/skills list`                                       | List all available skills. |
@@ -2119,8 +2121,8 @@ OTel is off by default with zero overhead. It activates when any of the followin
 # DOCUMENT_SOURCE: github_docs::content/copilot/reference/copilot-cli-reference/cli-config-dir-reference.md
 - **CANONICAL_URL**: https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/docs/main/content/copilot/reference/copilot-cli-reference/cli-config-dir-reference.md
-- **SHA256_FINGERPRINT**: `1eea90bb98f6004bd5035474cd8f24f2dc9f8c828dd9433a69cae8da729471b0`
-- **LAST_VERIFIED_UTC**: 2026-11-27T20:53:41.777114+00:00
+- **SHA256_FINGERPRINT**: `876ddf0895d3d4784af3ce530f5849b6eedcbb134f5416668ea12b4133c304c0`
+- **LAST_VERIFIED_UTC**: 2026-12-04T13:14:13.904782+00:00
 ---
 
 **title**: GitHub Copilot CLI configuration directory
@@ -2168,16 +2170,16 @@ The following files are designed to be edited by you directly, or managed throug
 
 ### `settings.json`
 
-This is the primary configuration file for Copilot CLI. Within a session, you can use the interactive `/settings` command to change specific values, or run `/settings KEY VALUE` to set a single value. See [Change Settings](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/change-settings). Alternatively, you can edit the `settings.json` file directly in a text editor. The file supports JSON with comments (JSONC).
+This is the primary configuration file for Copilot CLI. In a local interactive session, `/settings` opens a configuration dashboard where you can browse areas and search for settings. You can also run `/settings KEY VALUE` to set a single user setting. See [Change Settings](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/change-settings). Alternatively, you can edit the `settings.json` file directly in a text editor. The file supports JSON with comments (JSONC).
 
 By default, this file is located in the `~/.copilot` directory, which is the user-level configuration directory. It contains global user-level defaults for all repositories. You can change the location of this directory by setting the `COPILOT_HOME` environment variable to a different path.
 
 > [!NOTE]
 > User-editable settings are stored in `settings.json`. These settings were originally stored in `config.json`. Any user settings in `config.json` are ignored. That file is used to store internal state, such as installed plugins and trusted folders.
 
-If `settings.json` fails to read, parse, or validate, Copilot CLI ignores the invalid values and shows a startup warning on the timeline directing you to the **Problems** tab of the `/settings` command. Open that tab to see the specific error, then fix the reported issue to restore the affected settings.
+If `settings.json` fails to read, parse, or validate, Copilot CLI ignores the invalid values and shows a startup warning on the timeline. Run `/settings` and select **Problems** under **Maintenance**, or enter `/config problems`, to see the specific error. Press <kbd>Enter</kbd> to move into the problems list. Select a problem and press <kbd>Ctrl</kbd>+<kbd>E</kbd> to open its source file, then fix the reported issue to restore the affected settings.
 
-If `settings.json` contains a top-level key that isn't a recognized setting (for example, a typo), Copilot CLI lists it in the **Problems** tab of the `/settings` command instead of on the timeline or in stderr. The tab's label shows a count (for example, `Problems (2)`) when any configuration scope has an issue. `$schema` is tolerated and never reported.
+If `settings.json` contains a top-level key that isn't a recognized setting (for example, a typo), Copilot CLI lists it in **Problems** instead of on the timeline or in stderr. `$schema` is tolerated and never reported.
 
 If `~/.copilot/settings.json` is a symlink—for example, to sync settings through a dotfiles repository—writes from the `/settings` command follow the symlink and update its target instead of replacing the symlink with a regular file.
 
@@ -2851,7 +2853,7 @@ Repository defaults are optional: set `enabledPlugins` entries to `false` in rep
 
 ### User settings (`~/.copilot/settings.json`)
 
-These settings apply across all your sessions and repositories. You can use the `/settings` slash command to run an interactive dialog, or use specific slash commands to update individual values, or edit this file directly.
+These settings apply across all your sessions and repositories. Use the **User** scope in the `/settings` dashboard, use inline settings commands, or edit this file directly.
 
 Only settings with a public description can be changed with `/settings KEY VALUE`. Array and record settings, and some security-sensitive keys such as `statusLine.command`, must be edited through the dialog or directly in `settings.json`.
 
@@ -2929,7 +2931,7 @@ Only settings with a public description can be changed with `/settings KEY VALUE
 | `showReasoning` | `boolean` | None | Show model reasoning in the timeline. You can set this with `/config` or `/settings`, or toggle it with <kbd>Ctrl</kbd>+<kbd>T</kbd>. Your preference is saved across sessions. |
 | `showTimestamps` | `boolean` | `true` | Show dim `HH:mm` timestamps next to your messages in the timeline. Assistant replies and tool calls do not get timestamps. |
 | `showTipsOnStartup` | `boolean` | `true` | Show a random command tip when the CLI starts. |
-| `sidebar` | `boolean` | `true` | Enable the current-session sidebar. Set to `false` to disable it entirely, hiding the composer hint and the <kbd>←</kbd> open gesture. See [Cli Command Reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference#sidebar-and-sessions-tab-shortcuts). |
+| `sidebar.enabled` | `boolean` | `true` | Enable the sessions sidebar. Set to `false` to disable it entirely, hiding the composer hint and the <kbd>←</kbd> open gesture. See [Cli Command Reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference#sidebar-and-sessions-tab-shortcuts). |
 | `skillDirectories` | `string[]` | `[]` | Additional directories to search for custom skill definitions (in addition to `~/.copilot/skills/`). |
 | `statusLine` | `object` | — | Custom status line display. `type`: must be `"command"`. `command`: path to an executable script that receives session JSON on stdin and prints status content to stdout. `padding`: optional number of left-padding spaces. `refreshInterval`: optional integer number of seconds (`1`–`2147483`) to re-run the command on a timer instead of only on events; omit it to refresh only when the session state changes. If the command fails to spawn, exits non-zero, or fails to receive the status JSON on stdin, the CLI logs a warning once per continuous failure episode and leaves the status line blank instead of failing silently. Run with `--log-level all` to see the underlying error detail. |
 | `stayInAutopilot` | `boolean` | `true` | Remain in autopilot mode after each task completes. When enabled, the next prompt you enter after a task completes is also handled in autopilot mode. For more information, see [Use Autopilot Mode](https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/use-autopilot-mode). |
@@ -5014,8 +5016,8 @@ You have explored a repository in VS Code and continued the same cloud-hosted ta
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/add-a-feature.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/add-a-feature
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/add-a-feature.md
-- **SHA256_FINGERPRINT**: `b6c30e71be7ef1844cc58118d46381fe4f7da653fd70b0ff66c74516179eae2e`
-- **LAST_VERIFIED_UTC**: 2026-12-03T14:46:35.063841+00:00
+- **SHA256_FINGERPRINT**: `744d57022501288c98913de69ab84daaea9786e7e479a7981f4b3ebc454de440`
+- **LAST_VERIFIED_UTC**: 2026-12-04T13:14:13.439889+00:00
 ---
 
 **MetaDescription**: Add a feature to an existing project with an agent in VS Code, from planning with /plan to reviewing and testing changes.
@@ -5040,6 +5042,11 @@ In this guide, you use an agent in VS Code to plan a small multi-file feature in
 Review the [recommended security baseline](/docs/agents/run/security.md#recommended-security-baseline) before letting an agent run commands or edit files in an existing project.
 
 ## 1. Plan the feature with /plan
+
+Move recurring architecture, styling, test, and dependency rules into project instructions so plans follow your conventions automatically.
+
+* [Open Instructions in VS Code](vscode://chat-customizations/open?page=instructions)
+* [Get started with project instructions](/docs/agent-customization/custom-instructions.md#get-started-with-project-instructions)
 
 Start by describing what should change, what must stay the same, and how you will test the result. Avoid vague requests such as "add filters" that leave important behavior for the agent to invent.
 
@@ -5070,6 +5077,9 @@ Start by describing what should change, what must stay the same, and how you wil
 
 Learn more about refining and saving plans in [Plan work with agents](/docs/agents/run/planning.md).
 
+> [!TIP]
+> If you repeat the same standing rules in every `/plan` prompt, such as helper locations, styling patterns, test expectations, or avoiding new dependencies, capture them once in [project or file-scoped instructions](/docs/agent-customization/custom-instructions.md#apply-instructions-to-specific-files-or-tasks). Future prompts can then focus only on the new feature requirements.
+
 ## 2. Implement the plan and approve tool calls
 
 Once the plan matches your expectations, start implementation and stay in control of side effects such as terminal commands:
@@ -5097,6 +5107,11 @@ A completion message isn't evidence that the feature works. Inspect the changed 
 When a check fails, compare the output against your requirements before changing either the test or the implementation.
 
 ## 4. Prepare the change for review
+
+Turn your team's verification and pull request summary steps into an agent skill you can run on every feature.
+
+* [Open Skills in VS Code](vscode://chat-customizations/open?page=skills)
+* [Create an agent skill](/docs/agent-customization/agent-skills.md#create-a-skill)
 
 1. Open the **Source Control** view to review the complete diff, including tests, documentation, and any untracked files. Confirm that every change supports the approved feature.
 1. Optionally, ask the agent for a concise review summary grounded in the actual diff and checks:
@@ -6062,8 +6077,8 @@ Keep useful customizations in version control with their supporting files, and u
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/debug-runtime-failure.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/debug-runtime-failure
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/debug-runtime-failure.md
-- **SHA256_FINGERPRINT**: `0b5d059bfabe7825522df78572aa686dcd902b94f5d83c32b37be18676586fe2`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.667514+00:00
+- **SHA256_FINGERPRINT**: `b86635e498c3cca77760f82806b6955e26c2191adbb26fd334c87570842f9ce3`
+- **LAST_VERIFIED_UTC**: 2026-12-04T13:14:13.447773+00:00
 ---
 
 **MetaDescription**: Debug a runtime crash or state bug in VS Code by pairing an AI agent in the Chat view with the debugger and logs.
@@ -6100,6 +6115,11 @@ Start by collecting concrete output from the failing run instead of describing t
 > Review stack traces and log files before sharing them in chat. Redact API keys, access tokens, connection strings, and sensitive customer data.
 
 ## 2. Form testable hypotheses before editing code
+
+Record local run commands, log paths, and recurring triage steps so hypotheses start from your real environment.
+
+* [Open Skills in VS Code](vscode://chat-customizations/open?page=skills)
+* [Configure AI for your codebase](/docs/agents/guides/customize-copilot-guide.md)
 
 Ask the agent to diagnose the failure in read-only mode first. A confident explanation from static code is a hypothesis, not proof of the root cause.
 
@@ -6174,6 +6194,9 @@ Runtime debugging often leaves temporary artifacts behind. Check every modified 
 1. Remove any temporary print statements, diagnostic logging, disabled checks, or unwanted edits to `.vscode/launch.json`, and remove temporary breakpoints or logpoints from the **BREAKPOINTS** section.
 
 1. Run your project's full relevant test suite yourself to verify the final clean state, then commit the fix and regression test.
+
+> [!TIP]
+> When a failure uncovers a recurring environment gotcha, log path, or diagnostic checklist, capture it in [project instructions](/docs/agent-customization/custom-instructions.md#get-started-with-project-instructions) or a triage [agent skill](/docs/agent-customization/agent-skills.md#create-a-skill) so future investigations start with that context. If you regularly pull diagnostics from external log or monitoring services, connect them through [MCP servers](/docs/agent-customization/mcp-servers.md).
 
 ## Next steps
 
@@ -6433,8 +6456,8 @@ You now have one tested change assembled from two independently reviewed tasks, 
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/explore-a-codebase.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/explore-a-codebase
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/explore-a-codebase.md
-- **SHA256_FINGERPRINT**: `f6b57b3a270fb3a299c137235bee1f864d68e102eb46f1c6769780b11d04b285`
-- **LAST_VERIFIED_UTC**: 2026-12-03T14:46:35.073711+00:00
+- **SHA256_FINGERPRINT**: `931674d35de3a14e1162dbddc9d7963d22941c4dae6e17d4647d9a2d15a3cbc4`
+- **LAST_VERIFIED_UTC**: 2026-12-04T13:14:13.434385+00:00
 ---
 
 **MetaDescription**: Explore a codebase with an agent in VS Code, inspect how a feature works, and evaluate trade-offs before editing code.
@@ -6465,7 +6488,7 @@ Start with a broad view of the project so you know where application code, share
 1. Keep **Copilot** selected as the **Session Target**, **Agent** as the role, and **Manual permissions** enabled.
 
     > [!TIP]
-    > If you want read-only tools enforced so the session cannot edit files or run state-changing commands, switch the role to **Ask**. In the **Agent** role, telling the agent not to edit or run code in a prompt is an instruction, not a permission boundary. Review [permissions](/docs/agents/run/approvals.md) and tool activity as you work.
+    > If you want read-only tools enforced so the session cannot edit files or run state-changing commands, switch the role to **Ask**. In the **Agent** role, telling the agent not to edit or run code in a prompt is an instruction, not a permission boundary. If your team runs frequent read-only codebase investigations, create a read-only [custom agent](/docs/agent-customization/custom-agents.md#create-a-custom-agent) with restricted tools so you don't repeat those constraints in every prompt. Review [permissions](/docs/agents/run/approvals.md) and tool activity as you work.
 
 1. Optionally, select **Maximize Secondary Side Bar** in the Chat view title bar to give long explanations and diagrams more room.
 1. Ask for an architecture overview and a diagram:
@@ -6521,10 +6544,15 @@ Compare the suggested alternatives against your constraints, such as performance
 
 ## 4. Move from exploration to your next step
 
+Save verified directory boundaries, entry points, and test commands in project instructions so future sessions start oriented.
+
+* [Open Instructions in VS Code](vscode://chat-customizations/open?page=instructions)
+* [Get started with project instructions](/docs/agent-customization/custom-instructions.md#get-started-with-project-instructions)
+
 When you can locate the implementation, explain its key paths and edge cases, and weigh the trade-offs, you are ready to act on what you learned:
 
 * To design and implement a change, stay in the session (or start a fresh chat with the key files attached) and ask for a plan before editing.
-* If you want to save architecture notes for your team, verify every file reference and claim against the source first rather than committing an unchecked AI summary.
+* If you want to save architecture notes for your team, verify every file reference and claim against the source first rather than committing an unchecked AI summary. Saving verified module boundaries, entry points, and test commands in [project instructions](/docs/agent-customization/custom-instructions.md#get-started-with-project-instructions) helps future agent sessions skip rediscovering the layout from scratch.
 
 ## Next steps
 
@@ -6536,8 +6564,8 @@ When you can locate the implementation, explain its key paths and edge cases, an
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/fix-a-bug-with-agents.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/fix-a-bug-with-agents
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/fix-a-bug-with-agents.md
-- **SHA256_FINGERPRINT**: `90ee2d64fbf21b63f97873cc77d5a521b2d929cc67e893f0fddee16111007db7`
-- **LAST_VERIFIED_UTC**: 2026-12-03T14:46:35.045996+00:00
+- **SHA256_FINGERPRINT**: `44e178f00f9d883fd333735701c2822be7eb9fe770b82bb19268477130b5e1c7`
+- **LAST_VERIFIED_UTC**: 2026-12-04T13:14:13.418341+00:00
 ---
 
 **MetaDescription**: Fix an API bug with an agent in VS Code, add regression tests, and verify the result.
@@ -6873,6 +6901,11 @@ You fixed a reproducible API defect by establishing the expected behavior before
 
 ## Apply the workflow to your own project
 
+Store your test framework and command in project instructions, or package this regression-first loop as an agent skill.
+
+* [Open Instructions in VS Code](vscode://chat-customizations/open?page=instructions)
+* [Create an agent skill](/docs/agent-customization/agent-skills.md#create-a-skill)
+
 Use the same checkpoints with your existing codebase:
 
 1. Save your existing work and run the relevant tests as a baseline. Identify the project's test command and conventions before asking the agent to add tests.
@@ -6898,6 +6931,9 @@ available. Explain the cause with file references and propose a regression
 test that fails on the reported behavior. Identify anything you couldn't
 verify, and stop for review before changing code.
 ```
+
+> [!TIP]
+> Move `Test setup` and `Test command` into [project instructions](/docs/agent-customization/custom-instructions.md#get-started-with-project-instructions) so future bug prompts focus only on the defect. If your team repeats this investigate, failing regression test, and minimal fix loop often, save it as an [agent skill](/docs/agent-customization/agent-skills.md#create-a-skill) to run on demand.
 
 If you can't reproduce the issue or the expected behavior is unclear, resolve that uncertainty before asking the agent to implement a fix.
 
@@ -8410,8 +8446,8 @@ Review the proposed configuration before confirming creation, then test the auto
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/refactor-safely.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/refactor-safely
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/refactor-safely.md
-- **SHA256_FINGERPRINT**: `e8fa295f207cd049ae58f86605ff923f746c86e61840e7832ae115bad8fc3ee6`
-- **LAST_VERIFIED_UTC**: 2026-12-03T14:46:35.056639+00:00
+- **SHA256_FINGERPRINT**: `2a2532574d16900c6b8f0212b1f3bb1fbfb35b96e853e54f08e1538fea7cef60`
+- **LAST_VERIFIED_UTC**: 2026-12-04T13:14:13.431975+00:00
 ---
 
 **MetaDescription**: Refactor code with an agent in VS Code, from planning with /plan to checking callers, tests, and diffs.
@@ -8521,9 +8557,17 @@ Watch for existing tests that were weakened or rewritten to match new code inste
 
 ## 4. Verify callers, checks, and the complete diff
 
+Configure a hook to run your formatter or type check deterministically after edits instead of reminding the agent in every prompt.
+
+* [Open Hooks in VS Code](vscode://chat-customizations/open?page=hooks)
+* [Create your first Copilot hook](/docs/agent-customization/hooks.md#create-your-first-copilot-hook)
+
 A cleaner file structure doesn't prove that existing callers still work. Verify diagnostics, tests, and live behavior directly before committing.
 
 1. Check the **Problems** view and run your project's build, type check, and lint commands to confirm there are no broken imports, missing exports, or type mismatches across callers.
+
+    > [!TIP]
+    > Prompt reminders to format or lint code aren't guaranteed to run on every edit. To run a formatter, linter, or type check deterministically after edits, configure a [hook](/docs/agent-customization/hooks.md#create-your-first-copilot-hook), and store standing module-boundary or export rules in [file-scoped instructions](/docs/agent-customization/custom-instructions.md#apply-instructions-to-specific-files-or-tasks).
 
 1. Run the targeted tests and the related test suite, then inspect the actual command output. Confirm that entry-point tests still pass without skipped cases or weakened assertions.
 
@@ -8552,8 +8596,8 @@ You finish with cleaner, better-scoped modules and concrete evidence from checks
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/review-pull-request.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/review-pull-request
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/review-pull-request.md
-- **SHA256_FINGERPRINT**: `c5a2ede8c3e0209b25855dd84ca23c57b28399963d5e737a27ca3c0d49c34182`
-- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:48.940362+00:00
+- **SHA256_FINGERPRINT**: `6890663682804d649eb050158022a308b4cbba97af9b87fe9d3ddef48e5616df`
+- **LAST_VERIFIED_UTC**: 2026-12-04T13:14:13.448396+00:00
 ---
 
 **MetaDescription**: Review a pull request, address reviewer comments, and fix failing CI checks with an agent in VS Code.
@@ -8593,6 +8637,11 @@ If you only want a read-only review without checking out the branch in a worktre
 
 ## 2. Review the diff and check for risks
 
+Browse existing review skills or package your repo's security, compatibility, and test checks into a team skill.
+
+* [Browse customizations in VS Code](vscode://chat-customizations/open?page=discover)
+* [Use or create an agent skill](/docs/agent-customization/agent-skills.md#use-an-existing-skill)
+
 Inspect the pull request changes yourself while using the agent to surface potential bugs, missing tests, and unintended edits. Keep **Manual permissions** selected while reviewing so the agent asks before running commands.
 
 1. Open the **Changes** panel in the Secondary Side Bar (``Shortcut: workbench.action.toggleAuxiliaryBar``) and select **Branch** from the changeset dropdown so you see the full pull request diff rather than only the latest turn.
@@ -8616,6 +8665,9 @@ Inspect the pull request changes yourself while using the agent to surface poten
     ```
 
 An agent review helps you identify blind spots faster, but it isn't proof that the pull request is correct. Verify claims directly against the code and test suite.
+
+> [!TIP]
+> If your team checks the same criteria on every pull request, such as API compatibility, migration safety, or auth rules, package that checklist as an [agent skill](/docs/agent-customization/agent-skills.md#create-a-skill) or install an existing review skill from the [Customization Marketplace](/docs/agent-customization/overview.md#discover-and-install-existing-customizations-preview). You can also pair it with a read-only [custom agent](/docs/agent-customization/custom-agents.md#create-a-custom-agent) dedicated to reviews.
 
 ## 3. Turn findings into code fixes or PR comments
 
@@ -10083,8 +10135,8 @@ For unattended repository work, [cloud automations](/docs/agents/run/automations
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/reference/ai-settings.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/reference/ai-settings
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/reference/ai-settings.md
-- **SHA256_FINGERPRINT**: `349a343f330a3dee86e6d0d00870b1eaa80d6d033c982ef64e063793b0b343d5`
-- **LAST_VERIFIED_UTC**: 2026-12-03T14:46:35.062824+00:00
+- **SHA256_FINGERPRINT**: `3133c651a2dd80998afdfff3ee2f32f27ffecaf908440227c036b6932ff5547b`
+- **LAST_VERIFIED_UTC**: 2026-12-04T13:14:13.444545+00:00
 ---
 
 **MetaDescription**: Configure AI features and agents in Visual Studio Code, including chat, agent sessions, dictation, and accessibility settings.
@@ -10412,8 +10464,6 @@ Use the [session lists](/docs/agents/run/sessions/manage-sessions.md#find-and-re
 |------------------------|---------------|
 | ``inlineChat.defaultModel``<br/>Configure the default language model for editor inline chat. The model you select persists during the session, but resets to this configured default after VS Code reloads. | N/A |
 | ``inlineChat.askInChat``<br/>When a file belongs to an active chat editing session, use "Ask in Chat" in the Chat view instead of opening regular inline chat when you press ``Shortcut: inlineChat.start``. When disabled, always opens regular inline chat. | `true` |
-| ``inlineChat.finishOnType``<br/>Finish an editor inline chat session when typing outside of changed regions. | `false` |
-| ``inlineChat.holdToSpeech``<br/>Holding the editor inline chat keyboard shortcut (``Shortcut: inlineChat.start``) automatically enables speech recognition. | `true` |
 | ``editor.inlineSuggest.syntaxHighlightingEnabled``<br/>Show syntax highlighting for inline suggestions. | `true` |
 | ``inlineChat.affordance`` _(Experimental)_<br/>Show a visual hint when you select text to help start inline chat. `off`: no hint, `editor`: shows at cursor position with lightbulb. | `"off"` |
 
@@ -10559,7 +10609,6 @@ Learn how to [use Voice Mode and built-in dictation](/docs/configure/accessibili
 
 | Setting and Description | Default |
 |------------------------|---------------|
-| ``inlineChat.accessibleDiffView``<br/>Whether the Inline Chat also renders an accessible diff viewer for its changes. | `"auto"` |
 | ``accessibility.signals.chatRequestSent``<br/>Plays a signal - sound (audio cue) and/or announcement (alert) - when a chat request is made. | `{ "sound": "auto", "announcement": "auto" }` |
 | ``accessibility.signals.chatResponseReceived``<br/>Plays a sound / audio cue when the response has been received. | `{ "sound": "auto" }` |
 | ``accessibility.signals.chatEditModifiedFile``<br/>Plays a sound / audio cue when the file has been modified by chat edits. | `{ "sound": "auto" }` |
