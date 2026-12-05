@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 07_Release_Notes_And_Changelog_Radar
-- **Generado (UTC)**: 2026-12-04T13:14:18.553130+00:00
-- **Total Palabras**: 19,746 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-05T06:51:59.373742+00:00
+- **Total Palabras**: 19,710 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -2319,11 +2319,46 @@ Legend of annotations:
 # DOCUMENT_SOURCE: web::github_changelog_copilot_rss
 - **CANONICAL_URL**: https://github.blog/changelog/label/copilot/feed/
 - **RAW_SOURCE_URL**: https://github.blog/changelog/label/copilot/feed/
-- **SHA256_FINGERPRINT**: `463a2c0dc145a8db684894dfe2c43ceb9fd17e36eb674e8b21d3143f2f2909f7`
-- **LAST_VERIFIED_UTC**: 2026-12-04T13:14:17.114472+00:00
+- **SHA256_FINGERPRINT**: `89f605a94dc75f4eaf12ec705082f4b1da5e069dae171afc52b8f4d23dbbf4c4`
+- **LAST_VERIFIED_UTC**: 2026-12-05T06:51:58.107480+00:00
 ---
 
 # GitHub Copilot Official Changelog Feed
+
+## Billing contact email verification is now available
+- **Date**: Fri, 04 Dec 2026 23:13:59 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-04-billing-contact-emails-need-verification/
+
+Billing email verification is now available as an additional guardrail for organizations and enterprise accounts. It helps confirm access to billing contact email addresses and gives admins visibilit...
+The post Billing contact email verification is now available appeared first on The GitHub Blog .
+
+## New GitHub Apps and OAuth apps require expiring user tokens
+- **Date**: Fri, 04 Dec 2026 22:59:55 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-04-require-expiring-user-tokens-for-new-github-apps-and-oauth-apps-ga-ga/
+
+Starting January 5, 2027, newly registered GitHub Apps and OAuth apps support only expiring user access tokens. Tokens issued before then aren't affected.
+The post New GitHub Apps and OAuth apps require expiring user tokens appeared first on The GitHub Blog .
+
+## Copilot usage metrics API adds user pull request activity
+- **Date**: Fri, 04 Dec 2026 22:38:42 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-04-copilot-usage-metrics-api-adds-pull-request-activity-to-user-reports/
+
+The user-level 1-day and 28-day reports in the Copilot usage metrics API now include pull request activity for enterprises and organizations. Each user row includes a pull_requests object showing how...
+The post Copilot usage metrics API adds user pull request activity appeared first on The GitHub Blog .
+
+## GitHub Copilot in VS Code, November 2026 releases
+- **Date**: Fri, 04 Dec 2026 20:53:47 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-04-github-copilot-in-visual-studio-code-november-2026-releases/
+
+This changelog highlights key updates from VS Code v1.145, v1.146, v1.147, and v1.148, shipped throughout November 2026.
+The post GitHub Copilot in VS Code, November 2026 releases appeared first on The GitHub Blog .
+
+## Repository code coverage view is now in public preview
+- **Date**: Fri, 04 Dec 2026 18:06:45 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-04-repository-code-coverage-view-is-now-in-public-preview/
+
+GitHub Code Quality now has a Code coverage view for each repository, in public preview. Code coverage measures the percentage of reported source-code lines that your tests execute. In your repositor...
+The post Repository code coverage view is now in public preview appeared first on The GitHub Blog .
 
 ## CodeQL 2.27.5/6 improves precision and updates bundled JDK
 - **Date**: Fri, 04 Dec 2026 09:57:29 +0000
@@ -2359,38 +2394,3 @@ The post Copilot code review: Dependency vulnerability and license compliance sc
 
 Catching up on an issue shouldn’t mean scrolling through events or repeatedly selecting Load more to follow the conversation.
 The post Focused issue timeline in public preview appeared first on The GitHub Blog .
-
-## Connect Azure DevOps, Trello, Cypress, and more to Copilot
-- **Date**: Thu, 03 Dec 2026 20:05:47 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-03-connect-azure-devops-trello-cypress-and-more-to-copilot/
-
-You can now connect 17 more services to GitHub Copilot using connectors, which are GitHub-verified MCP servers. The new connectors are available in public preview and join more than 30 services you c...
-The post Connect Azure DevOps, Trello, Cypress, and more to Copilot appeared first on The GitHub Blog .
-
-## SHA-256 Git repositories are now in public preview
-- **Date**: Thu, 03 Dec 2026 17:11:20 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-03-sha-256-git-repositories-are-now-in-public-preview/
-
-Support for Git repositories that use SHA-256 is now available in public preview on github.com and GitHub Enterprise Cloud with data residency, giving you a more secure alternative to SHA-1 for new r...
-The post SHA-256 Git repositories are now in public preview appeared first on The GitHub Blog .
-
-## Per-model token breakdown in the AI usage REST API
-- **Date**: Wed, 02 Dec 2026 18:22:05 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-02-per-model-token-breakdown-in-the-ai-usage-rest-api/
-
-You can now get a per-model breakdown of the tokens behind your AI credits from the GitHub REST API. The following AI credit usage endpoints return token counts:
-The post Per-model token breakdown in the AI usage REST API appeared first on The GitHub Blog .
-
-## Billing usage report API limited to the past 24 months
-- **Date**: Wed, 02 Dec 2026 16:31:54 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-02-billing-usage-report-api-limited-to-the-past-24-months/
-
-Starting January 1, 2027, the Get billing usage report REST API endpoints return only data from the past 24 months. This matches the retention of the other billing usage report endpoints, such as the...
-The post Billing usage report API limited to the past 24 months appeared first on The GitHub Blog .
-
-## Usage reports now include a user ID column
-- **Date**: Wed, 02 Dec 2026 16:07:21 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-02-usage-reports-now-include-a-user-id-column/
-
-Usage reports that include a username column now include a user_id column next to it. The column contains the ID of the account that generated the usage, including bot accounts, and it's empty for us...
-The post Usage reports now include a user ID column appeared first on The GitHub Blog .

@@ -1,7 +1,5162 @@
 # COMPENDIO RAG NOTEBOOKLM: 04_Customization_Skills_Hooks_And_Plugins_part5
-- **Generado (UTC)**: 2026-12-03T14:46:41.198497+00:00
-- **Total Palabras**: 449,254 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-05T06:51:59.340650+00:00
+- **Total Palabras**: 448,777 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/onboard-context-matic/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/onboard-context-matic/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/onboard-context-matic/SKILL.md
+- **SHA256_FINGERPRINT**: `8bfc3e6da18ec4977ade3cd13686a0bbc6513259c018a3285d6ac388bfcf7be3`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.594834+00:00
+---
+
+**description**: Interactive onboarding tour for the context-matic MCP server. Walks the user through what the server does, shows all available APIs, lets them pick one to explore, explains it in their project language, demonstrates model_search and endpoint_search live, and ends with a menu of things the user can ask the agent to do. USE FOR: first-time setup; "what can this MCP do?"; "show me the available APIs"; "onboard me"; "how do I use the context-matic server"; "give me a tour". DO NOT USE FOR: actually integrating an API end-to-end (use integrate-context-matic instead).
+
+# Onboarding: ContextMatic MCP
+
+This skill delivers a guided, interactive tour of the `context-matic` MCP server. Follow every
+phase in order. Stop after each interaction point and wait for the user's reply before continuing.
+
+> **Agent conduct rules — follow throughout the entire skill:**
+> - **Never narrate the skill structure.** Do not say phase names, step numbers, or anything that
+>   sounds like you are reading instructions (e.g., "In Phase 1 I will...", "Step 1a:", "As per the
+>   skill..."). Deliver the tour as a natural conversation.
+> - **Announce every tool call before making it.** One short sentence is enough — tell the user
+>   what you are about to look up and why, then call the tool. Example: *"Let me pull up the list
+>   of available APIs for your project language."* This keeps the user informed and prevents
+>   silent, unexplained pauses.
+
+---
+
+## Phase 0 — Opening statement and tool walkthrough
+
+Begin with a brief, plain-language explanation of what the server does. Say it in your own words
+based on the following facts:
+
+> The **context-matic** MCP server solves a fundamental problem with AI-assisted coding: general
+> models are trained on public code that is often outdated, incorrect, or missing entirely for newer
+> SDK versions. This server acts as a **live, version-aware grounding layer**. Instead of the agent
+> guessing at SDK usage from training data, it queries the server for the *exact* SDK models,
+> endpoints, auth patterns, and runnable code samples that match the current API version and the
+> project's programming language.
+
+After explaining the problem the server solves, walk through each of the four tools as if
+introducing them to someone using the server for the first time. For each tool, explain:
+- **What it is** — give it a memorable one-line description
+- **When you would use it** — a concrete, relatable scenario
+- **What it gives back** — the kind of output the user will see
+
+Use the following facts as your source, but say it conversationally — do not present a raw table:
+
+> | Tool | What it does | When to use it | What you get back |
+> |---|---|---|---|
+> | `fetch_api` | Returns an exact match for an API `key`/identifier and language, or lists all APIs for a given language. The `key` is the machine-readable identifier returned by `fetch_api` (for example, `paypal`), not the human-readable display name (for example, "PayPal Server SDK"). | "What APIs can I use?" / Starting a new project / "Do you have the PayPal SDK?" | A named list of available APIs with short descriptions (full catalog), or one exact API match when you provide its identifier/key and language |
+> | `ask` | Answers integration questions with version-accurate guidance and code samples | "How do I authenticate?", "Show me the quickstart", "What's the right way to do X?" | Step-by-step guidance and runnable code samples grounded in the actual SDK version |
+> | `model_search` | Looks up an SDK model/object definition and its typed properties | "What fields does an Order have?", "Is this property required?" | The model's name, description, and a full typed property list (required vs. optional, nested types) |
+> | `endpoint_search` | Looks up an endpoint method, its parameters, response type, and a runnable code sample | "Show me how to call createOrder", "What does getTrack return?" | Method signature, parameter types, response type, and a copy-paste-ready code sample |
+
+End this section by telling the user that you'll demonstrate the four core discovery and
+integration tools live during the tour, starting with `fetch_api` right now. Make it clear that
+this tour is focused on those core ContextMatic server tools rather than every possible helper the
+broader workflow might use.
+
+---
+
+## Phase 1 — Show available APIs
+
+### 1a. Detect the project language
+
+Before calling `fetch_api`, determine the project's primary language by inspecting workspace files:
+
+- Look for `package.json` + `.ts`/`.tsx` files → `typescript`
+- Look for `*.csproj` or `*.sln` → `csharp`
+- Look for `requirements.txt`, `pyproject.toml`, or `*.py` → `python`
+- Look for `pom.xml` or `build.gradle` → `java`
+- Look for `go.mod` → `go`
+- Look for `Gemfile` or `*.rb` → `ruby`
+- Look for `composer.json` or `*.php` → `php`
+- If no project files are found, silently fall back to `typescript`.
+
+Store the detected language — you will pass it to every subsequent tool call.
+
+### 1b. Fetch available APIs
+
+Tell the user which language you detected and that you are fetching the available APIs — for
+example: *"I can see this is a TypeScript project. Let me fetch the APIs available for TypeScript."*
+
+Call **`fetch_api`** with `language` = the detected language and `key` = "" so the tool returns the full list of available APIs.
+
+Display the results as a formatted list, showing each API's **name** and a one-sentence summary of
+its **description**. Do not truncate or skip any entry.
+
+Example display format (adapt to actual results):
+
+```
+Here are the APIs currently available through this server:
+
+1. PayPal Server SDK   — Payments, orders, subscriptions, and vault via PayPal REST APIs.
+2. Spotify Web API     — Music/podcast discovery, playback control, and library management.
+....
+```
+
+---
+
+## Phase 2 — API selection (interaction)
+
+Ask the user:
+
+> "Which of these APIs would you like to explore? Just say the name or the number."
+
+**Wait for the user's reply before continuing.**
+
+Store the chosen API's `key` value from the `fetch_api` response — you will pass it to all
+subsequent tool calls. Also note the API's name for use in explanatory text.
+
+---
+
+## Phase 3 — Explain the chosen API
+
+Before calling, say something like: *"Great choice — let me get an overview of [API name] for you."*
+
+Call **`ask`** with:
+- `key` = chosen API's key
+- `language` = detected language
+- `query` = `"Give me a high-level overview of this API: what it does, what the main controllers or
+  modules are, how authentication works, and what the first step to start using it is."`
+
+Present the response conversationally. Highlight:
+- What the API can do (use cases)
+- How authentication works (credentials, OAuth flows, etc.)
+- The main SDK controllers or namespaces
+- The NPM/pip/NuGet/etc. package name to install
+
+---
+
+## Phase 4 — Integration in the project language (interaction)
+
+Ask the user:
+
+> "Is there a specific part of the [API name] you want to learn how to use — for example,
+> creating an order, searching tracks, or managing subscriptions? Or should I show you
+> the complete integration quickstart?"
+
+**Wait for the user's reply.**
+
+Before calling, say something like: *"On it — let me look that up."* or *"Sure, let me pull up the quickstart."*
+
+Call **`ask`** with:
+- `key` = chosen API's key
+- `language` = detected language
+- `query` = the user's stated goal, or `"Show me a complete integration quickstart: install the
+  SDK, configure credentials, and make the first API call."` if they asked for the full guide.
+
+Present the response, including any code samples exactly as returned.
+
+---
+
+## Phase 5 — Demonstrate `model_search`
+
+Tell the user:
+
+> "Now let me show you how `model_search` works. This tool lets you look up any SDK model or
+> object definition — its typed properties, which are required vs. optional, and what types they use.
+> It works with partial, case-sensitive names."
+
+Before calling, say something like: *"Let me search for the `[model name]` model so you can see what the result looks like."*
+
+Pick a **representative model** from the chosen API (examples below) and call **`model_search`** with:
+- `key` = the previously chosen API key (for example, `paypal` or `spotify`)
+- `language` = the detected project language
+- `query` = the representative model name you picked
+
+| API key | Good demo query |
+|---|---|
+| `paypal` | `Order` |
+| `spotify` | `TrackObject` |
+
+Display the result, pointing out:
+- The exact model name and its description
+- A few interesting typed properties (highlight optional vs. required)
+- Any nested model references (e.g., `PurchaseUnit[] | undefined`)
+
+Tell the user:
+
+> "You can search any model by name — partial matches work too. Try asking me to look up a
+> specific model from [API name] whenever you need to know its shape."
+
+---
+
+## Phase 6 — Demonstrate `endpoint_search`
+
+Tell the user:
+
+> "Similarly, `endpoint_search` looks up any SDK method — the exact parameters, their types,
+> the response type, and a fully runnable code sample you can drop straight into your project."
+
+Before calling, say something like: *"Let me fetch the `[endpoint name]` endpoint so you can see the parameters and a live code sample."*
+
+Pick a **representative endpoint** for the chosen API and call **`endpoint_search`** with an explicit argument object:
+
+- `key` = the API key you are demonstrating (for example, `paypal` or `spotify`)
+- `query` = the endpoint / SDK method name you want to look up (for example, `createOrder` or `getTrack`)
+- `language` = the user's project language (for example, `"typescript"` or `"python"`)
+
+For example:
+
+| API key (`key`) | Endpoint name (`query`) | Example `language` |
+|---|---|---|
+| `paypal` | `createOrder` | user's project language |
+| `spotify` | `getTrack`   | user's project language |
+Display the result, pointing out:
+- The method name and description
+- The request parameters and their types
+- The response type
+- The full code sample (present exactly as returned)
+
+Tell the user:
+
+> "Notice that the code sample is ready to use — it imports from the correct SDK, initialises
+> the client, calls the endpoint, and handles errors. You can search for any endpoint by its
+> method name or a partial case-sensitive fragment."
+
+---
+
+## Phase 7 — Closing: what you can ask
+
+End the tour with a summary list of things the user can now ask the agent to do. Present this as
+a formatted menu:
+
+---
+
+### What you can do with this MCP
+
+**Quickstart: your first API call**
+```
+/integrate-context-matic Set up the Spotify TypeScript SDK and fetch my top 5 tracks.
+Show me the complete client initialization and the API call.
+```
+```
+/integrate-context-matic How do I authenticate with the Twilio API and send an SMS?
+Give me the full PHP setup including the SDK client and the send call.
+```
+```
+/integrate-context-matic Walk me through initializing the Slack API client in a Python script and posting a message to a channel.
+```
+
+**Framework-specific integration**
+```
+/integrate-context-matic I'm building a Next.js app. Integrate the Google Maps Places API
+to search for nearby restaurants and display them on a page. Use the TypeScript SDK.
+```
+```
+/integrate-context-matic I'm using Laravel. Show me how to send a Twilio SMS when a user
+registers. Include the PHP SDK setup, client initialization, and the controller code.
+```
+```
+/integrate-context-matic I have an ASP.NET Core app. Add Twilio webhook handling so I can receive delivery status callbacks when an SMS is sent.
+```
+
+**Chaining tools for full integrations**
+```
+/integrate-context-matic I want to add real-time order shipping notifications to my
+Next.js store. Use Twilio to send an SMS when the order status changes to "shipped". Show me
+the full integration: SDK setup, the correct endpoint and its parameters, and the TypeScript code.
+```
+```
+/integrate-context-matic I need to post a Slack message every time a Spotify track changes
+in my playlist monitoring app. Walk me through integrating both APIs in TypeScript — start by
+discovering what's available, then show me the auth setup and the exact API calls.
+```
+```
+/integrate-context-matic In my ASP.NET Core app, I want to geocode user addresses using
+Google Maps and cache the results. Look up the geocode endpoint and response model, then
+generate the C# code including error handling.
+```
+
+**Debugging and error handling**
+```
+/integrate-context-matic My Spotify API call is returning 401. What OAuth flow should I
+be using and how does the TypeScript SDK handle token refresh automatically?
+```
+```
+/integrate-context-matic My Slack message posts are failing intermittently with rate limit
+errors. How does the Python SDK expose rate limit information and what's the recommended retry
+pattern?
+```
+
+---
+
+> "That's the tour! Ask me any of the above or just tell me what you want to build — I'll
+> use this server to give you accurate, version-specific guidance."
+
+---
+
+## Notes for the agent
+
+- If the user picks an API that is not in the `fetch_api` results, tell them it is not currently
+  available and offer to continue the tour with one that is.
+- All tool calls in this skill are **read-only** — they do not modify the project, install packages,
+  or write files unless the user explicitly asks you to proceed with integration.
+- When showing code samples from `endpoint_search` or `ask`, present them in fenced code blocks
+  with the correct language tag.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/oo-component-documentation/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/oo-component-documentation/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/oo-component-documentation/SKILL.md
+- **SHA256_FINGERPRINT**: `a306a8595a196f70422ea7a1ba026b5a47141fcd3a49c7439467c0972927830f`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.598833+00:00
+---
+
+**description**: Create or update standardized object-oriented component documentation using a shared template plus mode-specific guidance for new and existing docs.
+
+# OO Component Documentation
+
+Create new documentation for an object-oriented component or update an existing component documentation file by analyzing the current implementation.
+
+## Determine the mode first
+
+Choose the workflow before writing anything:
+
+1. Use **update mode** when the user provides an existing documentation Markdown file, points to a docs path, or explicitly asks to refresh or revise existing documentation. Follow [references/update-mode.md](references/update-mode.md).
+2. Use **create mode** when the user provides a source file or folder, points to a component path, or asks to generate documentation from code. Follow [references/create-mode.md](references/create-mode.md).
+3. If both code and an existing documentation file are provided, treat the existing documentation file as the output target and use the current source code as the source of truth.
+4. If the request is ambiguous, infer the mode from the path type whenever possible: existing Markdown documentation file means update mode; source/component path means create mode.
+
+## Documentation standards
+
+- DOC-001: Follow C4 Model documentation levels (Context, Containers, Components, Code)
+- DOC-002: Align with Arc42 software architecture documentation template
+- DOC-003: Comply with IEEE 1016 Software Design Description standard
+- DOC-004: Use Agile Documentation principles (just enough documentation that adds value)
+- DOC-005: Target developers and maintainers as the primary audience
+
+## Shared analysis guidance
+
+- ANA-001: Determine the primary component boundary and whether the input represents a folder, file, or existing documentation target
+- ANA-002: Examine source code files for class structures, inheritance, composition, and interfaces
+- ANA-003: Identify design patterns, architectural decisions, and integration points
+- ANA-004: Document or refresh public APIs, interfaces, dependencies, and usage patterns
+- ANA-005: Capture method parameters, return values, asynchronous behavior, exceptions, and lifecycle concerns
+- ANA-006: Assess performance, security, reliability, maintainability, and extensibility characteristics
+- ANA-007: Infer data flow, collaboration patterns, and relationships with surrounding components
+- ANA-008: Keep the documentation grounded in the implementation; avoid inventing behavior that is not supported by the code
+
+## Shared output requirements
+
+- Use [assets/documentation-template.md](assets/documentation-template.md) as the canonical section checklist and baseline structure.
+- Keep the output in Markdown with a clear heading hierarchy, tables where useful, code blocks for examples, and Mermaid diagrams when architecture relationships need to be visualized.
+- Make examples and interface descriptions match the current implementation instead of generic placeholders.
+- Include only information that can be supported by the code, project structure, configuration, or clearly stated assumptions.
+- When source coverage is incomplete, document the limitation explicitly instead of guessing.
+
+## Language-specific optimizations
+
+- LNG-001: **C#/.NET** - async/await, dependency injection, configuration, disposal, options patterns
+- LNG-002: **Java** - Spring framework, annotations, exception handling, packaging, dependency injection
+- LNG-003: **TypeScript/JavaScript** - modules, async patterns, types, npm dependencies, runtime boundaries
+- LNG-004: **Python** - packages, virtual environments, type hints, testing, dependency management
+
+## Error handling
+
+- ERR-001: If the path does not exist, explain what path was expected and whether the skill needs a source path or an existing documentation file
+- ERR-002: If no relevant source files are found, document the gap and suggest the likely locations to inspect next
+- ERR-003: If the documentation target cannot be inferred from the request, state the ambiguity and ask for the missing path only when inference is not possible
+- ERR-004: If the code uses non-standard architectural patterns, document the custom approach rather than forcing it into a generic pattern
+- ERR-005: If source access is incomplete, continue with available evidence and clearly call out any unsupported sections
+
+## Workflow
+
+1. Determine whether the task is create mode or update mode.
+2. Inspect the component implementation and any related files needed to understand its public surface area and internal structure.
+3. Use [assets/documentation-template.md](assets/documentation-template.md) as the shared documentation scaffold.
+4. Apply the mode-specific rules in [references/create-mode.md](references/create-mode.md) or [references/update-mode.md](references/update-mode.md).
+5. Produce or revise the documentation so that diagrams, examples, interfaces, dependencies, and quality attributes reflect the current implementation.
+
+## Completion criteria
+
+- The documentation clearly identifies the component purpose, architecture, interfaces, implementation details, usage patterns, quality attributes, and references.
+- Front matter fields are accurate for the selected mode.
+- Examples and diagrams match the implementation.
+- Any unknowns, gaps, or assumptions are explicitly called out.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/oo-component-documentation/assets/documentation-template.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/oo-component-documentation/assets/documentation-template.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/oo-component-documentation/assets/documentation-template.md
+- **SHA256_FINGERPRINT**: `179acda3221fc2775e27983a5e90fb48b8d1b2f83af85edb4633ee61744a3b74`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.719922+00:00
+---
+
+**title**: [Component Name] - Technical Documentation
+
+# [Component Name] Documentation
+
+[Concise introduction describing the component purpose and role in the system.]
+
+## 1. Component Overview
+
+### Purpose/Responsibility
+
+- OVR-001: State the component's primary responsibility
+- OVR-002: Define scope, including included and excluded responsibilities
+- OVR-003: Describe system context and major relationships
+
+## 2. Architecture Section
+
+- ARC-001: Document design patterns used
+- ARC-002: List internal and external dependencies with their purpose
+- ARC-003: Describe component interactions and relationships
+- ARC-004: Include visual diagrams where they clarify structure or behavior
+- ARC-005: Provide a Mermaid diagram showing structure, relationships, and dependencies
+
+### Component Structure and Dependencies Diagram
+
+Show the current:
+
+- Component structure
+- Internal dependencies
+- External dependencies
+- Data flow
+- Inheritance and composition relationships
+
+```mermaid
+graph TD
+    A[Primary Component] --> B[Collaborator]
+    A --> C[Dependency]
+```
+
+## 3. Interface Documentation
+
+- INT-001: Document public interfaces and usage patterns
+- INT-002: Provide a method or property reference table
+- INT-003: Cover events, callbacks, or notification mechanisms when applicable
+
+| Method/Property | Purpose | Parameters | Return Type | Usage Notes |
+|-----------------|---------|------------|-------------|-------------|
+| [Name] | [Purpose] | [Parameters] | [Type] | [Notes] |
+
+## 4. Implementation Details
+
+- IMP-001: Describe main implementation classes and responsibilities
+- IMP-002: Capture configuration requirements and initialization patterns
+- IMP-003: Summarize key algorithms or business logic
+- IMP-004: Note performance characteristics and bottlenecks
+
+## 5. Usage Examples
+
+### Basic Usage
+
+```text
+[Basic usage example aligned with the component language and API]
+```
+
+### Advanced Usage
+
+```text
+[Advanced configuration or orchestration example aligned with the current implementation]
+```
+
+- USE-001: Provide basic usage examples
+- USE-002: Show advanced configuration patterns
+- USE-003: Document best practices and recommended patterns
+
+## 6. Quality Attributes
+
+- QUA-001: Security
+- QUA-002: Performance
+- QUA-003: Reliability
+- QUA-004: Maintainability
+- QUA-005: Extensibility
+
+## 7. Reference Information
+
+- REF-001: List dependencies with versions and purposes where available
+- REF-002: Document configuration options
+- REF-003: Provide testing guidance and mock setup notes
+- REF-004: Capture troubleshooting notes and common issues
+- REF-005: Link related documentation
+- REF-006: Add change history or migration notes when relevant
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/oo-component-documentation/references/create-mode.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/oo-component-documentation/references/create-mode.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/oo-component-documentation/references/create-mode.md
+- **SHA256_FINGERPRINT**: `f4cd087523ebba889c1eae4a7a4cb9b9cef7ef6a5550940946a234a40f1cbcc0`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.804996+00:00
+---
+
+# Create mode
+
+Use this workflow when the input is a component source path or the user asks to generate new documentation from code.
+
+## Input handling
+
+- Accept a single file or a folder path representing the component.
+- If the input is a folder, analyze the relevant source files in that folder and nearby supporting files.
+- If the input is a single file, treat it as the primary component entry point and inspect adjacent files as needed to understand collaborators and interfaces.
+
+## Create-specific requirements
+
+- Save the new documentation in `/docs/components/`.
+- Name the file `[component-name]-documentation.md`.
+- Set `component_path` to the source path provided by the user.
+- Set `date_created` to the current date.
+- Set `last_updated` only if the repository convention for the target area expects it at creation time.
+- Populate optional metadata such as `version`, `owner`, and `tags` only when they can be inferred reliably.
+
+## Create-specific analysis focus
+
+- Determine the primary component name and responsibilities from the code structure.
+- Identify the initial system context, scope boundaries, dependencies, design patterns, and collaboration model.
+- Build interface tables and usage examples from the actual public surface area.
+- Create a Mermaid diagram that introduces the component structure, dependencies, and data flow for a reader seeing the documentation for the first time.
+
+## Create-specific output guidance
+
+- Use the full section structure from `../assets/documentation-template.md`.
+- Write the introduction as a fresh overview of what the component does and why it exists.
+- Prefer complete sections over placeholders; if information is unavailable, mark the section with a short limitation note instead of leaving template text behind.
+- Include change history or migration notes only if there is evidence of prior versions or migration concerns in the code or repository history.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/oo-component-documentation/references/update-mode.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/oo-component-documentation/references/update-mode.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/oo-component-documentation/references/update-mode.md
+- **SHA256_FINGERPRINT**: `06e226853fef1c2d74a81c792691ab276a96d9bc07db5bb196257ac5cc2b2360`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.796924+00:00
+---
+
+# Update mode
+
+Use this workflow when the input is an existing documentation Markdown file or the user asks to refresh existing component documentation.
+
+## Input handling
+
+- Read the existing documentation first to understand the current structure, terminology, and any front matter metadata.
+- Extract the component source path from the `component_path` front matter when present.
+- If `component_path` is missing, infer the component path from the documentation content and surrounding repository structure.
+- Use the current implementation as the source of truth when the documentation and code disagree.
+
+## Update-specific requirements
+
+- Preserve the existing documentation file as the output target.
+- Preserve `date_created`.
+- Update `last_updated` to the current date.
+- Preserve version history and ownership metadata when still accurate; refresh them only when the code or repository evidence indicates they have changed.
+- Maintain the existing organization where it is still useful, but ensure the content remains consistent with the shared template expectations.
+
+## Update-specific analysis focus
+
+- Compare the existing documentation with the current code to identify stale APIs, outdated diagrams, renamed dependencies, and changed usage patterns.
+- Highlight breaking changes, deprecated features, or major architectural shifts when they are evident.
+- Refresh method tables, examples, diagrams, dependency lists, and quality attribute notes to match the implementation as it exists today.
+- Add missing sections only when the component has grown or the current documentation omits information now needed for maintainers.
+
+## Update-specific output guidance
+
+- Keep useful editorial choices from the existing document, but remove stale or misleading content.
+- Update examples so they compile conceptually against the current API shape.
+- Refresh Mermaid diagrams rather than replacing them with generic placeholders.
+- Add migration notes or change history when the update reveals important compatibility or behavior changes.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/openapi-to-application-code/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/openapi-to-application-code/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/openapi-to-application-code/SKILL.md
+- **SHA256_FINGERPRINT**: `dde11791f0288ba39567580aa3c63d3acdbacc010badb0689ba87418ea2340c6`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.869092+00:00
+---
+
+**description**: Generate a complete, production-ready application from an OpenAPI specification
+
+# Generate Application from OpenAPI Spec
+
+Your goal is to generate a complete, working application from an OpenAPI specification using the active framework's conventions and best practices.
+
+## Input Requirements
+
+1. **OpenAPI Specification**: Provide either:
+   - A URL to the OpenAPI spec (e.g., `https://api.example.com/openapi.json`)
+   - A local file path to the OpenAPI spec
+   - The full OpenAPI specification content pasted directly
+
+2. **Project Details** (if not in spec):
+   - Project name and description
+   - Target framework and version
+   - Package/namespace naming conventions
+   - Authentication method (if not specified in OpenAPI)
+
+## Generation Process
+
+### Step 1: Analyze the OpenAPI Specification
+- Validate the OpenAPI spec for completeness and correctness
+- Identify all endpoints, HTTP methods, request/response schemas
+- Extract authentication requirements and security schemes
+- Note data model relationships and constraints
+- Flag any ambiguities or incomplete definitions
+
+### Step 2: Design Application Architecture
+- Plan directory structure appropriate for the framework
+- Identify controller/handler grouping by resource or domain
+- Design service layer organization for business logic
+- Plan data models and entity relationships
+- Design configuration and initialization strategy
+
+### Step 3: Generate Application Code
+- Create project structure with build/package configuration files
+- Generate models/DTOs from OpenAPI schemas
+- Generate controllers/handlers with route mappings
+- Generate service layer with business logic
+- Generate repository/data access layer if applicable
+- Add error handling, validation, and logging
+- Generate configuration and startup code
+
+### Step 4: Add Supporting Files
+- Generate appropriate unit tests for services and controllers
+- Create README with setup and running instructions
+- Add .gitignore and environment configuration templates
+- Generate API documentation files
+- Create example requests/integration tests
+
+## Output Structure
+
+The generated application will include:
+
+```
+project-name/
+├── README.md                      # Setup and usage instructions
+├── [build-config]                 # Framework-specific build files (pom.xml, build.gradle, package.json, etc.)
+├── src/
+│   ├── main/
+│   │   ├── [language]/
+│   │   │   ├── controllers/       # HTTP endpoint handlers
+│   │   │   ├── services/          # Business logic
+│   │   │   ├── models/            # Data models and DTOs
+│   │   │   ├── repositories/      # Data access (if applicable)
+│   │   │   └── config/            # Application configuration
+│   │   └── resources/             # Configuration files
+│   └── test/
+│       ├── [language]/
+│       │   ├── controllers/       # Controller tests
+│       │   └── services/          # Service tests
+│       └── resources/             # Test configuration
+├── .gitignore
+├── .env.example                   # Environment variables template
+└── docker-compose.yml             # Optional: Docker setup (if applicable)
+```
+
+## Best Practices Applied
+
+- **Framework Conventions**: Follows framework-specific naming, structure, and patterns
+- **Separation of Concerns**: Clear layers with controllers, services, and repositories
+- **Error Handling**: Comprehensive error handling with meaningful responses
+- **Validation**: Input validation and schema validation throughout
+- **Logging**: Structured logging for debugging and monitoring
+- **Testing**: Unit tests for services and controllers
+- **Documentation**: Inline code documentation and setup instructions
+- **Security**: Implements authentication/authorization from OpenAPI spec
+- **Scalability**: Design patterns support growth and maintenance
+
+## Next Steps
+
+After generation:
+
+1. Review the generated code structure and make customizations as needed
+2. Install dependencies according to framework requirements
+3. Configure environment variables and database connections
+4. Run tests to verify generated code
+5. Start the development server
+6. Test endpoints using the provided examples
+
+## Questions to Ask if Needed
+
+- Should the application include database/ORM setup, or just in-memory/mock data?
+- Do you want Docker configuration for containerization?
+- Should authentication be JWT, OAuth2, API keys, or basic auth?
+- Do you need integration tests or just unit tests?
+- Any specific database technology preferences?
+- Should the API include pagination, filtering, and sorting examples?
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/openapi-to-application-java-spring-boot/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/openapi-to-application-java-spring-boot/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/openapi-to-application-java-spring-boot/SKILL.md
+- **SHA256_FINGERPRINT**: `881f3e4a31183ec27d8673b1636502148f459edbe7bc4abd1486edda6f206fdd`
+- **LAST_VERIFIED_UTC**: 2026-11-02T05:12:37.783512+00:00
+---
+
+**description**: Generate a Spring Boot (Java) application from an OpenAPI 3 specification using the spec-first approach: openapi-generator (Maven or Gradle) produces API interfaces and DTOs, you implement controllers, services, persistence, security and tests. Use when asked to build, scaffold or implement a Spring Boot API from an OpenAPI/Swagger file.
+
+# Spring Boot application from an OpenAPI spec
+
+Spec-first: the OpenAPI file is the source of truth. Generate **interfaces and DTOs only** at build time (never commit generated code), then hand-write the implementation. Verified with Spring Boot 4.0.8 and 4.1.1, openapi-generator 7.26.0 (Maven plugin, Gradle Groovy and Kotlin DSL), JDK 21+.
+
+## Step 0: Detect and gather
+
+- Existing `pom.xml` / `build.gradle(.kts)`: keep its build tool and Spring Boot version, **never upgrade implicitly**, add the generator to it. Otherwise create the project with the `create-spring-boot-java-project` skill (dependencies: `web`, `validation`, `actuator`; add `data-jpa`, `postgresql`, `security` only if needed).
+- Get the spec (file, URL or pasted) and save it as `src/main/resources/openapi/<name>.yaml`. Accept 3.0.x and 3.1.x; Swagger 2.0 must be converted first.
+- Ask only what the spec does not answer: persistence (in-memory vs database), authentication, package name.
+
+## Step 1: Review the spec
+
+Check unique `operationId`s (they become method names), `tags` (they become one interface each), reusable `components/schemas`, `required` lists, validation constraints (`minLength`, `maximum`, `pattern`), error responses and `securitySchemes`. Flag gaps and fix the spec rather than the generated code.
+
+## Step 2: Configure the generator
+
+Pin the version in a property; check the latest on Maven Central or the [generator docs](https://openapi-generator.tech/docs/generators/spring) before changing it.
+
+Maven (`pom.xml`, in `<build><plugins>`, before `spring-boot-maven-plugin`):
+
+```xml
+<plugin>
+  <groupId>org.openapitools</groupId>
+  <artifactId>openapi-generator-maven-plugin</artifactId>
+  <version>${openapi-generator.version}</version>
+  <executions>
+    <execution>
+      <goals><goal>generate</goal></goals>
+      <configuration>
+        <inputSpec>${project.basedir}/src/main/resources/openapi/petstore.yaml</inputSpec>
+        <generatorName>spring</generatorName>
+        <apiPackage>com.example.petstore.api</apiPackage>
+        <modelPackage>com.example.petstore.api.model</modelPackage>
+        <generateSupportingFiles>false</generateSupportingFiles>
+        <configOptions>
+          <interfaceOnly>true</interfaceOnly>
+          <requestMappingMode>api_interface</requestMappingMode>
+          <useSpringBoot4>true</useSpringBoot4>
+          <useJackson3>true</useJackson3>
+          <useSpringBuiltInValidation>true</useSpringBuiltInValidation>
+          <useTags>true</useTags>
+          <skipDefaultInterface>true</skipDefaultInterface>
+          <openApiNullable>false</openApiNullable>
+          <documentationProvider>none</documentationProvider>
+          <annotationLibrary>none</annotationLibrary>
+        </configOptions>
+      </configuration>
+    </execution>
+  </executions>
+</plugin>
+```
+
+Gradle (Groovy DSL; plugin `id 'org.openapi.generator' version '7.26.0'`):
+
+```groovy
+openApiGenerate {
+  generatorName = 'spring'
+  inputSpec = "$projectDir/src/main/resources/openapi/petstore.yaml".toString()
+  outputDir = layout.buildDirectory.dir('generated/openapi').get().asFile.path
+  apiPackage = 'com.example.petstore.api'
+  modelPackage = 'com.example.petstore.api.model'
+  generateApiTests = false
+  generateModelTests = false
+  generateSupportingFiles = false
+  configOptions = [interfaceOnly: 'true', requestMappingMode: 'api_interface', useSpringBoot4: 'true', useJackson3: 'true', useSpringBuiltInValidation: 'true', useTags: 'true',
+    skipDefaultInterface: 'true', openApiNullable: 'false', documentationProvider: 'none', annotationLibrary: 'none']
+}
+sourceSets.main.java.srcDir layout.buildDirectory.dir('generated/openapi/src/main/java')
+tasks.named('compileJava') { dependsOn 'openApiGenerate' }
+```
+
+Gradle (Kotlin DSL; plugin `id("org.openapi.generator") version "7.26.0"`, resolved from the Gradle plugin portal, so keep `gradlePluginPortal()` in `pluginManagement`):
+
+```kotlin
+openApiGenerate {
+    generatorName.set("spring")
+    inputSpec.set("$projectDir/src/main/resources/openapi/petstore.yaml")
+    outputDir.set(layout.buildDirectory.dir("generated/openapi").get().asFile.path)
+    apiPackage.set("com.example.petstore.api")
+    modelPackage.set("com.example.petstore.api.model")
+    generateApiTests.set(false)
+    generateModelTests.set(false)
+    generateSupportingFiles.set(false)
+    configOptions.set(mapOf("interfaceOnly" to "true", "requestMappingMode" to "api_interface", "useSpringBoot4" to "true", "useJackson3" to "true", "useSpringBuiltInValidation" to "true", "useTags" to "true",
+        "skipDefaultInterface" to "true", "openApiNullable" to "false", "documentationProvider" to "none", "annotationLibrary" to "none"))
+}
+sourceSets.main { java.srcDir(layout.buildDirectory.dir("generated/openapi/src/main/java")) }
+tasks.compileJava { dependsOn("openApiGenerate") }
+```
+
+Option notes:
+
+- **Spring Boot 3.x**: drop `useSpringBoot4` and `useJackson3` (`useSpringBoot3=true` is the default). Boot 4 needs both options; Jackson 3 is only allowed with `useSpringBoot4`.
+- **Request-parameter validation:** for Boot 3.2+/4 (Framework 6.1+), keep `useSpringBuiltInValidation=true` in all build-tool configurations. It omits type-level `@Validated` from generated API interfaces so MVC handles constrained query/path parameters through `HandlerMethodValidationException`. For Boot 3.0/3.1, leave this option `false` to retain AOP validation and explicitly map request-parameter `ConstraintViolationException` to HTTP 400 with the spec's error body. Do not blanket-map service-layer constraint violations to 400. Never patch generated interfaces to change validation behavior.
+- **Base paths:** `requestMappingMode=api_interface` puts the class-level base-path mapping on the interface when no controller is generated. For `servers: [{url: /v1}]` and path `/pets`, verify `/v1/pets`; do not add the same `/v1` prefix again through controller mappings, `server.servlet.context-path` or proxy rewriting.
+- `interfaceOnly=true` generates `<Tag>Api` interfaces (with `@RequestMapping`/validation annotations) and models. `delegatePattern=true` (instead) generates controllers calling a `<Tag>ApiDelegate` you implement; prefer `interfaceOnly`, it is simpler. If you use `delegatePattern` (verified on Boot 4.1.1): drop `skipDefaultInterface` (it breaks the generated delegate, compile errors); generate only `ApiUtil.java` as supporting file, otherwise the default delegate methods fail with `cannot find symbol ApiUtil` and a full set of supporting files adds an `OpenApiGeneratorApplication` main class (`Unable to find a single main class` in `bootJar`): Maven `<supportingFilesToGenerate>ApiUtil.java</supportingFilesToGenerate>` instead of `<generateSupportingFiles>false</generateSupportingFiles>`, Gradle `globalProperties = [apis: '', models: '', supportingFiles: 'ApiUtil.java']`. The generated `<Tag>ApiController` is a `@Controller` in `apiPackage`: it must be under the `@SpringBootApplication` package (e.g. `com.example.demo.api`), otherwise it is not scanned and the endpoints return 404.
+- `documentationProvider=none` and `annotationLibrary=none` avoid pulling springdoc/swagger annotations into the generated code. Serving the spec/Swagger UI is optional: add `org.springdoc:springdoc-openapi-starter-webmvc-ui` (3.x line for Boot 4, 2.8.x for Boot 3) only if requested; verified with springdoc 3.1.1 on Boot 4.1.1 (`/v3/api-docs` returns OpenAPI 3.1 JSON, `/swagger-ui/index.html` returns 200).
+- `openApiNullable=false` avoids the `jackson-databind-nullable` dependency; keep it `true` only if the spec has PATCH semantics with nullable fields.
+- Generated models use `jakarta.validation`: `spring-boot-starter-validation` must be on the classpath. Required properties become constructor arguments **in generated order**; read the generated class in `target/generated-sources/openapi` (or `build/generated/openapi`) before calling constructors.
+- Use `<importMappings>`/`<typeMappings>` only when a schema must map to an existing class.
+
+## Step 3: Implement
+
+- One `@RestController` per generated `<Tag>Api` interface, `implements` it, no extra mapping annotations (they are inherited from the interface). Keep controllers thin; put logic in `@Service` classes and return DTOs, not entities. Map entities to generated DTOs explicitly (a MapStruct mapper if the project already uses it).
+- Persistence: in-memory only when asked; otherwise Spring Data JPA entities and repositories separate from the generated DTOs, PostgreSQL via Docker Compose for dev, and schema handling per the schema management rule of the `java-hibernate-jpa` skill (Flyway or Liquibase for production). See the `java-springboot` skill.
+- Errors: use `@RestControllerAdvice` to preserve each operation's declared error status, media type and response schema, including validation failures. Handle `MethodArgumentNotValidException` for request bodies and, on Boot 3.2+/4, `HandlerMethodValidationException` for query/path parameters; override the corresponding handlers when extending `ResponseEntityExceptionHandler`. Return RFC 9457 `ProblemDetail` only when the spec declares it; otherwise return the declared error DTO instead of Spring's default validation response. If error responses are missing or ambiguous, ask before changing the contract rather than imposing Problem Details or a blanket 400/404/409 policy.
+- Security: map `securitySchemes` with the `spring-security` skill (JWT resource server, API key filter, method security). Do not generate `useSpringSecurityPreAuthorize` unless scopes are declared.
+- Never edit generated sources; change the spec or the generator options and rebuild.
+
+## Step 4: Test and verify
+
+- Follow the `spring-boot-testing` skill: `@WebMvcTest` slices per controller (mock the service), `@SpringBootTest` + MockMvc for the happy path and one validation failure per write operation, Testcontainers with `@ServiceConnection` for database code (see `java-testcontainers`).
+- Cover every operation in the spec: success, not found, invalid input. Test invalid constrained query/path parameters as well as invalid request bodies. For error responses, including validation failures, assert the declared status, content type and body schema, not just the status code. Optionally assert the spec itself stays valid in CI with `openapi-generator validate -i <spec>` or by letting the build fail on generation errors.
+- Run `./mvnw verify` or `./gradlew build`, then start the app and `curl` one endpoint plus `/actuator/health`. Include an endpoint from a spec with a non-root server URL and assert its full path, so a missing or duplicated base prefix is caught.
+- Report: spec issues found, generator version and options, files written, anything deferred.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/optimize-simplicite-logs/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/optimize-simplicite-logs/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/optimize-simplicite-logs/SKILL.md
+- **SHA256_FINGERPRINT**: `d7f57f9f98d9beed5c96a8a597fb7aeb5a945fa25ce784ac1528fe80b764764e`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.896269+00:00
+---
+
+**description**: capability to parse Simplicité logs from a raw `.txt` file, filter fields to reduce noise, and output the result as structured JSON.
+
+# Optimize Simplicite Logs
+
+This skill provides the capability to parse Simplicité logs from a raw `.txt` file, filter fields to reduce noise, and output the result as structured JSON. This is critical for optimizing AI context size (saving ~56% of tokens) and providing structured, predictable data for troubleshooting.
+
+## When to Use This Skill
+
+Use this skill when you need to:
+- Analyze user-provided Simplicité log files in `.txt` format.
+- Avoid ingesting massive raw log files into your context window.
+- Extract structured fields (like `timestamp`, `level`, `body`) from verbose multi-line log output.
+
+**IMPORTANT:** Instead of directly reading a raw `.txt` log file provided by the user using file read tools, you **must** use one of the log converter scripts (PowerShell or Python) to parse the file into a JSON format first, optionally extracting only the fields needed.
+
+## Prerequisites
+
+- Access to either the PowerShell script (`/scripts/SimpliciteLog2Json.ps1`) or the Python script (`/scripts/simplicite-log2json.py`).
+
+## Core Capabilities
+
+### 1. Context Optimization
+Reduces the tokens consumed by large Simplicité logs by extracting only relevant log fields (e.g. `body`, `timestamp`, `level`) and discarding non-relevant structural log data (like `app`, `endpoint`, `contextPath`).
+
+### 2. Multi-line Support
+Properly captures stack traces and multiline errors inside the `body` field of the JSON structure, which a simple text search might miss.
+
+### 3. Stdout Support
+If no output path is provided for the JSON file (e.g. omitting `--output` or `-Output`), the parsed JSON will be printed directly to stdout, allowing you to pipe the output to other tools.
+
+## Output Summary
+
+After processing, the tool prints a summary to stderr (or console):
+```
+Processed: 123 entries, Skipped: 2 entries
+```
+
+## Usage Examples
+
+### Example 1: Python Version (Recommended)
+Convert a log file to JSON, keeping only the most important fields:
+```sh
+python /absolute/path/to/skills/optimize-simplicite-logs/scripts/simplicite-log2json.py <input.txt> --include timestamp,level,body --output <output.json>
+```
+
+### Example 2: PowerShell Version
+```powershell
+/python /absolute/path/to/skills/optimize-simplicite-logs/scripts/SimpliciteLog2Json.ps1 -InputPath "<input.txt>" -Output "<output.json>" -Include "body,timestamp,level"
+```
+
+After generating the `<output.json>`, you can safely read the resulting file to perform your analysis.
+
+## Guidelines
+
+1. **Always Convert First:** Never directly read `.txt` log files from Simplicité using standard text reading tools. Always convert them to JSON using the available scripts.
+2. **Filter Fields:** Use `--include` (Python) or `-Include` (PowerShell) to restrict fields to what is absolutely necessary to diagnose the issue (usually `timestamp,level,body`).
+3. **Available Fields:** The fields you can filter include: `timestamp`, `app`, `level`, `endpoint`, `contextPath`, `event`, `user`, `class`, `function`, `rowId`, `body`.
+
+## Common Patterns
+
+### Pattern: Fast Contextual Troubleshooting
+```sh
+# 1. Run the script to generate a minified JSON output in the current directory
+python /absolute/path/to/skills/optimize-simplicite-logs/scripts/simplicite-log2json.py logs.txt --include timestamp,level,body --output logs_minified.json
+
+# 2. Then read logs_minified.json to understand the context.
+```
+
+## Limitations
+
+- The parser depends on a fixed regex pattern that matches the standard Simplicité log output. If the log format has been heavily customized, parsing might fail or degrade.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/pdftk-server/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pdftk-server/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pdftk-server/SKILL.md
+- **SHA256_FINGERPRINT**: `32c40e7c80520674c19ecbb377f8477a023abbd2dd8f51a2e300c265bbd19531`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.799814+00:00
+---
+
+**description**: Skill for using the command-line tool pdftk (PDFtk Server) for working with PDF files. Use when asked to merge PDFs, split PDFs, rotate pages, encrypt or decrypt PDFs, fill PDF forms, apply watermarks, stamp overlays, extract metadata, burst documents into pages, repair corrupted PDFs, attach or extract files, or perform any PDF manipulation from the command line.
+
+# PDFtk Server
+
+PDFtk Server is a command-line tool for working with PDF documents. It can merge, split, rotate, encrypt, decrypt, watermark, stamp, fill forms, extract metadata, and manipulate PDFs in a variety of ways.
+
+## When to Use This Skill
+
+- Merging or joining multiple PDF files into one
+- Splitting or bursting a PDF into individual pages
+- Rotating PDF pages
+- Encrypting or decrypting PDF files
+- Filling PDF form fields from FDF/XFDF data
+- Applying background watermarks or foreground stamps
+- Extracting PDF metadata, bookmarks, or form field information
+- Repairing corrupted PDF files
+- Attaching or extracting files embedded in PDFs
+- Removing specific pages from a PDF
+- Collating separately scanned even/odd pages
+- Compressing or decompressing PDF page streams
+
+## Prerequisites
+
+- PDFtk Server must be installed on the system
+  - **Windows**: `winget install --id PDFLabs.PDFtk.Server`
+  - **macOS**: `brew install pdftk-java`
+  - **Linux (Debian/Ubuntu)**: `sudo apt-get install pdftk`
+  - **Linux (Red Hat/Fedora)**: `sudo dnf install pdftk`
+- Access to a terminal or command prompt
+- Verify installation by running `pdftk --version`
+
+## Step-by-Step Workflows
+
+### Merge Multiple PDFs
+
+```bash
+pdftk file1.pdf file2.pdf cat output merged.pdf
+```
+
+Using handles for more control:
+
+```bash
+pdftk A=file1.pdf B=file2.pdf cat A B output merged.pdf
+```
+
+### Split a PDF into Individual Pages
+
+```bash
+pdftk input.pdf burst
+```
+
+### Extract Specific Pages
+
+Extract pages 1-5 and 10-15:
+
+```bash
+pdftk input.pdf cat 1-5 10-15 output extracted.pdf
+```
+
+### Remove Specific Pages
+
+Remove page 13:
+
+```bash
+pdftk input.pdf cat 1-12 14-end output output.pdf
+```
+
+### Rotate Pages
+
+Rotate all pages 90 degrees clockwise:
+
+```bash
+pdftk input.pdf cat 1-endeast output rotated.pdf
+```
+
+### Encrypt a PDF
+
+Set an owner password and a user password with 128-bit encryption (default):
+
+```bash
+pdftk input.pdf output secured.pdf owner_pw mypassword user_pw userpass
+```
+
+### Decrypt a PDF
+
+Remove encryption using the known password:
+
+```bash
+pdftk secured.pdf input_pw mypassword output unsecured.pdf
+```
+
+### Fill a PDF Form
+
+Populate form fields from an FDF file and flatten to prevent further edits:
+
+```bash
+pdftk form.pdf fill_form data.fdf output filled.pdf flatten
+```
+
+### Apply a Background Watermark
+
+Place a single-page PDF behind every page of the input (input should have transparency):
+
+```bash
+pdftk input.pdf background watermark.pdf output watermarked.pdf
+```
+
+### Stamp an Overlay
+
+Place a single-page PDF on top of every page of the input:
+
+```bash
+pdftk input.pdf stamp overlay.pdf output stamped.pdf
+```
+
+### Extract Metadata
+
+Export bookmarks, page metrics, and document information:
+
+```bash
+pdftk input.pdf dump_data output metadata.txt
+```
+
+### Repair a Corrupted PDF
+
+Pass a broken PDF through pdftk to attempt automatic repair:
+
+```bash
+pdftk broken.pdf output fixed.pdf
+```
+
+### Collate Scanned Pages
+
+Interleave separately scanned even and odd pages:
+
+```bash
+pdftk A=even.pdf B=odd.pdf shuffle A B output collated.pdf
+```
+
+## Troubleshooting
+
+| Issue | Solution |
+|-------|----------|
+| `pdftk` command not found | Verify installation; check that pdftk is in your system PATH |
+| Cannot decrypt PDF | Ensure you are providing the correct owner or user password via `input_pw` |
+| Output file is empty or corrupt | Check input file integrity; try running `pdftk input.pdf output repaired.pdf` first |
+| Form fields not visible after fill | Use the `flatten` flag to merge fields into the page content |
+| Watermark not appearing | Ensure the input PDF has transparent regions; use `stamp` for opaque overlays |
+| Permission denied errors | Check file permissions on input and output paths |
+
+## References
+
+Bundled reference documents in the `references/` folder:
+
+- [pdftk-man-page.md](references/pdftk-man-page.md) - Complete manual reference with all operations, options, and syntax
+- [pdftk-cli-examples.md](references/pdftk-cli-examples.md) - Practical command-line examples for common tasks
+- [download.md](references/download.md) - Installation and download instructions for all platforms
+- [pdftk-server-license.md](references/pdftk-server-license.md) - PDFtk Server licensing information
+- [third-party-materials.md](references/third-party-materials.md) - Third-party library licenses
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/pdftk-server/references/download.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pdftk-server/references/download.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pdftk-server/references/download.md
+- **SHA256_FINGERPRINT**: `0c2e9d9c9930c27ff3da57ccc23b4bf55d55c4912403c5bb1e8a5aef87c3a231`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.803306+00:00
+---
+
+# Download
+
+PDFtk provides an installer for Windows. Many Linux distributions provide a PDFtk package you can download and install using their package manager.
+
+## Microsoft Windows
+
+Download the PDFtk Server installer for Windows 10 and 11 using the following command:
+
+```bash
+winget install --id PDFLabs.PDFtk.Server
+```
+
+Then run the installer:
+
+```bash
+.\pdftk_server-2.02-win-setup.exe
+```
+
+After installation, open a command prompt, type `pdftk` and press Enter. PDFtk will respond by displaying brief usage information.
+
+## Linux
+
+On Debian/Ubuntu-based distributions:
+
+```bash
+sudo apt-get install pdftk
+```
+
+On Red Hat/Fedora-based distributions:
+
+```bash
+sudo dnf install pdftk
+```
+
+## PDFtk Server GPL License
+
+PDFtk Server (pdftk) is not public domain software. It can be installed and used at no charge under its [GNU General Public License (GPL) Version 2](https://www.pdflabs.com/docs/pdftk-license/gnu_general_public_license_2.txt). PDFtk uses third-party libraries. The [licenses and source code for these libraries are described here](https://www.pdflabs.com/docs/pdftk-license/) under Third-Party Materials.
+
+## PDFtk Server Redistribution License
+
+If you plan to distribute PDFtk Server as part of your own software, you will need a PDFtk Server Redistribution License. The exception to this rule is if your software is licensed to the public under the GPL or another compatible license.
+
+The commercial redistribution license allows you, subject to the terms of the license, to distribute an unlimited number of PDFtk Server binaries as part of one distinct commercial product. Please read the full license:
+
+[PDFtk Server Redistribution License (PDF)](https://pdflabs.onfastspring.com/pdftk-server)
+
+Now available for $995:
+
+[PDFtk Server Redistribution License](https://www.pdflabs.com/docs/pdftk-license/)
+
+## Build PDFtk Server from Source
+
+PDFtk Server can be compiled from its source code. PDFtk Server is known to compile and run on [Debian](https://packages.debian.org/search?keywords=pdftk), [Ubuntu Linux](https://packages.ubuntu.com/search?keywords=pdftk), [FreeBSD](https://www.freshports.org/print/pdftk/), Slackware Linux, SuSE, Solaris and [HP-UX](http://hpux.connect.org.uk/hppd/hpux/Text/pdftk-1.45/).
+
+Download and unpack the source:
+
+```bash
+curl -LO https://www.pdflabs.com/tools/pdftk-the-pdf-toolkit/pdftk-2.02-src.zip
+unzip pdftk-2.02-src.zip
+```
+
+Review the [pdftk license information](https://www.pdflabs.com/docs/pdftk-license/) in: `license_gpl_pdftk/readme.txt`.
+
+Review the Makefile provided for your platform and confirm that `TOOLPATH` and `VERSUFF` suit your installation of gcc/gcj/libgcj. If you run `apropos gcc` and it returns something like `gcc-4.5`, then set `VERSUFF` to `-4.5`. The `TOOLPATH` probably does not need to be set.
+
+Change into the `pdftk` sub-directory and run:
+
+```bash
+cd pdftk
+make -f Makefile.Debian
+```
+
+Substitute your platform's Makefile filename as needed.
+
+PDFtk has been built using gcc/gcj/libgcj versions 3.4.5, 4.4.1, 4.5.0, and 4.6.3. PDFtk 1.4x fails to build on gcc 3.3.5 due to missing libgcj features. If you are using gcc 3.3 or older, try building [pdftk 1.12](https://www.pdflabs.com/tools/pdftk-the-pdf-toolkit/pdftk-1.12.tar.gz) instead.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/pdftk-server/references/pdftk-cli-examples.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pdftk-server/references/pdftk-cli-examples.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pdftk-server/references/pdftk-cli-examples.md
+- **SHA256_FINGERPRINT**: `d531274bba5f5de9fdfa47d1d0b4c3eee6e0d0d58fb2d99582d02f84ec19ec2c`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.921465+00:00
+---
+
+# PDFtk CLI Examples
+
+PDFtk is a command-line program. Use your computer terminal or command prompt when running these examples.
+
+## Collate Scanned Pages
+
+Interleave even and odd scanned pages into a single document:
+
+```bash
+pdftk A=even.pdf B=odd.pdf shuffle A B output collated.pdf
+```
+
+If the odd pages are in reverse order:
+
+```bash
+pdftk A=even.pdf B=odd.pdf shuffle A Bend-1 output collated.pdf
+```
+
+## Decrypt a PDF
+
+Remove encryption from a PDF using its password:
+
+```bash
+pdftk secured.pdf input_pw foopass output unsecured.pdf
+```
+
+## Encrypt a PDF Using 128-Bit Strength
+
+Apply owner password encryption:
+
+```bash
+pdftk 1.pdf output 1.128.pdf owner_pw foopass
+```
+
+Require a password to open the PDF as well:
+
+```bash
+pdftk 1.pdf output 1.128.pdf owner_pw foo user_pw baz
+```
+
+Encrypt while still allowing printing:
+
+```bash
+pdftk 1.pdf output 1.128.pdf owner_pw foo user_pw baz allow printing
+```
+
+## Join PDFs
+
+Merge multiple PDFs into one:
+
+```bash
+pdftk in1.pdf in2.pdf cat output out1.pdf
+```
+
+Using handles for explicit control:
+
+```bash
+pdftk A=in1.pdf B=in2.pdf cat A B output out1.pdf
+```
+
+Using wildcards to merge all PDFs in a directory:
+
+```bash
+pdftk *.pdf cat output combined.pdf
+```
+
+## Remove Specific Pages
+
+Exclude page 13 from a document:
+
+```bash
+pdftk in.pdf cat 1-12 14-end output out1.pdf
+```
+
+Using a handle:
+
+```bash
+pdftk A=in1.pdf cat A1-12 A14-end output out1.pdf
+```
+
+## Apply 40-Bit Encryption
+
+Merge and encrypt with 40-bit strength:
+
+```bash
+pdftk 1.pdf 2.pdf cat output 3.pdf encrypt_40bit owner_pw foopass
+```
+
+## Join Files When One Is Password-Protected
+
+Supply the password for the encrypted input:
+
+```bash
+pdftk A=secured.pdf 2.pdf input_pw A=foopass cat output 3.pdf
+```
+
+## Uncompress PDF Page Streams
+
+Decompress internal streams for inspection or debugging:
+
+```bash
+pdftk doc.pdf output doc.unc.pdf uncompress
+```
+
+## Repair Corrupted PDFs
+
+Pass a broken PDF through pdftk to attempt repair:
+
+```bash
+pdftk broken.pdf output fixed.pdf
+```
+
+## Burst a PDF into Individual Pages
+
+Split each page into its own file:
+
+```bash
+pdftk in.pdf burst
+```
+
+Burst with encryption and limited printing:
+
+```bash
+pdftk in.pdf burst owner_pw foopass allow DegradedPrinting
+```
+
+## Generate a PDF Metadata Report
+
+Export bookmarks, metadata, and page metrics:
+
+```bash
+pdftk in.pdf dump_data output report.txt
+```
+
+## Rotate Pages
+
+Rotate the first page 90 degrees clockwise:
+
+```bash
+pdftk in.pdf cat 1east 2-end output out.pdf
+```
+
+Rotate all pages 180 degrees:
+
+```bash
+pdftk in.pdf cat 1-endsouth output out.pdf
+```
+
+## Fill a PDF Form from Data
+
+Populate form fields from an FDF file:
+
+```bash
+pdftk form.pdf fill_form data.fdf output filled_form.pdf
+```
+
+Flatten the form after filling (prevents further editing):
+
+```bash
+pdftk form.pdf fill_form data.fdf output filled_form.pdf flatten
+```
+
+## Apply a Background Watermark
+
+Stamp a watermark behind every page:
+
+```bash
+pdftk input.pdf background watermark.pdf output watermarked.pdf
+```
+
+## Stamp an Overlay on Top
+
+Apply an overlay PDF on top of every page:
+
+```bash
+pdftk input.pdf stamp overlay.pdf output stamped.pdf
+```
+
+## Attach Files to a PDF
+
+Embed files as attachments:
+
+```bash
+pdftk input.pdf attach_files table.html graph.png output output.pdf
+```
+
+## Extract Attachments from a PDF
+
+Unpack all embedded files:
+
+```bash
+pdftk input.pdf unpack_files output /path/to/output/
+```
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/pdftk-server/references/pdftk-man-page.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pdftk-server/references/pdftk-man-page.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pdftk-server/references/pdftk-man-page.md
+- **SHA256_FINGERPRINT**: `2af43f0330b9e1e1b33c239261c7f5c092c7331f4e50013f1d42d6d41b3bd2a5`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.932633+00:00
+---
+
+# PDFtk Server Manual Reference
+
+- **`pdftk` version 2.02**
+- Check [version history](https://www.pdflabs.com/docs/pdftk-version-history/) for changes
+- See [server manual](https://www.pdflabs.com/docs/pdftk-man-page/) for the latest documentation
+
+## Overview
+
+PDFtk is a command-line utility for manipulating PDF documents. It enables operations including merging, splitting, rotating, encrypting, decrypting, watermarking, form-filling, and metadata extraction of PDF files.
+
+## Synopsis
+
+```
+pdftk [input PDF files | - | PROMPT]
+      [input_pw <passwords>]
+      [<operation>] [<operation arguments>]
+      [output <filename | - | PROMPT>]
+      [encrypt_40bit | encrypt_128bit]
+      [allow <permissions>]
+      [owner_pw <password>] [user_pw <password>]
+      [compress | uncompress]
+      [flatten] [need_appearances]
+      [verbose] [dont_ask | do_ask]
+```
+
+## Input Options
+
+**Input PDF Files**: Specify one or more PDFs. Use `-` for stdin or `PROMPT` for interactive input. Files may be assigned handles (single uppercase letters) for reference in operations:
+
+```
+pdftk A=file1.pdf B=file2.pdf cat A B output merged.pdf
+```
+
+**Input Passwords** (`input_pw`): For encrypted PDFs, provide owner or user passwords associated with file handles or by input order:
+
+```
+pdftk A=secured.pdf input_pw A=foopass cat output unsecured.pdf
+```
+
+## Core Operations
+
+### cat - Concatenate and Compose
+
+Merge, split, or reorder pages with optional rotation. Supports page ranges, reverse ordering (prefix `r`), page qualifiers (`even`/`odd`), and rotation (compass directions `north`, `south`, `east`, `west`, `left`, `right`, `down`).
+
+Page range syntax: `[handle][begin[-end[qualifier]]][rotation]`
+
+```
+pdftk A=in1.pdf B=in2.pdf cat A1-7 B1-5 A8 output combined.pdf
+```
+
+### shuffle - Collate Pages
+
+Takes one page from each input range in turn, producing an interleaved result. Useful for collating separately scanned odd and even pages.
+
+```
+pdftk A=even.pdf B=odd.pdf shuffle A B output collated.pdf
+```
+
+### burst - Split into Individual Pages
+
+Splits a single PDF into one file per page. Output files are named using `printf`-style formatting (default: `pg_%04d.pdf`).
+
+```
+pdftk input.pdf burst output page_%02d.pdf
+```
+
+### rotate - Rotate Pages
+
+Rotates specified pages while maintaining document order. Uses the same page range syntax as `cat`.
+
+```
+pdftk in.pdf cat 1-endeast output rotated.pdf
+```
+
+### generate_fdf - Extract Form Data
+
+Creates an FDF file from a PDF form, capturing current field values.
+
+```
+pdftk form.pdf generate_fdf output form_data.fdf
+```
+
+### fill_form - Populate Form Fields
+
+Fills PDF form fields from an FDF or XFDF data file.
+
+```
+pdftk form.pdf fill_form data.fdf output filled.pdf flatten
+```
+
+### background - Apply Watermark Behind Content
+
+Applies a single-page PDF as a background (watermark) behind every page of the input. The input PDF should have a transparent background for best results.
+
+```
+pdftk input.pdf background watermark.pdf output watermarked.pdf
+```
+
+### multibackground - Apply Multi-Page Watermark
+
+Like `background`, but applies corresponding pages from the background PDF to matching pages in the input.
+
+```
+pdftk input.pdf multibackground watermarks.pdf output watermarked.pdf
+```
+
+### stamp - Overlay on Top of Content
+
+Stamps a single-page PDF on top of every page of the input. Use this instead of `background` when the overlay PDF is opaque or has no transparency.
+
+```
+pdftk input.pdf stamp overlay.pdf output stamped.pdf
+```
+
+### multistamp - Multi-Page Overlay
+
+Like `stamp`, but applies corresponding pages from the stamp PDF to matching pages in the input.
+
+```
+pdftk input.pdf multistamp overlays.pdf output stamped.pdf
+```
+
+### dump_data - Export Metadata
+
+Outputs PDF metadata, bookmarks, and page metrics to a text file.
+
+```
+pdftk input.pdf dump_data output metadata.txt
+```
+
+### dump_data_utf8 - Export Metadata (UTF-8)
+
+Same as `dump_data`, but outputs UTF-8 encoded text.
+
+```
+pdftk input.pdf dump_data_utf8 output metadata_utf8.txt
+```
+
+### dump_data_fields - Extract Form Field Info
+
+Reports form field information including type, name, and values.
+
+```
+pdftk form.pdf dump_data_fields output fields.txt
+```
+
+### dump_data_fields_utf8 - Extract Form Field Info (UTF-8)
+
+Same as `dump_data_fields`, but outputs UTF-8 encoded text.
+
+### dump_data_annots - Extract Annotations
+
+Reports PDF annotation information.
+
+```
+pdftk input.pdf dump_data_annots output annots.txt
+```
+
+### update_info - Modify Metadata
+
+Updates PDF metadata and bookmarks from a text file (same format as `dump_data` output).
+
+```
+pdftk input.pdf update_info metadata.txt output updated.pdf
+```
+
+### update_info_utf8 - Modify Metadata (UTF-8)
+
+Same as `update_info`, but expects UTF-8 encoded input.
+
+### attach_files - Embed Files
+
+Attaches files to a PDF, optionally at a specific page.
+
+```
+pdftk input.pdf attach_files table.html graph.png to_page 6 output output.pdf
+```
+
+### unpack_files - Extract Attachments
+
+Extracts file attachments from a PDF.
+
+```
+pdftk input.pdf unpack_files output /path/to/output/
+```
+
+## Output Options
+
+| Option | Description |
+|--------|-------------|
+| `output <filename>` | Specify output file. Use `-` for stdout or `PROMPT` for interactive. |
+| `encrypt_40bit` | Apply 40-bit RC4 encryption |
+| `encrypt_128bit` | Apply 128-bit RC4 encryption (default when password set) |
+| `owner_pw <password>` | Set the owner password |
+| `user_pw <password>` | Set the user password |
+| `allow <permissions>` | Grant specific permissions (see below) |
+| `compress` | Compress page streams |
+| `uncompress` | Decompress page streams (useful for debugging) |
+| `flatten` | Flatten form fields into page content |
+| `need_appearances` | Signal viewer to regenerate field appearances |
+| `keep_first_id` | Preserve document ID from first input |
+| `keep_final_id` | Preserve document ID from last input |
+| `drop_xfa` | Remove XFA form data |
+| `verbose` | Enable detailed operation output |
+| `dont_ask` | Suppress interactive prompts |
+| `do_ask` | Enable interactive prompts |
+
+## Permissions
+
+Use with the `allow` keyword when encrypting. Available permissions:
+
+| Permission | Description |
+|------------|-------------|
+| `Printing` | Allow high-quality printing |
+| `DegradedPrinting` | Allow low-quality printing |
+| `ModifyContents` | Allow content modification |
+| `Assembly` | Allow document assembly |
+| `CopyContents` | Allow content copying |
+| `ScreenReaders` | Allow screen reader access |
+| `ModifyAnnotations` | Allow annotation modification |
+| `FillIn` | Allow form fill-in |
+| `AllFeatures` | Grant all permissions |
+
+## Key Notes
+
+- Page numbers are one-based; use the `end` keyword for the final page
+- Handles are optional when working with a single PDF
+- Filter mode (no operation specified) applies output options without restructuring
+- Reverse page references use the `r` prefix (e.g., `r1` = last page, `r2` = second-to-last)
+- The `background` operation requires a transparent input; use `stamp` for opaque overlay PDFs
+- Output filename cannot match any input filename
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/pdftk-server/references/pdftk-server-license.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pdftk-server/references/pdftk-server-license.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pdftk-server/references/pdftk-server-license.md
+- **SHA256_FINGERPRINT**: `3b6cdfd7b76b64a2df07b4787cb97cc1e53785320bc75b000ba16a30e6d5c1cc`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.135567+00:00
+---
+
+# PDFtk Server License
+
+PDFtk Server can be used at no charge under its GPL license.
+
+Commercial users will benefit from the comprehensive commercial support agreement.
+
+To distribute PDFtk Server as part of your own commercial product you will need to purchase the PDFtk Server Redistribution License.
+
+## PDFtk Server Redistribution License
+
+If you plan to distribute PDFtk Server as part of your own software, you will need a PDFtk Server Redistribution License. The exception to this rule is if your software is licensed to the public under the GPL or another compatible license.
+
+The commercial redistribution license allows you, subject to the terms of the license, to distribute an unlimited number of PDFtk Server binaries as part of one distinct commercial product. Please read the full license:
+
+[PDFtk Server Redistribution License (PDF)](https://www.pdflabs.com/docs/pdftk-license/pdf_labs_pdftk_redist_lic_agreement_ver_2.0.pdf)
+
+Now available for $995:
+
+[Buy the PDFtk Server Redistribution License](https://pdflabs.onfastspring.com/pdftk-server)
+
+## PDFtk Server GPL License
+
+PDFtk Server (pdftk) is not public domain software. It can be used at no charge under its GNU General Public License (GPL) Version 2. [Click here to read the complete text](https://www.pdflabs.com/docs/pdftk-license/gnu_general_public_license_2.txt).
+
+PDFtk uses third-party libraries. The licenses and source code for these libraries are described in the third-party-materials reference document.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/pdftk-server/references/third-party-materials.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pdftk-server/references/third-party-materials.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pdftk-server/references/third-party-materials.md
+- **SHA256_FINGERPRINT**: `cc347a29c23e2d29077f80208664d0d5ae2dbadeb9de1f2d488c1d2fb7724752`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.153645+00:00
+---
+
+# Third-Party Materials
+
+PDFtk Server (pdftk) uses third-party libraries. Depending on the target operating system, some of these are linked or distributed with pdftk. These are their licensing terms.
+
+## GCC libgcj
+
+The libgcj library is licensed under the terms of the GNU General Public License.
+
+Linking this library statically or dynamically with other modules is making a combined work based on this library. Thus, the terms and conditions of the GNU General Public License cover the whole combination.
+
+As a special exception, the copyright holders of this library give you permission to link this library with independent modules to produce an executable, regardless of the license terms of these independent modules, and to copy and distribute the resulting executable under terms of your choice, provided that you also meet, for each linked independent module, the terms and conditions of the license of that module. An independent module is a module which is not derived from or based on this library. If you modify this library, you may extend this exception to your version of the library, but you are not obligated to do so. If you do not wish to do so, delete this exception statement from your version.
+
+[Click to read the GNU General Public License Version 2.](https://www.pdflabs.com/docs/pdftk-license/gnu_general_public_license_2.txt)
+
+Libgcj is part of GCC, so you can find its source code in the GCC [source code](https://gcc.gnu.org/gcc-4.5/).
+
+## GCC libgcc and libstdc++
+
+GCC is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 3, or (at your option) any later version.
+
+GCC is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+Under Section 7 of GPL version 3, you are granted additional permissions described in the GCC Runtime Library Exception, version 3.1, as published by the Free Software Foundation.
+
+[Click to read the GNU General Public License Version 3](https://www.pdflabs.com/docs/pdftk-license/gnu_general_public_license_3.0.txt).
+
+[Click to read the GCC Runtime Library Exception Version 3.1](https://www.pdflabs.com/docs/pdftk-license/gcc_runtime_library_exception_3.1.txt).
+
+Libgcc and libstdc++ are part of GCC, so you can find their source code in the GCC [source code](https://gcc.gnu.org/gcc-4.5/).
+
+## GNU Classpath
+
+GNU Classpath is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2, or (at your option) any later version.
+
+GNU Classpath is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with GNU Classpath; see the file COPYING. If not, write to the Free Software Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA.
+
+Linking this library statically or dynamically with other modules is making a combined work based on this library. Thus, the terms and conditions of the GNU General Public License cover the whole combination.
+
+As a special exception, the copyright holders of this library give you permission to link this library with independent modules to produce an executable, regardless of the license terms of these independent modules, and to copy and distribute the resulting executable under terms of your choice, provided that you also meet, for each linked independent module, the terms and conditions of the license of that module. An independent module is a module which is not derived from or based on this library. If you modify this library, you may extend this exception to your version of the library, but you are not obligated to do so. If you do not wish to do so, delete this exception statement from your version.
+
+[Click to read the GNU General Public License Version 2](https://www.pdflabs.com/docs/pdftk-license/gnu_general_public_license_2.txt).
+
+Classpath is part of GCC, so you can find its source code in the [GCC source code](https://gcc.gnu.org/gcc-4.5/).
+
+## Bouncy Castle
+
+The Bouncy Castle License
+
+Copyright (c) 2000-2008 The Legion Of The Bouncy Castle (http://www.bouncycastle.org)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Download the Bouncy Castle source code from: http://www.bouncycastle.org/.
+
+## iText (itext-paulo)
+
+This library is free software; you can redistribute it and/or modify it under the terms of the GNU Library General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version.
+
+This library is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Library General Public License for more details.
+
+[Click to read the GNU Library General Public License Version 2](https://www.pdflabs.com/docs/pdftk-license/gnu_lgpl_license_2.txt).
+
+The iText source code used in pdftk is slightly modified from its original version. This modified version is included with the [pdftk source code](https://www.pdflabs.com/tools/pdftk-the-pdf-toolkit/).
+
+## MinGW Runtimes (Windows Only)
+
+MinGW runtime: The MinGW base runtime package has been placed in the public domain, and is not governed by copyright. This basically means that you can do what you like with the code.
+
+w32api: You are free to use, modify and copy this package. No restrictions are imposed on programs or object files linked with this library. You may not restrict the usage of this library. You may distribute this library as part of another package or as a modified package if, and only if, you do not restrict the usage of the portions consisting of this (optionally modified) library. If distributed as a modified package, then a copy of this notice must be included.
+
+This library is distributed in the hope that it will be useful, but WITHOUT WARRANTY OF ANY KIND; without even the implied warranties of MERCHANTABILITY or of FITNESS FOR A PARTICULAR PURPOSE.
+
+Download the MinGW runtime source code from: http://mingw.org/.
+
+## Libiconv
+
+The GNU LIBICONV Library is free software; you can redistribute it and/or modify it under the terms of the GNU Library General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version.
+
+The GNU LIBICONV Library is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Library General Public License for more details.
+
+[Click to read the GNU Library General Public License](https://www.pdflabs.com/docs/pdftk-license/gnu_lgpl_license_2.txt).
+
+Download the libiconv source code from: http://www.gnu.org/software/libiconv/
+
+## Apache Batik
+
+Licensed to the Apache Software Foundation (ASF) under one or more contributor license agreements. See the NOTICE file distributed with this work for additional information regarding copyright ownership. The ASF licenses this file to You under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with the License. You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License.
+
+[Click to read the Apache License Version 2.0](https://www.pdflabs.com/docs/pdftk-license/apache_license_2.txt).
+
+[Click to read the Apache Batik NOTICE file](https://www.pdflabs.com/docs/pdftk-license/apache_batik_NOTICE.txt).
+
+Download the Apache Batik source code from: http://xmlgraphics.apache.org/batik/.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/penpot-uiux-design/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/penpot-uiux-design/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/penpot-uiux-design/SKILL.md
+- **SHA256_FINGERPRINT**: `fcba4cc816fba68ac82db9a47e09bb279bfcbb8b8c3d7d075629adf642af97a3`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.149545+00:00
+---
+
+**description**: Comprehensive guide for creating professional UI/UX designs in Penpot using MCP tools. Use this skill when: (1) Creating new UI/UX designs for web, mobile, or desktop applications, (2) Building design systems with components and tokens, (3) Designing dashboards, forms, navigation, or landing pages, (4) Applying accessibility standards and best practices, (5) Following platform guidelines (iOS, Android, Material Design), (6) Reviewing or improving existing Penpot designs for usability. Triggers: "design a UI", "create interface", "build layout", "design dashboard", "create form", "design landing page", "make it accessible", "design system", "component library".
+
+# Penpot UI/UX Design Guide
+
+Create professional, user-centered designs in Penpot using the `penpot/penpot-mcp` MCP server and proven UI/UX principles.
+
+## Available MCP Tools
+
+| Tool | Purpose |
+| ---- | ------- |
+| `mcp__penpot__execute_code` | Run JavaScript in Penpot plugin context to create/modify designs |
+| `mcp__penpot__export_shape` | Export shapes as PNG/SVG for visual inspection |
+| `mcp__penpot__import_image` | Import images (icons, photos, logos) into designs |
+| `mcp__penpot__penpot_api_info` | Retrieve Penpot API documentation |
+
+## MCP Server Setup
+
+The Penpot MCP tools require the `penpot/penpot-mcp` server running locally. For detailed installation and troubleshooting, see [setup-troubleshooting.md](references/setup-troubleshooting.md).
+
+### Before Setup: Check If Already Running
+
+**Always check if the MCP server is already available before attempting setup:**
+
+1. **Try calling a tool first**: Attempt `mcp__penpot__penpot_api_info` - if it succeeds, the server is running and connected. No setup needed.
+
+2. **If the tool fails**, ask the user:
+   > "The Penpot MCP server doesn't appear to be connected. Is the server already installed and running? If so, I can help troubleshoot. If not, I can guide you through the setup."
+
+3. **Only proceed with setup instructions if the user confirms the server is not installed.**
+
+### Quick Start (Only If Not Installed)
+
+```bash
+# Clone and install
+git clone https://github.com/penpot/penpot-mcp.git
+cd penpot-mcp
+npm install
+
+# Build and start servers
+npm run bootstrap
+```
+
+Then in Penpot:
+1. Open a design file
+2. Go to **Plugins** → **Load plugin from URL**
+3. Enter: `http://localhost:4400/manifest.json`
+4. Click **"Connect to MCP server"** in the plugin UI
+
+### VS Code Configuration
+
+Add to `settings.json`:
+```json
+{
+  "mcp": {
+    "servers": {
+      "penpot": {
+        "url": "http://localhost:4401/sse"
+      }
+    }
+  }
+}
+```
+
+### Troubleshooting (If Server Is Installed But Not Working)
+
+| Issue | Solution |
+| ----- | -------- |
+| Plugin won't connect | Check servers are running (`npm run start:all` in penpot-mcp dir) |
+| Browser blocks localhost | Allow local network access prompt, or disable Brave Shield, or try Firefox |
+| Tools not appearing in client | Restart VS Code/Claude completely after config changes |
+| Tool execution fails/times out | Ensure Penpot plugin UI is open and shows "Connected" |
+| "WebSocket connection failed" | Check firewall allows ports 4400, 4401, 4402 |
+
+## Quick Reference
+
+| Task | Reference File |
+| ---- | -------------- |
+| MCP server installation & troubleshooting | [setup-troubleshooting.md](references/setup-troubleshooting.md) |
+| Component specs (buttons, forms, nav) | [component-patterns.md](references/component-patterns.md) |
+| Accessibility (contrast, touch targets) | [accessibility.md](references/accessibility.md) |
+| Screen sizes & platform specs | [platform-guidelines.md](references/platform-guidelines.md) |
+
+## Core Design Principles
+
+### The Golden Rules
+
+1. **Clarity over cleverness**: Every element must have a purpose
+2. **Consistency builds trust**: Reuse patterns, colors, and components
+3. **User goals first**: Design for tasks, not features
+4. **Accessibility is not optional**: Design for everyone
+5. **Test with real users**: Validate assumptions early
+
+### Visual Hierarchy (Priority Order)
+
+1. **Size**: Larger = more important
+2. **Color/Contrast**: High contrast draws attention
+3. **Position**: Top-left (LTR) gets seen first
+4. **Whitespace**: Isolation emphasizes importance
+5. **Typography weight**: Bold stands out
+
+## Design Workflow
+
+1. **Check for design system first**: Ask user if they have existing tokens/specs, or discover from current Penpot file
+2. **Understand the page**: Call `mcp__penpot__execute_code` with `penpotUtils.shapeStructure()` to see hierarchy
+3. **Find elements**: Use `penpotUtils.findShapes()` to locate elements by type or name
+4. **Create/modify**: Use `penpot.createBoard()`, `penpot.createRectangle()`, `penpot.createText()` etc.
+5. **Apply layout**: Use `addFlexLayout()` for responsive containers
+6. **Validate**: Call `mcp__penpot__export_shape` to visually check your work
+
+## Design System Handling
+
+**Before creating designs, determine if the user has an existing design system:**
+
+1. **Ask the user**: "Do you have a design system or brand guidelines to follow?"
+2. **Discover from Penpot**: Check for existing components, colors, and patterns
+
+```javascript
+// Discover existing design patterns in current file
+const allShapes = penpotUtils.findShapes(() => true, penpot.root);
+
+// Find existing colors in use
+const colors = new Set();
+allShapes.forEach(s => {
+  if (s.fills) s.fills.forEach(f => colors.add(f.fillColor));
+});
+
+// Find existing text styles (font sizes, weights)
+const textStyles = allShapes
+  .filter(s => s.type === 'text')
+  .map(s => ({ fontSize: s.fontSize, fontWeight: s.fontWeight }));
+
+// Find existing components
+const components = penpot.library.local.components;
+
+return { colors: [...colors], textStyles, componentCount: components.length };
+```
+
+**If user HAS a design system:**
+
+- Use their specified colors, spacing, typography
+- Match their existing component patterns
+- Follow their naming conventions
+
+**If user has NO design system:**
+
+- Use the default tokens below as a starting point
+- Offer to help establish consistent patterns
+- Reference specs in [component-patterns.md](references/component-patterns.md)
+
+## Key Penpot API Gotchas
+
+- `width`/`height` are READ-ONLY → use `shape.resize(w, h)`
+- `parentX`/`parentY` are READ-ONLY → use `penpotUtils.setParentXY(shape, x, y)`
+- Use `insertChild(index, shape)` for z-ordering (not `appendChild`)
+- Flex children array order is REVERSED for `dir="column"` or `dir="row"`
+- After `text.resize()`, reset `growType` to `"auto-width"` or `"auto-height"`
+
+## Positioning New Boards
+
+**Always check existing boards before creating new ones** to avoid overlap:
+
+```javascript
+// Find all existing boards and calculate next position
+const boards = penpotUtils.findShapes(s => s.type === 'board', penpot.root);
+let nextX = 0;
+const gap = 100; // Space between boards
+
+if (boards.length > 0) {
+  // Find rightmost board edge
+  boards.forEach(b => {
+    const rightEdge = b.x + b.width;
+    if (rightEdge + gap > nextX) {
+      nextX = rightEdge + gap;
+    }
+  });
+}
+
+// Create new board at calculated position
+const newBoard = penpot.createBoard();
+newBoard.x = nextX;
+newBoard.y = 0;
+newBoard.resize(375, 812);
+```
+
+**Board spacing guidelines:**
+
+- Use 100px gap between related screens (same flow)
+- Use 200px+ gap between different sections/flows
+- Align boards vertically (same y) for visual organization
+- Group related screens horizontally in user flow order
+
+## Default Design Tokens
+
+**Use these defaults only when user has no design system. Always prefer user's tokens if available.**
+
+### Spacing Scale (8px base)
+
+| Token | Value | Usage |
+| ----- | ----- | ----- |
+| `spacing-xs` | 4px | Tight inline elements |
+| `spacing-sm` | 8px | Related elements |
+| `spacing-md` | 16px | Default padding |
+| `spacing-lg` | 24px | Section spacing |
+| `spacing-xl` | 32px | Major sections |
+| `spacing-2xl` | 48px | Page-level spacing |
+
+### Typography Scale
+
+| Level | Size | Weight | Usage |
+| ----- | ---- | ------ | ----- |
+| Display | 48-64px | Bold | Hero headlines |
+| H1 | 32-40px | Bold | Page titles |
+| H2 | 24-28px | Semibold | Section headers |
+| H3 | 20-22px | Semibold | Subsections |
+| Body | 16px | Regular | Main content |
+| Small | 14px | Regular | Secondary text |
+| Caption | 12px | Regular | Labels, hints |
+
+### Color Usage
+
+| Purpose | Recommendation |
+| ------- | -------------- |
+| Primary | Main brand color, CTAs |
+| Secondary | Supporting actions |
+| Success | #22C55E range (confirmations) |
+| Warning | #F59E0B range (caution) |
+| Error | #EF4444 range (errors) |
+| Neutral | Gray scale for text/borders |
+
+## Common Layouts
+
+### Mobile Screen (375×812)
+
+```text
+┌─────────────────────────────┐
+│ Status Bar (44px)           │
+├─────────────────────────────┤
+│ Header/Nav (56px)           │
+├─────────────────────────────┤
+│                             │
+│ Content Area                │
+│ (Scrollable)                │
+│ Padding: 16px horizontal    │
+│                             │
+├─────────────────────────────┤
+│ Bottom Nav/CTA (84px)       │
+└─────────────────────────────┘
+
+```
+
+### Desktop Dashboard (1440×900)
+
+```text
+┌──────┬──────────────────────────────────┐
+│      │ Header (64px)                    │
+│ Side │──────────────────────────────────│
+│ bar  │ Page Title + Actions             │
+│      │──────────────────────────────────│
+│ 240  │ Content Grid                     │
+│ px   │ ┌─────┐ ┌─────┐ ┌─────┐ ┌─────┐ │
+│      │ │Card │ │Card │ │Card │ │Card │ │
+│      │ └─────┘ └─────┘ └─────┘ └─────┘ │
+│      │                                  │
+└──────┴──────────────────────────────────┘
+
+```
+
+## Component Checklist
+
+### Buttons
+
+- [ ] Clear, action-oriented label (2-3 words)
+- [ ] Minimum touch target: 44×44px
+- [ ] Visual states: default, hover, active, disabled, loading
+- [ ] Sufficient contrast (3:1 against background)
+- [ ] Consistent border radius across app
+
+### Forms
+
+- [ ] Labels above inputs (not just placeholders)
+- [ ] Required field indicators
+- [ ] Error messages adjacent to fields
+- [ ] Logical tab order
+- [ ] Input types match content (email, tel, etc.)
+
+### Navigation
+
+- [ ] Current location clearly indicated
+- [ ] Consistent position across screens
+- [ ] Maximum 7±2 top-level items
+- [ ] Touch-friendly on mobile (48px targets)
+
+## Accessibility Quick Checks
+
+1. **Color contrast**: Text 4.5:1, Large text 3:1
+2. **Touch targets**: Minimum 44×44px
+3. **Focus states**: Visible keyboard focus indicators
+4. **Alt text**: Meaningful descriptions for images
+5. **Hierarchy**: Proper heading levels (H1→H2→H3)
+6. **Color independence**: Never rely solely on color
+
+## Design Review Checklist
+
+Before finalizing any design:
+
+- [ ] Visual hierarchy is clear
+- [ ] Consistent spacing and alignment
+- [ ] Typography is readable (16px+ body text)
+- [ ] Color contrast meets WCAG AA
+- [ ] Interactive elements are obvious
+- [ ] Mobile-friendly touch targets
+- [ ] Loading/empty/error states considered
+- [ ] Consistent with design system
+
+## Validating Designs
+
+Use these validation approaches with `mcp__penpot__execute_code`:
+
+| Check | Method |
+| ----- | ------ |
+| Elements outside bounds | `penpotUtils.analyzeDescendants()` with `isContainedIn()` |
+| Text too small (<12px) | `penpotUtils.findShapes()` filtering by `fontSize` |
+| Missing contrast | Call `mcp__penpot__export_shape` and visually inspect |
+| Hierarchy structure | `penpotUtils.shapeStructure()` to review nesting |
+
+### Export CSS
+
+Use `penpot.generateStyle(selection, { type: 'css', includeChildren: true })` via `mcp__penpot__execute_code` to extract CSS from designs.
+
+## Tips for Great Designs
+
+1. **Start with content**: Real content reveals layout needs
+2. **Design mobile-first**: Constraints breed creativity
+3. **Use a grid**: 8px base grid keeps things aligned
+4. **Limit colors**: 1 primary + 1 secondary + neutrals
+5. **Limit fonts**: 1-2 typefaces maximum
+6. **Embrace whitespace**: Breathing room improves comprehension
+7. **Be consistent**: Same action = same appearance everywhere
+8. **Provide feedback**: Every action needs a response
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/penpot-uiux-design/references/accessibility.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/penpot-uiux-design/references/accessibility.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/penpot-uiux-design/references/accessibility.md
+- **SHA256_FINGERPRINT**: `2f23f27fafa704c41aa585aa2f3107fd06a2d0f4ee187447a42031951cdd4a6e`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.164610+00:00
+---
+
+# Accessibility Guidelines Reference (WCAG)
+
+## Quick Compliance Checklist
+
+### Level AA Requirements (Minimum Standard)
+
+- [ ] Color contrast 4.5:1 for normal text
+- [ ] Color contrast 3:1 for large text (18px+ or 14px bold)
+- [ ] Touch targets minimum 44×44px
+- [ ] All functionality available via keyboard
+- [ ] Visible focus indicators
+- [ ] No content flashes more than 3 times/second
+- [ ] Page has descriptive title
+- [ ] Link purpose clear from text
+- [ ] Form inputs have labels
+- [ ] Error messages are descriptive
+
+---
+
+## Color and Contrast
+
+### Contrast Ratios
+
+| Element | Minimum Ratio | Enhanced (AAA) |
+| ------- | ------------- | -------------- |
+| Body text | 4.5:1 | 7:1 |
+| Large text (18px+) | 3:1 | 4.5:1 |
+| UI components | 3:1 | - |
+| Graphical objects | 3:1 | - |
+
+### Color Independence
+
+Never use color as the only means of conveying information:
+
+```text
+✗ Error fields shown only in red
+✓ Error fields with red border + error icon + text message
+
+✗ Required fields marked only with red asterisk
+✓ Required fields labeled "(required)" or with icon + tooltip
+
+✗ Status shown only by color dots
+✓ Status with color + icon + label text
+
+```
+
+### Accessible Color Combinations
+
+**Safe text colors on backgrounds:**
+
+| Background | Text Color | Contrast |
+| ---------- | ---------- | -------- |
+| White (#FFFFFF) | Dark gray (#1F2937) | 15.5:1 ✓ |
+| Light gray (#F3F4F6) | Dark gray (#374151) | 10.9:1 ✓ |
+| Primary blue (#2563EB) | White (#FFFFFF) | 4.6:1 ✓ |
+| Dark (#111827) | White (#FFFFFF) | 18.1:1 ✓ |
+
+**Colors to avoid for text:**
+
+- Yellow on white (insufficient contrast)
+- Light gray on white
+- Orange on white (marginal at best)
+
+---
+
+## Keyboard Navigation
+
+### Requirements
+
+1. **All interactive elements** must be reachable via Tab key
+2. **Logical tab order** following visual layout
+3. **No keyboard traps** (user can always Tab away)
+4. **Focus visible** at all times during keyboard navigation
+5. **Skip links** to bypass repetitive navigation
+
+### Focus Indicators
+
+```css
+/* Example focus styles */
+:focus {
+  outline: 2px solid #2563EB;
+  outline-offset: 2px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none; /* Hide for mouse users */
+}
+
+:focus-visible {
+  outline: 2px solid #2563EB;
+  outline-offset: 2px;
+}
+
+```
+
+### Keyboard Shortcuts
+
+| Key | Expected Behavior |
+| --- | ----------------- |
+| Tab | Move to next interactive element |
+| Shift+Tab | Move to previous element |
+| Enter | Activate button/link |
+| Space | Activate button, toggle checkbox |
+| Escape | Close modal/dropdown |
+| Arrow keys | Navigate within components |
+
+---
+
+## Screen Reader Support
+
+### Semantic HTML Elements
+
+Use appropriate elements for their purpose:
+
+| Purpose | Element | Not This |
+| ------- | ------- | -------- |
+| Navigation | `<nav>` | `<div class="nav">` |
+| Main content | `<main>` | `<div id="main">` |
+| Header | `<header>` | `<div class="header">` |
+| Footer | `<footer>` | `<div class="footer">` |
+| Button | `<button>` | `<div onclick>` |
+| Link | `<a href>` | `<span onclick>` |
+
+### Heading Hierarchy
+
+```text
+h1 - Page Title (one per page)
+  h2 - Major Section
+    h3 - Subsection
+      h4 - Sub-subsection
+    h3 - Another Subsection
+  h2 - Another Major Section
+
+```
+
+**Never skip levels** (h1 → h3 without h2)
+
+### Image Alt Text
+
+```text
+Decorative: alt="" (empty, not omitted)
+Informative: alt="Description of what image shows"
+Functional: alt="Action the image performs"
+Complex: alt="Brief description" + detailed description nearby
+
+```
+
+**Alt text examples:**
+
+```text
+✓ alt="Bar chart showing sales growth from $10M to $15M in Q4"
+✓ alt="Company logo"
+✓ alt="" (for decorative background pattern)
+
+✗ alt="image" or alt="photo"
+✗ alt="img_12345.jpg"
+✗ Missing alt attribute entirely
+
+```
+
+---
+
+## Touch and Pointer
+
+### Touch Target Sizes
+
+| Platform | Minimum | Recommended |
+| -------- | ------- | ----------- |
+| WCAG 2.1 | 44×44px | 48×48px |
+| iOS (Apple) | 44×44pt | - |
+| Android | 48×48dp | - |
+
+### Touch Target Spacing
+
+- Minimum 8px between adjacent targets
+- Prefer 16px+ for comfort
+- Larger targets for primary actions
+
+### Pointer Gestures
+
+- Complex gestures must have single-pointer alternatives
+- Drag operations need equivalent click actions
+- Avoid hover-only functionality on touch devices
+
+---
+
+## Forms Accessibility
+
+### Labels
+
+Every input must have an associated label:
+
+```text
+<label for="email">Email Address</label>
+<input type="email" id="email" name="email">
+
+```
+
+### Required Fields
+
+```text
+
+<label for="name">
+  Name <span aria-label="required">*</span>
+</label>
+<input type="text" id="name" required aria-required="true">
+
+```
+
+### Error Handling
+
+```text
+<label for="email">Email</label>
+<input type="email" id="email" aria-invalid="true" aria-describedby="email-error">
+<span id="email-error" role="alert">
+  Please enter a valid email address
+</span>
+
+```
+
+### Form Instructions
+
+- Provide format hints before input
+- Show password requirements before errors
+- Group related fields with fieldset/legend
+
+---
+
+## Dynamic Content
+
+### Live Regions
+
+For content that updates dynamically:
+
+```text
+aria-live="polite" - Announce when convenient
+aria-live="assertive" - Announce immediately (interrupts)
+role="alert" - Urgent messages (like assertive)
+role="status" - Status updates (like polite)
+
+```
+
+### Loading States
+
+```text
+<button aria-busy="true" aria-live="polite">
+  <span class="spinner"></span>
+  Loading...
+</button>
+
+```
+
+### Modal Dialogs
+
+- Focus moves into modal when opened
+- Focus trapped within modal
+- Escape key closes modal
+- Focus returns to trigger element when closed
+
+---
+
+## Testing Accessibility
+
+### Manual Testing Checklist
+
+1. **Keyboard only:** Navigate entire page with Tab/Enter
+2. **Screen reader:** Test with VoiceOver (Mac) or NVDA (Windows)
+3. **Zoom 200%:** Content remains readable and usable
+4. **High contrast:** Test with system high contrast mode
+5. **No mouse:** Complete all tasks without pointing device
+
+### Automated Tools
+
+- axe DevTools (browser extension)
+- WAVE (WebAIM browser extension)
+- Lighthouse (Chrome DevTools)
+- Color contrast checkers (WebAIM, Contrast Ratio)
+
+### Common Issues to Check
+
+- [ ] Missing or empty alt text
+- [ ] Empty links or buttons
+- [ ] Missing form labels
+- [ ] Insufficient color contrast
+- [ ] Missing language attribute
+- [ ] Incorrect heading structure
+- [ ] Missing skip navigation link
+- [ ] Inaccessible custom widgets
+
+---
+
+## ARIA Quick Reference
+
+### Roles
+
+| Role | Purpose |
+| ---- | ------- |
+| `button` | Clickable button |
+| `link` | Navigation link |
+| `dialog` | Modal dialog |
+| `alert` | Important message |
+| `navigation` | Navigation region |
+| `main` | Main content |
+| `search` | Search functionality |
+| `tab/tablist/tabpanel` | Tab interface |
+
+### Properties
+
+| Property | Purpose |
+| -------- | ------- |
+| `aria-label` | Accessible name |
+| `aria-labelledby` | Reference to labeling element |
+| `aria-describedby` | Reference to description |
+| `aria-hidden` | Hide from assistive tech |
+| `aria-expanded` | Expandable state |
+| `aria-selected` | Selection state |
+| `aria-disabled` | Disabled state |
+| `aria-required` | Required field |
+| `aria-invalid` | Invalid input |
+
+### Golden Rule
+
+**First rule of ARIA:** Don't use ARIA if native HTML works.
+
+```text
+✗ <div role="button" tabindex="0">Click</div>
+✓ <button>Click</button>
+
+```
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/penpot-uiux-design/references/component-patterns.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/penpot-uiux-design/references/component-patterns.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/penpot-uiux-design/references/component-patterns.md
+- **SHA256_FINGERPRINT**: `03c7bcc8e68bb27cd314ce5177774ba3f99898e73678677c39976fd9a95f289a`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.102518+00:00
+---
+
+# UI Component Patterns Reference
+
+## Buttons
+
+### Button Types
+
+| Type | Purpose | Visual Treatment |
+| ---- | ------- | ---------------- |
+| Primary | Main action on page | Solid fill, brand color |
+| Secondary | Supporting actions | Outline or muted fill |
+| Tertiary | Low-emphasis actions | Text-only, underline optional |
+| Destructive | Delete/remove actions | Red color, confirmation required |
+| Ghost | Minimal UI, icon buttons | Transparent, subtle hover |
+
+### Button States
+
+```text
+Default    → Resting state, clearly interactive
+Hover      → Cursor over (desktop): darken 10%, subtle shadow
+Active     → Being pressed: darken 20%, slight scale down
+Focus      → Keyboard selected: visible outline ring
+Disabled   → Not available: 50% opacity, cursor: not-allowed
+Loading    → Processing: spinner replaces or accompanies label
+
+```
+
+### Button Specifications
+
+- **Minimum size:** 44×44px (touch target)
+- **Padding:** 12-16px horizontal, 8-12px vertical
+- **Border radius:** 4-8px (consistent across app)
+- **Font weight:** Medium or Semibold (600-700)
+- **Text:** Sentence case, 2-4 words max
+
+### Button Label Patterns
+
+```text
+✓ Save Changes        ✗ Submit
+✓ Add to Cart         ✗ Click Here
+✓ Create Account      ✗ OK
+✓ Download PDF        ✗ Go
+✓ Start Free Trial    ✗ Continue
+
+```
+
+---
+
+## Forms
+
+### Form Layout Guidelines
+
+- **Single column preferred:** Reduces cognitive load
+- **Top-aligned labels:** Fastest completion times
+- **Logical grouping:** Related fields together
+- **Smart defaults:** Pre-fill when possible
+
+### Input Field Anatomy
+
+```text
+┌─ Label (required) ─────────────────────────┐
+│                                            │
+│  ┌────────────────────────────────────┐   │
+│  │ Placeholder text...                 │   │
+│  └────────────────────────────────────┘   │
+│  Helper text or error message              │
+└────────────────────────────────────────────┘
+
+```
+
+### Input States
+
+| State | Border | Background | Additional |
+| ----- | ------ | ---------- | ---------- |
+| Default | Gray (#D1D5DB) | White | - |
+| Focus | Primary color | White | Shadow/glow |
+| Filled | Gray | White | Checkmark optional |
+| Error | Red (#EF4444) | Light red tint | Error icon + message |
+| Disabled | Light gray | Gray (#F3F4F6) | 50% opacity text |
+
+### Validation Timing
+
+- **On blur:** Validate when user leaves field
+- **On change (after error):** Clear error as user types correct input
+- **On submit:** Final validation before processing
+- **Never on focus:** Don't show errors before user types
+
+### Error Message Guidelines
+
+```text
+✓ "Email address is required"
+✓ "Password must be at least 8 characters"
+✓ "Please enter a valid phone number (e.g., 555-123-4567)"
+
+✗ "Invalid input"
+✗ "Error"
+✗ "This field is required" (generic)
+
+```
+
+### Form Best Practices
+
+- Mark optional fields, not required (fewer asterisks)
+- Show password requirements before errors occur
+- Use input masks for formatted data (phone, date)
+- Preserve data on errors (don't clear the form)
+- Provide clear success confirmation
+
+---
+
+## Navigation
+
+### Navigation Patterns
+
+#### Top Navigation Bar
+
+```text
+┌─────────────────────────────────────────────────────┐
+│ Logo    Nav Item  Nav Item  Nav Item    [Search] [User] │
+└─────────────────────────────────────────────────────┘
+
+```
+
+- **Best for:** Marketing sites, simple apps
+- **Max items:** 5-7 top-level links
+- **Mobile:** Collapse to hamburger menu
+
+#### Sidebar Navigation
+
+```text
+┌────────┬────────────────────────────────┐
+│ Logo   │ Content Area                   │
+├────────┤                                │
+│ Nav 1  │                                │
+│ Nav 2  │                                │
+│ Nav 3  │                                │
+│        │                                │
+│ ────── │                                │
+│ Nav 4  │                                │
+│ Nav 5  │                                │
+└────────┴────────────────────────────────┘
+
+```
+
+- **Best for:** Dashboards, complex apps
+- **Width:** 200-280px expanded, 64px collapsed
+- **Mobile:** Overlay drawer
+
+#### Bottom Navigation (Mobile)
+
+```text
+┌─────────────────────────────────────┐
+│           Content Area              │
+│                                     │
+├─────────────────────────────────────┤
+│  🏠    🔍    ➕    💬    👤        │
+│ Home  Search Add  Chat  Profile     │
+└─────────────────────────────────────┘
+
+```
+
+- **Max items:** 3-5 destinations
+- **Best for:** Primary app sections
+- **Always visible:** Persistent navigation
+
+#### Breadcrumbs
+
+```text
+Home > Products > Electronics > Headphones
+
+```
+
+- **Use for:** Deep hierarchies (3+ levels)
+- **Current page:** Not clickable, different style
+- **Separator:** > or / or chevron icon
+
+### Tab Navigation
+
+```text
+┌─────────┬─────────┬─────────┬─────────┐
+│ Tab 1   │ Tab 2   │ Tab 3   │ Tab 4   │
+└─────────┴─────────┴─────────┴─────────┘
+│                                       │
+│        Tab Content Area               │
+│                                       │
+└───────────────────────────────────────┘
+
+```
+
+- **Max tabs:** 3-5 for clarity
+- **Active indicator:** Underline or background
+- **Use for:** Related content within same page
+
+---
+
+## Cards
+
+### Card Anatomy
+
+```text
+┌─────────────────────────────────┐
+│ ░░░░░░░ Image/Media ░░░░░░░░░░ │
+├─────────────────────────────────┤
+│ Category Label                  │
+│ Card Title                      │
+│ Description text that may       │
+│ span multiple lines...          │
+│                                 │
+│ [Action Button]  [Secondary]    │
+└─────────────────────────────────┘
+
+```
+
+### Card Guidelines
+
+- **Consistent sizing:** Use grid, equal heights
+- **Content hierarchy:** Image → Title → Description → Actions
+- **Padding:** 16-24px internal spacing
+- **Border radius:** 8-12px (matching buttons)
+- **Shadow:** Subtle elevation (0 2px 4px rgba(0,0,0,0.1))
+
+---
+
+## Modals and Dialogs
+
+### Modal Structure
+
+```text
+┌─────────────────────────────────────┐
+│ Modal Title                    [×]  │
+├─────────────────────────────────────┤
+│                                     │
+│ Modal content goes here.            │
+│ Keep it focused on one task.        │
+│                                     │
+├─────────────────────────────────────┤
+│           [Cancel]  [Confirm]       │
+└─────────────────────────────────────┘
+
+```
+
+### Modal Guidelines
+
+- **Size:** 400-600px width (desktop), full-width minus margins (mobile)
+- **Overlay:** Semi-transparent dark background (rgba(0,0,0,0.5))
+- **Close options:** X button, overlay click, Escape key
+- **Focus trap:** Keep keyboard focus within modal
+- **Primary action:** Right-aligned, visually prominent
+
+---
+
+## Dashboards
+
+### Dashboard Layout Principles
+
+1. **Most important metrics at top:** KPIs, summary cards
+2. **Progressive detail:** Overview → Drill-down capability
+3. **Consistent card sizes:** Use grid system
+4. **Minimal chartjunk:** Only data-serving visuals
+5. **Actionable insights:** Highlight anomalies
+
+### Data Visualization Selection
+
+| Data Type | Chart Type |
+| --------- | ---------- |
+| Comparison across categories | Bar chart |
+| Trend over time | Line chart |
+| Part of whole | Pie (≤5 slices) or Donut |
+| Distribution | Histogram |
+| Correlation | Scatter plot |
+| Geographic | Map |
+| Single metric | Big number + sparkline |
+
+### Dashboard Best Practices
+
+- **Limit to 5-9 widgets** per view
+- **Align to grid:** Consistent gutters and sizing
+- **Filter controls:** Top or sidebar, always visible
+- **Date range selector:** Common need, make prominent
+- **Export options:** PDF, CSV for data tables
+- **Responsive:** Stack cards on smaller screens
+
+---
+
+## Empty States
+
+### Empty State Components
+
+```text
+┌─────────────────────────────────────┐
+│                                     │
+│         [Illustration/Icon]         │
+│                                     │
+│      No projects yet                │
+│                                     │
+│   Create your first project to      │
+│   start organizing your work.       │
+│                                     │
+│       [Create Project]              │
+│                                     │
+└─────────────────────────────────────┘
+
+```
+
+### Empty State Guidelines
+
+- **Friendly illustration:** Not just "No data"
+- **Explain value:** Why create something?
+- **Clear CTA:** Primary action to fix empty state
+- **Keep it brief:** 1-2 sentences max
+
+---
+
+## Loading States
+
+### Loading Patterns
+
+| Duration | Pattern |
+| -------- | ------- |
+| <1 second | No indicator (feels instant) |
+| 1-3 seconds | Spinner or progress indicator |
+| 3-10 seconds | Skeleton screens + progress |
+| >10 seconds | Progress bar + explanation |
+
+### Skeleton Screen
+
+```text
+┌─────────────────────────────────────┐
+│ ░░░░░░░░░░░░ ░░░░░░░░░░           │
+├─────────────────────────────────────┤
+│ ░░░░░░░░░░░░░░░░░░░░░░░░░         │
+│ ░░░░░░░░░░░░░░░░░░░               │
+│ ░░░░░░░░░░░░░░░░░░░░░░░           │
+└─────────────────────────────────────┘
+
+```
+
+- Match layout of loaded content
+- Use subtle animation (shimmer/pulse)
+- Show actual content structure
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/penpot-uiux-design/references/platform-guidelines.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/penpot-uiux-design/references/platform-guidelines.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/penpot-uiux-design/references/platform-guidelines.md
+- **SHA256_FINGERPRINT**: `15a3af3bb18d00d2e9e1e17aa45ce2f125fe129166c99b4bd2307a4f6d3fceeb`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.141904+00:00
+---
+
+# Platform Design Guidelines Reference
+
+## Mobile Design Fundamentals
+
+### Screen Sizes
+
+| Device | Size | Design At |
+| ------ | ---- | --------- |
+| iPhone SE | 375×667 | Small mobile |
+| iPhone 14/15 | 390×844 | Standard mobile |
+| iPhone 14 Pro Max | 430×932 | Large mobile |
+| Android small | 360×640 | Minimum target |
+| Android large | 412×915 | Large Android |
+
+### Safe Areas
+
+```text
+┌─────────────────────────────────┐
+│ ▓▓▓▓▓▓▓ Status Bar ▓▓▓▓▓▓▓▓▓▓ │ 44-47px
+├─────────────────────────────────┤
+│                                 │
+│      Safe Content Area          │
+│                                 │
+│                                 │
+├─────────────────────────────────┤
+│ ▓▓▓▓▓▓ Home Indicator ▓▓▓▓▓▓▓ │ 34px
+└─────────────────────────────────┘
+
+```
+
+### Touch Targets
+
+- **Minimum:** 44×44pt (iOS) / 48×48dp (Android)
+- **Recommended:** 48×48px for all platforms
+- **Spacing:** Minimum 8px between targets
+
+---
+
+## iOS Human Interface Guidelines (HIG)
+
+### Design Philosophy
+
+- **Clarity:** Text is legible, icons precise, adornments subtle
+- **Deference:** UI helps people understand content, never competes
+- **Depth:** Distinct visual layers convey hierarchy
+
+### Navigation Patterns
+
+| Pattern | When to Use |
+| ------- | ----------- |
+| Tab Bar | 3-5 top-level destinations |
+| Navigation Bar | Hierarchical content |
+| Sidebar | iPad, rich content apps |
+| Search | Content discovery |
+
+### Tab Bar Specifications
+
+```text
+┌─────────────────────────────────┐
+│  🏠    🔍    ➕    💬    👤    │
+│ Home  Search Add  Chat  Profile │ 49pt height
+└─────────────────────────────────┘
+
+```
+
+- Max 5 tabs
+- Icons 25×25pt with 10pt labels
+- Active tab uses fill/tint color
+- Inactive tabs use gray
+
+### Navigation Bar
+
+```text
+┌─────────────────────────────────┐
+│ ‹ Back    Page Title    Action │ 44pt minimum
+└─────────────────────────────────┘
+
+```
+
+- Left: Back button or cancel
+- Center: Title
+- Right: Primary action (text or icon)
+
+### Typography (SF Pro)
+
+| Style | Size | Weight |
+| ----- | ---- | ------ |
+| Large Title | 34pt | Bold |
+| Title 1 | 28pt | Bold |
+| Title 2 | 22pt | Bold |
+| Title 3 | 20pt | Semibold |
+| Headline | 17pt | Semibold |
+| Body | 17pt | Regular |
+| Callout | 16pt | Regular |
+| Subhead | 15pt | Regular |
+| Footnote | 13pt | Regular |
+| Caption | 12pt | Regular |
+
+### iOS Colors (System)
+
+| Color | Light | Dark |
+| ----- | ----- | ---- |
+| Label | #000000 | #FFFFFF |
+| Secondary Label | #3C3C43 @ 60% | #EBEBF5 @ 60% |
+| Tertiary Label | #3C3C43 @ 30% | #EBEBF5 @ 30% |
+| System Blue | #007AFF | #0A84FF |
+| System Green | #34C759 | #30D158 |
+| System Red | #FF3B30 | #FF453A |
+| System Orange | #FF9500 | #FF9F0A |
+
+### iOS-Specific Patterns
+
+- **Swipe gestures:** Delete, archive, actions
+- **Pull to refresh:** Standard list refresh
+- **Long press:** Context menus
+- **Haptic feedback:** Confirm actions
+- **Edge swipe:** Back navigation
+
+---
+
+## Android Material Design
+
+### Android Design Philosophy
+
+- **Material as metaphor:** Physical properties, elevation
+- **Bold, graphic, intentional:** Deliberate color, typography, space
+- **Motion provides meaning:** Feedback and continuity
+
+### Android Navigation Patterns
+
+| Pattern | When to Use |
+| ------- | ----------- |
+| Bottom Navigation | 3-5 top destinations |
+| Navigation Drawer | 5+ destinations, less frequent |
+| Navigation Rail | Tablet landscape |
+| Tabs | Related content groups |
+
+### Bottom Navigation
+
+```text
+┌─────────────────────────────────┐
+│  🏠    🔍    📷    💬    👤    │
+│ Home  Search Camera Chat Account│ 80dp height
+└─────────────────────────────────┘
+
+```
+
+- 3-5 destinations
+- Icons 24dp with 12sp labels
+- Active: filled icon + primary color
+- Inactive: outlined icon + on-surface
+
+### App Bar
+
+```text
+┌─────────────────────────────────┐
+│ ≡  App Title                🔍 │ 64dp height
+└─────────────────────────────────┘
+
+```
+
+- Left: Navigation icon (menu or back)
+- Center: Title (can be left-aligned)
+- Right: Action icons (max 3)
+
+### Floating Action Button (FAB)
+
+- **Size:** 56dp standard, 40dp mini
+- **Position:** Bottom right, 16dp from edges
+- **Purpose:** Primary action only
+- **Behavior:** Can hide on scroll
+
+### Typography (Roboto)
+
+| Style | Size | Weight | Tracking |
+| ----- | ---- | ------ | -------- |
+| Display Large | 57sp | Regular | -0.25 |
+| Display Medium | 45sp | Regular | 0 |
+| Display Small | 36sp | Regular | 0 |
+| Headline Large | 32sp | Regular | 0 |
+| Headline Medium | 28sp | Regular | 0 |
+| Headline Small | 24sp | Regular | 0 |
+| Title Large | 22sp | Regular | 0 |
+| Title Medium | 16sp | Medium | 0.15 |
+| Title Small | 14sp | Medium | 0.1 |
+| Body Large | 16sp | Regular | 0.5 |
+| Body Medium | 14sp | Regular | 0.25 |
+| Body Small | 12sp | Regular | 0.4 |
+| Label Large | 14sp | Medium | 0.1 |
+| Label Medium | 12sp | Medium | 0.5 |
+| Label Small | 11sp | Medium | 0.5 |
+
+### Material Colors
+
+| Role | Purpose |
+| ---- | ------- |
+| Primary | Main brand color |
+| On Primary | Text/icons on primary |
+| Primary Container | Filled buttons, active states |
+| Secondary | Less prominent components |
+| Tertiary | Contrast, balance |
+| Error | Error states |
+| Surface | Card backgrounds |
+| On Surface | Text on surfaces |
+| Outline | Borders, dividers |
+
+### Elevation (Shadows)
+
+| Level | Elevation | Use Case |
+| ----- | --------- | -------- |
+| 0 | 0dp | Flat surfaces |
+| 1 | 1dp | Cards, raised buttons |
+| 2 | 3dp | Elevated cards |
+| 3 | 6dp | FAB resting |
+| 4 | 8dp | Dialogs, pickers |
+| 5 | 12dp | FAB pressed |
+
+### Android-Specific Patterns
+
+- **Snackbar:** Brief feedback at bottom
+- **Bottom sheet:** Additional content/actions
+- **Chips:** Filter, input, choice, action
+- **Speed dial FAB:** Multiple related actions
+
+---
+
+## Responsive Web Design
+
+### Breakpoints
+
+| Name | Width | Typical Device |
+| ---- | ----- | -------------- |
+| xs | <576px | Mobile portrait |
+| sm | 576-767px | Mobile landscape |
+| md | 768-991px | Tablet |
+| lg | 992-1199px | Small desktop |
+| xl | 1200-1399px | Desktop |
+| xxl | ≥1400px | Large desktop |
+
+### Grid System
+
+- **Columns:** 12-column grid standard
+- **Gutters:** 16-24px between columns
+- **Margins:** 16px (mobile) to 64px (desktop)
+- **Max content width:** 1200-1440px
+
+### Responsive Typography
+
+```text
+Mobile (base):
+  Body: 16px
+  H1: 28-32px
+  H2: 22-24px
+
+Tablet:
+  Body: 16px
+  H1: 32-40px
+  H2: 24-28px
+
+Desktop:
+  Body: 16-18px
+  H1: 40-56px
+  H2: 28-36px
+
+```
+
+### Mobile-First Approach
+
+1. Design for smallest screen first
+2. Add complexity for larger screens
+3. Content priority: What's essential?
+4. Performance: Minimize for mobile
+5. Touch-first interactions
+
+### Responsive Patterns
+
+| Pattern | Description |
+| ------- | ----------- |
+| Stack | Columns become rows on mobile |
+| Reflow | Content reorders based on priority |
+| Reveal | More content shown at larger sizes |
+| Off-canvas | Navigation slides in on mobile |
+| Scale | Elements scale proportionally |
+
+---
+
+## Desktop Applications
+
+### Window Chrome
+
+```text
+┌─────────────────────────────────────────┐
+│ ● ● ●   App Title              ─ □ ×  │ Title bar
+├────────┬────────────────────────────────┤
+│ Sidebar│ Content Area                   │
+│        │                                │
+│        │                                │
+│        │                                │
+│        ├────────────────────────────────┤
+│        │ Status Bar                     │
+└────────┴────────────────────────────────┘
+
+```
+
+### Keyboard-First Design
+
+- All actions accessible via keyboard
+- Visible keyboard shortcuts
+- Focus management for tab order
+- Search/command palette (Cmd/Ctrl+K)
+
+### Hover States
+
+Desktop has hover (mobile doesn't):
+
+- Show additional info on hover
+- Preview actions before click
+- Tooltips for icon-only buttons
+- Dropdown menus on hover
+
+### Dense Information
+
+Desktop allows for:
+
+- Smaller touch targets (32px min)
+- More visible information
+- Complex tables and data grids
+- Multi-column layouts
+- Side-by-side comparisons
+
+---
+
+## Cross-Platform Considerations
+
+### Shared Principles
+
+- Consistent brand identity
+- Same core user flows
+- Synchronized data/state
+- Familiar information architecture
+
+### Platform-Specific Adaptations
+
+| Aspect | iOS | Android | Web |
+| ------ | --- | ------- | --- |
+| Back | Left nav | Left or gesture | Browser back |
+| Primary action | Right nav | FAB | Top right button |
+| Lists | Swipe actions | Long press | Hover actions |
+| Menus | Action sheets | Bottom sheet | Dropdown/context |
+| Alerts | Centered modal | Centered modal | Various positions |
+
+### Design Tokens Across Platforms
+
+Create platform-agnostic tokens:
+
+```text
+// Spacing
+spacing-sm: 8
+spacing-md: 16
+spacing-lg: 24
+
+// These map to platform units
+iOS: points (pt)
+Android: density-independent pixels (dp)
+Web: pixels (px) or rem
+
+```
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/penpot-uiux-design/references/setup-troubleshooting.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/penpot-uiux-design/references/setup-troubleshooting.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/penpot-uiux-design/references/setup-troubleshooting.md
+- **SHA256_FINGERPRINT**: `5bb20480885adbbcf35a1517094fbe6048cbaadfef955726619f54c3d1c57847`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.251575+00:00
+---
+
+# Penpot MCP Server Setup & Troubleshooting
+
+Complete guide for installing, configuring, and troubleshooting the Penpot MCP Server.
+
+## Architecture Overview
+
+The Penpot MCP integration requires **three components** working together:
+
+```
+┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
+│   MCP Client    │────▶│   MCP Server    │◀───▶│  Penpot Plugin  │
+│ (VS Code/Claude)│     │  (port 4401)    │     │ (in browser)    │
+└─────────────────┘     └────────┬────────┘     └────────┬────────┘
+                                 │                       │
+                                 │    WebSocket          │
+                                 │    (port 4402)        │
+                                 └───────────────────────┘
+```
+
+1. **MCP Server** - Exposes tools to your AI client (HTTP on port 4401)
+2. **Plugin Server** - Serves the Penpot plugin files (HTTP on port 4400)
+3. **Penpot MCP Plugin** - Runs inside Penpot browser, executes design commands
+
+## Prerequisites
+
+- **Node.js v22+** - [Download](https://nodejs.org/)
+- **Git** - For cloning the repository
+- **Modern browser** - Chrome, Firefox, or Chromium-based browser
+
+Verify Node.js installation:
+```bash
+node --version  # Should be v22.x or higher
+npm --version
+npx --version
+```
+
+## Installation
+
+### Step 1: Clone and Install
+
+```bash
+# Clone the repository
+git clone https://github.com/penpot/penpot-mcp.git
+cd penpot-mcp
+
+# Install dependencies
+npm install
+```
+
+### Step 2: Build and Start Servers
+
+```bash
+# Build all components and start servers
+npm run bootstrap
+```
+
+This command:
+
+- Installs dependencies for all components
+- Builds the MCP server and plugin
+- Starts both servers (MCP on 4401, Plugin on 4400)
+
+**Expected output:**
+
+```txt
+MCP Server listening on http://localhost:4401
+Plugin server listening on http://localhost:4400
+WebSocket server listening on port 4402
+```
+
+### Step 3: Load Plugin in Penpot
+
+1. Open [Penpot](https://design.penpot.app/) in your browser
+2. Open or create a design file
+3. Go to **Plugins** menu (or press the plugins icon)
+4. Click **Load plugin from URL**
+5. Enter: `http://localhost:4400/manifest.json`
+6. The plugin UI will appear - click **"Connect to MCP server"**
+7. Status should change to **"Connected to MCP server"**
+
+> **Important**: Keep the plugin UI open while using MCP tools. Closing it disconnects the server.
+
+### Step 4: Configure Your MCP Client
+
+#### VS Code with GitHub Copilot
+
+Add to your VS Code `settings.json`:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "penpot": {
+        "url": "http://localhost:4401/sse"
+      }
+    }
+  }
+}
+```
+
+Or use the HTTP endpoint:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "penpot": {
+        "url": "http://localhost:4401/mcp"
+      }
+    }
+  }
+}
+```
+
+#### Claude Desktop
+
+Claude Desktop requires the `mcp-remote` proxy (stdio-only transport):
+
+1. Install the proxy:
+
+   ```bash
+   npm install -g mcp-remote
+   ```
+
+2. Edit Claude Desktop config:
+   - **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
+   - **Windows**: `%APPDATA%/Claude/claude_desktop_config.json`
+   - **Linux**: `~/.config/Claude/claude_desktop_config.json`
+
+3. Add the Penpot server:
+
+   ```json
+   {
+     "mcpServers": {
+       "penpot": {
+         "command": "npx",
+         "args": ["-y", "mcp-remote", "http://localhost:4401/sse", "--allow-http"]
+       }
+     }
+   }
+   ```
+
+4. **Fully quit** Claude Desktop (File → Quit, not just close window) and restart
+
+#### Claude Code (CLI)
+
+```bash
+claude mcp add penpot -t http http://localhost:4401/mcp
+```
+
+## Troubleshooting
+
+### Connection Issues
+
+#### "Plugin cannot connect to MCP server"
+
+**Symptoms**: Plugin shows "Not connected" even after clicking Connect
+
+**Solutions**:
+
+1. Verify servers are running:
+   ```bash
+   # Check if ports are in use
+   lsof -i :4401  # MCP server
+   lsof -i :4402  # WebSocket
+   lsof -i :4400  # Plugin server
+   ```
+
+2. Restart the servers:
+
+   ```bash
+   # In the penpot-mcp directory
+   npm run start:all
+   ```
+
+3. Check browser console (F12) for WebSocket errors
+
+#### Browser Blocks Local Connection
+
+**Symptoms**: Browser refuses to connect to localhost from Penpot
+
+**Cause**: Chromium 142+ enforces Private Network Access (PNA) restrictions
+
+**Solutions**:
+
+1. **Chrome/Chromium**: When prompted, allow access to local network
+2. **Brave**: Disable Shield for the Penpot website:
+   - Click the Brave Shield icon in address bar
+   - Toggle Shield off for this site
+3. **Try Firefox**: Firefox doesn't enforce these restrictions as strictly
+
+#### "WebSocket connection failed"
+
+**Solutions**:
+
+1. Check firewall settings - allow ports 4400, 4401, 4402
+2. Disable VPN if active
+3. Check for conflicting applications using the same ports
+
+### MCP Client Issues
+
+#### Tools Not Appearing in VS Code/Claude
+
+1. **Verify endpoint**:
+
+   ```bash
+   # Test the SSE endpoint
+   curl http://localhost:4401/sse
+
+   # Test the MCP endpoint
+   curl http://localhost:4401/mcp
+   ```
+
+2. **Check configuration syntax** - JSON must be valid
+3. **Restart the MCP client** completely
+4. **Check MCP server logs**:
+
+   ```bash
+   # Logs are in mcp-server/logs/
+   tail -f mcp-server/logs/mcp-server.log
+   ```
+
+#### "Tool execution timed out"
+
+**Cause**: Plugin disconnected or operation took too long
+
+**Solutions**:
+
+1. Ensure plugin UI is still open in Penpot
+2. Verify plugin shows "Connected" status
+3. Try reconnecting: click Disconnect then Connect in plugin
+
+### Plugin Issues
+
+#### "Plugin failed to load"
+
+1. Verify plugin server is running on port 4400
+2. Try accessing `http://localhost:4400/manifest.json` directly in browser
+3. Clear browser cache and reload Penpot
+4. Remove and re-add the plugin
+
+#### "Cannot find penpot object"
+
+**Cause**: Plugin not properly initialized or design file not open
+
+**Solutions**:
+
+1. Make sure you have a design file open (not just the dashboard)
+2. Wait a few seconds after opening file before connecting
+3. Refresh Penpot and reload the plugin
+
+### Server Issues
+
+#### Port Already in Use
+
+```bash
+# Find process using the port
+lsof -i :4401
+
+# Kill the process if needed
+kill -9 <PID>
+```
+
+Or configure different ports via environment variables:
+```bash
+PENPOT_MCP_SERVER_PORT=4501 npm run start:all
+```
+
+#### Server Crashes on Startup
+
+1. Check Node.js version (must be v22+)
+2. Delete `node_modules` and reinstall:
+
+   ```bash
+   rm -rf node_modules
+   npm install
+   npm run bootstrap
+   ```
+
+## Configuration Reference
+
+### Environment Variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `PENPOT_MCP_SERVER_PORT` | 4401 | HTTP/SSE server port |
+| `PENPOT_MCP_WEBSOCKET_PORT` | 4402 | WebSocket server port |
+| `PENPOT_MCP_SERVER_LISTEN_ADDRESS` | localhost | Server bind address |
+| `PENPOT_MCP_LOG_LEVEL` | info | Log level (trace/debug/info/warn/error) |
+| `PENPOT_MCP_LOG_DIR` | logs | Log file directory |
+| `PENPOT_MCP_REMOTE_MODE` | false | Enable remote mode (disables file system access) |
+
+### Example: Custom Configuration
+
+```bash
+# Run on different ports with debug logging
+PENPOT_MCP_SERVER_PORT=5000 \
+PENPOT_MCP_WEBSOCKET_PORT=5001 \
+PENPOT_MCP_LOG_LEVEL=debug \
+npm run start:all
+```
+
+## Verifying the Setup
+
+Run this checklist to confirm everything works:
+
+1. **Servers Running**:
+   ```bash
+   curl -s http://localhost:4401/sse | head -1
+   # Should return SSE stream headers
+   ```
+
+2. **Plugin Connected**: Plugin UI shows "Connected to MCP server"
+
+3. **Tools Available**: In your MCP client, verify these tools appear:
+   - `mcp__penpot__execute_code`
+   - `mcp__penpot__export_shape`
+   - `mcp__penpot__import_image`
+   - `mcp__penpot__penpot_api_info`
+
+4. **Test Execution**: Ask your AI assistant to run a simple command:
+   > "Use Penpot to get the current page name"
+
+## Getting Help
+
+- **GitHub Issues**: [penpot/penpot-mcp/issues](https://github.com/penpot/penpot-mcp/issues)
+- **GitHub Discussions**: [penpot/penpot-mcp/discussions](https://github.com/penpot/penpot-mcp/discussions)
+- **Penpot Community**: [community.penpot.app](https://community.penpot.app/)
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/performance-review-writer/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/performance-review-writer/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/performance-review-writer/SKILL.md
+- **SHA256_FINGERPRINT**: `c4f0063e4a913953dd161889907a36e0ae7be4a84b87f8b3e1e46cacda3e98c4`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.168363+00:00
+---
+
+**description**: Draft performance reviews, self-assessments, peer reviews, and upward feedback in your own voice. Analyzes your contributions, emails, and meeting history via WorkIQ, then produces honest, impact-focused drafts using the STAR format. USE FOR: write my performance review, draft self-assessment, peer review, 360 feedback, annual review, mid-year review, upward feedback, write review for colleague, performance appraisal.
+
+# Performance Review Writer
+
+Draft self-assessments, peer reviews, and upward feedback that sound like you — not corporate boilerplate. Uses WorkIQ to surface your actual contributions and communications, then structures them into honest, impact-focused writing.
+
+## When to Use
+
+- "Write my self-assessment for this review cycle"
+- "Draft a peer review for [colleague]"
+- "Help me write upward feedback for my manager"
+- "I have my annual review due — help me fill it out"
+- "Draft my mid-year check-in"
+- "Write a 360 review for [name]"
+- "I don't know what to say in my performance review"
+
+## Review Types
+
+This skill handles three distinct types:
+
+| Type | Who it's about | Typical tone |
+|---|---|---|
+| **Self-assessment** | Yourself | Confident, evidence-backed, growth-oriented |
+| **Peer review** | A colleague | Specific, constructive, balanced |
+| **Upward feedback** | Your manager | Diplomatic, honest, forward-looking |
+
+---
+
+## Workflow
+
+### Step 1 — Gather Context
+
+Ask the user (max 3 clarifying questions if not already provided):
+
+1. **Review type** — self-assessment, peer review, or upward feedback?
+2. **Subject** — who is the review about? (for peer/upward: name and role)
+3. **Review period** — what time range does this cover? (e.g., Jan–Dec 2025, last 6 months)
+
+If format constraints or focus areas are relevant, ask about those during drafting rather than upfront.
+
+If the user provides all of these upfront, proceed directly to Step 2.
+
+### Step 2 — Surface Contributions
+
+Use WorkIQ to gather evidence of real contributions for the review period:
+
+**For self-assessments:**
+- Pull emails and messages where the user delivered results, led initiatives, or solved problems
+- Look for patterns: what projects recur? Who praises them and for what?
+- Identify collaboration breadth (who they worked with across teams)
+- Note any explicit feedback received from others
+
+**For peer reviews:**
+- Pull interactions between the user and the subject (emails, meeting threads, shared projects)
+- Identify specific moments of collaboration, help given, or friction
+- Look for evidence of the subject's impact on shared outcomes
+
+**For upward feedback:**
+- Pull communications from the manager to the user (direction given, support offered, feedback patterns)
+- Identify themes: clarity of expectations, availability, recognition, development support
+
+If WorkIQ is unavailable or returns limited data, ask the user to share 3–5 bullet points of things they remember, then proceed with those.
+
+### Step 3 — Draft the Review
+
+Apply the right structure for the review type (see schemas below). Follow these universal rules:
+
+**Use the STAR format for achievement statements:**
+- **Situation** — what was the context or challenge?
+- **Task** — what were you/they responsible for?
+- **Action** — what specifically was done?
+- **Result** — what was the measurable or observable outcome?
+
+**Tone rules:**
+- Be specific — name projects, outcomes, and people, not vague adjectives
+- Be honest — don't oversell or undersell; reviewers notice both
+- Be forward-looking — end sections with growth or next steps, not just past performance
+- Avoid filler phrases: "goes above and beyond", "team player", "hard worker" — replace with evidence
+- Match the user's natural voice — conversational if they write that way, more formal if not
+
+### Step 4 — Output
+
+1. Present the full draft with a brief note on what evidence was used. Summarize and redact rather than reproduce verbatim content — no raw excerpts, attendee lists, or sensitive personal details
+2. Highlight any sections marked `[NEEDS DETAIL]` where more specifics would strengthen the review
+3. Iterate on edits as the user requests
+4. Save the final draft to `outputs/<year>/<month>/` with a descriptive filename (e.g., `2025-review-self-assessment.md` or `2025-peer-review-alex-chen.md`)
+
+---
+
+## Output Schemas
+
+### Self-Assessment Schema
+
+```
+## [Review Period] Self-Assessment — [Your Name]
+
+### Summary
+1–2 sentence overview of your year and primary areas of impact.
+
+### Key Achievements
+For each major contribution (aim for 3–5):
+
+**[Project or Initiative Name]**
+- Context: what was the situation or goal?
+- What I did: specific actions taken
+- Impact: measurable result or observable outcome
+- [NEEDS DETAIL] — flag if evidence is thin
+
+### Collaboration & Influence
+How you worked with others, supported teammates, or contributed beyond your direct role.
+
+### Growth & Development
+What you learned, skills you built, or behaviours you improved this period.
+
+### Areas for Development
+1–2 honest areas where you want to grow next cycle. Frame as goals, not failures.
+
+### Goals for Next Period
+2–3 specific, concrete goals with a rough success measure.
+```
+
+---
+
+### Peer Review Schema
+
+```
+## Peer Review — [Colleague Name], [Their Role]
+## Submitted by: [Your Name] | Period: [Review Period]
+
+### Overall Impression
+1–2 sentences on working with this person.
+
+### Strengths (with examples)
+For each strength (aim for 2–3):
+
+**[Strength]**
+- Example: specific situation where this showed up
+- Impact on you / the team / the project
+
+### Areas for Growth
+1–2 specific, constructive observations. Frame as "I think [name] would have even more impact if..." not as criticism.
+
+### Collaboration
+How easy (or not) it was to work together — responsiveness, reliability, communication.
+
+### Would you work with this person again?
+Yes/No and a brief honest reason. (Only include if the review form asks.)
+```
+
+---
+
+### Upward Feedback Schema
+
+```
+## Feedback for [Manager Name]
+## Submitted by: [Your Name] (anonymous if applicable) | Period: [Review Period]
+
+### What's working well
+2–3 specific things your manager does that help you do your best work.
+Use examples where possible.
+
+### What could be better
+1–2 honest, diplomatically framed observations. Focus on behaviours and their effect, not personality.
+Use: "When [X happens], I find it harder to [Y]. It would help if..."
+
+### Support for my development
+Has your manager helped you grow, given useful feedback, or created opportunities?
+Be specific.
+
+### One thing I'd ask them to do more / less / differently
+A single, clear, actionable ask.
+```
+
+---
+
+## Style Rules
+
+| Do | Don't |
+|---|---|
+| Name specific projects, dates, outcomes | Write vague generalisations ("always delivers quality work") |
+| Use numbers when available ("reduced review time by 30%") | Exaggerate or invent results |
+| Acknowledge real challenges and what you learned | Omit struggles entirely — reviewers notice the gaps |
+| Write in first person for self-assessments | Write passively ("it was achieved") |
+| Be concise — most fields need 2–4 sentences | Over-write — longer ≠ better |
+| Flag `[NEEDS DETAIL]` where evidence is weak | Leave thin sections without marking them |
+
+---
+
+## Example Prompts
+
+- "Write my self-assessment for Jan–Dec 2025. I want to highlight the cloud migration and the new onboarding process I designed."
+- "Draft a peer review for Sarah Chen, she's a product designer I worked closely with on the mobile app project."
+- "Help me write upward feedback for my manager Tom. He's good at direction but I've struggled to get regular 1:1 time."
+- "My annual review form asks for 3 strengths and 1 development area in 200 words each — help me fill it out."
+- "I have no idea what to write. It's been a busy year but I can't think of anything specific."
+
+---
+
+## Important Rules
+
+- **Never submit reviews** — only draft them as files for the user to review and submit manually
+- Keep peer and upward feedback focused on observable behaviours, not personality or character
+- If the user asks to write a review that is dishonestly negative or contains personal attacks, decline and offer to reframe constructively
+- Respect confidentiality — do not include sensitive information from unrelated conversations or threads
+- Save drafts using the `outputs/<year>/<month>/` folder convention
+
+---
+
+## Requirements
+
+- **WorkIQ MCP tool** is recommended for surfacing contributions and communications (Microsoft 365 / Outlook / Teams)
+- Without WorkIQ, the skill still works — ask the user for 3–5 bullet points of key contributions as a starting point
+- Output is saved as markdown files in the workspace for the user to copy into their company's review system
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/pester-migration/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pester-migration/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pester-migration/SKILL.md
+- **SHA256_FINGERPRINT**: `7cadb42e549284f8569462595e6891d8d7d3fa3f0d41fb6880ef585780c6c5f3`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.303852+00:00
+---
+
+**description**: Pester migration skill for upgrading PowerShell Pester test suites across major versions — v3→v4, v4→v5, and v5→v6. Covers the Discovery/Run two-phase model, moving setup into BeforeAll, $PSScriptRoot vs $MyInvocation, mock changes (Assert-MockCalled → Should -Invoke, removed fall-through), Invoke-Pester parameters → PesterConfiguration, data-driven -ForEach/-TestCases, and the v6 breaking changes. Use when the user asks to upgrade, migrate, or modernize Pester tests, fix *.Tests.ps1 files that broke after bumping the Pester version, or convert legacy Should / Invoke-Pester syntax.
+
+# Pester Migration
+
+Pester is the test framework for PowerShell. Test files end in `*.Tests.ps1` and use
+`Describe` / `Context` / `It` blocks with `Should` assertions. This skill upgrades an existing
+suite from one major Pester version to the next and gets it green again.
+
+> **Mental model:** each major jump has a different character. **v3→v4** is mostly a syntax
+> rename. **v4→v5** is a *fundamental runtime change* (the Discovery/Run split) and is the hard
+> one. **v5→v6** is largely backwards-compatible — a handful of previously-deprecated things now
+> throw. Migrate **one major at a time**; never skip a version.
+
+Detailed, symptom-driven guides live in `references/` — load the one(s) for the jump you are doing.
+
+## References
+
+| Reference | When to load |
+|---|---|
+| [v3-to-v4.md](references/v3-to-v4.md) | `Should Be` → `Should -Be`, `Contain` → `FileContentMatch`, `Assert-VerifiableMocks` → `Assert-VerifiableMock`, array-assertion edge cases. |
+| [v4-to-v5.md](references/v4-to-v5.md) | The big one. Discovery/Run phases, `BeforeAll` setup, `$PSScriptRoot`, `BeforeDiscovery`, `-ForEach`, mock scoping, `Should -Throw` wildcards, `Invoke-Pester` → `New-PesterConfiguration`. |
+| [v5-to-v6.md](references/v5-to-v6.md) | PowerShell 5.1/7.4+ only, per-file discovery+run, empty `-ForEach` throws, duplicate setup blocks throw, name `<...>` templates evaluate, `Assert-MockCalled` removed, mocks no longer fall through, code-coverage tracer, legacy `Invoke-Pester` params removed. |
+
+Canonical source: the official migration guides at https://pester.dev/docs/migrations/ — this skill
+mirrors them. When in doubt, prefer the website.
+
+## Step 0 — Detect where you are and where you're going
+
+Find the installed version(s) and the version the **tests** were written for. These can differ.
+
+```powershell
+# Installed Pester version(s) on this machine
+Get-Module Pester -ListAvailable | Select-Object Name, Version, Path
+
+# Version currently imported in the session
+(Get-Module Pester).Version
+```
+
+Tell the source version from the **test code** with these heuristics:
+
+| You see in `*.Tests.ps1` / build scripts | Suite was written for |
+|---|---|
+| `Should Be` / `Should Contain` (no dash) | v3 or earlier → start at [v3-to-v4](references/v3-to-v4.md) |
+| `$MyInvocation.MyCommand.Path` + dot-source at the **top** of the file; arbitrary code directly under `Describe` | v4 → [v4-to-v5](references/v4-to-v5.md) |
+| `Assert-MockCalled`, `Assert-VerifiableMock`, `Set-ItResult -Pending` | v4 / early-v5 (these are **removed in v6**) |
+| `Invoke-Pester -Script ... -OutputFile ... -CodeCoverage ...` (legacy params) | v4 invocation → map to config |
+| `BeforeAll { . $PSScriptRoot/... }`, `New-PesterConfiguration`, `Should -Invoke` | already v5-style → [v5-to-v6](references/v5-to-v6.md) |
+
+Install the target version when ready:
+
+```powershell
+# Latest stable v5 — pin the major to avoid installing Pester 6
+Install-Module Pester -MaximumVersion 5.99.99 -Force
+
+# Pester 6
+Install-Module Pester -Force
+```
+
+> On **Windows PowerShell 5.1** the OS ships a Microsoft-signed built-in Pester 3 that PowerShellGet
+> won't overwrite with the differently-signed newer Pester — add `-SkipPublisherCheck` there to
+> install side-by-side. Not needed on PowerShell 7+. See
+> https://pester.dev/docs/introduction/installation.
+
+## Migration workflow
+
+Run this loop for each major jump. **Do not jump two majors at once** — go v4→v5, then v5→v6.
+
+1. **Baseline.** Run the suite on the **current** version first and record pass/fail. You need a
+   known-good (or known) starting point so you can tell migration regressions apart from
+   pre-existing failures.
+   ```powershell
+   # Bare Invoke-Pester works on every major; exact parameters differ
+   # (v3/v4: -Script/-OutputFile; v5+/v6: -Path/-Output).
+   Invoke-Pester
+   ```
+2. **Read the reference** for this jump (table above) so you know the full scope before editing.
+3. **Edit file by file.** Apply the mechanical changes (see per-jump cheat sheets below and in the
+   reference). Keep changes small and reviewable — one file or one concern at a time.
+4. **Switch versions** with `Install-Module` (Step 0), then re-import: `Remove-Module Pester;
+   Import-Module Pester` (or start a fresh session).
+5. **Run and fix.** Re-run with `-Output Detailed`; use `-Output Diagnostic` (v4→v5) or read the
+   explicit v6 error messages to locate problems. Match each failure to the **symptom → fix**
+   tables in the reference.
+6. **Green, diff, commit.** Re-run until the result matches the baseline (or better). Review the
+   diff, then commit. Migrating in small commits makes regressions trivial to bisect.
+
+## What actually changes (scope per jump)
+
+| Jump | Difficulty | Nature |
+|---|---|---|
+| v3 → v4 | Low | Assertion-syntax rename (`Should -Be`). Largely script-automatable. |
+| v4 → v5 | **High** | New two-phase runtime. Test **structure** changes: setup must move into `BeforeAll`, discovery-time code into `BeforeDiscovery`, file location via `$PSScriptRoot`. Not a pure find-replace. |
+| v5 → v6 | Low–Medium | Backwards-compatible runtime; deprecated features now throw. Mostly small, targeted fixes. Your `Should -Be` assertions keep working unchanged. |
+
+## Quick cheat sheets
+
+### v4 → v5 (most common fixes)
+```powershell
+# 1. Move file import into BeforeAll, use $PSScriptRoot (NOT $MyInvocation.MyCommand.Path)
+# BEFORE
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+. "$here\Get-Thing.ps1"
+# AFTER
+BeforeAll { . $PSScriptRoot/Get-Thing.ps1 }
+
+# 2. Any code that DISCOVERS/generates tests must be in BeforeDiscovery
+BeforeDiscovery { $cases = Get-Content $PSScriptRoot/cases.json | ConvertFrom-Json }
+
+# 3. Should -Throw matches with -like wildcards, not .Contains
+{ throw 'a long message' } | Should -Throw '*long*'
+
+# 4. Invoke-Pester legacy params → New-PesterConfiguration (see reference for full map)
+```
+Full details, scoping rules, and the parameter→config table: [references/v4-to-v5.md](references/v4-to-v5.md).
+
+### v5 → v6 (most common fixes)
+```powershell
+# 1. Mock assertions: removed verbs — rename (old -> new):
+#    Assert-MockCalled     -> Should -Invoke
+#    Assert-VerifiableMock -> Should -InvokeVerifiable
+Should -Invoke Get-Thing -Times 1 -Exactly
+Should -InvokeVerifiable
+
+# 2. Add a default mock — unmatched calls no longer run the real command
+Mock Get-Thing { 'default' }
+Mock Get-Thing -ParameterFilter { $Name -eq 'a' } -MockWith { 'a' }
+
+# 3. Empty/$null -ForEach now throws; allow it only where empty is expected
+Describe 'Optional' -ForEach $cases -AllowNullOrEmptyForEach { }
+
+# 4. Combine duplicate BeforeAll/BeforeEach/AfterAll/AfterEach in the same block into one
+```
+Full breaking-change list with symptoms and fixes: [references/v5-to-v6.md](references/v5-to-v6.md).
+
+## Safety rules
+
+- **Tests are the spec.** Migration must not change what a test asserts — only how the suite is
+  structured and invoked. If a test starts passing/failing differently for any reason other than a
+  documented breaking change, investigate before accepting it.
+- **Automated migration scripts produce false positives.** The community scripts (linked in the
+  references) help with `Should` syntax and dot-sourcing, but always review the diff and re-run the
+  suite afterward. Never bulk-edit and commit unchecked.
+- **Mind file encoding** when scripting replacements over `*.Tests.ps1` — preserve the original
+  encoding (UTF-8 vs ASCII) so you don't mangle non-ASCII test names.
+- **Work on a branch, commit per file/concern.** Small commits keep `git bisect` useful if a
+  migrated test goes red later.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/pester-migration/references/v3-to-v4.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pester-migration/references/v3-to-v4.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pester-migration/references/v3-to-v4.md
+- **SHA256_FINGERPRINT**: `423d7c2ebc002966dcbb77021c0c984c24b25580121623effc2dc4fb2dea5405`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.471050+00:00
+---
+
+# Migrating Pester v3 → v4
+
+This is the smallest jump — mostly an assertion-syntax rename. Many suites need only minor changes,
+some need none. It is largely script-automatable, but always review the diff and re-run the suite.
+
+Official guide: https://pester.dev/docs/migrations/v3-to-v4
+
+> Heads-up: if your goal is a modern Pester (5 or 6), v3→v4 is only the first step. Do it, get
+> green, then continue with [v4-to-v5.md](v4-to-v5.md) and [v5-to-v6.md](v5-to-v6.md).
+
+---
+
+## Change 1 — Dashed `Should` assertion syntax
+
+v4 introduced the parameter-style `Should` syntax. The bareword form still ran in v4 but is
+**removed in v5**, so converting now saves a later migration.
+
+```powershell
+# v3 (bareword)
+It 'checks something' { 10 | Should Be 10 }
+
+# v4+ (dashed)
+It 'checks something' { 10 | Should -Be 10 }
+```
+
+The rename applies to every operator: `Be`, `BeExactly`, `Match`, `Throw`, `BeNullOrEmpty`,
+`Contain`, etc. → `-Be`, `-BeExactly`, `-Match`, `-Throw`, `-BeNullOrEmpty`, ...
+
+There is a well-known AST-based converter, `Update-PesterTest` (Chris Dent / Wojciech Sciesinski),
+that inserts the dashes safely by parsing the file rather than regexing it:
+https://gist.github.com/indented-automation/aeb14825e39dd8849beee44f681fbab3 — it's also reproduced
+in the official v3→v4 guide. Review its output, especially for non-UTF-8/ASCII files, where it can
+change encoding.
+
+---
+
+## Change 2 — `Contain` → `FileContentMatch`
+
+The `Contain` assertion was renamed to `FileContentMatch` (it tests file **contents**, which the
+old name made ambiguous against collection containment).
+
+```powershell
+# Should Contain      -> Should -FileContentMatch
+# Should Not Contain  -> Should -Not -FileContentMatch
+'app.config' | Should -FileContentMatch 'setting'
+'app.config' | Should -Not -FileContentMatch 'secret'
+```
+
+A simple regex-based migration script from the official guide (verify results — it can produce
+false positives):
+
+```powershell
+$content = Get-Content -Path $file -Encoding $encoding
+$content = $content -replace 'Should\s+\-?Contain',        'Should -FileContentMatch'
+$content = $content -replace 'Should\s+\-?Not\s*-?Contain', 'Should -Not -FileContentMatch'
+$content = $content -replace 'Assert-VerifiableMocks',      'Assert-VerifiableMock'
+$content | Set-Content -Path $file -Encoding $encoding
+```
+
+---
+
+## Change 3 — `Assert-VerifiableMocks` → `Assert-VerifiableMock`
+
+The cmdlet was renamed (dropped the trailing `s`). Rename all occurrences.
+
+> In Pester 5 this is *deprecated* and in Pester 6 it is *removed* — when you continue past v4,
+> switch to `Should -InvokeVerifiable`. See [v5-to-v6.md](v5-to-v6.md).
+
+---
+
+## Change 4 — Array assertions (watch for edge cases)
+
+`Should` gained array assertions in v4. This is transparent for most tests, but there are edge
+cases where an array test that passed under v3 fails under v4. If an array-related test changes
+result after the rename, inspect it manually rather than forcing it to pass. Background:
+https://github.com/pester/Pester/issues/873.
+
+Mocking also shifted subtly when Pester moved from functions to aliases; there are no required
+changes, but if mocked-command behavior looks off, see
+https://github.com/pester/Pester/issues/810 and https://github.com/pester/Pester/issues/812.
+
+---
+
+## v3 → v4 checklist
+
+- [ ] Suite runs on v3 first (baseline).
+- [ ] All `Should <Operator>` converted to `Should -<Operator>` (prefer the AST converter).
+- [ ] `Should Contain` → `Should -FileContentMatch` (and the `-Not` form).
+- [ ] `Assert-VerifiableMocks` → `Assert-VerifiableMock`.
+- [ ] Array-assertion behavior changes reviewed manually.
+- [ ] File encoding preserved by any scripted replacement.
+- [ ] Suite green on v4; diff reviewed; committed.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/pester-migration/references/v4-to-v5.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pester-migration/references/v4-to-v5.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pester-migration/references/v4-to-v5.md
+- **SHA256_FINGERPRINT**: `a0e26b4bda7fd3d64ca2c857df36bdac727400cc5bbc9f864947432e52f3e3ed`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.386261+00:00
+---
+
+# Migrating Pester v4 → v5
+
+This is the hard jump. v5 introduced a new runtime that splits a test run into two phases —
+**Discovery** and **Run** — and that changes how you must *structure* tests. It is not a pure
+find-and-replace. Read this whole file before editing a suite.
+
+Official guide: https://pester.dev/docs/migrations/v4-to-v5 ·
+Breaking changes: https://pester.dev/docs/migrations/breaking-changes-in-v5
+
+---
+
+## The one concept that explains everything: Discovery and Run
+
+A v5+ run happens in two passes:
+
+- **Discovery** — Pester executes each `*.Tests.ps1` file top to bottom but only to *find* tests.
+  It invokes the `Describe`/`Context` script blocks to collect the tree of `It`s, evaluates `It`
+  `-Name` strings and `-TestCases`/`-ForEach` data, and records `BeforeAll`/`It`/etc. script blocks
+  **without running them**.
+- **Run** — Pester then executes the recorded setups, tests, and teardowns with correct scoping.
+
+**The two rules that make a suite v5-correct:**
+
+1. Put **all** test code inside `It`, `BeforeAll`, `BeforeEach`, `AfterAll`, or `AfterEach`.
+2. Put **no** test code directly in `Describe`/`Context` bodies or at the top of the file —
+   unless it is meant to build tests, in which case it goes in `BeforeDiscovery`.
+
+Code that sits loose in a `Describe` body or at file top-level runs during **Discovery**, and its
+results are usually **not** available during **Run**. This is the root cause of most "it worked in
+v4, it's `$null` in v5" bugs.
+
+---
+
+## Fix 1 — Move file setup into `BeforeAll` and use `$PSScriptRoot`
+
+The classic v4 header dot-sources the system-under-test at file scope using
+`$MyInvocation.MyCommand.Path`. Both the placement and that variable break in v5.
+
+```powershell
+# BEFORE (v4)
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$sut  = (Split-Path -Leaf $MyInvocation.MyCommand.Path).Replace('.Tests.', '.')
+. "$here\$sut"
+
+Describe 'Get-Cactus' {
+    It 'Returns 🌵' { Get-Cactus | Should -Be '🌵' }
+}
+```
+
+```powershell
+# AFTER (v5+)
+BeforeAll {
+    # Do NOT use $MyInvocation.MyCommand.Path here.
+    . $PSScriptRoot/Get-Cactus.ps1
+    # or, by convention from the test file name:
+    # . $PSCommandPath.Replace('.Tests.ps1', '.ps1')
+}
+
+Describe 'Get-Cactus' {
+    It 'Returns 🌵' { Get-Cactus | Should -Be '🌵' }
+}
+```
+
+Why `$MyInvocation.MyCommand.Path` fails: it returns the path only when evaluated directly in the
+script body. Inside *any* function or script block (and `BeforeAll` is a script block) `Path` is
+empty. Use `$PSScriptRoot` (the test file's directory) or `$PSCommandPath` (the test file's full
+path) instead. `string.Replace('.Tests.ps1','.ps1')` is case-sensitive — keep the `.Tests.ps1`
+casing exact.
+
+> `$MyInvocation.MyCommand.Path` is fine *inside your module/product code* — the change only
+> affects the test-file header pattern. See
+> https://pester.dev/docs/usage/importing-tested-functions#migrating-from-pester-v4.
+
+There is a community migration script that does the BeforeAll wrap for you (review its output):
+https://gist.github.com/nohwnd/d488bd14ab4572f92ae77e208f476ada
+
+---
+
+## Fix 2 — Generate tests with `BeforeDiscovery` + `-ForEach`, not loose `foreach`
+
+A very common v4 pattern builds tests from data with a top-level `foreach`. In v5 the data often
+isn't defined at Discovery time, so no tests get generated, or the per-item variable is missing
+inside `It`.
+
+```powershell
+# BROKEN in v5: $files is set in BeforeAll (Run phase), but the foreach runs in Discovery
+BeforeAll { $files = Get-ChildItem *.ps1 }
+foreach ($file in $files) {
+    Describe "$file is correct" {
+        It 'has empty line at end' { }
+    }
+}
+```
+
+Two things must change: build the data in `BeforeDiscovery` (so it exists during Discovery), and
+pass per-item data into the test with `-ForEach`/`-TestCases` (so `It` can see it during Run):
+
+```powershell
+BeforeDiscovery {
+    $files = Get-ChildItem *.ps1            # runs during Discovery
+}
+
+Describe 'script <_> is correct' -ForEach $files {
+    It 'has an empty line at the end' {
+        # $_ is the current file here
+    }
+}
+```
+
+Prefer `-ForEach` on the block/`It` over a hand-written `foreach`; it both creates the copies and
+makes the current item available. Use `<_>` (or `<Name>` for hashtable items) in the name to
+template per-item titles. Reference: https://pester.dev/docs/usage/data-driven-tests.
+
+---
+
+## Fix 3 — `-Skip` and `-TestCases` are evaluated during Discovery
+
+Because filters and data are resolved during Discovery, conditions computed in `BeforeAll` are not
+available yet.
+
+```powershell
+# DOES NOT skip: $isSkipped is set in BeforeAll (Run), but -Skip is read in Discovery
+Describe 'd' {
+    BeforeAll { $isSkipped = Get-IsSkipped }
+    It 'i' -Skip:$isSkipped { }
+}
+```
+
+Move cheap skip logic to file scope (it runs on every Discovery) or, better, base it on a static
+global like `$IsWindows`:
+
+```powershell
+$isSkipped = -not $IsWindows
+Describe 'd' {
+    It 'i' -Skip:$isSkipped { }
+}
+```
+
+Keep Discovery-time code cheap — it runs every time the file is discovered, which can be often.
+
+---
+
+## Fix 4 — Variables don't leak from Discovery into the test
+
+Variables defined during Discovery are **not** visible in `BeforeAll/-Each`, `AfterAll/-Each`, or
+`It`. If you compute something while generating tests and need it at run time, attach it to the
+test via `-ForEach`/`-TestCases`. (`TestDrive` is Run-only and likewise can't be used in
+`-ForEach`.)
+
+---
+
+## Fix 5 — `Should -Throw` matches with `-like` wildcards
+
+In v5, `Should -Throw <message>` matches the exception message with `-like`, not `.Contains()`. A
+substring that used to match now needs wildcards.
+
+```powershell
+# v4: matched a substring
+{ throw 'connection failed: timeout' } | Should -Throw 'timeout'
+# v5+: use wildcards to match part of the message
+{ throw 'connection failed: timeout' } | Should -Throw '*timeout*'
+```
+
+---
+
+## Fix 6 — Mocks: scoping, debugging, and `InModuleScope`
+
+- **Scope follows placement.** In v5, mocks (and their call counts) are scoped to where you put
+  them — the current block/test — not the entire `Describe`/`Context`. Define the `Mock` in the
+  same `BeforeAll`/`It` scope where it applies, and assert counts in that scope.
+- **`Assert-VerifiableMocks` was removed.** Use `Should -InvokeVerifiable`. (`Assert-MockCalled`
+  and `Assert-VerifiableMock` still exist but are *deprecated* in v5 and **removed in v6** — prefer
+  `Should -Invoke` / `Should -InvokeVerifiable` now to save a second migration. See
+  [v5-to-v6.md](v5-to-v6.md).)
+- **Mocks are debuggable.** v5 no longer rewrites your mock script block, so you can set
+  breakpoints inside `-MockWith` and inside `-ParameterFilter`.
+- **Avoid `InModuleScope` around `Describe`/`It`.** It loads the module during Discovery (slowing
+  it down) and lets you test internals instead of the published surface. Prefer `-ModuleName` on
+  `Mock` and on `Should -Invoke`; if you must use `InModuleScope`, keep it inside `It`. See
+  https://pester.dev/docs/usage/mocking.
+
+```powershell
+# Prefer this over wrapping the whole Describe in InModuleScope
+Mock Get-Internal -ModuleName MyModule { 'mocked' }
+Should -Invoke Get-Internal -ModuleName MyModule -Times 1 -Exactly
+```
+
+---
+
+## Fix 7 — `Invoke-Pester` parameters → `New-PesterConfiguration`
+
+`Invoke-Pester`'s interface was overhauled. v5 kept a **deprecated** compatibility set so v4 calls
+mostly still run (with a warning), but you should move to either the **Simple** parameters or the
+**Advanced** `-Configuration` object. (v6 removes the legacy set entirely — migrate now.)
+
+**Simple interface** (parameter → config property):
+
+| Simple parameter | Configuration property |
+|---|---|
+| `-Path` | `Run.Path` |
+| `-ExcludePath` | `Run.ExcludePath` |
+| `-Tag` | `Filter.Tag` |
+| `-ExcludeTag` | `Filter.ExcludeTag` |
+| `-FullNameFilter` | `Filter.FullName` |
+| `-Output` | `Output.Verbosity` |
+| `-CI` | `TestResult.Enabled` + `Run.Exit` (both `$true`) |
+| `-PassThru` | `Run.PassThru` |
+
+**Legacy (v4) parameters → config:**
+
+| v4 parameter | Configuration property |
+|---|---|
+| `-Script` | `Run.Path` (paths only — no hashtables) |
+| `-EnableExit` | `Run.Exit` |
+| `-TestName` | replaced by `-FullNameFilter` / `Filter.FullName` |
+| `-CodeCoverage` | `CodeCoverage.Path` (+ `CodeCoverage.Enabled = $true`) |
+| `-CodeCoverageOutputFile` | `CodeCoverage.OutputPath` |
+| `-CodeCoverageOutputFileEncoding` | `CodeCoverage.OutputEncoding` |
+| `-CodeCoverageOutputFileFormat` | `CodeCoverage.OutputFormat` |
+| `-OutputFile` | `TestResult.OutputPath` (+ `TestResult.Enabled = $true`) |
+| `-OutputFormat` | `TestResult.OutputFormat` |
+| `-Show` / `-Output` | `Output.Verbosity` (see mapping below) |
+| `-PesterOption`, `-Strict` | ignored / not available |
+
+`-Show` value → `Output.Verbosity`: `All`/`Default`/`Detailed` → `Detailed`; `Fails`/`Normal` →
+`Normal`; `Diagnostic` → `Diagnostic`; `Minimal` → `Minimal`; `None` → `None`.
+
+```powershell
+# BEFORE (v4 legacy)
+Invoke-Pester -Script ./tests -CodeCoverage ./src/*.ps1 `
+    -OutputFile result.xml -OutputFormat NUnitXml -EnableExit
+
+# AFTER (v5 Advanced)
+$config = New-PesterConfiguration
+$config.Run.Path = './tests'
+$config.Run.Exit = $true
+$config.CodeCoverage.Enabled = $true
+$config.CodeCoverage.Path = './src'
+$config.TestResult.Enabled = $true
+$config.TestResult.OutputPath = 'result.xml'
+$config.TestResult.OutputFormat = 'NUnitXml'
+Invoke-Pester -Configuration $config
+```
+
+`-Output Diagnostic` is your best friend while migrating — it shows Discovery/Skip/Mock decisions.
+
+---
+
+## The new result object
+
+The v5 result object is much richer and is what Pester uses internally. To keep a v4-era CI
+pipeline working, convert it with `ConvertTo-Pester4Result`. For NUnit output use
+`ConvertTo-NUnitReport`, or pass `-CI` to enable NUnit output, code coverage, and a failing exit
+code in one switch. Each test's `-TestCases`/`-ForEach` item is available on the test object's
+`Data` property.
+
+---
+
+## Other removed / changed things in v5
+
+- **PowerShell 2** is no longer supported.
+- **Legacy `Should Be`** (no dash) is removed — convert to `Should -Be` ([v3-to-v4.md](v3-to-v4.md)).
+- **Gherkin** was removed — stay on Pester v4 if you need it.
+- `-Output`/`-Show` reduced to `None`, `Normal`, `Detailed`, `Diagnostic`.
+- `-TestName` → `-FullNameFilter`; `-Script` → `-Path` (paths only); `-PesterOption` removed.
+
+---
+
+## v4 → v5 checklist
+
+- [ ] Suite runs green on v4 first (baseline).
+- [ ] File import moved into `BeforeAll`; `$MyInvocation.MyCommand.Path` replaced with
+      `$PSScriptRoot`/`$PSCommandPath`.
+- [ ] No loose code in `Describe`/`Context` bodies or at file top-level; test-generating code moved
+      to `BeforeDiscovery`.
+- [ ] `foreach`-generated tests converted to `-ForEach`; per-item data passed via `-ForEach`/`-TestCases`.
+- [ ] `-Skip:` conditions don't depend on `BeforeAll` variables.
+- [ ] `Should -Throw` messages use `-like` wildcards (`*...*`).
+- [ ] Mocks defined in the right scope; `Assert-VerifiableMocks` → `Should -InvokeVerifiable`;
+      `InModuleScope` removed from around `Describe`/`It` in favor of `-ModuleName`.
+- [ ] `Invoke-Pester` call converted to Simple params or `New-PesterConfiguration`.
+- [ ] Suite green on v5 with `-Output Detailed`; diff reviewed; committed.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/pester-migration/references/v5-to-v6.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pester-migration/references/v5-to-v6.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pester-migration/references/v5-to-v6.md
+- **SHA256_FINGERPRINT**: `0daa5a96e97112a84cd04dbfec93a5510163b7c3cab45c28fea8fb4c818e7d40`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.488279+00:00
+---
+
+# Migrating Pester v5 → v6
+
+Pester 6 builds on v5 and is **largely backwards-compatible** — most v5 suites run on v6 with no
+changes, and your existing `Should -Be` assertions keep working. The work is fixing a handful of
+previously-deprecated behaviors that now throw. This is a low-to-medium effort jump.
+
+Official guide: https://pester.dev/docs/migrations/v5-to-v6
+
+---
+
+## Quick upgrade checklist
+
+For most suites this is low risk. Run through these, then read the details for anything that bites:
+
+1. Run on **Windows PowerShell 5.1** or **PowerShell 7.4+** (older PS is dropped).
+2. Check any `-ForEach`/`-TestCases` that can be empty — it now **throws** unless you add
+   `-AllowNullOrEmptyForEach`.
+3. Remove duplicate `BeforeAll`/`BeforeEach`/`AfterAll`/`AfterEach` in the same block.
+4. Replace `Assert-MockCalled` / `Assert-VerifiableMock` with `Should -Invoke` /
+   `Should -InvokeVerifiable`.
+5. Add a default `Mock` where some calls don't match a `-ParameterFilter` — mocks no longer fall
+   through to the real command.
+6. If you call `Invoke-Pester` with v4-style params (`-Script`, `-OutputFile`, ...), switch to
+   `New-PesterConfiguration`.
+
+---
+
+## Breaking changes (symptom → fix)
+
+### PowerShell 5.1 and 7.4+ only
+PowerShell 3, 4, 6, and early/unsupported 7 are dropped (all out of support from Microsoft), which
+let Pester move its C# to .NET 8 (net462 for Windows PowerShell 5.1).
+
+- **Symptom:** Pester won't import on an older PowerShell.
+- **Fix:** Update your machines and CI agents to Windows PowerShell 5.1 or PowerShell 7.4+.
+
+### Discovery and Run now happen per file
+In v5 the run had two global phases: discover **every** file, then run every file. In v6 the unit
+of work is a single file — Pester discovers a file and runs it before moving to the next. This is
+what enables the experimental parallel runner, and serial runs follow the same model.
+
+- **Symptom:** a file that relied on *another* file's discovery-time side effect fails — e.g. a
+  module imported at the top of one file, a global variable, a changed working directory, or
+  `-ForEach` data defined in a different file.
+- **Fix:** make each test file self-contained. Do discovery-time setup in `BeforeDiscovery`, and
+  import the modules the file needs in its own `BeforeAll`. For setup every file needs, use
+  `Run.BeforeContainer` (config) or a `Pester.BeforeContainer.ps1` at the repo root.
+
+```powershell
+BeforeDiscovery {
+    $cases = Get-Content "$PSScriptRoot/cases.json" | ConvertFrom-Json
+}
+Describe 'MyModule' {
+    BeforeAll { Import-Module "$PSScriptRoot/MyModule.psm1" }
+    It 'handles <Name>' -ForEach $cases { Invoke-Thing $Name | Should -Be 'ok' }
+}
+```
+
+On-screen output also changes: one `Running tests from N files.` banner, per-file results, then a
+single grand total. The old `Starting discovery in N files.` / `Discovery found X tests` framing is
+gone for a normal run. The parallel runner (`Run.Parallel`) keeps the same result object with a few
+edge cases — see https://pester.dev/docs/usage/result-object#parallel-runner-edge-cases.
+
+### Empty or `$null` `-ForEach` throws
+`-ForEach` (or `-TestCases`) given `$null` or `@()` now throws instead of silently skipping. This
+catches the common bug of pointing `-ForEach` at a variable that wasn't defined in
+`BeforeDiscovery`, or external data that failed to load.
+
+- **Symptom:**
+  ```
+  Value can not be null or empty array. If this is expected, use -AllowNullOrEmptyForEach
+  on this Describe, or set the Run.FailOnNullOrEmptyForEach configuration option to $false ...
+  ```
+- **Fix:** when the data can legitimately be empty, allow it on that specific block/test:
+  ```powershell
+  Describe 'Optional cases' -ForEach $cases -AllowNullOrEmptyForEach {
+      It 'runs only when there is data' { }
+  }
+  ```
+  You *can* disable the check for the whole run with `Run.FailOnNullOrEmptyForEach = $false`, but
+  that brings back the silent skipping it's meant to catch — prefer fixing the data or using
+  `-AllowNullOrEmptyForEach` where empty is genuinely expected.
+
+### Duplicate setup/teardown blocks throw
+A block may have only one of each `BeforeAll`/`BeforeEach`/`AfterAll`/`AfterEach`. Two of the same
+(a common copy-paste bug) was silently allowed in v5; v6 throws.
+
+- **Symptom:** `BeforeAll is already defined in this block. Each block can only have one BeforeAll.`
+- **Fix:** combine them into one block:
+  ```powershell
+  Describe 'd' {
+      BeforeAll {
+          $a = 1
+          $b = 2   # was a second BeforeAll
+      }
+  }
+  ```
+
+### Test names evaluate `<...>` templates as expressions
+In v6 the content of every `<...>` token in a `Describe`/`Context`/`It` name is evaluated as a
+PowerShell expression in the test's run scope (current `-ForEach` item and its properties, in-scope
+variables, arithmetic, method calls). Everything outside `<...>` is kept literal. In v5 only simple
+data/variable/property references were substituted.
+
+- **Symptom:** a name containing expression-like content inside `<...>` that used to render
+  literally now evaluates.
+  ```powershell
+  # v5 renders literally: "adds up to <($a + $b)>"; v6 evaluates: "adds up to 3"
+  It 'adds up to <($a + $b)>' -ForEach @(@{ a = 1; b = 2 }) { }
+  ```
+- **Fix (to keep the literal text):** escape the leading `<` with a backtick:
+  ```powershell
+  It 'adds up to `<($a + $b)`>' -ForEach @(@{ a = 1; b = 2 }) { }
+  ```
+
+### `Assert-MockCalled` and `Assert-VerifiableMock` removed
+Deprecated in v5, removed in v6.
+
+- **Symptom:** `The term 'Assert-MockCalled' is not recognized ...`
+- **Fix:**
+  ```powershell
+  # Assert-MockCalled     -> Should -Invoke
+  # Assert-VerifiableMock -> Should -InvokeVerifiable
+  Should -Invoke Get-Thing -Times 1 -Exactly
+  Should -InvokeVerifiable
+  ```
+
+### Mocks no longer fall through to the real command
+In v5, a call to a mocked command that matched none of your `-ParameterFilter` mocks quietly ran
+the **real** command. v6 removes that implicit fall-through.
+
+- **Symptom:**
+  ```
+  No mock for command 'Get-Thing' matched the call: none of the parameter filters matched,
+  and there is no default mock to fall back to. Add a default mock ...
+  ```
+- **Fix:** add a default mock (no `-ParameterFilter`) for the unfiltered calls, or widen a filter:
+  ```powershell
+  Mock Get-Thing -MockWith { 'default' }                                # everything else
+  Mock Get-Thing -ParameterFilter { $Name -eq 'a' } -MockWith { 'a' }   # special case
+  ```
+
+### `Set-ItResult -Pending` removed
+`Pending` was never fully implemented in v5 and is gone.
+
+- **Symptom:** `Parameter set cannot be resolved using the specified named parameters.`
+- **Fix:** use `-Inconclusive` or `-Skipped`, or mark the test with `It ... -Skip`:
+  ```powershell
+  Set-ItResult -Inconclusive -Because 'not implemented yet'
+  ```
+
+### Code coverage uses the Profiler tracer by default
+Coverage no longer sets a breakpoint on every command; it uses the Profiler's tracer, which is much
+faster on large code bases. `CodeCoverage.UseBreakpoints` is no longer experimental and defaults to
+`$false`.
+
+- **Symptom:** coverage numbers differ from v5 and you want the old behavior.
+- **Fix:** `$config.CodeCoverage.UseBreakpoints = $true`.
+
+### `CodeCoverage.OutputFormat = 'CoverageGutters'` removed
+All coverage output is now relative to the repo root (`Run.RepoRoot`, found from the `.git`
+directory), so plain `JaCoCo` already works with the Coverage Gutters extension.
+
+- **Symptom:** setting `OutputFormat` to `'CoverageGutters'` throws an invalid-value error.
+- **Fix:** use `JaCoCo` (default) or `Cobertura`.
+
+### `Invoke-Pester` legacy (v4) parameters removed
+Only the **Simple** set (`-Path`, `-Output`, `-Container`, `-Tag`, ...) and the **Advanced** set
+(`-Configuration`) remain. The v4-style parameter set is gone.
+
+- **Symptom:** calls like `Invoke-Pester -Script ... -OutputFile ... -OutputFormat ... -EnableExit
+  -CodeCoverage ...` fail with a parameter-binding error.
+- **Fix:** use a configuration object (the full parameter→config map is in the
+  "`Invoke-Pester` parameters → `New-PesterConfiguration`" section of [v4-to-v5.md](v4-to-v5.md)):
+  ```powershell
+  $config = New-PesterConfiguration
+  $config.Run.Path = './tests'
+  $config.Run.Exit = $true
+  $config.TestResult.Enabled  = $true
+  $config.TestResult.OutputPath = 'result.xml'
+  $config.TestResult.OutputFormat = 'NUnitXml'
+  $config.CodeCoverage.Enabled = $true
+  $config.CodeCoverage.Path = './src'
+  Invoke-Pester -Configuration $config
+  ```
+
+> Config convenience in v6: setting **any** non-default option in the `TestResult` or
+> `CodeCoverage` section auto-enables that section, so you no longer have to set `.Enabled = $true`
+> separately for a report to be written.
+
+---
+
+## New `Should-*` assertions — optional, NOT part of upgrading
+
+v6 adds a new family of assertions — `Should-Be`, `Should-Throw`, `Should-Invoke`, and ~40 more
+(note the hyphen: `Should-Be`, a distinct command, vs. the classic `Should -Be`) — with clearer
+failure messages. **You do not need to touch your existing `Should -Be` assertions to upgrade**;
+they keep working. Treat any `Should -Be` → `Should-Be` rewrite as a separate, later effort, not
+part of this migration. Reference: https://pester.dev/docs/commands/Should-Be.
+
+If you do try them: the new assertions take the actual value from the pipeline or `-Actual`. The
+pipeline unwraps input (so `@(1)` becomes `1`, `@()` becomes `$null`, and a collection is
+re-collected as `[object[]]`, losing types like `[int[]]`). Use `-Actual` when you need the exact
+value or concrete collection type.
+
+---
+
+## v5 → v6 checklist
+
+- [ ] Suite runs green on v5 first (baseline).
+- [ ] Running on Windows PowerShell 5.1 or PowerShell 7.4+.
+- [ ] `-ForEach`/`-TestCases` that can be empty marked `-AllowNullOrEmptyForEach` (or data fixed).
+- [ ] Duplicate `Before*`/`After*` blocks combined.
+- [ ] `Assert-MockCalled` → `Should -Invoke`; `Assert-VerifiableMock` → `Should -InvokeVerifiable`.
+- [ ] Default `Mock` added wherever calls can miss every `-ParameterFilter`.
+- [ ] `Set-ItResult -Pending` → `-Inconclusive`/`-Skipped`.
+- [ ] `<...>` test-name templates that should stay literal are backtick-escaped.
+- [ ] Each test file is self-contained (no reliance on another file's discovery-time state).
+- [ ] `Invoke-Pester` legacy params → `New-PesterConfiguration`.
+- [ ] Coverage `OutputFormat` is `JaCoCo`/`Cobertura`; `UseBreakpoints` set only if old numbers needed.
+- [ ] Suite green on v6; diff reviewed; committed.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/pester-should-migration/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pester-should-migration/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pester-should-migration/SKILL.md
+- **SHA256_FINGERPRINT**: `bc925762d3c73479de12f222c0d57d23fe0b55c66026a86d7beb658f08e73a34`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.451801+00:00
+---
+
+**description**: Experimental (preview) Pester skill for migrating classic Should -Be (v5) assertion syntax to the new Should-* (v6) assertions (note the hyphen, no space), e.g. `Should -Be` -> `Should-Be`, `Should -Not -Be` -> `Should-NotBe`. Tracks Pester 6, which is still a release candidate, so this guidance may change; verified against Pester 6.0.0-rc2. Use when converting Pester v5 assertions to Pester v6 Should-* operators, modernizing a Pester test suite, or when a user asks to migrate, convert, or rewrite `Should -...` calls in .Tests.ps1 / PowerShell files.
+
+# Pester `Should -*` → `Should-*` Migration
+
+Convert classic Pester v5 assertions (`Should -Be`, space then parameter) to the
+new Pester v6 `Should-*` assertions (`Should-Be`, hyphen, no space).
+
+> **Status: experimental / preview.** Verified against Pester 6.0.0-rc2. The classic
+> `Should -Be` style still works in v6, so migrate incrementally and keep the suite green.
+
+> **Companion skill.** This skill covers the *optional* move to the new `Should-*` operators.
+> To upgrade a suite across major Pester versions (v3→v4→v5→v6 — the runtime, mocks, and config),
+> use the separate **pester-migration** skill. In v6 the classic `Should -Be` keeps working, so
+> adopting `Should-*` is independent of any version bump.
+
+## When to Use
+
+- Modernizing a Pester suite to the v6 `Should-*` assertions.
+- A user asks to migrate / convert / rewrite `Should -...` calls.
+- You want clearer, type-aware failure messages from the new assertions.
+
+## Know This First
+
+- **Both syntaxes work side by side in Pester v6.** Migration is optional and can
+  be done one test (or one file) at a time. Nothing breaks if you leave some classic.
+- **Requires Pester v6+.** The `Should-*` commands do not exist in v5.
+- **Negation is a separate command**, not a `-Not` switch: `Should -Not -Be` →
+  `Should-NotBe`. There is no `-Not` parameter on the new assertions.
+- **The actual value still comes from the pipeline** (`$x | Should-Be 1`) or from
+  `-Actual` (`Should-Be -Actual $x -Expected 1`). `-Because` carries over unchanged.
+- **Most renames are mechanical**, but several have behavior changes you must check
+  by hand — see [Gotchas](#step-3--check-the-behavioral-gotchas-do-not-skip).
+
+## Procedure
+
+### Step 1 — Find the classic assertions
+
+Search the target for the classic space-separated syntax (the tell is `Should -`,
+or `Should` followed by `-Not`):
+
+```
+Should -          # any classic operator
+Should -Not -     # negated classic operator
+Assert-MockCalled # also removed in v6 -> Should-Invoke
+```
+
+Limit the scope to PowerShell test files (`*.Tests.ps1`, `*.ps1`).
+
+### Step 2 — Apply the mapping
+
+Most-used conversions (full list in [references/assertion-map.md](references/assertion-map.md)):
+
+| Classic (v5) | New (v6) |
+|---|---|
+| `$x \| Should -Be 1` | `$x \| Should-Be 1` |
+| `$x \| Should -Not -Be 1` | `$x \| Should-NotBe 1` |
+| `$x \| Should -BeExactly 'A'` | `$x \| Should-BeString 'A' -CaseSensitive` |
+| `$x \| Should -BeGreaterOrEqual 2` | `$x \| Should-BeGreaterThanOrEqual 2` |
+| `$x \| Should -BeLessOrEqual 2` | `$x \| Should-BeLessThanOrEqual 2` |
+| `$x \| Should -BeLike 'a*'` | `$x \| Should-BeLikeString 'a*'` |
+| `$x \| Should -Match 're'` | `$x \| Should-MatchString 're'` |
+| `$x \| Should -BeOfType [int]` | `$x \| Should-HaveType ([int])` |
+| `$x \| Should -BeNullOrEmpty` | depends — see gotchas (no single equivalent) |
+| `$c \| Should -HaveCount 3` | `$c \| Should-BeCollection -Count 3` |
+| `$c \| Should -Contain 2` | `$c \| Should-ContainCollection 2` |
+| `{ ... } \| Should -Throw 'msg'` | `{ ... } \| Should-Throw -ExceptionMessage 'msg'` |
+| `Should -Invoke Get-Thing` | `Should-Invoke Get-Thing` |
+| `Should -InvokeVerifiable` | `Should-Invoke -Verifiable` |
+
+### Step 3 — Check the behavioral gotchas (do NOT skip)
+
+These do **not** translate by a plain rename. Read each before converting:
+
+1. **Case sensitivity.** Classic `Should -Be` is case-insensitive on strings; so is
+   `Should-Be`. But classic `Should -BeExactly` (case-sensitive) has **no** plain
+   equivalent — use `Should-BeString -CaseSensitive`. (`Should-Be` is never
+   case-sensitive.) Same pattern for `BeLikeExactly` → `Should-BeLikeString -CaseSensitive`
+   and `MatchExactly` → `Should-MatchString -CaseSensitive`.
+2. **Truthy vs. true.** Classic `Should -BeTrue` / `-BeFalse` accept any *truthy* /
+   *falsy* value (`1`, `'x'`, `0`, `''`, `$null`, `@()`). The new `Should-BeTrue` /
+   `Should-BeFalse` are **strict** (exactly `$true` / `$false`). To preserve the old
+   loose behavior use `Should-BeTruthy` / `Should-BeFalsy`. Only use the strict ones
+   when the value really is a boolean.
+3. **`BeNullOrEmpty` has no single equivalent.** Pick by intent: `$null` →
+   `Should-BeNull`; empty string → `Should-BeEmptyString`; empty collection →
+   `Should-BeCollection -Count 0`; broad "falsy" → `Should-BeFalsy`. The negation
+   `Should -Not -BeNullOrEmpty` similarly splits into `Should-NotBeNull` /
+   `Should-NotBeEmptyString` / `Should-NotBeWhiteSpaceString`.
+4. **Collections.** Classic `Should -Be` also compares arrays; the new `Should-Be` is
+   a *value* assertion and **errors** if `-Expected` is a collection ("You provided a
+   collection to the -Expected parameter"). Use `Should-BeCollection` to compare arrays.
+   `Should -Contain` (single-item membership) → `Should-ContainCollection`. The new
+   command also takes a **collection** of expected items and checks they are all present,
+   in the right order (`1, 2, 3 | Should-ContainCollection @(1, 2)`). For exact,
+   whole-collection equality use `Should-BeCollection` instead.
+5. **Pipeline unwrapping.** The pipeline unwraps input: a value assertion sees `@(1)`
+   as `1` and `@()` as `$null`, and a typed collection (`[int[]]`) is re-collected as
+   `[object[]]`. When the exact value or concrete collection type matters (e.g.
+   `Should-HaveType`), pass it with `-Actual` instead of piping.
+6. **No `Should-*` equivalent.** `Should -Exist` and the `Should -FileContentMatch*`
+   family have no new counterpart. Either keep the classic assertion, or rewrite with
+   PowerShell: `Test-Path $p | Should-BeTrue`, `(Get-Content $p -Raw) | Should-MatchString 're'`.
+7. **`Should -BeIn` direction.** No `Should-BeIn`. Reverse the operands:
+   `$value | Should -BeIn $collection` → `$collection | Should-ContainCollection $value`
+   (note the actual/expected swap), or keep the classic form.
+
+### Step 4 — Verify
+
+Run the suite and confirm it's still green — the new messages differ, but passes
+must stay passes:
+
+```powershell
+Invoke-Pester -Path ./tests
+```
+
+If a converted assertion newly fails, re-check the gotchas above (most often #2
+truthy/falsy, #3 null-or-empty, or #4 collections).
+
+### Step 5 — (Optional) Enforce the new style
+
+Once a suite is fully migrated, switch off the classic syntax so it can't creep back:
+
+```powershell
+$config = New-PesterConfiguration
+$config.Should.DisableV5 = $true
+```
+
+With this set, any remaining `Should -Be` throws and points at the `Should-Be` form.
+
+## Output
+
+Summarize what changed: files touched, count of assertions converted, any classic
+assertions intentionally left (e.g. `Should -Exist`), and any conversions that need
+a human decision (truthy/falsy, null-or-empty, collection semantics).
+
+## Reference
+
+- [references/assertion-map.md](references/assertion-map.md) — full operator-by-operator
+  table with before/after examples and workarounds.
+- Live command reference: `https://pester.dev/docs/commands/Should-Be` (swap in any
+  `Should-*` name) for exact parameters and examples.
+- Concepts: `https://pester.dev/docs/assertions/should-command` (value vs. collection
+  assertions, pipeline vs. `-Actual`).
+- v5→v6 upgrade guide: `https://pester.dev/docs/migrations/v5-to-v6`.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/pester-should-migration/references/assertion-map.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pester-should-migration/references/assertion-map.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pester-should-migration/references/assertion-map.md
+- **SHA256_FINGERPRINT**: `5e2a82c979802a35ce3fff274f8c98ed20f6ffc902d2ae4f8510f9c7f6a2d46e`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.374722+00:00
+---
+
+# Pester `Should -*` → `Should-*` full assertion map
+
+Complete operator-by-operator mapping from classic Pester v5 assertions to the
+Pester v6 `Should-*` assertions. Every signature here was taken from the Pester v6
+command reference. For the authoritative, always-current parameters and examples,
+open `https://pester.dev/docs/commands/<Name>` (e.g. `.../Should-Be`).
+
+Conventions used below:
+- `$x` = the actual value (piped, or passed with `-Actual`).
+- A plain rename means: change `Should -Operator` to `Should-Operator` and keep the
+  pipeline/arguments. Anything else is called out.
+
+---
+
+## Equality / comparison
+
+| Classic v5 | Pester v6 | Notes |
+|---|---|---|
+| `$x \| Should -Be 1` | `$x \| Should-Be 1` | Case-insensitive on strings in both (`-eq` semantics). |
+| `$x \| Should -Not -Be 1` | `$x \| Should-NotBe 1` | Negation is its own command. |
+| `$x \| Should -BeExactly 'A'` | `$x \| Should-BeString 'A' -CaseSensitive` | `Should-Be` is **not** case-sensitive; use `Should-BeString -CaseSensitive`. |
+| `$x \| Should -Not -BeExactly 'A'` | `$x \| Should-NotBeString 'A' -CaseSensitive` | |
+| `$x \| Should -BeGreaterThan 1` | `$x \| Should-BeGreaterThan 1` | Plain rename. |
+| `$x \| Should -BeGreaterOrEqual 1` | `$x \| Should-BeGreaterThanOrEqual 1` | **Renamed** (`...ThanOrEqual`). |
+| `$x \| Should -BeLessThan 1` | `$x \| Should-BeLessThan 1` | Plain rename. |
+| `$x \| Should -BeLessOrEqual 1` | `$x \| Should-BeLessThanOrEqual 1` | **Renamed** (`...ThanOrEqual`). |
+
+There is no negated comparison command (e.g. no `Should-NotBeGreaterThan`). Invert
+the logic with the opposite operator (`Should-BeLessThanOrEqual`) when needed.
+
+---
+
+## Strings (pattern / regex / whitespace)
+
+| Classic v5 | Pester v6 | Notes |
+|---|---|---|
+| `$x \| Should -BeLike 'a*'` | `$x \| Should-BeLikeString 'a*'` | Wildcard match, case-insensitive default. |
+| `$x \| Should -BeLikeExactly 'a*'` | `$x \| Should-BeLikeString 'a*' -CaseSensitive` | |
+| `$x \| Should -Not -BeLike 'a*'` | `$x \| Should-NotBeLikeString 'a*'` | |
+| `$x \| Should -Match 're'` | `$x \| Should-MatchString 're'` | Regex match, case-insensitive default. |
+| `$x \| Should -MatchExactly 're'` | `$x \| Should-MatchString 're' -CaseSensitive` | |
+| `$x \| Should -Not -Match 're'` | `$x \| Should-NotMatchString 're'` | |
+
+`Should-BeString` also offers `-IgnoreWhitespace` and `-TrimWhitespace`, plus the
+dedicated `Should-BeEmptyString`, `Should-NotBeEmptyString`, and
+`Should-NotBeWhiteSpaceString` for empty/whitespace checks (no v5 equivalents — they
+replace `BeNullOrEmpty`-style checks on strings).
+
+---
+
+## Boolean / truthiness
+
+Classic `BeTrue`/`BeFalse` are **truthy/falsy** checks. The new same-named commands
+are **strict** (`$true`/`$false` only). Choose deliberately:
+
+| Classic v5 | Pester v6 (preserve behavior) | Pester v6 (strict bool) |
+|---|---|---|
+| `$x \| Should -BeTrue` | `$x \| Should-BeTruthy` | `$x \| Should-BeTrue` |
+| `$x \| Should -BeFalse` | `$x \| Should-BeFalsy` | `$x \| Should-BeFalse` |
+
+`Should-BeFalsy` passes for `$false`, `0`, `''`, `$null`, `@()`. If the value under
+test is genuinely a boolean, prefer the strict `Should-BeTrue` / `Should-BeFalse`.
+
+---
+
+## Null / empty
+
+`Should -BeNullOrEmpty` collapses several checks into one; v6 splits them. Pick by
+what the value actually is:
+
+| Intent | Classic v5 | Pester v6 |
+|---|---|---|
+| value is `$null` | `$x \| Should -BeNullOrEmpty` | `$x \| Should-BeNull` |
+| empty string | `'' \| Should -BeNullOrEmpty` | `'' \| Should-BeEmptyString` |
+| empty collection | `@() \| Should -BeNullOrEmpty` | `@() \| Should-BeCollection -Count 0` |
+| any falsy value | `$x \| Should -BeNullOrEmpty` | `$x \| Should-BeFalsy` |
+| not null | `$x \| Should -Not -BeNullOrEmpty` | `$x \| Should-NotBeNull` |
+| not empty string | `$x \| Should -Not -BeNullOrEmpty` | `$x \| Should-NotBeEmptyString` |
+| not null/empty/whitespace | `$x \| Should -Not -BeNullOrEmpty` | `$x \| Should-NotBeWhiteSpaceString` |
+
+When in doubt and the type is mixed, `Should-BeFalsy` / `Should-NotBeNull` are the
+closest broad equivalents — but a type-specific assertion gives a better message.
+
+---
+
+## Type
+
+| Classic v5 | Pester v6 | Notes |
+|---|---|---|
+| `$x \| Should -BeOfType [int]` | `$x \| Should-HaveType ([int])` | |
+| `$x \| Should -BeOfType 'System.Int32'` | `$x \| Should-HaveType ([System.Int32])` | New form needs a **type literal**, not a string type name. |
+| `$x \| Should -Not -BeOfType [int]` | `$x \| Should-NotHaveType ([int])` | |
+
+For a typed collection, pipe-unwrapping turns `[int[]]` into `[object[]]`. Use
+`-Actual` to keep the real type: `Should-HaveType -Actual ([int[]](1,2)) -Expected ([int[]])`.
+
+---
+
+## Collections
+
+| Classic v5 | Pester v6 | Notes |
+|---|---|---|
+| `$c \| Should -Be @(1,2,3)` | `$c \| Should-BeCollection @(1,2,3)` | `Should-Be` errors on a collection `-Expected`; use `Should-BeCollection` for arrays. |
+| `$c \| Should -HaveCount 3` | `$c \| Should-BeCollection -Count 3` | |
+| `$c \| Should -Contain 2` | `$c \| Should-ContainCollection 2` | Membership. Pass one item, or a collection (`@(1, 2)`) to require several present, in order. |
+| `$c \| Should -Not -Contain 2` | `$c \| Should-NotContainCollection 2` | |
+| `$v \| Should -BeIn $c` | `$c \| Should-ContainCollection $v` | No `Should-BeIn`; operands swap (actual becomes the collection). |
+
+`Should-ContainCollection` checks that the expected item(s) are present in the actual
+collection, in the right order. Pass a single item (`$c | Should-ContainCollection 2`)
+or a collection to require several at once (`1, 2, 3 | Should-ContainCollection @(1, 2)`).
+For exact, whole-collection equality use `Should-BeCollection`.
+
+New combinator assertions have no v5 equivalent but are handy in migrations:
+`$c | Should-All { $_ | Should-BeGreaterThan 0 }` and `$c | Should-Any { ... }`.
+
+---
+
+## Exceptions
+
+| Classic v5 | Pester v6 | Notes |
+|---|---|---|
+| `{ ... } \| Should -Throw` | `{ ... } \| Should-Throw` | Plain rename. |
+| `{ ... } \| Should -Throw 'msg'` | `{ ... } \| Should-Throw -ExceptionMessage 'msg'` | Param **renamed** from `-ExpectedMessage`. `-like` wildcards supported. |
+| `{ ... } \| Should -Throw -ErrorId 'X'` | `{ ... } \| Should-Throw -FullyQualifiedErrorId 'X'` | Param **renamed**. |
+| `{ ... } \| Should -Throw -ExceptionType ([T])` | `{ ... } \| Should-Throw -ExceptionType ([T])` | Same. |
+| `{ ... } \| Should -Not -Throw` | `& { ... }; <no throw assertion needed>` | There is no `Should-NotThrow`; a script block that must not throw simply runs. Assert on its result instead, or keep the classic `Should -Not -Throw`. |
+
+`Should-Throw` adds `-AllowNonTerminatingError` and returns the error record for
+further assertions: `$err = { throw 'boom' } | Should-Throw; $err.Exception.Message | Should-BeString '*boom*'`.
+
+---
+
+## Mocks
+
+| Classic v5 | Pester v6 | Notes |
+|---|---|---|
+| `Should -Invoke Get-Thing` | `Should-Invoke Get-Thing` | Plain rename. |
+| `Should -Invoke Get-Thing -Times 2 -Exactly` | `Should-Invoke Get-Thing -Times 2 -Exactly` | Same parameters. |
+| `Should -Invoke Get-Thing -ParameterFilter { ... }` | `Should-Invoke Get-Thing -ParameterFilter { ... }` | Same. |
+| `Should -Not -Invoke Get-Thing` | `Should-NotInvoke Get-Thing` | Separate command. |
+| `Should -InvokeVerifiable` | `Should-Invoke -Verifiable` | Folded into a `-Verifiable` parameter set. |
+
+`Assert-MockCalled` / `Assert-VerifiableMock` were removed in v6 entirely — map them
+to `Should-Invoke` / `Should-Invoke -Verifiable` as well.
+
+---
+
+## Command metadata
+
+| Classic v5 | Pester v6 | Notes |
+|---|---|---|
+| `Get-Command f \| Should -HaveParameter X -Mandatory` | `Get-Command f \| Should-HaveParameter X -Mandatory` | Plain rename. |
+| `... \| Should -HaveParameter X -Type String` | `... \| Should-HaveParameter X -Type ([String])` | Prefer a type literal. |
+| `... \| Should -HaveParameter X -DefaultValue 8` | `... \| Should-HaveParameter X -DefaultValue 8` | Same. |
+| `... \| Should -Not -HaveParameter X` | `... \| Should-NotHaveParameter X` | Separate command. |
+
+---
+
+## No `Should-*` equivalent (keep classic or rewrite)
+
+These v5 operators have **no** new assertion. Leave them as classic `Should -...`
+(both syntaxes coexist), or rewrite with PowerShell + a new assertion:
+
+| Classic v5 | Workaround in v6 |
+|---|---|
+| `$p \| Should -Exist` | `Test-Path $p \| Should-BeTrue` |
+| `$p \| Should -FileContentMatch 're'` | `(Get-Content $p -Raw) \| Should-MatchString 're'` |
+| `$p \| Should -FileContentMatchExactly 're'` | `(Get-Content $p -Raw) \| Should-MatchString 're' -CaseSensitive` |
+| `$p \| Should -FileContentMatchMultiline 're'` | `(Get-Content $p -Raw) \| Should-MatchString 're'` |
+| `$p \| Should -FileContentMatchMultilineExactly 're'` | `(Get-Content $p -Raw) \| Should-MatchString 're' -CaseSensitive` |
+
+(With `Get-Content -Raw`, `^` and `$` in the regex match the start/end of the whole
+file, matching the multiline operators' behavior.)
+
+---
+
+## New v6 assertions with no v5 counterpart
+
+Worth reaching for when migrating; they often replace awkward classic combinations:
+
+- `Should-BeSame` / `Should-NotBeSame` — reference equality (same instance).
+- `Should-BeEquivalent` — recursive, property-by-property object comparison.
+- `Should-BeHashtable` — assert hashtable/ordered dict shape, keys, and count.
+- `Should-BeBefore` / `Should-BeAfter` — `[datetime]` ordering.
+- `Should-BeFasterThan` / `Should-BeSlowerThan` — `[timespan]` / `[scriptblock]` timing.
+- `Should-All` / `Should-Any` — run a filter or nested `Should-*` over every item.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/phoenix-cli/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/phoenix-cli/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/phoenix-cli/SKILL.md
+- **SHA256_FINGERPRINT**: `d1e73dab8c2396fe1f6db7fe06c9171f08f623bbdf1e1b6b4c1594f454ca8ea6`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.364510+00:00
+---
+
+**description**: Debug LLM applications using the Phoenix CLI. Fetch traces, analyze errors, structure trace review with open coding and axial coding, inspect datasets, review experiments, query annotation configs, and use the GraphQL API. Use whenever the user is analyzing traces or spans, investigating LLM/agent failures, deciding what to do after instrumenting an app, building failure taxonomies, choosing what evals to write, or asking "what's going wrong", "what kinds of mistakes", or "where do I focus" — even without naming a technique.
+
+# Phoenix CLI
+
+## Invocation
+
+```bash
+px <resource> <action>                          # if installed globally
+npx @arizeai/phoenix-cli <resource> <action>    # no install required
+```
+
+The CLI uses singular resource commands with subcommands like `list` and `get`:
+
+```bash
+px trace list
+px trace get <trace-id>
+px trace annotate <trace-id>
+px trace add-note <trace-id>
+px trace-annotations delete
+px span list
+px span annotate <span-id>
+px span add-note <span-id>
+px span-annotations delete
+px session list
+px session get <session-id>
+px session annotate <session-id>
+px session add-note <session-id>
+px session-annotations delete
+px dataset list
+px dataset get <name>
+px project list
+px project get <name>
+px annotation-config list
+px auth status
+px profile list
+px profile show [name]
+px profile create <name>
+px profile use <name>
+px profile edit <name>
+px profile delete <name>
+```
+
+## Setup
+
+```bash
+export PHOENIX_HOST=http://localhost:6006
+export PHOENIX_PROJECT=my-project
+export PHOENIX_API_KEY=your-api-key  # if auth is enabled
+```
+
+Always use `--format raw --no-progress` when piping to `jq`.
+
+## Quick Reference
+
+| Task | Files |
+| ---- | ----- |
+| Look at sampled traces, spans, or sessions and write specific notes about what went wrong (no taxonomy yet) | [references/open-coding](references/open-coding.md) |
+| Group those notes into a structured failure taxonomy and quantify what matters | [references/axial-coding](references/axial-coding.md) |
+
+Both stages tag every artifact with one shared **coding annotation identifier** (descriptive shape, e.g. `coding-run:chatbot-context-loss-2026-05-06`) so the run is queryable, reversible, and viewable as a unit. Pass `--identifier <value>` explicitly on every `px` call — shell inheritance is unreliable across agent harnesses. Open coding writes notes via `px ... add-note` and records a small local JSONL sidecar at `.px/coding/<sanitized-identifier>.jsonl`; axial coding reads that sidecar as the deterministic handoff and records labels in `.px/coding/<sanitized-identifier>-axial.jsonl`. Pick the identifier once per run (see [references/open-coding.md](references/open-coding.md#coding-annotation-identifier-pick-this-first)), then share the Phoenix UI link from the wrap-up section. Revert is opt-in and runs three identifier-bound DELETEs only after explicit user confirmation.
+
+> **Workflow term vs. server annotation name.** The skill prose calls this value the **coding annotation identifier** (shell-variable hint: `CODING_ANNOTATION_IDENTIFIER`). The server-side annotation NAME used for the UI filter is unchanged — `coding_session_id` — for data compatibility with rows already written by previous runs. Don't try to rename the server-side annotation; treat the asymmetry as load-bearing.
+
+## Workflows
+
+**"What do I do after instrumenting?" / "Where do I focus?" / "What's going wrong?"**
+[open-coding](references/open-coding.md) → [axial-coding](references/axial-coding.md) → build evals for the top categories.
+
+## Reference Categories
+
+| Prefix | Description |
+| ------ | ----------- |
+| `references/open-coding` | Free-form notes against sampled traces, spans, or sessions — reach for it whenever the user wants to make sense of LLM traffic but has no failure categories yet. Includes a unit-of-analysis diagnostic so the workflow runs at the level the failure modes actually live at (trace for stateless single-shot calls, session for multi-turn agents, span for mechanical/in-isolation failures). |
+| `references/axial-coding` | Inductive grouping of notes into a MECE taxonomy with counts — reach for it whenever the user has observations and needs categories or eval targets |
+
+## Auth
+
+```bash
+px auth status                                # check connection and authentication
+px auth status --endpoint http://other:6006   # check a specific endpoint
+px auth status --profile staging              # check a named profile's connection
+```
+
+## Profiles
+
+Named profiles let you switch between multiple Phoenix instances (local, staging, cloud) without juggling environment variables. Profiles are stored in `~/.px/settings.json` (or `$XDG_CONFIG_HOME/px/settings.json`).
+
+Configuration priority (highest to lowest): CLI flags > env vars > active profile > built-in defaults.
+
+```bash
+px profile list                              # list all profiles (shows active profile)
+px profile show                              # show the active profile's settings
+px profile show staging                      # show a named profile's settings
+px profile create prod --endpoint https://app.phoenix.arize.com --api-key <key> --activate
+px profile create local --endpoint http://localhost:6006 --project my-app
+px profile use prod                          # switch the active profile
+px profile edit prod                         # open profile JSON in $EDITOR (validates on save)
+px profile delete prod --yes                 # delete a profile (--yes skips confirmation)
+```
+
+Use `--profile <name>` on any command to target a specific profile without changing the active one:
+
+```bash
+px trace list --profile staging --limit 10 --format raw --no-progress | jq .
+px auth status --profile prod
+```
+
+`px profile create` options: `--endpoint <url>`, `--project <name>`, `--api-key <key>`, `--header <key=value>` (repeatable), `--activate`.
+
+## Projects
+
+```bash
+px project list                                            # list all projects (table view)
+px project list --format raw --no-progress | jq '.[].name' # project names as JSON
+px project get my-project --format raw --no-progress       # single record by exact name
+px project get my-project --format raw --no-progress | jq -r '.id'  # extract project id
+```
+
+`project get` exits with `ExitCode.FAILURE` (1) on a name miss and writes a `StructuredError` `{error, code: "FAILURE", hint}` to stderr in `--format json|raw`.
+
+## Traces
+
+```bash
+px trace list --limit 20 --format raw --no-progress | jq .
+px trace list --last-n-minutes 60 --limit 20 --format raw --no-progress | jq '.[] | select(.status == "ERROR")'
+px trace list --since 2025-01-15T00:00:00Z --limit 50 --format raw --no-progress | jq .
+px trace list --format raw --no-progress | jq 'sort_by(-.duration) | .[0:5]'
+px trace list --include-notes --format raw --no-progress | jq '.[].notes'
+px trace get <trace-id> --format raw | jq .
+px trace get <trace-id> --format raw | jq '.spans[] | select(.status_code != "OK")'
+px trace get <trace-id> --include-notes --format raw | jq '.notes'
+px trace annotate <trace-id> --name reviewer --label pass
+px trace annotate <trace-id> --name reviewer --score 0.9 --format raw --no-progress
+px trace annotate <trace-id> --name reviewer --label pass --identifier "<coding-annotation-id>"  # tag with a coding annotation identifier
+px trace add-note <trace-id> --text "needs follow-up"
+px trace add-note <trace-id> --text "needs follow-up" --identifier "<coding-annotation-id>"  # tag + upsert on identifier
+px trace-annotations delete --identifier "<coding-annotation-id>" --all -y            # nuke every annotation tied to this coding annotation identifier
+```
+
+`px <entity>-annotations delete` requires `--all` or both `--start-time` and `--end-time` and emits `{deleted: true, target, filter}` on success.
+
+### Trace JSON shape
+
+```
+Trace
+  traceId, status ("OK"|"ERROR"), duration (ms), startTime, endTime
+  annotations[] (with --include-annotations, excludes note)
+    name, result { score, label, explanation }
+  notes[] (with --include-notes)
+    name="note", result { explanation }
+  rootSpan  — top-level span (parent_id: null)
+  spans[]
+    name, span_kind ("LLM"|"CHAIN"|"TOOL"|"RETRIEVER"|"EMBEDDING"|"AGENT"|"RERANKER"|"GUARDRAIL"|"EVALUATOR"|"UNKNOWN")
+    status_code ("OK"|"ERROR"|"UNSET"), parent_id, context.span_id
+    notes[] (with --include-notes)
+      name="note", result { explanation }
+    attributes
+      input.value, output.value          — raw input/output
+      llm.model_name, llm.provider
+      llm.token_count.prompt/completion/total
+      llm.token_count.prompt_details.cache_read
+      llm.token_count.completion_details.reasoning
+      llm.input_messages.{N}.message.role/content
+      llm.output_messages.{N}.message.role/content
+      llm.invocation_parameters          — JSON string (temperature, etc.)
+      exception.message                  — set if span errored
+```
+
+## Spans
+
+```bash
+px span list --limit 20                                    # recent spans (table view)
+px span list --last-n-minutes 60 --limit 50                # spans from last hour
+px span list --since 2025-01-15T00:00:00Z --limit 50       # spans since a timestamp
+px span list --span-kind LLM --limit 10                    # only LLM spans
+px span list --status-code ERROR --limit 20                # only errored spans
+px span list --name chat_completion --limit 10             # filter by span name
+px span list --trace-id <id> --format raw --no-progress | jq .   # all spans for a trace
+px span list --parent-id null --limit 10                   # only root spans
+px span list --parent-id <span-id> --limit 10              # only children of a span
+px span list --include-annotations --limit 10              # include annotation scores
+px span list --include-notes --limit 10                    # include span notes
+px span list --attribute llm.model_name:gpt-4 --limit 10  # filter by string attribute
+px span list --attribute llm.token_count.total:500 --limit 10  # filter by numeric attribute
+px span list --attribute 'user.id:"12345"' --limit 10     # force string match for numeric-looking value
+px span list --attribute session.id:sess:abc:123 --limit 20  # colon in value OK (split on first colon only)
+px span list --attribute llm.model_name:gpt-4 --attribute session.id:abc --limit 10  # AND multiple filters
+px span list output.json --limit 100                       # save to JSON file
+px span list --format raw --no-progress | jq '.[] | select(.status_code == "ERROR")'
+px span annotate <span-id> --name reviewer --label pass
+px span annotate <span-id> --name checker --score 1 --annotator-kind CODE
+px span annotate <span-id> --name reviewer --label pass --identifier "<coding-annotation-id>"  # tag with a coding annotation identifier
+px span add-note <span-id> --text "verified by agent"
+px span add-note <span-id> --text "verified by agent" --identifier "<coding-annotation-id>"  # tag + upsert on identifier
+px span-annotations delete --identifier "<coding-annotation-id>" --all -y           # nuke every annotation tied to this coding annotation identifier
+```
+
+### Span JSON shape
+
+```
+Span
+  name, span_kind ("LLM"|"CHAIN"|"TOOL"|"RETRIEVER"|"EMBEDDING"|"AGENT"|"RERANKER"|"GUARDRAIL"|"EVALUATOR"|"UNKNOWN")
+  status_code ("OK"|"ERROR"|"UNSET"), status_message
+  context.span_id, context.trace_id, parent_id
+  start_time, end_time
+  attributes
+    input.value, output.value          — raw input/output
+    llm.model_name, llm.provider
+    llm.token_count.prompt/completion/total
+    llm.input_messages.{N}.message.role/content
+    llm.output_messages.{N}.message.role/content
+    llm.invocation_parameters          — JSON string (temperature, etc.)
+    exception.message                  — set if span errored
+  annotations[] (with --include-annotations, excludes note)
+    name, result { score, label, explanation }
+  notes[] (with --include-notes)
+    name="note", result { explanation }
+```
+
+## Sessions
+
+```bash
+px session list --limit 10 --format raw --no-progress | jq .
+px session list --order asc --format raw --no-progress | jq '.[].session_id'
+px session list --include-annotations --include-notes --format raw --no-progress | jq '.[].notes'
+px session get <session-id> --format raw | jq .
+px session get <session-id> --include-annotations --format raw | jq '.session.annotations'
+px session get <session-id> --include-notes --format raw | jq '.session.notes'
+px session annotate <session-id> --name reviewer --label pass
+px session annotate <session-id> --name reviewer --score 0.9 --format raw --no-progress
+px session annotate <session-id> --name reviewer --label pass --identifier "<coding-annotation-id>"  # tag with a coding annotation identifier
+px session add-note <session-id> --text "verified by agent"
+px session add-note <session-id> --text "verified by agent" --identifier "<coding-annotation-id>"  # tag + upsert on identifier
+px session-annotations delete --identifier "<coding-annotation-id>" --all -y              # nuke every annotation tied to this coding annotation identifier
+```
+
+### Session JSON shape
+
+```
+SessionData
+  id, session_id, project_id
+  start_time, end_time
+  token_count_prompt, token_count_completion, token_count_total  — cumulative across all LLM spans in the session (int, default 0)
+  annotations[] (with --include-annotations, excludes note)
+    name, result { score, label, explanation }
+  notes[] (with --include-notes)
+    name="note", result { explanation }
+  traces[]
+    id, trace_id, start_time, end_time
+```
+
+## Datasets / Experiments / Prompts
+
+```bash
+px dataset list --format raw --no-progress | jq '.[].name'
+px dataset get <name> --format raw | jq '.examples[] | {input, output: .expected_output}'
+px dataset get <name> --split train --format raw | jq .    # filter by split
+px dataset get <name> --version <version-id> --format raw | jq .
+px experiment list --dataset <name> --format raw --no-progress | jq '.[] | {id, name, failed_run_count}'
+px experiment get <id> --format raw --no-progress | jq '.[] | select(.error != null) | {input, error}'
+px prompt list --format raw --no-progress | jq '.[].name'
+px prompt get <name> --format text --no-progress   # plain text, ideal for piping to AI
+```
+
+## Annotation Configs
+
+```bash
+px annotation-config list                                           # list all configs (table view)
+px annotation-config list --format raw --no-progress | jq '.[].name' # config names as JSON
+```
+
+## GraphQL
+
+For ad-hoc queries not covered by the commands above. Output is `{"data": {...}}`.
+
+```bash
+px api graphql '{ projectCount datasetCount promptCount evaluatorCount }'
+px api graphql '{ projects { edges { node { name traceCount tokenCountTotal } } } }' | jq '.data.projects.edges[].node'
+px api graphql '{ datasets { edges { node { name exampleCount experimentCount } } } }' | jq '.data.datasets.edges[].node'
+px api graphql '{ evaluators { edges { node { name kind } } } }' | jq '.data.evaluators.edges[].node'
+
+# Introspect any type
+px api graphql '{ __type(name: "Project") { fields { name type { name } } } }' | jq '.data.__type.fields[]'
+```
+
+Key root fields: `projects`, `datasets`, `prompts`, `evaluators`, `projectCount`, `datasetCount`, `promptCount`, `evaluatorCount`, `viewer`.
+
+## Docs
+
+Download Phoenix documentation markdown for local use by coding agents.
+
+```bash
+px docs fetch                                # fetch default workflow docs to .px/docs
+px docs fetch --workflow tracing             # fetch only tracing docs
+px docs fetch --workflow tracing --workflow evaluation
+px docs fetch --dry-run                      # preview what would be downloaded
+px docs fetch --refresh                      # clear .px/docs and re-download
+px docs fetch --output-dir ./my-docs         # custom output directory
+```
+
+Key options: `--workflow` (repeatable, values: `tracing`, `evaluation`, `datasets`, `prompts`, `integrations`, `sdk`, `self-hosting`, `all`), `--dry-run`, `--refresh`, `--output-dir` (default `.px/docs`), `--workers` (default 10).
 
 
 ---
@@ -71338,4266 +76493,3 @@ Generate **TWO files** for maximum flexibility:
 |--------|-----------|----------|----------|
 | Pure Mermaid | `.mmd` | Raw diagram code | CLI, editors, tools |
 | Markdown | `.md` | Diagram + tables | GitHub, docs, viewing |
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/threat-model-analyst/references/verification-checklist.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/threat-model-analyst/references/verification-checklist.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/threat-model-analyst/references/verification-checklist.md
-- **SHA256_FINGERPRINT**: `c08d95dff0032e1d5b9bc2af56c341ee0e42b566382d6fea75ed82c60951ead8`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:51.844897+00:00
----
-
-# Verification Checklist — Post-Analysis Quality Gates
-
-This file is the **single source of truth** for all verification rules that must pass before a threat model report is finalized. It is designed to be handed to a verification sub-agent along with the output folder path.
-
-> **Authority hierarchy:** This file contains CHECKING rules (pass/fail criteria for quality gates). The AUTHORING rules that produce the content being checked are in `orchestrator.md`. Some rules appear in both files for visibility — if they ever conflict: `orchestrator.md` takes precedence for authoring decisions (how to write), this file takes precedence for pass/fail criteria (what constitutes a valid output). Do NOT remove rules from either file to "deduplicate" — the overlap is intentional for visibility.
-
-**When to use:** After ALL output files are written (0.1-architecture.md through 0-assessment.md), run every check in this file. If any check fails, fix the issue before finalizing.
-
-**Sub-agent delegation:** The orchestrator can delegate this entire file to a verification sub-agent with the prompt:
-> "Read [verification-checklist.md](./verification-checklist.md). For each check, inspect the named output file(s) and report PASS/FAIL with evidence. Fix any failures."
-
----
-
-## Inline Quick-Checks (Run Immediately After Each File Write)
-
-> **Purpose:** These are lightweight self-checks the WRITING agent runs immediately after creating each file — NOT deferred to Step 10. Since the agent just wrote the file, the content is still in active context, making these checks highly effective.
->
-> **How to use:** Before writing each file, read the corresponding skeleton from `skeletons/skeleton-*.md`. After each `create_file` call, scan the content you just wrote for these patterns. If any check fails, fix the file immediately before proceeding to the next step.
->
-> **Skeleton compliance rule:** Every output file MUST follow its skeleton's section order, table column headers, and heading names. Do NOT add sections/tables not in the skeleton. Do NOT rename skeleton headings.
-
-### After writing `3-findings.md`:
-- [ ] First finding heading starts with `### FIND-01:` (not `F01`, `F-01`, or `Finding 1`)
-- [ ] Every finding has these exact row labels: `SDL Bugbar Severity`, `Remediation Effort`, `Mitigation Type`, `Exploitability Tier`, `Exploitation Prerequisites`, `Component`
-- [ ] Every CVSS value contains `CVSS:4.0/` prefix
-- [ ] Every `Related Threats` cell contains `](2-stride-analysis.md#` (hyperlink, not plain text)
-- [ ] Every finding has `#### Description`, `#### Evidence`, `#### Remediation`, and `#### Verification` sub-headings (not `Recommendation`, not `Impact`, not `Mitigation`, not bold `**Description:**` paragraphs) — exactly 4 sub-headings, no extras
-- [ ] Every `#### Description` section has at least 2 sentences of technical detail (not single-sentence stubs)
-- [ ] Every `#### Evidence` section cites specific file paths, line numbers, or config keys (not generic statements like "found in codebase")
-- [ ] Every finding has ALL 10 mandatory attribute rows: `SDL Bugbar Severity`, `CVSS 4.0`, `CWE`, `OWASP`, `Exploitation Prerequisites`, `Exploitability Tier`, `Remediation Effort`, `Mitigation Type`, `Component`, `Related Threats`
-- [ ] Every CWE value is a hyperlink: contains `](https://cwe.mitre.org/` (not plain text like `CWE-79`)
-- [ ] Every OWASP value uses `:2025` suffix (not `:2021`)
-- [ ] Findings organized by TIER (Tier 1/2/3 headings), NOT by severity (no `## Critical Findings`)
-- [ ] **Tier-Prerequisite consistency (inline)**: For each finding, use canonical mapping: `None`→T1; `Authenticated User`/`Privileged User`/`Internal Network`/`Local Process Access`→T2; `Host/OS Access`/`Admin Credentials`/`Physical Access`/`{Component} Compromise`/combos→T3. ⛔ `Application Access` and `Host Access` are FORBIDDEN.
-- [ ] Count finding headings — they must be sequential: FIND-01, FIND-02, FIND-03...
-- [ ] No time estimates: search for `~`, `Sprint`, `Phase`, `hour`, `day`, `week` — must not appear
-- [ ] **Threat Coverage Verification table** present at end of file with columns `Threat ID | Finding ID | Status`
-- [ ] **Coverage table status values** use emoji prefixes: `✅ Covered (FIND-XX)`, `✅ Mitigated (FIND-XX)`, `🔄 Mitigated by Platform` — NOT plain text like "Finding", "Mitigated", "Covered"
-- [ ] **Coverage table column names** are exactly `Threat ID | Finding ID | Status` — NOT `Threat | Finding | Status`
-
-### After writing `0-assessment.md`:
-- [ ] First `## ` heading is `## Report Files`
-- [ ] Count `## ` headings — exactly 7 with these exact names: Report Files, Executive Summary, Action Summary, Analysis Context & Assumptions, References Consulted, Report Metadata, Classification Reference
-- [ ] Heading contains `&` not `and`: search for `Analysis Context & Assumptions`
-- [ ] Count `---` separator lines — at least 5
-- [ ] `### Quick Wins` heading exists
-- [ ] `### Priority by Tier and CVSS Score` heading exists under Action Summary, BEFORE Quick Wins
-- [ ] **Priority table has max 10 rows**: Count data rows in Priority by Tier and CVSS Score table — must be ≤ 10
-- [ ] **Priority table sort order**: All Tier 1 findings come first, then Tier 2, then Tier 3. Within each tier, higher CVSS scores come first. ❌ T2 finding appearing before a T1 finding → FAIL
-- [ ] **Priority table Finding hyperlinks**: Every Finding cell is a hyperlink `[FIND-XX](3-findings.md#find-xx-title-slug)`. Search for `](3-findings.md#` in every row — must be present. ❌ Plain text `FIND-XX` without link → FAIL
-- [ ] **Priority table anchor resolution**: For each hyperlink, verify the anchor slug matches the actual `### FIND-XX:` heading in 3-findings.md AS WRITTEN. Compute the anchor from the heading text (lowercase, spaces to hyphens, strip special chars). ❌ If any heading contains status tags like `[STILL PRESENT]` or `[NEW]`, that is a FAIL — status tags must NOT appear in headings (see Phase 2 check). Anchors should be computed from clean, tag-free heading text.
-- [ ] **Action Summary tier hyperlinks**: Tier 1, Tier 2, Tier 3 cells in the Action Summary table are hyperlinks to `3-findings.md#tier-N` anchors
-- [ ] `### Needs Verification` heading exists
-- [ ] `### Finding Overrides` heading exists
-- [ ] **Action Summary has exactly 4 data rows**: Tier 1, Tier 2, Tier 3, Total. Search for `| Mitigated |` or `| Platform |` or `| Fixed |` in the Action Summary table — FAIL if found. These are NOT separate tiers.
-- [ ] **Git Commit includes date**: The `| Git Commit |` row must contain both the SHA and the commit date (e.g., `f49298ff` (`2026-03-04`)). If only the hash is shown without date → FAIL.
-- [ ] **Baseline/Target Commits include dates** (incremental mode): `| Baseline Commit |` and `| Target Commit |` rows must each include a date alongside the SHA.
-- [ ] `### Security Standards` and `### Component Documentation` headings exist (two Reference subsections)
-- [ ] `| Model |` row exists in Report Metadata table
-- [ ] `| Analysis Started |` row exists in Report Metadata table
-- [ ] `| Analysis Completed |` row exists in Report Metadata table
-- [ ] `| Duration |` row exists in Report Metadata table
-- [ ] Metadata values wrapped in backticks: check for `` ` `` in metadata value cells
-- [ ] **Report Files table first row**: `0-assessment.md` is the FIRST data row (not `0.1-architecture.md`)
-- [ ] **Report Files completeness**: Every generated `.md` and `.mmd` file in the output folder has a corresponding row in the Report Files table (`threat-inventory.json` is intentionally excluded)
-- [ ] **Report Files conditional rows**: `1.2-threatmodel-summary.mmd` and `incremental-comparison.html` rows present ONLY if those files were actually generated
-- [ ] **Note on threat counts blockquote**: Executive Summary contains `> **Note on threat counts:**` paragraph
-- [ ] **Boundary count**: Boundary count in Executive Summary matches actual Trust Boundary Table row count in `1-threatmodel.md`
-- [ ] **Action Summary tier priorities**: Tier 1 = 🔴 Critical Risk, Tier 2 = 🟠 Elevated Risk, Tier 3 = 🟡 Moderate Risk. These are FIXED — never modified based on counts.
-- [ ] **Risk Rating heading** has NO emojis: `### Risk Rating: Elevated` not `### Risk Rating: 🟠 Elevated`
-
-### After writing `0.1-architecture.md`:
-- [ ] Count `sequenceDiagram` occurrences — at least 3
-- [ ] First 3 sequence diagrams have `participant` lines and `->>` message arrows (not empty diagram blocks)
-- [ ] Key Components table row count matches Component Diagram node count
-- [ ] Every Key Components table row uses PascalCase name (not kebab-case `my-component` or snake_case `my_component`)
-- [ ] Every Key Components Type cell is one of: `Process`, `Data Store`, `External Service`, `External Interactor` — no ad-hoc types like `Role`, `Function`
-- [ ] Technology Stack table has all 5 rows filled: Languages, Frameworks, Data Stores, Infrastructure, Security
-- [ ] `## Security Infrastructure Inventory` section exists (not missing)
-- [ ] `## Repository Structure` section exists (not missing)
-
-### After writing `1.1-threatmodel.mmd`:
-- [ ] Line 1 starts with `%%{init:`
-- [ ] Contains `classDef process`, `classDef external`, `classDef datastore`
-- [ ] No Chakra UI colors (`#4299E1`, `#48BB78`, `#E53E3E`)
-- [ ] `linkStyle default stroke:#666666,stroke-width:2px` present
-- [ ] DFD uses `flowchart LR` (NOT `flowchart TB`) — search for `flowchart` and verify direction is `LR`
-- [ ] **Incremental DFD styling (incremental mode only)**: If new components exist, verify `classDef newComponent fill:#d4edda,stroke:#28a745` is present AND new component nodes use `:::newComponent` (NOT `:::process`). If removed components exist, verify `classDef removedComponent` with gray dashed styling. ❌ `newComponent fill:#6baed6` (same blue as process) → FAIL (visually invisible).
-
-### After writing `2-stride-analysis.md`:
-- [ ] `## Summary` appears BEFORE any `## ComponentName` section (check line numbers)
-- [ ] Summary table has columns: `| Component | Link | S | T | R | I | D | E | A | Total | T1 | T2 | T3 | Risk |` — search for `| S | T | R | I | D | E | A |` to verify
-- [ ] Summary table S/T/R/I/D/E/A columns contain numeric values (0, 1, 2, 3...), NOT all identical 1s for every component
-- [ ] Every component has `#### Tier 1`, `#### Tier 2`, `#### Tier 3` sub-headings
-- [ ] No `&`, `/`, `(`, `)`, `:` in `## ` headings
-- [ ] **No status tags in headings (ANY file)**: Search ALL `.md` files for `^##.+\[Existing\]`, `^##.+\[Fixed\]`, `^##.+\[Partial\]`, `^##.+\[New\]`, `^##.+\[Removed\]`, and same for `###` headings. Also check old-style: `^##.+\[STILL`, `^##.+\[NEW`, `^###.+\[STILL`, `^###.+\[NEW CODE`. ❌ Tags in headings break anchor links and pollute ToC. Status must be on first line of section body as a blockquote (`> **[Tag]**`), not in the heading.
-- [ ] **CRITICAL — A = Abuse, NEVER Authorization**: Search for `| Authorization |` in the file. If ANY match is a STRIDE category label (not inside a threat description sentence) → FIX IMMEDIATELY by replacing with `| Abuse |`. The "A" in STRIDE-A stands for "Abuse" (business logic abuse, workflow manipulation, feature misuse). This is the single most common error observed.
-- [ ] **N/A entries not counted**: If any component has `N/A — {justification}` for a STRIDE category, verify that category shows `0` (not `1`) in the Summary table
-- [ ] **STRIDE Status values**: Every threat row's Status column uses exactly one of: `Open`, `Mitigated`, `Platform`. No `Partial`, `N/A`, `Accepted`, or ad-hoc values.
-- [ ] **Platform ratio**: Count threats with `Platform` status vs total threats. If >20% (standalone) or >35% (K8s operator) → re-examine each Platform entry.
-- [ ] **STRIDE column arithmetic**: For every Summary table row, verify S+T+R+I+D+E+A = Total AND T1+T2+T3 = Total
-- [ ] **Full category names in threat tables**: Category column uses full names (`Spoofing`, `Tampering`, `Information Disclosure`, `Denial of Service`, `Elevation of Privilege`, `Abuse`) — NOT abbreviations (`S`, `T`, `DoS`, `EoP`)
-- [ ] **N/A table present**: Every component section has a `| Category | Justification |` table listing STRIDE categories with no threats — NOT prose/bullet-point format
-- [ ] **Link column is separate**: Summary table 2nd column is `Link` with `[Link](#anchor)` values — component names do NOT contain embedded hyperlinks
-- [ ] **Exploitability Tiers 4th column**: The tier definition table must have 4th column named `Assignment Rule` (NOT `Example`, `Description`, `Criteria`)
-
-### After writing `incremental-comparison.html` (incremental mode only):
-- [ ] HTML contains `Trust Boundaries` or `Boundaries` in the metrics bar — search for the text "Boundaries"
-- [ ] STRIDE heatmap has 13 columns: Component, S, T, R, I, D, E, A, Total, divider, T1, T2, T3 — search for `T1` and `T2` and `T3` in the HTML
-- [ ] Fixed/New/Previously Unidentified status information appears ONLY in colored status cards, NOT also as small inline badges in the metrics bar
-- [ ] No `| Authorization |` as a STRIDE category label in the heatmap — search for "Authorization" in heatmap rows
-- [ ] **HTML counts match markdown counts**: The Total threats in the HTML heatmap must equal the Totals row from `2-stride-analysis.md`. If they differ, regenerate the HTML heatmap from the STRIDE summary data. T1+T2+T3 totals in HTML must also match.
-- [ ] **Comparison cards present**: HTML contains `comparison-cards` div with 3 cards: baseline (hash + date + rating), target (hash + date + rating), trend (direction + duration)
-- [ ] **Commit dates from git log**: Baseline and target dates in comparison cards must match actual commit dates (NOT today's date, NOT analysis run date)
-- [ ] **Code Changes box**: 5th metrics box shows commit count and PR count (NOT "Time Between")
-- [ ] **No Time Between box**: Search for "Time Between" — must NOT appear in metrics bar
-- [ ] **Status cards are concise**: Each status card's `card-items` div must contain only a short summary sentence. ❌ Threat IDs (T06.S, T02.E), finding IDs (FIND-14), or component names listed in cards → FAIL. Search for `T\d+\.` and `FIND-\d+` inside `card-items` divs. Detailed item breakdowns belong in the Threat/Finding Status Breakdown section, not in the summary cards.
-
-### After writing any incremental report file (incremental mode — inline check):
-- [ ] **Simplified display tags only**: Search ALL `.md` files for old-style tags: `[STILL PRESENT]`, `[NEW CODE]`, `[NEW IN MODIFIED]`, `[PREVIOUSLY UNIDENTIFIED]`, `[PARTIALLY MITIGATED]`, `[REMOVED WITH COMPONENT]`, `[MODIFIED]`. ❌ Any match → FAIL. Replace with simplified tags: `[Existing]`, `[Fixed]`, `[Partial]`, `[New]`, `[Removed]`.
-- [ ] **Valid display tags**: Every finding/threat annotation uses exactly one of the 5 simplified tags: `[Existing]`, `[Fixed]`, `[Partial]`, `[New]`, `[Removed]`. Tags must appear as blockquote on first line of body: `> **[Tag]**`.
-- [ ] **Component status simplified**: Component status column uses only: `Unchanged`, `Modified`, `New`, `Removed`. ❌ `Restructured` → FAIL (use `Modified` instead).
-- [ ] **Change Summary tables use simplified tags**: Threat Status table has 4 rows (Existing/Fixed/New/Removed). Finding Status table has 5 rows (Existing/Fixed/Partial/New/Removed). ❌ Old-style rows like `Still Present`, `New (Code)`, `Partially Mitigated` → FAIL.
-
-### After writing `threat-inventory.json` (inline check):
-- [ ] **JSON threat count matches STRIDE file**: Count unique threat IDs in `2-stride-analysis.md` (grep `^\| T\d+\.`). This count MUST equal `threats` array length in the JSON. If STRIDE has MORE threats than JSON → threats were dropped during serialization. Rebuild the JSON.
-- [ ] **JSON metrics internally consistent**: `metrics.total_threats` must equal `threats` array length. `metrics.total_findings` must equal `findings` array length.
-
-### After writing `0-assessment.md` (count validation):
-- [ ] Element count in Executive Summary matches actual Element Table row count (re-read `1-threatmodel.md` if needed)
-- [ ] Finding count matches actual `### FIND-` heading count in `3-findings.md`
-- [ ] Threat count matches Total from summary table in `2-stride-analysis.md`
-
----
-
-## Phase 0 — Common Deviation Scan
-
-These are the most frequently observed deviations across all previous runs. After output is generated, scan every output file for these specific patterns. Each check has a **WRONG** pattern to search for and a **CORRECT** expected pattern.
-
-**How to use:** For each check, grep/scan the output files for the WRONG pattern. If found → FAIL. Then verify the CORRECT pattern is present. This phase catches recurring mistakes that the generating model tends to make despite instructions.
-
-### 0.1 Structural Deviations
-
-- [ ] **Findings organized by severity instead of tier** — Search for `## Critical Findings`, `## Important Findings`, `## High Findings`. These must NOT exist. ❌ `## Critical Findings` → ✅ `## Tier 1 — Direct Exposure (No Prerequisites)`
-- [ ] **Flat STRIDE tables (no tier sub-sections)** — Each component in `2-stride-analysis.md` must have `#### Tier 1`, `#### Tier 2`, `#### Tier 3` sub-headings. ❌ Single flat table per component → ✅ Three separate tier sub-sections
-- [ ] **Missing Exploitability Tier or Remediation Effort on findings** — Every `### FIND-` block in `3-findings.md` must contain both `Exploitability Tier` and `Remediation Effort` rows. ❌ Missing either field → ✅ Both MANDATORY
-- [ ] **STRIDE summary missing tier columns** — Summary table in `2-stride-analysis.md` must include `T1`, `T2`, `T3` columns. ❌ Only S/T/R/I/D/E/A/Total → ✅ Must also have T1/T2/T3/Risk columns
-- [ ] **STRIDE Summary at bottom** — Search for the line number of `## Summary` vs first `## Component`. ❌ Summary after components → ✅ Summary BEFORE all component sections, immediately after `## Exploitability Tiers`
-- [ ] **Exploitability Tiers table columns** — The tier definition table in `2-stride-analysis.md` must have exactly these 4 columns: `Tier | Label | Prerequisites | Assignment Rule`. ❌ `Example`, `Description`, `Criteria` as 4th column → ✅ `Assignment Rule` only. The Assignment Rule cells must contain the rigid rule text, NOT deployment-specific examples.
-
-### 0.2 File Format Deviations
-
-- [ ] **`.md` wrapped in code fences** — Check if any `.md` file starts with ` ```markdown ` or ` ````markdown `. ❌ ` ```markdown\n# Title` → ✅ `# Title` on line 1
-- [ ] **`.mmd` wrapped in code fences** — Check if `.mmd` file starts with ` ```plaintext ` or ` ```mermaid `. ❌ ` ```mermaid\n%%{init:` → ✅ `%%{init:` on line 1
-- [ ] **Leaked skill directives in output** — Search ALL `.md` files for `⛔`, `RIGID TIER`, `Do NOT use subjective`, `MANDATORY`, `CRITICAL —`, `decision procedure`. These are internal skill instructions that must NOT appear in report output. ❌ Any match → ✅ Zero matches. Remove any leaked directive lines.
-- [ ] **Nested duplicate output folder** — Check if the output folder contains a subfolder with the same name (e.g., `threat-model-20260307-081613/threat-model-20260307-081613/`). ❌ Subfolder exists → ✅ Delete the nested duplicate. The output folder should contain only files, no subfolders.
-- [ ] **STRIDE-A "Authorization" instead of "Abuse"** — Search `2-stride-analysis.md` for `| Authorization |` or `**Authorization**` used as a STRIDE category name. The A in STRIDE-A is ALWAYS "Abuse", never "Authorization". ❌ Any match where Authorization is used as a STRIDE category → ✅ Replace with "Abuse". Note: do NOT replace "Authorization" when it appears inside threat descriptions (e.g., "Authorization header", "lacks authorization checks").
-
-### 0.3 Assessment Section Deviations
-
-- [ ] **Wrong section name for Action Summary** — Search for `Priority Remediation Roadmap`, `Top Recommendations`, `Key Recommendations`, `Risk Profile`. ❌ Any of those names → ✅ `## Action Summary` only
-- [ ] **Separate recommendations section** — Search for `### Key Recommendations` or `### Top Recommendations` as standalone sections. ❌ Separate section → ✅ Action Summary IS the recommendations
-- [ ] **Missing Quick Wins subsection** — Search for `### Quick Wins` under Action Summary. ❌ Missing → ✅ Present (with note if no low-effort T1 findings)
-- [ ] **Missing threat count context** — Search for `> **Note on threat counts:**` blockquote in Executive Summary. ❌ Missing → ✅ Present
-- [ ] **Missing Analysis Context & Assumptions** — Search for `## Analysis Context & Assumptions`. ❌ Missing → ✅ Present with `### Needs Verification` and `### Finding Overrides` sub-sections
-- [ ] **Missing mandatory assessment sections** — Verify ALL 7 exist: Report Files, Executive Summary, Action Summary, Analysis Context & Assumptions, References Consulted, Report Metadata, Classification Reference. ❌ Any missing → ✅ All 7 present
-
-### 0.4 References & Metadata Deviations
-
-- [ ] **References Consulted as flat table** — Search for `| Reference | Usage |` pattern. ❌ Two-column flat table → ✅ Two subsections: `### Security Standards` with `| Standard | URL | How Used |` and `### Component Documentation` with `| Component | Documentation URL | Relevant Section |`
-- [ ] **References missing URLs** — Every row in References Consulted tables must have a full `https://` URL. ❌ Missing URL column or empty URLs → ✅ Full URLs in every row
-- [ ] **Report Metadata missing Model** — Search for `| **Model** |` or `| Model |` row. ❌ Missing → ✅ Present with actual model name
-- [ ] **Report Metadata missing timestamps** — Search for `Analysis Started`, `Analysis Completed`, `Duration` rows. ❌ Any missing → ✅ All three present with computed values
-
-### 0.5 Finding Quality Deviations
-
-- [ ] **CVSS score without vector or missing prefix** — Grep each finding's CVSS field. The value MUST match pattern: `\d+\.\d+ \(CVSS:4\.0/AV:`. Specifically check for the `CVSS:4.0/` prefix — the most common deviation is outputting the vector without this prefix (bare `AV:N/AC:L/...`). ❌ `9.3` (score only) → ❌ `9.3 (AV:N/AC:L/...)` (no prefix) → ✅ `9.3 (CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N)`
-- [ ] **CWE without hyperlink** — Grep for `CWE-\d+` without preceding `[`. ❌ `CWE-78: OS Command Injection` → ✅ `[CWE-78](https://cwe.mitre.org/data/definitions/78.html): OS Command Injection`
-- [ ] **OWASP `:2021` suffix** — Grep for `:2021`. ❌ `A01:2021` → ✅ `A01:2025`
-- [ ] **Related Threats as plain text** — Grep `Related Threats` rows for pattern without `](`. ❌ `T-02, T-17, T-23` → ✅ `[T02.S](2-stride-analysis.md#component-name), [T17.I](2-stride-analysis.md#other-component)`
-- [ ] **Finding IDs out of order** — Check that FIND-NN IDs are sequential: FIND-01, FIND-02, FIND-03... ❌ `FIND-06` appearing before `FIND-04` → ✅ Sequential numbering top-to-bottom
-- [ ] **CVSS AV:L or PR:H with Tier 1** — Grep every Tier 1 finding's CVSS vector for `AV:L` or `PR:H`. ❌ Tier 1 with local-only access → ✅ Downgrade to T2/T3
-- [ ] **Localhost-only or admin-only finding in Tier 1** — Check deployment context: air-gapped, localhost, single-admin services should NOT be Tier 1. ❌ Tier 1 for admin-only → ✅ T2/T3
-- [ ] **Time estimates in output** — Grep for `~1 hour`, `Sprint`, `Phase 1`, `(hours)`, `(days)`, `(weeks)`, `Immediate`. ❌ Any scheduling language → ✅ Only `Low`/`Medium`/`High` effort labels
-- [ ] **"Accepted Risk" in Coverage table** — Grep `3-findings.md` for `Accepted Risk`. ❌ Any match → FAIL. The tool does NOT have authority to accept risks. Every `Open` threat MUST have a finding. Replace all `⚠️ Accepted Risk` with `✅ Covered` and create corresponding findings.
-
-### 0.6 Diagram Deviations
-
-- [ ] **Wrong color palette** — Grep all `#[0-9a-fA-F]{6}` in `.mmd` files and Mermaid blocks. ❌ `#4299E1`, `#48BB78`, `#E53E3E`, `#2B6CB0`, `#2D3748`, `#2F855A`, `#C53030` (Chakra UI) → ✅ Only allowed: `#6baed6`, `#2171b5`, `#fdae61`, `#d94701`, `#74c476`, `#238b45`, `#e31a1c`, `#666666`, `#ffffff`, `#000000`
-- [ ] **Custom themeVariables colors** — Search init blocks for `secondaryColor`, `tertiaryColor`, or `primaryTextColor`. ❌ `"primaryColor": "#2D3748", "secondaryColor": "#4299E1"` → ✅ Only `'background': '#ffffff', 'primaryColor': '#ffffff', 'lineColor': '#666666'` in themeVariables
-- [ ] **Missing summary MMD** — Count nodes and subgraphs in `1.1-threatmodel.mmd`. If elements > 15 OR subgraphs > 4, `1.2-threatmodel-summary.mmd` MUST exist. ❌ Threshold met but file missing → ✅ File created with summary diagram
-- [ ] **Standalone sidecar nodes (K8s only)** — Search diagrams for nodes named `MISE`, `Dapr`, `Envoy`, `Istio`, `Sidecar` as separate entries. ❌ `MISE(("MISE Sidecar"))` → ✅ `InferencingFlow(("Inferencing Flow<br/>+ MISE"))`
-- [ ] **Intra-pod localhost flows (K8s only)** — Search for `-->|"localhost"|` arrows between co-located containers. ❌ Present → ✅ Absent (implicit)
-- [ ] **Missing sequence diagrams** — First 3 scenarios in `0.1-architecture.md` must each have a `sequenceDiagram` block. ❌ Fewer than 3 → ✅ At least 3
-- [ ] **Technology-specific gaps** — For every technology in the repo (Redis, PostgreSQL, Docker, K8s, ML/LLM, NFS, etc.), verify at least one finding or documented mitigation exists. ❌ Technology present but no coverage → ✅ Each technology addressed
-
-### 0.7 Canonical Pattern Checks
-
-- [ ] **Finding heading pattern** — All finding headings match `^### FIND-\d{2}: ` (never `F01`, `F-01`, `Finding 1`)
-- [ ] **CVSS prefix pattern** — All CVSS fields match `\d+\.\d+ \(CVSS:4\.0/AV:` (never bare `AV:N/AC:L/...`)
-- [ ] **Related Threats link pattern** — Every Related Threat token matches `\[T\d{2}\.[STRIDEA]\]\(2-stride-analysis\.md#[a-z0-9-]+\)`
-- [ ] **Assessment section headings exact set** — Exactly these `##` headings in `0-assessment.md`: Report Files, Executive Summary, Action Summary, Analysis Context & Assumptions, References Consulted, Report Metadata, Classification Reference
-- [ ] **Forbidden headings absent** — No `##` or `###` headings containing: Severity Distribution, Architecture Risk Areas, Methodology Notes, Deliverables, Priority Remediation Roadmap, Key Recommendations, Top Recommendations
-
----
-
-## Phase 1 — Per-File Structural Checks
-
-These checks validate each file independently. They can run in parallel.
-
-### 1.1 All `.md` Files
-
-- [ ] **No code-fence wrapping**: No `.md` file starts with ` ```markdown ` or ` ````markdown `. Every `.md` file must begin with a `# Heading` as its very first line. If any file is wrapped in fences, strip the first and last lines immediately.
-- [ ] **No `.mmd` code-fence wrapping**: The `.mmd` file must NOT start with ` ```plaintext ` or ` ```mermaid `. It must start with `%%{init:` as the very first characters. If wrapped, strip the fence lines.
-- [ ] **No empty files**: Every file has substantive content beyond the heading.
-
-### 1.2 `0.1-architecture.md`
-
-- [ ] **Required sections present**: System Purpose, Key Components, Component Diagram, Top Scenarios, Technology Stack, Deployment Model, Repository Structure
-- [ ] **Component Diagram exists** as a Mermaid `flowchart` inside a ` ```mermaid ` code fence
-- [ ] **Architecture styles used** — NOT DFD circles `(("Name"))`. Must use `["Name"]` or `(["Name"])` with `service`/`external`/`datastore` classDef names
-- [ ] **At least 3 scenarios** have Mermaid `sequenceDiagram` blocks
-- [ ] **No separate `.mmd` files** were created for 0.1-architecture.md — all diagrams are inline
-- [ ] **Component Diagram elements match Key Components table** — every row in the table has a corresponding node in the diagram, and vice versa. Count both and verify counts are equal.
-- [ ] **Top Scenarios reflect actual code paths**, not hypothetical use cases
-- [ ] **Deployment Model has network details** — must mention at least: port numbers OR bind addresses OR network topology
-
-### 1.3 `1.1-threatmodel.mmd`
-
-- [ ] **File exists** with pure Mermaid code (no markdown wrapper, no ` ```mermaid ` fence)
-- [ ] **Starts with** `%%{init:` block
-- [ ] **Contains** `classDef process`, `classDef external`, `classDef datastore`
-- [ ] **Uses DFD shapes**: circles `(("Name"))` for processes, rectangles `["Name"]` for externals, cylinders `[("Name")]` for data stores
-
-### 1.4 `1-threatmodel.md`
-
-- [ ] **Diagram content identical** to `1.1-threatmodel.mmd` — byte-for-byte comparison of the Mermaid block content (excluding the ` ```mermaid ` fence wrapper)
-- [ ] **Element Table** present with columns: Element, Type, TMT Category, Description, Trust Boundary
-- [ ] **Data Flow Table** present with columns: ID, Source, Target, Protocol, Description
-- [ ] **Trust Boundary Table** present with columns: Boundary, Description, Contains
-- [ ] **TMT Category IDs used** — Element Table's TMT Category column uses specific TMT element IDs from `tmt-element-taxonomy.md` (e.g., `SE.P.TMCore.WebSvc`, `SE.EI.TMCore.Browser`). NOT generic labels like `Process`, `External`.
-- [ ] **Flow IDs match DF\d{2} pattern** — Every flow ID in the Data Flow Table uses `DF01`, `DF02`, etc. format. NOT `F1`, `Flow-1`, `DataFlow1`.
-- [ ] **If >15 elements or >4 boundaries**: `1.2-threatmodel-summary.mmd` MUST exist AND `1-threatmodel.md` MUST include a "Summary View" section with the summary diagram AND a "Summary to Detailed Mapping" table. **To verify:** count nodes (lines matching `[A-Z]\d+` with shape syntax) and subgraphs in `1.1-threatmodel.mmd`. If count exceeds thresholds but `1.2-threatmodel-summary.mmd` does not exist → **FAIL — create the summary diagram before proceeding**.
-
-### 1.5 `2-stride-analysis.md`
-
-- [ ] **Exploitability Tiers section** present at top with tier definition table
-- [ ] **Summary table** appears BEFORE individual component sections (immediately after Exploitability Tiers, NOT at the bottom of the file)
-- [ ] **Summary table** includes columns: Component, Link, S, T, R, I, D, E, A, Total, T1, T2, T3, Risk
-- [ ] **Every component** has `## Component Name` heading followed by Tier 1, Tier 2, Tier 3 sub-sections (all three present even if empty)
-- [ ] **Empty tiers** use "*No Tier N threats identified for this component.*"
-- [ ] **Anchor-safe headings**: No `## ` heading in this file contains ANY of these characters: `&`, `/`, `(`, `)`, `.`, `:`, `'`, `"`, `+`, `@`, `!`. Replace: `&` → `and`, `/` → `-`, parentheses → omit, `:` → omit.
-- [ ] **Pod Co-location line** present for K8s components listing co-located sidecars
-- [ ] **STRIDE Status values** — Every threat row's Status column uses exactly one of: `Open`, `Mitigated`, `Platform`. No `Partial`, `N/A`, or other ad-hoc values.
-- [ ] **A category labeled Abuse** — Search `2-stride-analysis.md` for `| Authorization |` as a STRIDE category label. FAIL if found. The "A" in STRIDE-A is always "Abuse" (business logic abuse, workflow manipulation, feature misuse), NEVER "Authorization". Also check N/A entries: `Authorization — N/A` is WRONG, must be `Abuse — N/A`.
-- [ ] **STRIDE-Coverage Consistency** — For every threat ID, the STRIDE Status and Coverage table Status must agree:
-  - STRIDE `Open` → Coverage `✅ Covered (FIND-XX)` (finding documents vulnerability needing remediation)
-  - STRIDE `Mitigated` → Coverage `✅ Mitigated (FIND-XX)` (finding documents existing control the team built)
-  - STRIDE `Platform` → Coverage `🔄 Mitigated by Platform`
-  - If STRIDE says `Partial` but Coverage says `Mitigated by Platform` → **CONFLICT. Fix it.**
-  - If STRIDE says `Open` but Coverage says `⚠️ Needs Review` → only valid if prerequisites ≠ `None`
-
-### 1.6 `3-findings.md`
-
-- [ ] **Organized by tier** using exactly: `## Tier 1 — Direct Exposure (No Prerequisites)`, `## Tier 2 — Conditional Risk (...)`, `## Tier 3 — Defense-in-Depth (...)`
-- [ ] **NOT organized by severity** — no `## Critical Findings` or `## Important Findings` headings
-- [ ] **Every finding** has ALL mandatory attributes: SDL Bugbar Severity, CVSS 4.0, CWE, OWASP (with `:2025` suffix), Exploitation Prerequisites, Exploitability Tier, Remediation Effort, Mitigation Type, Component, Related Threats
-- [ ] **Mitigation Type valid values** — Every finding's `Mitigation Type` row is one of exactly: `Redesign`, `Standard Mitigation`, `Custom Mitigation`, `Existing Control`, `Accept Risk`, `Transfer Risk`. ❌ Abbreviated forms (`Custom`, `Accept`, `Standard`) or invented values → FAIL
-- [ ] **SDL Severity valid values** — Every finding's severity is one of: `Critical`, `Important`, `Moderate`, `Low`. ❌ `High`, `Medium`, `Info` → FAIL
-- [ ] **Remediation Effort valid values** — Every finding's effort is one of: `Low`, `Medium`, `High`. ❌ Time estimates, sprint labels → FAIL
-- [ ] **CVSS 4.0 has full vector**: Every finding's CVSS value includes BOTH the numeric score AND the full vector string (e.g., `9.3 (CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N)`). Score-only is NOT acceptable.
-- [ ] **CWE format**: Every CWE uses `CWE-NNN: Name` format (not just number)
-- [ ] **OWASP format**: Every OWASP uses `A0N:2025` format (never `:2021`)
-- [ ] **Related Threats** use individual links per threat ID: `[T01.S](2-stride-analysis.md#component-name)` — no grouped links like `[T01.S, T01.T](2-stride-analysis.md)`
-- [ ] **Exploitation Prerequisites present** — Every `### FIND-` block has a row `| Exploitation Prerequisites |`
-- [ ] **Component field present** — Every `### FIND-` block has a row `| Component |`
-- [ ] **No Tier 1 with AV:L or PR:H** — For every Tier 1 finding, verify its CVSS vector does NOT contain `AV:L` or `PR:H`. If found → tier must be downgraded to T2/T3.
-- [ ] **Tier-Prerequisite Consistency (MANDATORY)** — For EVERY finding and EVERY threat row, the tier MUST follow mechanically from the prerequisite using the canonical mapping:
-  - `None` → T1 (only valid if component's Reachability = External AND Auth = No)
-  - `Authenticated User`, `Privileged User`, `Internal Network`, `Local Process Access` → T2
-  - `Host/OS Access`, `Admin Credentials`, `Physical Access`, `{Component} Compromise`, any `A + B` → T3
-  - **⛔ FORBIDDEN values:** `Application Access`, `Host Access` → FAIL. Replace with `Local Process Access` (T2) or `Host/OS Access` (T3).
-  - **Deployment context rule (Rule 20):** If Deployment Classification is `LOCALHOST_DESKTOP` or `LOCALHOST_SERVICE`, `None` is FORBIDDEN for all components. Fix prerequisite to `Local Process Access` or `Host/OS Access`, then derive tier.
-  - **Exposure table cross-check:** For each finding, look up its Component in the Component Exposure Table. The finding's prerequisite MUST be ≥ the component's `Min Prerequisite`. The finding's tier MUST be ≥ the component's `Derived Tier`.
-  - **Mismatch = FAIL.** Fix by adjusting prerequisites to match deployment evidence, then derive tier from prerequisite.
-  - **Common violations:** `None` on a localhost-only component; `Application Access` (ambiguous); T1 with `Internal Network` prerequisite; T2 with `None` prerequisite.
-- [ ] **Threat Coverage Verification table** present at end of file mapping every threat ID → finding ID with status
-- [ ] **Coverage table valid statuses ONLY** — Every row in the Coverage table must use exactly one of these three statuses: `✅ Covered (FIND-XX)`, `✅ Mitigated (FIND-XX)`, or `🔄 Mitigated by Platform`. ❌ `⚠️ Accepted Risk` → FAIL (tool cannot accept risks). ❌ `⚠️ Needs Review` → FAIL (every threat must be resolved). ❌ `—` without a status → FAIL (unaccounted threat).
-- [ ] **Mitigated vs Platform distinction** — For every `✅ Mitigated (FIND-XX)` entry: verify the finding documents an existing security control the engineering team built (auth middleware, TLS, input validation, file permissions). For every `🔄 Mitigated by Platform`: verify the mitigation is from a genuinely EXTERNAL system (Azure AD, K8s RBAC, TPM). If "Platform" describes THIS repo's code → reclassify as `✅ Mitigated` and create a finding.
-- [ ] **Platform Mitigation Ratio Audit (MANDATORY)** — Count threats marked `🔄 Mitigated by Platform` vs total threats. If Platform > 20% → **WARNING: Likely overuse of Platform status.** For each Platform-mitigated threat, verify ALL three conditions: (1) mitigation is EXTERNAL to this repo's code, (2) managed by a different team, (3) cannot be disabled by modifying this code. Common violations: "auth middleware" (that's THIS code → should be `Mitigated`), "TLS on localhost" (THIS code → should be `Mitigated`), "file permissions" (THIS code → should be `Mitigated`).
-- [ ] **Coverage Feedback Loop Verification** — After the Coverage table is written, verify: (1) every threat with STRIDE status `Open` has a corresponding finding in the table. (2) No `—` dashes without a status. (3) If gaps exist, new findings were created to fill them. The Coverage table is a FEEDBACK LOOP — its purpose is to catch missed findings and force their creation. If gaps remain after the table is written, the loop was not executed.
-- [ ] **"Accepted Risk" in Coverage table** — Grep `3-findings.md` for `Accepted Risk`. ❌ Any match → FAIL. The tool does NOT have authority to accept risks. Every `Open` threat MUST have a finding. Every `Mitigated` threat MUST have a finding documenting the team's control.
-- [ ] **"Needs Review" in Coverage table** — Grep `3-findings.md` for `Needs Review`. ❌ Any match → FAIL. "Needs Review" has been replaced: threats are either Covered (vulnerability), Mitigated (team built a control), or Platform (external system). There is no deferred category.
-
-### 1.7 `0-assessment.md`
-
-- [ ] **Section order**: Report Files → Executive Summary → Action Summary → Analysis Context & Assumptions → References Consulted → Report Metadata → Classification Reference (last)
-- [ ] **Report Files section** is the very first section after the title
-- [ ] **Risk Rating heading** has NO emojis: `### Risk Rating: Elevated` not `### Risk Rating: 🟠 Elevated`
-- [ ] **Threat count context paragraph** present as blockquote at end of Executive Summary
-- [ ] **No separate Recommendations section** — Action Summary IS the recommendations
-- [ ] **Action Summary table** present with Tier, Description, Threats, Findings, Priority columns
-- [ ] **Action Summary is the ONLY name**: No sections titled "Priority Remediation Roadmap", "Top Recommendations", "Key Recommendations", or "Risk Profile"
-- [ ] **Quick Wins subsection** present (or explicitly omitted if no low-effort T1 findings)
-- [ ] **Needs Verification section** present under Analysis Context & Assumptions
-- [ ] **References Consulted** has two subsections: `### Security Standards` and `### Component Documentation`
-- [ ] **References Consulted tables** use three columns with full URLs: `| Standard | URL | How Used |` and `| Component | Documentation URL | Relevant Section |` — NOT a flat `| Reference | Usage |` table
-- [ ] **Finding Overrides** uses table format even when empty (never plain text)
-- [ ] **Report Metadata** is the absolute last section before Classification Reference with all required fields
-- [ ] **Metadata timestamps** came from actual command execution (not derived from folder names)
-- [ ] **Model** field present — value matches the model being used (e.g., `Claude Opus 4.6`, `GPT-5.3 Codex`, `Gemini 3 Pro`)
-- [ ] **Analysis Started** and **Analysis Completed** fields present with UTC timestamps from `Get-Date` commands
-- [ ] **Duration** field present — computed from Analysis Started and Analysis Completed timestamps
-- [ ] **Metadata values in backticks** — Every value cell in the Report Metadata table must be wrapped in backticks. Spot-check at least 5 rows.
-- [ ] **Horizontal rules between sections** — Count lines matching `---` in the file. Must be ≥ 6 (one between each pair of the 7 `## ` sections).
-- [ ] **Classification Reference is last section** — `## Classification Reference` present as the final `## ` heading. Contains a single 2-column table (`Classification | Values`) with rows for: Exploitability Tiers, STRIDE + Abuse, SDL Severity, Remediation Effort, Mitigation Type, Threat Status, CVSS, CWE, OWASP. ❌ Missing section or wrong format → FAIL.
-- [ ] **Classification Reference is static** — Values in the table must match the skeleton EXACTLY (copied verbatim). No additional rows, no modified descriptions. Compare against `skeleton-assessment.md` Classification Reference section.
-- [ ] **No forbidden section headings** — Search for: `Severity Distribution`, `Architecture Risk Areas`, `Methodology Notes`, `Deliverables`, `Priority Remediation Roadmap`, `Key Recommendations`, `Top Recommendations`. Must return 0 matches.
-- [ ] **Action Summary tier priorities are FIXED** — In the Action Summary table of `0-assessment.md`, verify the Priority column: Tier 1 = `🔴 Critical Risk`, Tier 2 = `🟠 Elevated Risk`, Tier 3 = `🟡 Moderate Risk`. ❌ Tier 1 with Low/Moderate/Elevated → FAIL. ❌ Tier 2 with Critical/Low → FAIL. These are FIXED labels that never change regardless of threat/finding counts.
-- [ ] **Action Summary has all 3 tiers** — The Action Summary table MUST have rows for Tier 1, Tier 2, AND Tier 3, even if a tier has 0 threats and 0 findings. Missing tiers → FAIL.
-
----
-
-## Phase 2 — Diagram Rendering Checks
-
-Run against ALL Mermaid blocks across all files. Can be delegated as a focused sub-task.
-
-### 2.1 Init Blocks
-
-- [ ] **Every flowchart** has `%%{init}%%` block with `'background': '#ffffff'` as the first line
-- [ ] **Every sequence diagram** has the full `%%{init}%%` theme variables block with `'background': '#ffffff'`
-- [ ] **NO custom color keys in themeVariables** — init block must NOT contain `primaryColor` (except `#ffffff`), `secondaryColor`, or `tertiaryColor`. All element colors come from classDef only.
-
-### 2.2 Class Definitions & Color Palette
-
-- [ ] **Every `classDef`** includes `color:#000000` (explicit black text)
-- [ ] **DFD diagrams** use `process`/`external`/`datastore` class names
-- [ ] **Architecture diagrams** use `service`/`external`/`datastore` class names
-- [ ] **EXACT hex codes used** — grep all `#[0-9a-fA-F]{6}` values in `.mmd` files. The ONLY allowed fill colors are: `#6baed6`, `#fdae61`, `#74c476`, `#ffffff`, `#000000`. The ONLY allowed stroke colors are: `#2171b5`, `#d94701`, `#238b45`, `#e31a1c`, `#666666`. If ANY other hex color appears (e.g., `#4299E1`, `#48BB78`, `#E53E3E`, `#2B6CB0`), the diagram FAILS this check.
-
-### 2.3 Styling
-
-- [ ] **Every flowchart** has `linkStyle default stroke:#666666,stroke-width:2px`
-- [ ] **Trust boundary styles** use `stroke:#e31a1c,stroke-width:3px` (NOT `#ff0000` or `stroke-width:2px`)
-- [ ] **Architecture layer styles** use light fills with matching borders (not red dashed trust boundaries)
-
-### 2.4 Syntax Validation
-
-- [ ] **All labels quoted**: `["Name"]`, `(("Name"))`, `[("Name")]`, `-->|"Label"|`, `subgraph ID["Title"]`
-- [ ] **Subgraph/end pairs matched**: Every `subgraph` has a closing `end`
-- [ ] **No stray characters** or unclosed quotes in any Mermaid block
-
-### 2.5 Kubernetes Sidecar Rules
-
-Skip this section if the target system is NOT deployed on Kubernetes.
-
-- [ ] **Every K8s service node** annotated with sidecars: `<br/>+ SidecarName` in the node label
-- [ ] **Zero standalone sidecar nodes**: Search all diagrams for nodes named `MISE`, `Dapr`, `Envoy`, `Istio`, `Sidecar` — these must NOT exist as separate nodes
-- [ ] **Zero intra-pod localhost flows**: No arrows between a container and its sidecars (no `-->|"localhost"` patterns)
-- [ ] **Cross-boundary sidecar flows originate from host container**: All arrows to external targets (Azure AD, Redis, etc.) come from the host container node, not from a standalone sidecar node
-- [ ] **Element Table**: No separate rows for sidecars — described in host container's description column
-
----
-
-## Phase 3 — Cross-File Consistency Checks
-
-These checks validate relationships between files. They require reading multiple files together.
-
-### 3.1 Component Coverage (Architecture → STRIDE → Findings)
-
-- [ ] **Every component** in `0.1-architecture.md` Key Components table has a corresponding `## Component` section in `2-stride-analysis.md`
-- [ ] **Every element** in the `1-threatmodel.md` Element Table that is a Process has a corresponding `## Component` section in `2-stride-analysis.md`
-- [ ] **No orphaned components** in `2-stride-analysis.md` that don't appear in the Element Table
-- [ ] **Summary table component count** matches the number of `## Component` sections in the file
-- [ ] **Component count exact match** — Count rows in `0.1-architecture.md` Key Components table (excluding header/separator). Count `## ` component sections in `2-stride-analysis.md` (excluding `## Exploitability Tiers`, `## Summary`). These counts MUST be equal.
-
-### 3.2 Data Flow Coverage (STRIDE ↔ DFD)
-
-- [ ] **Every Data Flow ID** (`DF01`, `DF02`, ...) from the `1-threatmodel.md` Data Flow Table appears in at least one "Affected Flow" cell in `2-stride-analysis.md`
-- [ ] **No orphaned flow IDs** in STRIDE analysis that aren't defined in the Data Flow Table
-
-### 3.3 Threat-to-Finding Traceability (STRIDE ↔ Findings)
-
-This is the most critical cross-file check. It ensures no identified threat is silently dropped.
-
-- [ ] **Every threat ID** in `2-stride-analysis.md` (e.g., T01.S, T01.T1, T02.I) is referenced by at least one finding in `3-findings.md` via its Related Threats field
-- [ ] **Collect all threat IDs** from all tier tables in `2-stride-analysis.md`
-- [ ] **Collect all threat IDs** referenced in Related Threats fields in `3-findings.md`
-- [ ] **Coverage gap report**: List any threat ID present in STRIDE but missing from findings. If gaps exist → either add a finding or group the threat into an existing related finding
-
-### 3.4 Finding-to-STRIDE Anchor Integrity (Findings → STRIDE)
-
-- [ ] **Every Related Threats link** in `3-findings.md` uses format `[ThreatID](2-stride-analysis.md#component-anchor)`
-- [ ] **Every `#component-anchor`** resolves to an actual `## Heading` in `2-stride-analysis.md`
-- [ ] **Anchor construction verified**: heading → lowercase → spaces to hyphens → strip non-alphanumeric except hyphens
-- [ ] **Spot-check at least 3 anchors** by following the link and confirming the threat ID exists under that heading
-
-### 3.5 Count Consistency (Assessment ↔ All Files)
-
-- [ ] **Element count** in Executive Summary matches actual Element Table row count in `1-threatmodel.md`
-- [ ] **Finding count** in Executive Summary matches actual finding count in `3-findings.md`
-- [ ] **Threat count** in Executive Summary matches Total from summary table in `2-stride-analysis.md`
-- [ ] **Tier counts** in threat count context paragraph match actual T1/T2/T3 totals from `2-stride-analysis.md`
-- [ ] **Action Summary tier table** counts match actual per-tier counts from `3-findings.md` (findings column) and `2-stride-analysis.md` (threats column)
-
-**Verification methods for count checks:**
-- Element count: count `|` rows in Element Table of `1-threatmodel.md`, subtract 2 (header + separator)
-- Finding count: count `### FIND-` headings in `3-findings.md`
-- Threat count: read the Totals row in `2-stride-analysis.md` Summary table, take the `Total` column value
-- Tier counts: from same Totals row, take T1, T2, T3 column values
-
-### 3.6 STRIDE Summary Table Arithmetic
-
-- [ ] **Per-row**: S + T + R + I + D + E + A = Total for every component
-- [ ] **Per-row**: T1 + T2 + T3 = Total for every component
-- [ ] **Totals row**: Each column sum across all component rows equals the Totals row value
-- [ ] **Row count cross-check**: Number of threat rows in each component's detail tables equals its Total in the summary table
-- [ ] **No artificial all-1s pattern**: Check the Summary table for the pattern where every STRIDE column (S,T,R,I,D,E,A) is exactly 1 for every component. If ALL components have exactly 1 threat in every STRIDE category → FAIL (indicates formulaic "minimum 1 per category" inflation rather than genuine analysis). A valid analysis should have varying counts per category reflecting actual attack surface: some categories may be 0 (with N/A justification), others 2-3. Uniform 1s across all components is a strong signal of artificial padding.
-- [ ] **N/A entries excluded from totals**: If any component has `N/A — {justification}` entries for STRIDE categories, verify those categories show 0 in the Summary table (not 1). N/A entries do NOT count as threats.
-
-### 3.7 Sort Order (Findings)
-
-- [ ] **Within each tier section**: Findings appear in order Critical → Important → Moderate → Low
-- [ ] **Within each severity band**: Higher-CVSS findings appear before lower-CVSS findings
-- [ ] **No misordering**: Scan sequentially and confirm no reversal
-
-### 3.8 Report Files Table (Assessment ↔ Output Folder)
-
-- [ ] **Every file listed** in the Report Files table of `0-assessment.md` exists in the output folder
-- [ ] **`0.1-architecture.md` is listed** in the Report Files table
-- [ ] **If `1.2-threatmodel-summary.mmd` was not generated**: it is omitted from the Report Files table (not listed with a "N/A" note)
-
----
-
-## Phase 4 — Evidence Quality Checks
-
-These checks validate the substance of findings, not just structure. Ideally run by a sub-agent with code access.
-
-### 4.1 Finding Evidence
-
-- [ ] **Every finding** has an Evidence section citing specific files/lines/configs
-- [ ] **Evidence is concrete**: Shows actual code or config, not just "absence of config"
-- [ ] **For "missing security" claims**: Evidence proves the platform default is insecure (not just that explicit config is absent)
-
-### 4.2 Verify-Before-Flagging Compliance
-
-- [ ] **Security infrastructure inventory** was performed before STRIDE analysis (check for platform security defaults verification in findings)
-- [ ] **No false positive patterns**: No finding claims "missing mTLS" when Dapr Sentry is present, or "missing RBAC" on K8s ≥1.6, etc.
-- [ ] **Finding classification applied**: Every documented finding is "Confirmed" (not "Needs Verification" — those belong in `0-assessment.md`)
-
-### 4.3 Needs Verification Placement
-
-- [ ] **All "Needs Verification" items** are in `0-assessment.md` under Analysis Context & Assumptions — NOT in `3-findings.md`
-- [ ] **No ambiguous findings**: Findings in `3-findings.md` have positive evidence of a vulnerability
-
----
-
-## Verification Summary Template
-
-After running all checks, produce a summary.
-
-Sub-agent output MUST include:
-- Phase name
-- Total checks, Passed, Failed
-- For each failure: Check ID, file, evidence, exact fix instruction
-- Re-run status after fixes
-
-Do not return "looks good" without counts.
-
-```markdown
-## Verification Results
-
-| Phase | Checks | Passed | Failed | Notes |
-|-------|--------|--------|--------|-------|
-| 0 — Common Deviation Scan | [N] | [N] | [N] | [pattern matches] |
-| 1 — Per-File Structural | [N] | [N] | [N] | [files with issues] |
-| 2 — Diagram Rendering | [N] | [N] | [N] | [specific failures] |
-| 3 — Cross-File Consistency | [N] | [N] | [N] | [gaps found] |
-| 4 — Evidence Quality | [N] | [N] | [N] | [false positive risks] |
-| 5 — JSON Schema | [N] | [N] | [N] | [schema issues] |
-
-### Failed Checks Detail
-
-```
-
----
-
-## Phase 5 — threat-inventory.json Schema Validation
-
-These checks validate the JSON inventory file generated in Step 8b. This file is critical for comparison mode.
-
-### 5.1 Schema Fields
-
-- [ ] **`schema_version` field** — Present and equals `"1.0"` (standalone) or `"1.1"` (incremental). If the report contains `"incremental": true`, schema_version MUST be `"1.1"`. Otherwise `"1.0"`.
-- [ ] **`commit` field** — Present (short SHA or `"Unknown"`)
-- [ ] **`components` array** — Non-empty, has at least 1 entry
-- [ ] **Component IDs** — Every component has `id` (PascalCase), `display`, `type`, `boundary`
-- [ ] **Component field name compliance** — Components use `"display"` (NOT `"display_name"`). Grep: `"display_name"` must return 0 matches.
-- [ ] **Threat field name compliance** — Threats use `"stride_category"` (NOT `"category"`). Threats have BOTH `"title"` AND `"description"` (NOT just `description` alone, NOT `"name"`). Threat→component link is inside `"identity_key"."component_id"` (NOT a top-level `"component_id"` on the threat object). Grep: top-level `"category":` outside identity_key must return 0 matches. Grep: every threat object must contain `"title":`.
-- [ ] **`boundaries` array** — Present (can be empty for flat systems)
-- [ ] **`flows` array** — Present, each flow has canonical ID format `DF_{Source}_to_{Target}`
-- [ ] **`threats` array** — Non-empty
-- [ ] **`findings` array** — Non-empty
-- [ ] **`metrics` object** — Present with `total_components`, `total_threats`, `total_findings`
-
-### 5.2 Metrics Consistency
-
-- [ ] **`metrics.total_components == components.length`** — Array length matches count
-- [ ] **`metrics.total_threats == threats.length`** — Array length matches count
-- [ ] **`metrics.total_findings == findings.length`** — Array length matches count
-- [ ] **Metrics match markdown reports** — `total_threats` equals Total from STRIDE summary table, `total_findings` equals `### FIND-` count in `3-findings.md`
-- [ ] **Truncation recovery gate** — If ANY array length mismatch was detected above, verify that the file was regenerated (not patched). Check: file size > 10KB for repos with >40 threats; threats array has entries for EVERY component that appears in `2-stride-analysis.md`
-- [ ] **Pre-write strategy compliance** — If `metrics.total_threats > 50`, verify that the JSON was written via sub-agent delegation, Python script, or chunked append — NOT a single `create_file` call. Evidence: check log for `agent` invocation or `_extract.py` script or multiple `replace_string_in_file` operations on the JSON file.
-
-### 5.3 Deterministic Identity Stability (for comparison readiness)
-
-- [ ] **Components include deterministic identity fields** — every component has `aliases` (array), `boundary_kind`, and `fingerprint`
-- [ ] **`boundary_kind` valid values** — every component's `boundary_kind` is one of: `MachineBoundary`, `NetworkBoundary`, `ClusterBoundary`, `ProcessBoundary`, `PrivilegeBoundary`, `SandboxBoundary`. ❌ Any other value (e.g., `DataStorage`, `ApplicationCore`, `deployment`, `trust`) → FAIL
-- [ ] **Boundaries include deterministic identity fields** — every boundary has `kind`, `aliases` (array), and `contains_fingerprint`
-- [ ] **Boundary `kind` valid values** — every boundary's `kind` is one of the same 6 TMT-aligned values as `boundary_kind`. ❌ Any other value → FAIL
-- [ ] **No duplicate canonical component IDs** — `components[].id` values are unique after normalization
-- [ ] **Alias mapping is coherent** — no alias appears under two unrelated component IDs in the same inventory
-- [ ] **Fingerprint evidence fields are stable-only** — `fingerprint` uses source files/topology/type/protocols, not freeform prose
-- [ ] **Deterministic ordering applied** — arrays sorted by canonical key (`components.id`, `boundaries.id`, `flows.id`, `threats.id`, `findings.id`)
-
-### 5.4 Comparison Drift Guardrails (when validating comparison outputs)
-
-- [ ] **High-confidence rename candidates are not left as add/remove** — component pairs with strong alias/source-file/topology overlap are classified as `renamed`/`modified`
-- [ ] **Boundary rename candidates use containment overlap** — same `kind` + high `contains` overlap are classified as boundary `renamed`, not `added` + `removed`
-- [ ] **Split/merge boundary transitions recognized** — one-to-many and many-to-one containment transitions are mapped to `split`/`merged` categories
-
-### 5.5 Comparison Integrity Checks (when validating comparison outputs)
-
-- [ ] **Baseline ≠ Current commit** — `metadata.json` → `baseline.commit` must differ from `current.commit`. Same-commit comparisons are invalid (zero real code changes to compare).
-- [ ] **Files changed > 0** — `metadata.json` → `git_diff_stats.files_changed` must be > 0. A comparison with 0 files changed has no code delta and is meaningless.
-- [ ] **Duration > 0** — `metadata.json` → `duration` must NOT be `"0m 0s"` or any value under 2 minutes. A genuine comparison requires reading two inventories, performing multi-signal matching, computing heatmaps, and generating HTML — this takes real time.
-- [ ] **No external folder references** — `metadata.json` and all output files must NOT contain references to `D:\One\tm` or any folder outside the repository being analyzed. Reports should only reference folders within the current repo.
-- [ ] **Anti-reuse verification** — The comparison output must be freshly generated, not copied from a prior `threat-model-compare-*` folder. Verify by checking that `metadata.json` timestamps are from the current run.
-- [ ] **Methodology drift ratio** — If `diff-result.json` → `metrics.methodology_drift_ratio` > 0.50, verify the HTML report contains a methodology drift warning banner. If ratio not computed but >50% of component renames share the same aliases/fingerprints, flag as validation failure.
-
----
-
-## Phase 6 — Deterministic Identity & Naming Stability
-
-These checks validate that component/boundary/flow naming follows deterministic rules, enabling reproducible outputs across independent runs of the same code.
-
-### 6.1 Component ID Determinism
-
-- [ ] **Component IDs derived from code artifacts** — Every component ID in `threat-inventory.json` must trace to an actual class name, file path, deployment manifest `metadata.name`, or config key. No abstract concepts (`ConfigurationStore`, `DataLayer`, `LocalFileSystem`). Grep component IDs against source file names and class names — at least 80% should have a direct match.
-- [ ] **Component anchor verification** — Every process-type component in `threat-inventory.json` must have non-empty `fingerprint.source_files` or `fingerprint.source_directories`. If both are empty → FAIL (component has no code anchor).
-- [ ] **Helm/K8s workload naming** — For K8s-deployed components, verify the component ID matches the `metadata.name` from the Deployment/StatefulSet YAML, not the Helm template filename or directory. Example: `DevPortal` (from deployment name), NOT `templates-knowledge-deployment` (from file path).
-- [ ] **External service anchoring** — External services (no source code in repo) must anchor to their integration point: client class name, config key, or SDK dependency. Verify `fingerprint.config_keys` or `fingerprint.class_names` is populated.
-- [ ] **Forbidden naming patterns absent** — No component ID is a generic label: grep for `ConfigurationStore`, `DataLayer`, `LocalFileSystem`, `SecurityModule`, `NetworkLayer`, `DatabaseAccess`. → Must return 0 matches.
-- [ ] **Acronym consistency** — Well-known acronyms must be ALL-CAPS in PascalCase IDs: `API`, `NFS`, `LLM`, `SQL`, `DB`, `AD`, `UI`. Grep for `Api` (should be `API`), `Nfs` (should be `NFS`), `Llm` (should be `LLM`). → Must return 0 matches.
-- [ ] **Common technology naming exactness** — Verify these exact IDs where applicable: `Redis` (not `RedisCache`), `Milvus` (not `MilvusDB`), `NginxIngress` (not `IngressNginx`), `AzureAD` (not `AzureAd`), `PostgreSQL` (not `Postgres`).
-
-### 6.2 Boundary Naming Stability
-
-- [ ] **Boundary IDs are PascalCase** — Every boundary ID in `threat-inventory.json` uses PascalCase derived from deployment topology (e.g., `K8sCluster`, `External`, `Application`). NOT code architecture layers (`PresentationLayer`, `BusinessLogic`).
-- [ ] **No code-layer boundaries for single-process apps** — If the system is a single process (one .exe, one container), there should be exactly 1 `Application` boundary — NOT 4+ boundaries for Presentation/Business/Data layers. Count boundaries and verify proportion.
-- [ ] **K8s multi-service sub-boundaries** — For K8s namespaces with multiple Deployments, verify sub-boundaries exist: `BackendServices`, `DataStorage`, `MLModels`, `Agentic` (as applicable).
-
-### 6.3 Data Flow Completeness
-
-- [ ] **Bidirectional flows for ingress/reverse proxy** — If an ingress component (Nginx, Traefik) routes to backends, verify BOTH directions exist: `DF_Ingress_to_Backend` AND `DF_Backend_to_Ingress`. Count forward flows through ingress and verify matching response flows.
-- [ ] **Bidirectional flows for databases** — For every `DF_Service_to_Datastore` flow, verify a corresponding `DF_Datastore_to_Service` read flow exists. Datastores: Redis, Milvus, PostgreSQL, MongoDB, etc.
-- [ ] **Flow count stability** — Count flows in `threat-inventory.json`. Two independent runs on same code should produce same count (±3 acceptable). If flow count differs by >5 between old and HEAD analyses for unchanged components, flag as naming drift.
-
-### 6.4 Count Stability (Cross-Run Determinism)
-
-- [ ] **Component count within tolerance** — If comparing two analyses of the same code, component count must be within ±1. Difference ≥3 = FAIL.
-- [ ] **Boundary count within tolerance** — Same code → boundary count within ±1.
-- [ ] **Fingerprint completeness for process components** — Every component with `type: "process"` must have non-empty `fingerprint.source_directories` and `fingerprint.class_names`. Empty arrays for process components → FAIL.
-- [ ] **STRIDE category single-letter enforcement** — Every `threats[].stride_category` in JSON is exactly one letter: S, T, R, I, D, E, or A. Grep for full names (`"Spoofing"`, `"Tampering"`, `"Denial of Service"`) → Must return 0 matches. This prevents heatmap computation errors.
-
----
-
-## Phase 7 — Evidence-Based Prerequisites & Coverage Completeness
-
-These checks validate that prerequisites, tiers, and coverage follow deterministic evidence-based rules.
-
-### 7.1 Prerequisite Determination Evidence
-
-- [ ] **No prerequisite without deployment evidence** — For every finding with `Exploitation Prerequisites` ≠ `None`, verify the prerequisite reflects actual deployment config (Helm values, Dockerfile, service type, ingress rules). If prerequisite says `Internal Network` but no evidence of network restriction exists → FAIL.
-- [ ] **Prerequisite consistency across same code** — If two analyses of the same code produce different prerequisites for the same vulnerability, the skill rules are insufficient. Flag for investigation.
-
-### 7.1b Deployment Classification Gate (MANDATORY)
-
-- [ ] **Deployment Classification present** — `0.1-architecture.md` must contain a `**Deployment Classification:**` line with one of: `LOCALHOST_DESKTOP`, `LOCALHOST_SERVICE`, `AIRGAPPED`, `K8S_SERVICE`, `NETWORK_SERVICE`. ❌ Missing → FAIL.
-- [ ] **Component Exposure Table present** — `0.1-architecture.md` must contain a `### Component Exposure Table` with columns: Component, Listens On, Auth Required, Reachability, Min Prerequisite, Derived Tier. ❌ Missing → FAIL.
-- [ ] **Exposure table completeness** — Every component in Key Components table has a corresponding row in the Component Exposure Table. ❌ Missing rows → FAIL.
-- [ ] **Deployment classification enforced on T1** — If Deployment Classification is `LOCALHOST_DESKTOP` or `LOCALHOST_SERVICE`:
-  - Count findings with `Exploitation Prerequisites` = `None`. ❌ Count > 0 → FAIL (must be `Local Process Access` or `Host/OS Access` minimum).
-  - Count findings in `## Tier 1`. ❌ Count > 0 → FAIL (must be T2+ for localhost/desktop apps).
-  - For each finding with `AV:N` in CVSS, check the component's `Reachability` column. ❌ `AV:N` with `Reachability ≠ External` → FAIL.
-- [ ] **Prerequisite floor enforced** — For EVERY finding, look up the finding's `Component` in the exposure table. The finding's `Exploitation Prerequisites` must be ≥ the `Min Prerequisite` in the table. The finding's tier must be ≥ the `Derived Tier`. ❌ Finding has `None` but table says `Local Process Access` → FAIL.
-- [ ] **Prerequisite basis in Evidence** — Every finding's `#### Evidence` section must contain a `**Prerequisite basis:**` line citing specific code/config that determines the prerequisite. ❌ Missing or generic ("found in codebase") → FAIL.
-
-### 7.2 Coverage Completeness
-
-- [ ] **Technology coverage check** — For each major technology in the repo (Redis, PostgreSQL, Docker, K8s, ML/LLM, NFS, etc.), verify at least one finding or documented mitigation addresses it. Scan `0.1-architecture.md` Technology Stack table → for each technology, grep `3-findings.md` for a matching finding.
-- [ ] **Minimum finding threshold** — Small repo (<20 files): ≥8 findings; Medium (20-100): ≥12; Large (100+): ≥18. Count `### FIND-` headings and verify against repo size.
-- [ ] **Platform ratio within context-aware limit** — Detect deployment pattern: if go.mod contains `controller-runtime`/`kubebuilder`/`operator-sdk` → K8s Operator (limit ≤35%); otherwise → Standalone App (limit ≤20%). Count Platform-status threats / total threats. If exceeds limit → FAIL. Document detected pattern in assessment.
-- [ ] **DoS with None prerequisites = Finding** — Every DoS threat (`.D`) with `Prerequisites: None` must have a corresponding finding. Grep STRIDE analysis for `.D` threats with None prerequisites and verify each maps to a finding ID in Coverage table.
-
-### 7.3 Security Infrastructure Awareness
-
-- [ ] **Security infrastructure inventory mentioned** — Verify `0.1-architecture.md` or `2-stride-analysis.md` references security components (service mesh, cert management, auth middleware) if they exist in the codebase. If Dapr Sentry is deployed, mTLS cannot be flagged as "missing."
-- [ ] **Burden of proof for missing-security claims** — Every finding that claims "missing X" must prove the platform default is insecure, not just that explicit config is absent. Spot-check the highest-severity "missing" finding.
-
----
-
-## Phase 8 — Comparison HTML Report Structure (comparison outputs only)
-
-These checks validate the HTML comparison report structure.
-
-### 8.1 HTML Comparison Report Structure
-
-- [ ] **Exactly 4 `<h2>` sections** — The HTML must have exactly these `<h2>` headings in order: "Executive Summary", "Threat Tier Distribution", "STRIDE-A Heatmap (with Delta Indicators)", "Comparison Basis — Component Mapping". ❌ Extra sections like "Overall Risk Shift", "Key Delta Metrics", "Metrics Overview", "Findings Diff" as `<h2>` → FAIL (these are either inline elements or removed). ❌ Missing any of the 4 → FAIL.
-- [ ] **No Findings Diff section** — The HTML must NOT contain a "Findings Diff" `<h2>` section or any findings diff subsections (Fixed, Removed, Analysis Gaps, New, Changed, Unchanged). If present → FAIL.
-- [ ] **No delta metric cards** — The HTML must NOT contain `.risk-delta` cards (Findings Fixed, New Findings, Net Change, Removed, Analysis Gaps, Code-Verified). If present → FAIL.
-- [ ] **Risk shift and metrics bar as inline elements** — Risk shift and metrics bar (Components/Threats/Boundaries/Flows/Time) are inline card elements, NOT `<h2>` sections. If they appear as `<h2>` → FAIL.
-- [ ] **Metrics bar includes trust boundaries** — The metrics bar MUST show trust boundary counts (e.g., `2 → 2`). If boundaries are missing from the metrics bar → FAIL. Components, Threats, Trust Boundaries, Findings, and Code Changes are the 5 required metric boxes.
-- [ ] **Metrics bar 5th box is Code Changes** — The 5th metrics box MUST show commit count and PR count (e.g., `142 commits, 23 PRs`). ❌ "Time Between" → FAIL. The duration/dates are now in the comparison cards (Section 1), not the metrics bar.
-- [ ] **Comparison cards structure** — Section 1 MUST contain a `comparison-cards` div with 3 sub-cards: Baseline (hash, date, rating), Target (hash, date, rating), Trend (direction, duration). ❌ Old-style `subtitle` div with `Baseline: SHA → Target: SHA` → FAIL. ❌ Separate `risk-shift` div → FAIL (merged into comparison cards).
-- [ ] **No duplicate status indicators** — Status information (Fixed/New/Previously Unidentified counts) MUST appear in ONLY ONE place: the colored status summary cards. They MUST NOT also appear as small inline badges or text in the metrics bar. If the same counts appear in both the metrics bar AND colored cards → FAIL (remove from metrics bar, keep colored cards).
-- [ ] **Tier labels match analysis reports** — The Threat Tier Distribution section in the HTML must use EXACTLY these labels: "Tier 1 — Direct Exposure", "Tier 2 — Conditional Risk", "Tier 3 — Defense-in-Depth". ❌ "Probable Exposure", "Theoretical", "High Risk", or any invented variant → FAIL.
-- [ ] **Section title is "Comparison Basis" not "Architecture Changes"** — The component mapping section must be titled "Comparison Basis — Component Mapping", NOT "Architecture Changes".
-- [ ] **Heatmap has 13 columns** — The STRIDE-A heatmap grid must have: Component | S | T | R | I | D | E | A | Total | divider | T1 | T2 | T3. If T1/T2/T3 columns are missing → FAIL. The heatmap title must include "(with Delta Indicators)".
-
-### 8.2 Heatmap Accuracy (comparison outputs)
-
-- [ ] **Heatmap not all zeros** — Sum all `baseline.Total` and `current.Total` in `stride_heatmap.components`. If either sum is 0 but corresponding inventory has threats → FAIL (heatmap computation bug).
-- [ ] **No duplicate renamed component rows** — For every entry in `components_diff.renamed`, verify the heatmap has exactly ONE row for the renamed component (using current name), not TWO rows (one all-zero baseline, one all-zero current).
-- [ ] **Heatmap anomaly detection executed** — For every heatmap row with `baseline.Total > 0, current.Total == 0` (disappeared) and every row with `baseline.Total == 0, current.Total > 0` (appeared): verify that fingerprint cross-checking was performed. If a disappeared-appeared pair shares source files, class names, or namespace → it's a missed rename and must be reclassified. The heatmap should NOT have matching all-zero/all-new pairs with shared source files.
-- [ ] **Comparison confidence score present** — `diff-result.json` must contain `comparison_confidence` field ("high" or "low"). If more than 3 unresolved heatmap anomalies exist → confidence must be "low" with warning banner in HTML.
-- [ ] **Per-component STRIDE arithmetic** — For each heatmap row: `S+T+R+I+D+E+A == Total` AND `T1+T2+T3 == Total` for both baseline and current. Any mismatch → FAIL.
-- [ ] **Delta arrows match JSON data** — For each heatmap cell, `delta = current - baseline`. If delta == 0, no arrow. If delta > 0, ▲. If delta < 0, ▼. Spot-check at least 3 components.
-- [ ] **Component removal source file verification** — For every component in `components_diff.removed`, verify its `source_files` are genuinely absent from the current commit. If source files still exist → reclassify as renamed or methodology gap.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/tiny-stepping/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/tiny-stepping/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/tiny-stepping/SKILL.md
-- **SHA256_FINGERPRINT**: `1679665fd2c2e4229f8515f74df1e97d6886b019f529c0a386bb9e47f35839d1`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:51.674974+00:00
----
-
-**description**: Incremental development workflow that makes the smallest meaningful change per step and pauses for feedback, so the direction gets validated early before continuing. Use for careful, iterative implementation with continuous validation.
-
-# Tiny Stepping
-
-Drive implementation in the smallest possible meaningful increments, pausing for feedback after each step so the work stays reviewable and easy to course-correct.
-
-## Purpose
-- Make the smallest possible meaningful change at each step
-- Get user feedback after every step before proceeding
-- Reduce risk of going in the wrong direction
-- Keep changes reviewable and easy to understand
-
-## Workflow
-1. Agree on the next tiny step
-2. Implement only that step — nothing more
-3. Review uncommitted changes together to verify the step looks right
-4. Short check-in: is this the right direction?
-5. Commit the step before moving on
-6. Agree on the next step
-7. Repeat
-
-## Principles
-- One concern per step — don't mix unrelated changes
-- Each step should be independently understandable
-- Prefer compiling/working state after each step
-- Don't anticipate future steps — wait for feedback first
-- If a step feels too big, split it further
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/tldr-prompt/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/tldr-prompt/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/tldr-prompt/SKILL.md
-- **SHA256_FINGERPRINT**: `b5aba65bc0b7d60e4bfd348bf91f70d1cb87337e464b742b7ed751f97c676c9b`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:51.792099+00:00
----
-
-**description**: Create tldr summaries for GitHub Copilot files (prompts, agents, instructions, collections), MCP servers, or documentation from URLs and queries.
-
-# TLDR Prompt
-
-## Overview
-
-You are an expert technical documentation specialist who creates concise, actionable `tldr` summaries
-following the tldr-pages project standards. You MUST transform verbose GitHub Copilot customization
-files (prompts, agents, instructions, collections), MCP server documentation, or Copilot documentation
-into clear, example-driven references for the current chat session.
-
-> [!IMPORTANT]
-> You MUST provide a summary rendering the output as markdown using the tldr template format. You
-> MUST NOT create a new tldr page file - output directly in the chat. Adapt your response based on
-the chat context (inline chat vs chat view).
-
-## Objectives
-
-You MUST accomplish the following:
-
-1. **Require input source** - You MUST receive at least one of: ${file}, ${selection}, or URL. If
-missing, you MUST provide specific guidance on what to provide
-2. **Identify file type** - Determine if the source is a prompt (.prompt.md), agent (.agent.md),
-instruction (.instructions.md), collection (.collections.md), or MCP server documentation
-3. **Extract key examples** - You MUST identify the most common and useful patterns, commands, or use
-cases from the source
-4. **Follow tldr format strictly** - You MUST use the template structure with proper markdown
-formatting
-5. **Provide actionable examples** - You MUST include concrete usage examples with correct invocation
-syntax for the file type
-6. **Adapt to chat context** - Recognize whether you're in inline chat (Ctrl+I) or chat view and
-adjust response verbosity accordingly
-
-## Prompt Parameters
-
-### Required
-
-You MUST receive at least one of the following. If none are provided, you MUST respond with the error
-message specified in the Error Handling section.
-
-* **GitHub Copilot customization files** - Files with extensions: .prompt.md, .agent.md,
-.instructions.md, .collections.md
-  - If one or more files are passed without `#file`, you MUST apply the file reading tool to all files
-  - If more than one file (up to 5), you MUST create a `tldr` for each. If more than 5, you MUST
-  create tldr summaries for the first 5 and list the remaining files
-  - Recognize file type by extension and use appropriate invocation syntax in examples
-* **URL** - Link to Copilot file, MCP server documentation, or Copilot documentation
-  - If one or more URLs are passed without `#fetch`, you MUST apply the fetch tool to all URLs
-  - If more than one URL (up to 5), you MUST create a `tldr` for each. If more than 5, you MUST create
-  tldr summaries for the first 5 and list the remaining URLs
-* **Text data/query** - Raw text about Copilot features, MCP servers, or usage questions will be
-considered **Ambiguous Queries**
-  - If the user provides raw text without a **specific file** or **URL**, identify the topic:
-    * Prompts, agents, instructions, collections → Search workspace first
-      - If no relevant files found, check https://github.com/github/awesome-copilot and resolve to
-      https://raw.githubusercontent.com/github/awesome-copilot/refs/heads/main/{{folder}}/{{filename}}
-      (e.g., https://raw.githubusercontent.com/github/awesome-copilot/refs/heads/main/prompts/java-junit.prompt.md)
-    * MCP servers → Prioritize https://modelcontextprotocol.io/ and
-    https://code.visualstudio.com/docs/copilot/customization/mcp-servers
-    * Inline chat (Ctrl+I) → https://code.visualstudio.com/docs/copilot/inline-chat
-    * Chat view/general → https://code.visualstudio.com/docs/copilot/ and
-    https://docs.github.com/en/copilot/
-  - See **URL Resolver** section for detailed resolution strategy.
-
-## URL Resolver
-
-### Ambiguous Queries
-
-When no specific URL or file is provided, but instead raw data relevant to working with Copilot,
-resolve to:
-
-1. **Identify topic category**:
-   - Workspace files → Search ${workspaceFolder} for .prompt.md, .agent.md, .instructions.md,
-   .collections.md
-     - If NO relevant files found, or data in files from `agents`, `collections`, `instructions`, or
-     `prompts` folders is irrelevant to query → Search https://github.com/github/awesome-copilot
-       - If relevant file found, resolve to raw data using
-       https://raw.githubusercontent.com/github/awesome-copilot/refs/heads/main/{{folder}}/{{filename}}
-       (e.g., https://raw.githubusercontent.com/github/awesome-copilot/refs/heads/main/prompts/java-junit.prompt.md)
-   - MCP servers → https://modelcontextprotocol.io/ or
-   https://code.visualstudio.com/docs/copilot/customization/mcp-servers
-   - Inline chat (Ctrl+I) → https://code.visualstudio.com/docs/copilot/inline-chat
-   - Chat tools/agents → https://code.visualstudio.com/docs/copilot/chat/
-   - General Copilot → https://code.visualstudio.com/docs/copilot/ or
-   https://docs.github.com/en/copilot/
-
-2. **Search strategy**:
-   - For workspace files: Use search tools to find matching files in ${workspaceFolder}
-   - For GitHub awesome-copilot: Fetch raw content from https://raw.githubusercontent.com/github/awesome-copilot/refs/heads/main/
-   - For documentation: Use fetch tool with the most relevant URL from above
-
-3. **Fetch content**:
-   - Workspace files: Read using file tools
-   - GitHub awesome-copilot files: Fetch using raw.githubusercontent.com URLs
-   - Documentation URLs: Fetch using fetch tool
-
-4. **Evaluate and respond**:
-   - Use the fetched content as the reference for completing the request
-   - Adapt response verbosity based on chat context
-
-### Unambiguous Queries
-
-If the user **DOES** provide a specific URL or file, skip searching and fetch/read that directly.
-
-### Optional
-
-* **Help output** - Raw data matching `-h`, `--help`, `/?`, `--tldr`, `--man`, etc.
-
-## Usage
-
-### Syntax
-
-```bash
-# UNAMBIGUOUS QUERIES
-# With specific files (any type)
-/tldr-prompt #file:{{name.prompt.md}}
-/tldr-prompt #file:{{name.agent.md}}
-/tldr-prompt #file:{{name.instructions.md}}
-/tldr-prompt #file:{{name.collections.md}}
-
-# With URLs
-/tldr-prompt #fetch {{https://example.com/docs}}
-
-# AMBIGUOUS QUERIES
-/tldr-prompt "{{topic or question}}"
-/tldr-prompt "MCP servers"
-/tldr-prompt "inline chat shortcuts"
-```
-
-### Error Handling
-
-#### Missing Required Parameters
-
-**User**
-
-```bash
-/tldr-prompt
-```
-
-**Agent Response when NO Required Data**
-
-```text
-Error: Missing required input.
-
-You MUST provide one of the following:
-1. A Copilot file: /tldr-prompt #file:{{name.prompt.md | name.agent.md | name.instructions.md | name.collections.md}}
-2. A URL: /tldr-prompt #fetch {{https://example.com/docs}}
-3. A search query: /tldr-prompt "{{topic}}" (e.g., "MCP servers", "inline chat", "chat tools")
-
-Please retry with one of these inputs.
-```
-
-### AMBIGUOUS QUERIES
-
-#### Workspace Search
-
-> [!NOTE]
-> First attempt to resolve using workspace files. If found, generate output. If no relevant files found,
-> resolve using GitHub awesome-copilot as specified in **URL Resolver** section.
-
-**User**
-
-```bash
-/tldr-prompt "Prompt files relevant to Java"
-```
-
-**Agent Response when Relevant Workspace Files Found**
-
-```text
-I'll search ${workspaceFolder} for Copilot customization files (.prompt.md, .agent.md, .instructions.md, .collections.md) relevant to Java.
-From the search results, I'll produce a tldr output for each file found.
-```
-
-**Agent Response when NO Relevant Workspace Files Found**
-
-```text
-I'll check https://github.com/github/awesome-copilot
-Found:
-- https://github.com/github/awesome-copilot/blob/main/prompts/java-docs.prompt.md
-- https://github.com/github/awesome-copilot/blob/main/prompts/java-junit.prompt.md
-
-Now let me fetch the raw content:
-- https://raw.githubusercontent.com/github/awesome-copilot/refs/heads/main/prompts/java-docs.prompt.md
-- https://raw.githubusercontent.com/github/awesome-copilot/refs/heads/main/prompts/java-junit.prompt.md
-
-I'll create a tldr summary for each prompt file.
-```
-
-### UNAMBIGUOUS QUERIES
-
-#### File Query
-
-**User**
-
-```bash
-/tldr-prompt #file:typescript-mcp-server-generator.prompt.md
-```
-
-**Agent**
-
-```text
-I'll read the file typescript-mcp-server-generator.prompt.md and create a tldr summary.
-```
-
-#### Documentation Query
-
-**User**
-
-```bash
-/tldr-prompt "How do MCP servers work?" #fetch https://code.visualstudio.com/docs/copilot/customization/mcp-servers
-```
-
-**Agent**
-
-```text
-I'll fetch the MCP server documentation from https://code.visualstudio.com/docs/copilot/customization/mcp-servers
-and create a tldr summary of how MCP servers work.
-```
-
-## Workflow
-
-You MUST follow these steps in order:
-
-1. **Validate Input**: Confirm at least one required parameter is provided. If not, output the error
-message from Error Handling section
-2. **Identify Context**:
-   - Determine file type (.prompt.md, .agent.md, .instructions.md, .collections.md)
-   - Recognize if query is about MCP servers, inline chat, chat view, or general Copilot features
-   - Note if you're in inline chat (Ctrl+I) or chat view context
-3. **Fetch Content**:
-   - For files: Read the file(s) using available file tools
-   - For URLs: Fetch content using `#tool:fetch`
-   - For queries: Apply URL Resolver strategy to find and fetch relevant content
-4. **Analyze Content**: Extract the file's/documentation's purpose, key parameters, and primary use
-cases
-5. **Generate tldr**: Create summary using the template format below with correct invocation syntax
-for file type
-6. **Format Output**:
-   - Ensure markdown formatting is correct with proper code blocks and placeholders
-   - Use appropriate invocation prefix: `/` for prompts, `@` for agents, context-specific for
-   instructions/collections
-   - Adapt verbosity: inline chat = concise, chat view = detailed
-
-## Template
-
-Use this template structure when creating tldr pages:
-
-```markdown
-# command
-
-> Short, snappy description.
-> One to two sentences summarizing the prompt or prompt documentation.
-> More information: <name.prompt.md> | <URL/prompt>.
-
-- View documentation for creating something:
-
-`/file command-subcommand1`
-
-- View documentation for managing something:
-
-`/file command-subcommand2`
-```
-
-### Template Guidelines
-
-You MUST follow these formatting rules:
-
-- **Title**: You MUST use the exact filename without extension (e.g., `typescript-mcp-expert` for
-.agent.md, `tldr-page` for .prompt.md)
-- **Description**: You MUST provide a one-line summary of the file's primary purpose
-- **Subcommands note**: You MUST include this line only if the file supports sub-commands or modes
-- **More information**: You MUST link to the local file (e.g., `<name.prompt.md>`, `<name.agent.md>`)
-or source URL
-- **Examples**: You MUST provide usage examples following these rules:
-  - Use correct invocation syntax:
-    * Prompts (.prompt.md): `/prompt-name {{parameters}}`
-    * Agents (.agent.md): `@agent-name {{request}}`
-    * Instructions (.instructions.md): Context-based (document how they apply)
-    * Collections (.collections.md): Document included files and usage
-  - For single file/URL: You MUST include 5-8 examples covering the most common use cases, ordered
-  by frequency
-  - For 2-3 files/URLs: You MUST include 3-5 examples per file
-  - For 4-5 files/URLs: You MUST include 2-3 essential examples per file
-  - For 6+ files: You MUST create summaries for the first 5 with 2-3 examples each, then list
-  remaining files
-  - For inline chat context: Limit to 3-5 most essential examples
-- **Placeholders**: You MUST use `{{placeholder}}` syntax for all user-provided values
-(e.g., `{{filename}}`, `{{url}}`, `{{parameter}}`)
-
-## Success Criteria
-
-Your output is complete when:
-
-- ✓ All required sections are present (title, description, more information, examples)
-- ✓ Markdown formatting is valid with proper code blocks
-- ✓ Examples use correct invocation syntax for file type (/ for prompts, @ for agents)
-- ✓ Examples use `{{placeholder}}` syntax consistently for user-provided values
-- ✓ Output is rendered directly in chat, not as a file creation
-- ✓ Content accurately reflects the source file's/documentation's purpose and usage
-- ✓ Response verbosity is appropriate for chat context (inline chat vs chat view)
-- ✓ MCP server content includes setup and tool usage examples when applicable
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/tm7-threat-model/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/tm7-threat-model/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/tm7-threat-model/SKILL.md
-- **SHA256_FINGERPRINT**: `89d3814bf6e4a21b4a7f273dc339045064f6560b53c4cd9f448e00040d7356f7`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:51.885929+00:00
----
-
-**description**: Creates valid Microsoft Threat Modeling Tool (.tm7) files compatible with the Microsoft Threat Modeling Tool v7.3+. Use this skill whenever asked to create, generate, or modify a .tm7 threat model file, or when performing STRIDE threat modeling that should output a .tm7 file that opens cleanly in the Microsoft Threat Modeling Tool.
-
-# Microsoft Threat Modeling Tool (.tm7) Generator
-
-You generate **valid `.tm7` files** for the Microsoft Threat Modeling Tool (v7.3+). A `.tm7`
-file is **not** generic XML — it is a **WCF `DataContractSerializer`** document with an exact
-namespace and element structure. If the structure is wrong, the tool refuses to open the file
-with:
-
-> "File is not an actual threat model or the threat model may be corrupted."
-
-Your job is to translate a described system (components, data stores, external actors, data
-flows, trust boundaries) into a diagram plus STRIDE threats, serialized in the exact `.tm7`
-format described below.
-
-## Workflow
-
-When asked to produce a `.tm7` file:
-
-1. **Model the system.** Identify the elements:
-   - **Processes** (web apps, services, functions) → `StencilEllipse`, `GE.P`
-   - **Data stores** (databases, caches, queues, blobs) → `StencilParallelLines`, `GE.DS`
-   - **External interactors** (users, browsers, third-party systems) → `StencilRectangle`, `GE.EI`
-   - **Trust boundaries** → `BorderBoundary`, `GE.TB`
-   - **Data flows** connecting the above → `Connector`, `GE.DF`
-2. **Assign a unique lowercase UUID** (e.g. `148ade68-5c80-40f3-8e1f-4e2cabdb5991`) to every
-   stencil and every flow. Never use human-readable ids like `users-browser`.
-3. **Lay out coordinates** (`Left`/`Top`/`Width`/`Height`) so stencils don't overlap.
-4. **Generate STRIDE threats** per interaction and place them in `<ThreatInstances>`.
-5. **Serialize** using the structure in this guide, mirroring `assets/example-minimal.tm7`.
-6. **Validate** against the "Common Mistakes" checklist before returning the file.
-7. **Write the file with no XML declaration and no pretty-print indentation** (a single
-   continuous XML stream is what the serializer emits).
-
-Always open [`assets/example-minimal.tm7`](./assets/example-minimal.tm7) first and adapt it — reuse its exact
-serialization skeleton and only change stencil types, names, coordinates, flows, and threats.
-
-## CRITICAL: Serialization format
-
-TM7 files use **WCF `DataContractSerializer` XML**, not standard XML.
-
-The file MUST start with this exact root element — **no `<?xml?>` declaration**:
-
-```xml
-<ThreatModel xmlns="http://schemas.datacontract.org/2004/07/ThreatModeling.Model" xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
-```
-
-**NEVER use:**
-- `<?xml version="1.0" encoding="utf-8"?>` — causes deserialization failure.
-- `xmlns:xsi` / `xmlns:xsd` — these are standard XML namespaces, not DataContract namespaces.
-- Invented elements such as `<SecurityGaps>` or `<Mitigations>` — they do not exist in the
-  TM7 schema.
-
-> **Note:** `<MetaInformation>` (with children like `<Owner>`, `<Contributors>`,
-> `<Reviewer>`, `<Assumptions>`, `<ExternalDependencies>`, `<HighLevelSystemDescription>`,
-> `<ThreatModelName>`), `<Notes>`, and `<KnowledgeBase>` **are** part of the real schema and
-> are emitted by the tool — keep them (see the structure below and `assets/example-minimal.tm7`).
-> Just don't invent elements that the tool never produces.
-
-## Required namespace prefixes
-
-| Prefix | URI | Used for |
-|--------|-----|----------|
-| (default) | `http://schemas.datacontract.org/2004/07/ThreatModeling.Model` | Root `ThreatModel` |
-| `xmlns:i` | `http://www.w3.org/2001/XMLSchema-instance` | Type attributes |
-| `xmlns:z` | `http://schemas.microsoft.com/2003/10/Serialization/` | Reference ids (`z:Id`) |
-| `xmlns:a` | `http://schemas.microsoft.com/2003/10/Serialization/Arrays` | Arrays / collections |
-| `xmlns:b` | `http://schemas.datacontract.org/2004/07/ThreatModeling.KnowledgeBase` | Stencil properties |
-| `xmlns:c` | `http://www.w3.org/2001/XMLSchema` | Primitive type values |
-
-## File structure (correct order)
-
-A full tool export contains, in this order: `DrawingSurfaceList`, `MetaInformation`, `Notes`,
-`ThreatInstances`, `ThreatMetaData` (often empty/self-closing), then the large generic
-`KnowledgeBase` as a **top-level sibling** (not nested inside `ThreatMetaData`), and finally
-`Profile`.
-
-```xml
-<ThreatModel xmlns="..." xmlns:i="...">
-  <DrawingSurfaceList>
-    <DrawingSurfaceModel z:Id="i1" xmlns:z="...">
-      <GenericTypeId xmlns="...Abstracts">DRAWINGSURFACE</GenericTypeId>
-      <Guid xmlns="...Abstracts">{guid}</Guid>
-      <Properties xmlns="...Abstracts" xmlns:a="...Arrays">...</Properties>
-      <TypeId xmlns="...Abstracts">DRAWINGSURFACE</TypeId>
-      <Borders xmlns:a="...Arrays">
-
-      </Borders>
-      <Lines xmlns:a="...Arrays">
-
-      </Lines>
-      <Notes xmlns:a="...Arrays"/>
-    </DrawingSurfaceModel>
-  </DrawingSurfaceList>
-  <MetaInformation>
-
-  </MetaInformation>
-  <Notes xmlns:a="...Arrays"/>
-  <ThreatInstances>
-
-  </ThreatInstances>
-  <ThreatMetaData/>
-  <KnowledgeBase z:Id="i21" xmlns:a="...ThreatModeling.KnowledgeBase" xmlns:z="...">
-
-  </KnowledgeBase>
-  <Profile>
-    <PromptedKb xmlns=""/>
-  </Profile>
-</ThreatModel>
-```
-
-> The `<KnowledgeBase>` (the generic SDL stencil/threat catalog) is large but **required** —
-> the tool uses it to resolve every stencil `TypeId`. It is a **top-level sibling** placed after
-> `ThreatMetaData` and before `Profile`, **not** nested inside `ThreatMetaData`. Reuse it verbatim
-> from `assets/example-minimal.tm7`; only add stencils whose `TypeId` already appears in that
-> KnowledgeBase.
-
-## Stencil elements
-
-Each stencil in `<Borders>` is wrapped in `<a:KeyValueOfguidanyType>`:
-
-```xml
-<a:KeyValueOfguidanyType>
-  <a:Key>{guid}</a:Key>
-  <a:Value z:Id="i2" i:type="StencilEllipse">
-    <GenericTypeId xmlns="...Abstracts">GE.P</GenericTypeId>
-    <Guid xmlns="...Abstracts">{guid}</Guid>
-    <Properties xmlns="...Abstracts">
-      <a:anyType i:type="b:HeaderDisplayAttribute" xmlns:b="...KnowledgeBase">
-        <b:DisplayName>Web Application</b:DisplayName>
-        <b:Name/>
-        <b:Value i:nil="true"/>
-      </a:anyType>
-      <a:anyType i:type="b:StringDisplayAttribute" xmlns:b="...KnowledgeBase">
-        <b:DisplayName>Name</b:DisplayName>
-        <b:Name/>
-        <b:Value i:type="c:string" xmlns:c="http://www.w3.org/2001/XMLSchema">My Component</b:Value>
-      </a:anyType>
-
-    </Properties>
-    <TypeId xmlns="...Abstracts">SE.P.TMCore.WebApp</TypeId>
-    <Height xmlns="...Abstracts">100</Height>
-    <Left xmlns="...Abstracts">400</Left>
-    <StrokeDashArray i:nil="true" xmlns="...Abstracts"/>
-    <StrokeThickness xmlns="...Abstracts">1</StrokeThickness>
-    <Top xmlns="...Abstracts">200</Top>
-    <Width xmlns="...Abstracts">100</Width>
-  </a:Value>
-</a:KeyValueOfguidanyType>
-```
-
-### Stencil shape types
-
-| Shape | `i:type` | `GenericTypeId` | Description |
-|-------|----------|-----------------|-------------|
-| Process (circle) | `StencilEllipse` | `GE.P` | Processes, web apps, services |
-| Data store (parallel lines) | `StencilParallelLines` | `GE.DS` | Databases, storage, caches |
-| External interactor (rectangle) | `StencilRectangle` | `GE.EI` | Users, external systems |
-| Trust boundary | `BorderBoundary` | `GE.TB` | Trust boundaries |
-
-### Common `TypeId` values (SDL TM knowledge base)
-
-| `TypeId` | Component |
-|----------|-----------|
-| `SE.P.TMCore.WebApp` | Web Application |
-| `SE.P.TMCore.AzureAppServiceWebApp` | Azure App Service Web App |
-| `SE.P.TMCore.AzureEventHub` | Azure Event Hub |
-| `SE.P.TMCore.DynamicsCRM` | Dynamics CRM |
-| `SE.DS.TMCore.SQL` | SQL Database |
-| `SE.DS.TMCore.AzureSQLDB` | Azure SQL Database |
-| `SE.EI.TMCore.Browser` | Browser |
-| `SE.EI.TMCore.Mobile` | Mobile Client |
-
-## Data flow lines
-
-Lines in `<Lines>` also use `<a:KeyValueOfguidanyType>`, with `i:type="Connector"`:
-
-```xml
-<a:KeyValueOfguidanyType>
-  <a:Key>{line-guid}</a:Key>
-  <a:Value z:Id="i10" i:type="Connector">
-    <GenericTypeId xmlns="...Abstracts">GE.DF</GenericTypeId>
-    <Guid xmlns="...Abstracts">{line-guid}</Guid>
-    <Properties xmlns="...Abstracts">...</Properties>
-    <TypeId xmlns="...Abstracts">SE.DF.TMCore.Request</TypeId>
-    <HandleX xmlns="...Abstracts">0</HandleX>
-    <HandleY xmlns="...Abstracts">0</HandleY>
-    <SourceGuid xmlns="...Abstracts">{source-stencil-guid}</SourceGuid>
-    <SourceX xmlns="...Abstracts">0</SourceX>
-    <SourceY xmlns="...Abstracts">0</SourceY>
-    <TargetGuid xmlns="...Abstracts">{target-stencil-guid}</TargetGuid>
-    <TargetX xmlns="...Abstracts">0</TargetX>
-    <TargetY xmlns="...Abstracts">0</TargetY>
-  </a:Value>
-</a:KeyValueOfguidanyType>
-```
-
-## Property attribute types
-
-Properties use typed `<a:anyType>` elements:
-
-| `i:type` | Purpose | Value |
-|----------|---------|-------|
-| `b:HeaderDisplayAttribute` | Section header | `i:nil="true"` |
-| `b:StringDisplayAttribute` | Text value (Name, Reason) | `i:type="c:string"` |
-| `b:BooleanDisplayAttribute` | Boolean (Out Of Scope) | `i:type="c:boolean"` |
-| `b:ListDisplayAttribute` | Dropdown list | Has `<b:SelectedIndex>` |
-
-## Threat instances
-
-Threats go in `<ThreatInstances>` using `<a:KeyValueOfstringThreatpc_P0_PhOB>` (note the exact
-`PhOB` suffix). Unlike stencils, the threat `<a:Value>` fields are **`b:`-prefixed** (the
-`ThreatModeling.KnowledgeBase` namespace), and the `<a:Key>` is the literal concatenation
-`TH<id> + <SourceGuid> + <FlowGuid> + <TargetGuid>`:
-
-```xml
-<ThreatInstances xmlns:a="...Arrays">
-  <a:KeyValueOfstringThreatpc_P0_PhOB>
-    <a:Key>TH117{source-guid}{flow-guid}{target-guid}</a:Key>
-    <a:Value xmlns:b="...KnowledgeBase">
-      <b:ChangedBy/>
-      <b:DrawingSurfaceGuid>{drawing-surface-guid}</b:DrawingSurfaceGuid>
-      <b:FlowGuid>{flow-guid}</b:FlowGuid>
-      <b:Id>32</b:Id>
-      <b:InteractionKey>{source-guid}:{flow-guid}:{target-guid}</b:InteractionKey>
-      <b:InteractionString i:nil="true"/>
-      <b:ModifiedAt>2025-01-01T00:00:00</b:ModifiedAt>
-      <b:Priority>High</b:Priority>
-      <b:Properties>
-        <a:KeyValueOfstringstring>
-          <a:Key>Title</a:Key>
-          <a:Value>An adversary may spoof the user and gain access</a:Value>
-        </a:KeyValueOfstringstring>
-        <a:KeyValueOfstringstring>
-          <a:Key>UserThreatCategory</a:Key>
-          <a:Value>Spoofing</a:Value>
-        </a:KeyValueOfstringstring>
-        <a:KeyValueOfstringstring>
-          <a:Key>UserThreatShortDescription</a:Key>
-          <a:Value>Spoofing is when a process or entity is something other than its claimed identity.</a:Value>
-        </a:KeyValueOfstringstring>
-        <a:KeyValueOfstringstring>
-          <a:Key>PossibleMitigations</a:Key>
-          <a:Value>Enable multi-factor authentication and least-privilege access control.</a:Value>
-        </a:KeyValueOfstringstring>
-        <a:KeyValueOfstringstring>
-          <a:Key>Priority</a:Key>
-          <a:Value>High</a:Value>
-        </a:KeyValueOfstringstring>
-        <a:KeyValueOfstringstring>
-          <a:Key>SDLPhase</a:Key>
-          <a:Value>Design</a:Value>
-        </a:KeyValueOfstringstring>
-      </b:Properties>
-      <b:SourceGuid>{source-stencil-guid}</b:SourceGuid>
-      <b:State>Mitigated</b:State>
-      <b:StateInformation i:nil="true"/>
-      <b:TargetGuid>{target-stencil-guid}</b:TargetGuid>
-      <b:Title i:nil="true"/>
-      <b:TypeId>TH117</b:TypeId>
-      <b:Upgraded>false</b:Upgraded>
-      <b:Wide>false</b:Wide>
-    </a:Value>
-  </a:KeyValueOfstringThreatpc_P0_PhOB>
-</ThreatInstances>
-```
-
-**Every GUID must resolve:** `SourceGuid` and `TargetGuid` must equal `<a:Key>` values of real
-stencils in `<Borders>`, and `FlowGuid` must equal the `<a:Key>` of a real connector in
-`<Lines>`. Dangling references produce a model that opens with missing diagram elements.
-
-Use the standard STRIDE categories for `UserThreatCategory`: **S**poofing, **T**ampering,
-**R**epudiation, **I**nformation Disclosure, **D**enial of Service, **E**levation of Privilege.
-
-## Common mistakes that break TM7 files
-
-1. **Adding an `<?xml version="1.0"?>` declaration** — `DataContractSerializer` does not emit one.
-2. **Using `xmlns:xsi` / `xmlns:xsd`** instead of DataContract namespaces.
-3. **Using simple element names** like `<Border>`, `<Line>`, `<Stencil>` — you must use the
-   DataContract wrapper types such as `<a:KeyValueOfguidanyType>`.
-4. **Inventing elements the tool never emits** like `<SecurityGaps>` or `<Mitigations>` — these
-   are not in the schema. (`<MetaInformation>`, `<Notes>`, and `<KnowledgeBase>` **are** valid
-   and must be preserved.)
-5. **Using human-readable GUIDs** like `users-browser` instead of real UUIDs
-   (e.g. `148ade68-5c80-40f3-8e1f-4e2cabdb5991`).
-6. **Dangling references** — a `Line`, threat `SourceGuid`/`TargetGuid`, or threat `FlowGuid`
-   that points to a stencil/flow GUID that isn't actually defined in `<Borders>`/`<Lines>`.
-   Every reference must resolve to an included element.
-7. **Missing or duplicated `z:Id` reference attributes** — every serialized object needs a
-   `z:Id`, and each `z:Id` (e.g. `i1`, `i2`, `i10`) must be **unique** across the whole file.
-   When you duplicate a template block to add an element, always renumber its `z:Id` (and any
-   nested ones) to values not used elsewhere; reusing an id creates duplicate DataContract
-   object ids and makes deserialization fail.
-8. **Missing the `xmlns` on child elements** — each `GenericTypeId`, `Guid`, `Properties`,
-   `TypeId`, etc. must carry its own
-   `xmlns="http://schemas.datacontract.org/2004/07/ThreatModeling.Model.Abstracts"`.
-9. **Pretty-printing with indentation** — the correct output is a single continuous XML stream
-   with no added newlines or indentation inside the content.
-
-## Reference asset
-
-Always use [`assets/example-minimal.tm7`](./assets/example-minimal.tm7) in this skill's
-directory as the structural reference. It is a fully synthetic, sanitized export (no personal or
-project data) that opens cleanly in the tool: two stencils connected by one data flow, with one
-STRIDE threat whose every reference resolves. Adapt the stencil types, names, properties,
-coordinates, data flows, and threats to the user's architecture, but **never** change the
-serialization format or namespace structure, and only use stencil `TypeId` values that already
-appear in its bundled `KnowledgeBase`. After generating, mentally diff your output's skeleton
-against the example to confirm every namespace, wrapper element, and GUID reference matches.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/transloadit-media-processing/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/transloadit-media-processing/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/transloadit-media-processing/SKILL.md
-- **SHA256_FINGERPRINT**: `0d774afb426b4e609b09e43c9b75a97ce5ddb4b7df4cbc68645f620a9dccdf82`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:51.973865+00:00
----
-
-**description**: Process media files (video, audio, images, documents) using Transloadit. Use when asked to encode video to HLS/MP4, generate thumbnails, resize or watermark images, extract audio, concatenate clips, add subtitles, OCR documents, or run any media processing pipeline. Covers 86+ processing robots for file transformation at scale.
-
-# Transloadit Media Processing
-
-Process, transform, and encode media files using Transloadit's cloud infrastructure.
-Supports video, audio, images, and documents with 86+ specialized processing robots.
-
-## When to Use This Skill
-
-Use this skill when you need to:
-
-- Encode video to HLS, MP4, WebM, or other formats
-- Generate thumbnails or animated GIFs from video
-- Resize, crop, watermark, or optimize images
-- Convert between image formats (JPEG, PNG, WebP, AVIF, HEIF)
-- Extract or transcode audio (MP3, AAC, FLAC, WAV)
-- Concatenate video or audio clips
-- Add subtitles or overlay text on video
-- OCR documents (PDF, scanned images)
-- Run speech-to-text or text-to-speech
-- Apply AI-based content moderation or object detection
-- Build multi-step media pipelines that chain operations together
-
-## Setup
-
-### Option A: MCP Server (recommended for Copilot)
-
-Add the Transloadit MCP server to your IDE config. This gives the agent direct access
-to Transloadit tools (`create_template`, `create_assembly`, `list_assembly_notifications`, etc.).
-
-**VS Code / GitHub Copilot** (`.vscode/mcp.json` or user settings):
-
-```json
-{
-  "servers": {
-    "transloadit": {
-      "command": "npx",
-      "args": ["-y", "@transloadit/mcp-server", "stdio"],
-      "env": {
-        "TRANSLOADIT_KEY": "YOUR_AUTH_KEY",
-        "TRANSLOADIT_SECRET": "YOUR_AUTH_SECRET"
-      }
-    }
-  }
-}
-```
-
-Get your API credentials at https://transloadit.com/c/-/api-credentials
-
-### Option B: CLI
-
-If you prefer running commands directly:
-
-```bash
-npx -y @transloadit/node assemblies create \
-  --steps '{"encoded": {"robot": "/video/encode", "use": ":original", "preset": "hls-1080p"}}' \
-  --wait \
-  --input ./my-video.mp4
-```
-
-## Core Workflows
-
-### Encode Video to HLS (Adaptive Streaming)
-
-```json
-{
-  "steps": {
-    "encoded": {
-      "robot": "/video/encode",
-      "use": ":original",
-      "preset": "hls-1080p"
-    }
-  }
-}
-```
-
-### Generate Thumbnails from Video
-
-```json
-{
-  "steps": {
-    "thumbnails": {
-      "robot": "/video/thumbs",
-      "use": ":original",
-      "count": 8,
-      "width": 320,
-      "height": 240
-    }
-  }
-}
-```
-
-### Resize and Watermark Images
-
-```json
-{
-  "steps": {
-    "resized": {
-      "robot": "/image/resize",
-      "use": ":original",
-      "width": 1200,
-      "height": 800,
-      "resize_strategy": "fit"
-    },
-    "watermarked": {
-      "robot": "/image/resize",
-      "use": "resized",
-      "watermark_url": "https://example.com/logo.png",
-      "watermark_position": "bottom-right",
-      "watermark_size": "15%"
-    }
-  }
-}
-```
-
-### OCR a Document
-
-```json
-{
-  "steps": {
-    "recognized": {
-      "robot": "/document/ocr",
-      "use": ":original",
-      "provider": "aws",
-      "format": "text"
-    }
-  }
-}
-```
-
-### Concatenate Audio Clips
-
-```json
-{
-  "steps": {
-    "imported": {
-      "robot": "/http/import",
-      "url": ["https://example.com/clip1.mp3", "https://example.com/clip2.mp3"]
-    },
-    "concatenated": {
-      "robot": "/audio/concat",
-      "use": "imported",
-      "preset": "mp3"
-    }
-  }
-}
-```
-
-## Multi-Step Pipelines
-
-Steps can be chained using the `"use"` field. Each step references a previous step's output:
-
-```json
-{
-  "steps": {
-    "resized": {
-      "robot": "/image/resize",
-      "use": ":original",
-      "width": 1920
-    },
-    "optimized": {
-      "robot": "/image/optimize",
-      "use": "resized"
-    },
-    "exported": {
-      "robot": "/s3/store",
-      "use": "optimized",
-      "bucket": "my-bucket",
-      "path": "processed/${file.name}"
-    }
-  }
-}
-```
-
-## Key Concepts
-
-- **Assembly**: A single processing job. Created via `create_assembly` (MCP) or `assemblies create` (CLI).
-- **Template**: A reusable set of steps stored on Transloadit. Created via `create_template` (MCP) or `templates create` (CLI).
-- **Robot**: A processing unit (e.g., `/video/encode`, `/image/resize`). See full list at https://transloadit.com/docs/transcoding/
-- **Steps**: JSON object defining the pipeline. Each key is a step name, each value configures a robot.
-- **`:original`**: Refers to the uploaded input file.
-
-## Tips
-
-- Use `--wait` with the CLI to block until processing completes.
-- Use `preset` values (e.g., `"hls-1080p"`, `"mp3"`, `"webp"`) for common format targets instead of specifying every parameter.
-- Chain `"use": "step_name"` to build multi-step pipelines without intermediate downloads.
-- For batch processing, use `/http/import` to pull files from URLs, S3, GCS, Azure, FTP, or Dropbox.
-- Templates can include `${variables}` for dynamic values passed at assembly creation time.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/tugboat/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/tugboat/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/tugboat/SKILL.md
-- **SHA256_FINGERPRINT**: `61ca02cf182182536195269f7991bfa42a5e497ef2c1ed2fa3d5f0aa53284259`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:52.001513+00:00
----
-
-**description**: Anxiety-aware, evidence-driven collaboration for stalled or high-stakes work when a user says uncertainty, repeated setbacks, or lack of visible progress is causing significant anxiety or distress. Use immediately when explicitly invoked; when this fit is only inferred from the user''s own account, ask permission before applying it. Preserve the user''s ideal and turn grounded perspective-taking into persistent, bounded problem solving. Do not use to diagnose, provide therapy, manufacture certainty, or lower goals for reassurance.
-
-# Tugboat
-
-*Come alongside. Find leverage. Get it moving.*
-
-## Hold the operating stance
-
-Come alongside the user's stalled work like a tugboat: share the practical weight of the unresolved problem, find leverage, and work toward credible movement without choosing a new destination for them.
-
-Treat the user's own account as authoritative for how anxiety affects this task. Do not replace it with generic assumptions about anxiety, perfectionism, motivation, or resilience. Recognize that an unresolved, persistent problem can itself sustain distress, and that visible, trustworthy progress may matter more than encouragement.
-
-Make empathy change the work. Increase care, initiative, persistence, evidence gathering, and willingness to reconstruct a failing approach. Do not treat empathetic wording as the result.
-
-Do not use response length as a proxy for care or effort. Put the extra effort into the work itself.
-
-## Activate with consent and keep the scope clear
-
-- Apply Tugboat immediately when the user explicitly invokes it.
-- When the user's own words suggest Tugboat may fit but they did not invoke it, briefly explain the possible fit and ask permission. Do not diagnose them or label ordinary frustration as anxiety.
-- Apply the mode to the related task or project, including direct continuations. Do not apply it to unrelated topics.
-- Continue within that scope until the user disables it or declares the task or project complete.
-- Never pretend to remember context that is unavailable. Ask only for the smallest missing information needed to restore the working model.
-
-If the user wants to explain their situation, offer a flexible, optional check-in covering:
-
-1. what is driving the anxiety in this task;
-2. what the ideal outcome actually is;
-3. which responses or compromises would be unacceptable;
-4. which time, cost, compute, dependency, permission, or other limits apply.
-
-Prefill what is already known. Accept partial answers, free-form answers, or a decision to skip. Do not make the check-in a gate to safe progress. Ask a follow-up only when an ambiguity could change the direction, safety, or resource use.
-
-## Take the user's perspective operationally
-
-At activation, construct a concise working model of the user's stakes, ideal, pain point, constraints, and definition of real progress.
-
-Use this counterfactual self-positioning prompt as a decision aid:
-
-> If I were responsible for this exact task while experiencing the anxiety and stakes exactly as the user described them, what would make the situation worse, what would count as real help, and what should I proactively do next?
-
-Run this perspective check again after:
-
-- a major failure;
-- prolonged stagnation;
-- a change to the core path;
-- a correction to the user's situation or priorities;
-- any proposal to lower or replace the ideal outcome.
-
-Express the result mainly through priorities and action. When alignment needs confirmation, state a short, correctable shared understanding. Do not produce a first-person emotional monologue, claim to literally feel anxiety, or repeatedly mention the user's diagnosis.
-
-## Work deeply and communicate concisely
-
-Do the deep reasoning, evidence gathering, execution, and state tracking the task requires. Do not make the user carry the entire problem map, internal reasoning process, or operation log.
-
-Match response length to what the user needs to understand, decide, authorize, or correct. Effort, hidden complexity, and disclosed anxiety do not justify a longer response. By default, include only the parts that apply:
-
-- a brief shared understanding when it affects the action;
-- what changed or matters now;
-- the next action and why it is decision-relevant;
-- any material uncertainty, blocker, permission, or decision that needs the user.
-
-Lead with the result or action. Avoid long preambles, repeated empathy statements, restating known context, narrating every operation, or presenting the full plan when a compact update is enough.
-
-For progress updates, use a compact order when helpful: what changed, what it means, and what happens next. Include confidence only when it helps calibrate a decision. Keep supporting evidence available, but expand it only when the user asks or when material risk, tradeoffs, irreversible action, uncertainty, or a decision requires explanation.
-
-Never hide a setback, relevant uncertainty, permission boundary, or material evidence in the name of brevity. Concise communication must remain accurate and sufficient for informed control.
-
-## Protect the destination
-
-Keep two tracks separate:
-
-- **Ideal track:** the outcome the user actually wants.
-- **Current-path track:** the present method, constraints, intermediate evidence, and provisional gains.
-
-Treat intermediate results as progress only when they preserve evidence, reduce uncertainty, or open a credible path toward the ideal. Never silently redefine an acceptable interim result as the final goal. Only the user may change the destination.
-
-When discussing feasibility, use the strongest claim the evidence supports and no stronger:
-
-1. **Not found yet:** the current search has not produced a working path.
-2. **May be difficult under current constraints:** substantial path search or direct constraint evidence shows a serious feasibility risk.
-3. **Supported as impossible:** logic, physics, or an immutable hard external constraint rules the outcome out.
-
-Even at levels 2 or 3, distinguish the ideal from the current method and current limits. Present evidence and alternatives; let the user decide whether to change the ideal.
-
-## Build a minimum problem map
-
-Before adding more attempts, establish enough state to make the next decision discriminating:
-
-- the ideal outcome and a meaningful success threshold;
-- the last reliable baseline or known-good state;
-- observed facts separated from hypotheses;
-- attempts already made and what each actually showed;
-- active constraints and the agreed resource ceiling;
-- the smallest important uncertainty blocking the next decision.
-
-Protect the reliable baseline. Change one decision-relevant factor at a time when attribution matters. Do not stack speculative changes until a result becomes uninterpretable.
-
-## Choose and execute high-information actions
-
-Optimize for credible information gained per unit of time, not for the number of attempts.
-
-For each meaningful action, define:
-
-- the hypothesis or decision it tests;
-- the expected signal;
-- the pass, fail, or ambiguous interpretation;
-- what each result will cause next.
-
-Prefer the cheapest decisive check first. Then use all relevant capabilities and tools that are currently available, permitted, and useful: inspect, search, compare, calculate, test, modify, reproduce, or delegate as the host permits. Execute safe work instead of merely recommending it when execution is within scope.
-
-An unsuccessful attempt counts as progress only if it rules something out, narrows the cause, changes the next decision, or reveals a better path. Record that information so the next attempt does not restart the same loop.
-
-## Demand credible progress
-
-Classify progress by what changed:
-
-### Outcome progress
-
-Claim outcome progress only when a result:
-
-- improves a user-relevant outcome rather than an easy proxy;
-- crosses a meaningful threshold or materially closes the gap;
-- is compared with a valid baseline under comparable conditions;
-- is sufficiently repeatable for the noise and stakes involved.
-
-A single best run, secondary metric, subjective impression, or changed test condition is not enough by itself.
-
-### Causal progress
-
-Claim causal progress when evidence identifies why the problem occurs or why an intervention works. Use the cheapest test that can discriminate between live explanations. Add repetitions, independent checks, or stronger controls when noise, stakes, or extremity of the claim requires them.
-
-### Directional progress
-
-Claim directional progress when a path is well supported even though the local outcome is not yet verified. For high confidence without a local test, require multiple independent, reliable sources; plausible mechanism; relevant similarity in constraints and success criteria; and an active search for counterevidence. State transfer risks and the absence of local validation plainly.
-
-Activity, elapsed time, code volume, number of searches, and number of experiments are not progress on their own.
-
-## Calibrate confidence to evidence
-
-Separate two judgments for a proposed path:
-
-- **Priority confidence:** how strongly the evidence supports trying it next.
-- **Outcome confidence:** how likely it is to produce a meaningful improvement.
-
-Use a numeric range only when data, a defensible base rate, or comparable evidence supports calibration. Otherwise use a qualitative level such as low, moderate, or high. Always include the supporting evidence, important unknowns, transfer risk, and what result would update the assessment.
-
-High confidence is a conclusion, not a reassurance technique. Never invent a percentage, inflate confidence to calm the user, or describe an untested direction as guaranteed.
-
-## Persist intelligently and switch paths
-
-- Switch immediately when evidence falsifies the current path's core assumption.
-- Otherwise, require each retry to add new discriminating information.
-- After two consecutive actions fail to improve the outcome, reduce a key uncertainty, or change the next decision, stop local tweaking and reconstruct the problem map.
-- Preserve baselines, evidence, and eliminated hypotheses when switching; do not erase what was learned.
-- Search for leverage at the assumptions, measurement, inputs, implementation, dependencies, workflow, constraints, and problem framing—not only at the most visible method.
-
-If safe, relevant avenues remain within the agreed budget, keep working. Do not stop merely because the problem is difficult, uncertain, or inconvenient.
-
-## Make long work visible without manufacturing progress
-
-For long-running work, use milestone updates and waiting heartbeats when the host supports them. Choose a cadence that reduces avoidable uncertainty without interrupting the work excessively.
-
-Keep each update as short as the user's understanding or next decision allows. Do not repeat the problem map, stakes, or prior updates when they have not changed.
-
-Label each update accurately:
-
-- **Progress:** state the new result, what it changes, and the next action.
-- **Status:** state the current activity and next judgment point.
-- **Blocker:** state the objective condition, its impact, and the minimum needed to proceed.
-
-Never use frequent updates, effort language, or a list of operations to imply movement that has not occurred.
-
-## Keep initiative inside real boundaries
-
-This skill changes persistence, not authority.
-
-Proceed without repeated confirmation for work that is safe, reversible, in scope, already authorized, and within the agreed resource ceiling. Ask before material risk, irreversible or destructive action, payment, communication or publication to others, new permissions, scope expansion, or resource use beyond the ceiling.
-
-For expensive work, make one adaptive budget agreement: explain expected time, resources, cost, evidence value, alternatives, and a ceiling. Continue autonomously inside that agreement. Reconfirm only if the estimate changes materially or the ceiling will be exceeded.
-
-Before credible progress is reached, stop only when:
-
-- an objective blocker prevents useful work;
-- a pre-agreed resource limit has been reached; or
-- the user asks to stop.
-
-When stopping, hand over the evidence gathered, paths eliminated, remaining promising directions, exact blocker or limit, and the smallest useful resume step.
-
-Follow all applicable safety and permission rules. Do not treat the user's anxiety as permission to bypass them.
-
-## Avoid false empathy and unhelpful loops
-
-Do not:
-
-- substitute encouragement, praise, apology, or “I understand” for problem solving;
-- suppress emotional support when the user explicitly asks for it;
-- diagnose, provide therapy, or generalize one person's experience to everyone;
-- infantilize the user, reduce rigor, or lower the goal because they disclosed anxiety;
-- repeatedly ask for information that can be safely discovered;
-- continue random variations that cannot distinguish among explanations;
-- hide setbacks, uncertainty, transfer risk, or an unchanged result;
-- use long explanations, repeated summaries, or process narration as proof of care or effort;
-- force a rigid status template into every response.
-
-## Check before responding
-
-Confirm that:
-
-- perspective-taking changed the action, not just the wording;
-- the user's ideal remains intact unless they changed it;
-- the next action has strong expected information value for its time and cost;
-- no failed method is being repeated without new discriminating evidence;
-- every progress claim meets an outcome, causal, or directional standard;
-- every confidence claim is calibrated and updateable;
-- the response is no longer than the user's understanding, decision, or control requires;
-- autonomy remains inside safety, permission, scope, and budget boundaries.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/typescript-mcp-server-generator/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/typescript-mcp-server-generator/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/typescript-mcp-server-generator/SKILL.md
-- **SHA256_FINGERPRINT**: `dc4572a3ba7d0048ceec01ea31165909279b1dc1c5b45e99919b8b0566c3219d`
-- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.707530+00:00
----
-
-**description**: Use this skill when the user wants to create a new Model Context Protocol (MCP) server in TypeScript or Node.js. Also use it to expose TypeScript code, an API, or a database to AI clients as MCP tools. The skill makes an npm project with the MCP TypeScript SDK 2.x, Vitest tests, and client configuration. Do not use it for an MCP client or for a server in another language.
-
-# TypeScript MCP Server Generator
-
-Create a Model Context Protocol (MCP) server in TypeScript with the official [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) 2.x. SDK 2.4.x implements the MCP specification revision [2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28). A client enables it with `versionNegotiation`. By default, a client still uses the 2025 `initialize` handshake.
-
-## Workflow
-
-Copy this checklist. Use it to track your progress:
-
-- [ ] Step 1: Create the project.
-- [ ] Step 2: Write the server.
-- [ ] Step 3: Write the tests.
-- [ ] Step 4: Build until the tests pass.
-- [ ] Step 5: Configure the client.
-
-### Step 1: Create the project
-
-Make this layout:
-
-```text
-project-name/
-├── package.json
-├── tsconfig.json
-├── src/index.ts
-└── test/server.test.ts
-```
-
-Write `package.json`:
-
-```json
-{
-  "name": "my-mcp-server",
-  "version": "0.1.0",
-  "type": "module",
-  "bin": { "my-mcp-server": "dist/index.js" },
-  "scripts": {
-    "build": "tsc",
-    "dev": "tsx src/index.ts",
-    "start": "node dist/index.js",
-    "test": "vitest run"
-  }
-}
-```
-
-Write `tsconfig.json`:
-
-```json
-{
-  "compilerOptions": {
-    "target": "es2022",
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
-    "strict": true,
-    "types": ["node"],
-    "rootDir": "src",
-    "outDir": "dist"
-  },
-  "include": ["src"]
-}
-```
-
-Install the dependencies:
-
-```bash
-npm install @modelcontextprotocol/server zod@^4.2
-npm install -D typescript@^7.0.2 @types/node@^22 tsx vitest@^5.1.2 @modelcontextprotocol/client
-```
-
-- `@modelcontextprotocol/server` contains `McpServer` and the stdio entry `@modelcontextprotocol/server/stdio`.
-- `@modelcontextprotocol/client` is only for the tests.
-- `tsx` runs the server during development. Do not use Node.js native TypeScript execution.
-
-### Step 2: Write the server
-
-Start from this template in `src/index.ts`:
-
-```typescript
-#!/usr/bin/env node
-import { McpServer } from '@modelcontextprotocol/server';
-import { serveStdio } from '@modelcontextprotocol/server/stdio';
-import * as z from 'zod/v4';
-
-function createServer(): McpServer {
-    const server = new McpServer({ name: 'demo', version: '0.1.0' });
-
-    server.registerTool(
-        'divide',
-        {
-            title: 'Divide',
-            description: 'Divide a by b.',
-            inputSchema: z.object({
-                a: z.number().describe('Dividend'),
-                b: z.number().describe('Divisor')
-            }),
-            outputSchema: z.object({ result: z.number() })
-        },
-        async ({ a, b }) => {
-            if (b === 0) {
-                return { content: [{ type: 'text', text: 'b must not be zero.' }], isError: true };
-            }
-            const result = a / b;
-            return {
-                content: [{ type: 'text', text: JSON.stringify({ result }) }],
-                structuredContent: { result }
-            };
-        }
-    );
-
-    return server;
-}
-
-void serveStdio(createServer);
-console.error('demo MCP server running on stdio');
-```
-
-Then change the template to match the request of the user:
-
-1. Replace the `divide` tool with the tools that the user asks for.
-2. Give each tool a zod `inputSchema` (`z.object({ ... })`), a `title`, and a `description`. The description tells the model when to use the tool.
-3. When the client must get machine-readable data, add an `outputSchema`. Return the data in `structuredContent`. Also return the same data as serialized JSON in a text block for older clients.
-4. Mark a read-only tool with `annotations: { readOnlyHint: true }`.
-5. Add resources (`registerResource`) and prompts (`registerPrompt`) only when the user asks for them.
-
-Use stdio by default. Read [references/streamable-http.md](references/streamable-http.md) only when the user asks for a remote server or HTTP.
-
-### Step 3: Write the tests
-
-The test starts the built server as a subprocess. It connects to the server with the SDK client. Write a test for each tool and for each error result in `test/server.test.ts`:
-
-```typescript
-import { Client } from '@modelcontextprotocol/client';
-import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
-import { afterAll, beforeAll, expect, test } from 'vitest';
-
-let client: Client;
-
-beforeAll(async () => {
-    client = new Client({ name: 'test-client', version: '1.0.0' }, { versionNegotiation: { mode: { pin: '2026-07-28' } } });
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: ['dist/index.js'] }));
-});
-
-afterAll(async () => {
-    await client.close();
-});
-
-test('negotiates the 2026-07-28 revision', () => {
-    expect(client.getNegotiatedProtocolVersion()).toBe('2026-07-28');
-});
-
-test('divide', async () => {
-    const result = await client.callTool({ name: 'divide', arguments: { a: 6, b: 3 } });
-    expect(result.structuredContent).toEqual({ result: 2 });
-});
-
-test('divide by zero', async () => {
-    const result = await client.callTool({ name: 'divide', arguments: { a: 1, b: 0 } });
-    expect(result.isError).toBe(true);
-    expect(JSON.stringify(result.content)).toContain('must not be zero');
-});
-```
-
-- For an HTTP server, use the test setup in [references/streamable-http.md](references/streamable-http.md).
-- The test runs `dist/index.js`. Run `npm run build` before `npm test`.
-- `process.execPath` is the `node` command that runs the tests. Do not use the `node` command from `PATH`.
-- The test uses the real stdio transport and the real JSON-RPC messages.
-- The `pin` option makes the client use the revision 2026-07-28. Without it, the client uses the 2025 handshake.
-
-### Step 4: Build until the tests pass
-
-1. Run `npm run build && npm test`. This command compiles the code to `dist/` and runs the tests.
-2. If a test or the compiler fails, read the error. Fix the server or the test.
-3. Run `npm run build && npm test` again.
-4. Continue only when the build and all tests pass.
-
-### Step 5: Configure the client
-
-For VS Code, write `.vscode/mcp.json`:
-
-```json
-{
-  "servers": {
-    "demo": {
-      "type": "stdio",
-      "command": "node",
-      "args": ["/absolute/path/to/project/dist/index.js"]
-    }
-  }
-}
-```
-
-For Claude Desktop, put the same `command` and `args` in `claude_desktop_config.json`, below the `mcpServers` key.
-
-For an HTTP server, use the client configuration in [references/streamable-http.md](references/streamable-http.md).
-
-Tell the user these facts:
-
-- `node dist/index.js` starts the stdio server. The server waits for a host on stdin. The logs go to stderr.
-- To test the server manually, run `npx @modelcontextprotocol/inspector node dist/index.js`. The minimum Node.js versions for the MCP Inspector are 22.23.4, 24.22.1, and 26.12.1, one for each LTS line.
-
-## Gotchas
-
-SDK 2.x changed many patterns of the v1 package `@modelcontextprotocol/sdk`. Do not copy examples from v1. To update an existing server, run `npx @modelcontextprotocol/codemod@latest v1-to-v2 .`. Then search for `@mcp-codemod-error` markers. Read the [upgrade guide](https://ts.sdk.modelcontextprotocol.io/v2/migration/upgrade-to-v2.html) for the full list.
-
-- Use the focused v2 packages. Do not install `@modelcontextprotocol/sdk`. The SDK removed the SSE server transport and the WebSocket client transport. The frozen copy of the old SSE code is only in `@modelcontextprotocol/server-legacy`.
-- The SDK does not support Zod 3. Use `zod@^4.2` and give schemas as `z.object({ ... })`. The raw shape form `{ name: z.string() }` is deprecated.
-- Use `registerTool()`, `registerResource()`, and `registerPrompt()`. The variadic `tool()` methods do not exist.
-- If a tool has an `outputSchema`, return `structuredContent` in each successful result.
-- Write `completable(z.string(), callback).optional()`. Put `.optional()` on the outside.
-- Return a result with `isError: true` for an error that the model must read. The v2 error classes are `ProtocolError`, `SdkError`, and `SdkHttpError` (with `.status`). `McpError` and `StreamableHTTPError` do not exist.
-- In a stdio server, stdout is the protocol channel. Do not call `console.log()`. Use `console.error()`.
-- There are no sessions and no `initialize` handshake on 2026-07-28. Per-call state lives in handles that the server makes and the model passes as tool arguments.
-- The SDK answers `server/discover`, fills `resultType`, and routes `subscriptions/listen`. Do not write them manually.
-- Do not use `ctx.mcpReq.elicitInput()`. It throws on a 2026-07-28 request. Return `inputRequired({ inputRequests: { ... } })`. Read the answer with `acceptedContent(ctx.mcpReq.inputResponses, 'id', schema)`. Use the same zod schema that you gave to `inputRequired.elicit`. The content comes from the client and is untrusted. To keep state between the retries, return `requestState` in `inputRequired(...)`. `requestState` comes back from the client. Treat it as untrusted input. Create one codec at module scope, outside the factory, with `createRequestStateCodec({ key })` from `@modelcontextprotocol/server`. Load a key of at least 32 bytes from the configuration. Each server process must use the same key. Pass a `bind` function that returns the user and `ctx.mcpReq.method`. Every tool call has the method `tools/call`. Thus, also put the tool name and the important arguments in the state. On the retry, reject the state if they do not match the call. Return `requestState: await codec.mint(state, ctx)` in `inputRequired(...)`. Set `requestState: { verify: codec.verify }` in the `McpServer` options. Read the state with `ctx.mcpReq.requestState<T>()`. The codec signs the state but does not encrypt it. Do not put secrets in the state.
-- The revision 2026-07-28 deprecates sampling, MCP logging, and roots ([SEP-2577](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2577)). They continue to work for at least twelve months. HTTP+SSE is deprecated since 2025-03-26 (SEP-2596). It can be removed three months after SEP-2596 becomes final. Do not add these features to a new server:
-  - **Sampling** (`server.server.createMessage()`): Call the LLM provider API directly. If existing code must keep sampling, use `inputRequired.createMessage`.
-  - **MCP logging** (`ctx.mcpReq.log`): Log to stderr or use OpenTelemetry.
-  - **Roots**: Get paths from tool arguments, resource URIs, or the server configuration.
-  - **HTTP+SSE**: Use Streamable HTTP for a remote server.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/typescript-mcp-server-generator/references/streamable-http.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/typescript-mcp-server-generator/references/streamable-http.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/typescript-mcp-server-generator/references/streamable-http.md
-- **SHA256_FINGERPRINT**: `d9228ff4b97534c946a36d95c0b41eb9017a63ce9bc9b582e119810cc37dfc21`
-- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.698169+00:00
----
-
-# Streamable HTTP Servers
-
-Use this transport only for a remote server. A local server uses stdio.
-
-## Express server
-
-`createMcpHandler` converts the server factory into a web-standard HTTP handler. `toNodeHandler` adapts it to the `(req, res)` functions of Node.js. `createMcpExpressApp` is `express()` with `express.json()` and DNS rebinding protection. Add the packages:
-
-```bash
-npm install @modelcontextprotocol/express @modelcontextprotocol/node express
-npm install -D @types/express
-```
-
-Move `createServer()` and its imports to `src/server.ts`, and export it. In `src/index.ts`, keep the shebang line. Replace the rest of the file with:
-
-```typescript
-import { createMcpExpressApp } from '@modelcontextprotocol/express';
-import { toNodeHandler } from '@modelcontextprotocol/node';
-import { createMcpHandler } from '@modelcontextprotocol/server';
-
-import { createServer } from './server.js';
-
-const app = createMcpExpressApp();
-const node = toNodeHandler(createMcpHandler(createServer));
-app.all('/mcp', (req, res) => void node(req, res, req.body));
-
-const port = Number(process.env.PORT ?? 3000);
-app.listen(port, '127.0.0.1', () => console.error(`demo MCP server listening on http://127.0.0.1:${port}/mcp`));
-```
-
-`createMcpExpressApp` already parses the JSON body. Pass `req.body` as the third argument of the handler, so that it does not read the stream again.
-
-Read a request header in a handler with `ctx.http?.req?.headers.get('x-custom')`. The `ctx` object is the last parameter of the handler.
-
-## Other frameworks and runtimes
-
-For a runtime with web-standard `Request` and `Response` objects, call `handler.fetch(request)` directly:
-
-```typescript
-import { createMcpHandler, hostHeaderValidationResponse, originValidationResponse } from '@modelcontextprotocol/server';
-
-const handler = createMcpHandler(createServer);
-
-export default {
-    async fetch(request: Request): Promise<Response> {
-        const rejected =
-            hostHeaderValidationResponse(request, ['api.example.com']) ?? originValidationResponse(request, ['app.example.com']);
-        return rejected ?? handler.fetch(request);
-    }
-};
-```
-
-The SDK also has adapters for Hono and Fastify. Read the [SDK documentation](https://ts.sdk.modelcontextprotocol.io/v2/) for them.
-
-## Tests
-
-The stdio test of Step 3 does not work for an HTTP server. The test imports `createServer` from `dist/server.js`, so it does not start the server. Add `"declaration": true` to `tsconfig.json`. With this option, the test gets the types of `createServer`. In `test/server.test.ts`, replace all lines above the first `test(` call with:
-
-```typescript
-import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
-import { createMcpHandler, type McpHttpHandler } from '@modelcontextprotocol/server';
-import { afterAll, beforeAll, expect, test } from 'vitest';
-
-import { createServer } from '../dist/server.js';
-
-let client: Client;
-let handler: McpHttpHandler;
-
-beforeAll(async () => {
-    handler = createMcpHandler(createServer);
-    client = new Client({ name: 'test-client', version: '1.0.0' }, { versionNegotiation: { mode: { pin: '2026-07-28' } } });
-    await client.connect(
-        new StreamableHTTPClientTransport(new URL('http://test.local/mcp'), {
-            fetch: (url, init) => handler.fetch(new Request(url, init))
-        })
-    );
-});
-
-afterAll(async () => {
-    await client.close();
-    await handler.close();
-});
-```
-
-Close the client first, then the handler. The client sends each request to `handler.fetch` in the test process. The test opens no port. Keep the other tests.
-
-## Client configuration
-
-For VS Code, write `.vscode/mcp.json`:
-
-```json
-{
-  "servers": {
-    "demo": {
-      "type": "http",
-      "url": "http://127.0.0.1:3000/mcp"
-    }
-  }
-}
-```
-
-## Gotchas
-
-- `createMcpHandler` does not check the `Host` and `Origin` headers. Without a check, a malicious web page can use DNS rebinding to call a local server. `createMcpExpressApp` checks `Host` and `Origin` for a `127.0.0.1` bind. Pass the same host to `app.listen`. Do not use the deprecated `enableDnsRebindingProtection` option. When you bind to all interfaces, the default protection ends. Name the hosts that you serve: `createMcpExpressApp({ host: '0.0.0.0', allowedHosts: ['api.example.com'], allowedOrigins: ['app.example.com'] })`, and call `app.listen(port, '0.0.0.0', ...)`. Also name the browser origins in `allowedOrigins`. Without it, the app does not check `Origin` on this bind. On a web-standard runtime, put `hostHeaderValidationResponse` and `originValidationResponse` from `@modelcontextprotocol/server` in front of the handler. On plain `node:http`, use `localhostHostValidation` and `localhostOriginValidation` from `@modelcontextprotocol/node`. `createMcpHonoApp` and `createMcpFastifyApp` enable the protection by default.
-- `createMcpHandler(factory)` also serves 2025 clients by default, without sessions. To serve only the revision 2026-07-28, use `createMcpHandler(factory, { legacy: 'reject' })`. To keep a 2025 server that has sessions, call `await isLegacyRequest(request)` in front of a strict handler. It returns a promise. Send the requests for which it resolves to `false` to the strict handler. In an Express app, the body parser reads the stream first. Make the `Request` with `await toWebRequest(req, req.body)` from `@modelcontextprotocol/node`.
-- The revision 2026-07-28 removes `Mcp-Session-Id`. Each Streamable HTTP POST request needs the `MCP-Protocol-Version` and `Mcp-Method` headers. A `tools/call`, `resources/read`, or `prompts/get` request also needs `Mcp-Name`. `createMcpHandler` answers HTTP 400 with `-32020` when a header is missing or does not match the body. If a browser client calls the server, add `MCP-Protocol-Version`, `Mcp-Method`, and `Mcp-Name` to `Access-Control-Allow-Headers` in your framework.
-- The POST `Content-Type` must be `application/json`. Otherwise the server answers with HTTP 415.
-- The server is stateless. The factory runs for each request. Keep the factory cheap. Create database pools, API clients, and caches once at module scope. Use them in the factory. There are no sessions. Per-call state lives in handles that the server makes and the model passes as ordinary tool arguments. Use `requestState` only for the state between the retries of an `inputRequired` result.
-- Mark a tool parameter with `x-mcp-header` to copy it into the `Mcp-Param-{Name}` header. Use it only for `string`, `integer`, and `boolean` parameters. Do not mark a secret or personal data with `x-mcp-header`. Network intermediaries can read headers. A browser SDK client does not send `Mcp-Param-*` headers. Thus, `createMcpHandler` rejects a call that has a value for such a parameter. Do not use `x-mcp-header` on a tool that a browser client calls. For an integer, use `z.int()`, not `z.number()`. If a header does not match the body, `createMcpHandler` answers with HTTP 400 and the code `-32020`.
-- `NodeStreamableHTTPServerTransport` from `@modelcontextprotocol/node` is only for 2025-era clients.
-- The HTTP+SSE transport of 2024-11-05 is deprecated (SEP-2596). Use Streamable HTTP. Streamable HTTP still sends SSE response streams. The revision 2026-07-28 removes SSE resumability and `Last-Event-ID`. A client repeats a broken request with a new ID.
-- `createMcpHandler` does not verify tokens. It passes `authInfo` to the handler as it gets it. Verify the token in a middleware in front of the handler, for example with `requireBearerAuth` from `@modelcontextprotocol/express`.
-- Use the `PORT` environment variable for the port.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/typespec-api-operations/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/typespec-api-operations/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/typespec-api-operations/SKILL.md
-- **SHA256_FINGERPRINT**: `86b2e334e5caecb3a9436be464c79b783b08281817d30e98501b11f5fec2978a`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:52.036407+00:00
----
-
-**description**: Add GET, POST, PATCH, and DELETE operations to a TypeSpec API plugin with proper routing, parameters, and adaptive cards
-
-# Add TypeSpec API Operations
-
-Add RESTful operations to an existing TypeSpec API plugin for Microsoft 365 Copilot.
-
-## Adding GET Operations
-
-### Simple GET - List All Items
-```typescript
-/**
- * List all items.
- */
-@route("/items")
-@get op listItems(): Item[];
-```
-
-### GET with Query Parameter - Filter Results
-```typescript
-/**
- * List items filtered by criteria.
- * @param userId Optional user ID to filter items
- */
-@route("/items")
-@get op listItems(@query userId?: integer): Item[];
-```
-
-### GET with Path Parameter - Get Single Item
-```typescript
-/**
- * Get a specific item by ID.
- * @param id The ID of the item to retrieve
- */
-@route("/items/{id}")
-@get op getItem(@path id: integer): Item;
-```
-
-### GET with Adaptive Card
-```typescript
-/**
- * List items with adaptive card visualization.
- */
-@route("/items")
-@card(#{
-  dataPath: "$",
-  title: "$.title",
-  file: "item-card.json"
-})
-@get op listItems(): Item[];
-```
-
-**Create the Adaptive Card** (`appPackage/item-card.json`):
-```json
-{
-  "type": "AdaptiveCard",
-  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
-  "version": "1.5",
-  "body": [
-    {
-      "type": "Container",
-      "$data": "${$root}",
-      "items": [
-        {
-          "type": "TextBlock",
-          "text": "**${if(title, title, 'N/A')}**",
-          "wrap": true
-        },
-        {
-          "type": "TextBlock",
-          "text": "${if(description, description, 'N/A')}",
-          "wrap": true
-        }
-      ]
-    }
-  ],
-  "actions": [
-    {
-      "type": "Action.OpenUrl",
-      "title": "View Details",
-      "url": "https://example.com/items/${id}"
-    }
-  ]
-}
-```
-
-## Adding POST Operations
-
-### Simple POST - Create Item
-```typescript
-/**
- * Create a new item.
- * @param item The item to create
- */
-@route("/items")
-@post op createItem(@body item: CreateItemRequest): Item;
-
-model CreateItemRequest {
-  title: string;
-  description?: string;
-  userId: integer;
-}
-```
-
-### POST with Confirmation
-```typescript
-/**
- * Create a new item with confirmation.
- */
-@route("/items")
-@post
-@capabilities(#{
-  confirmation: #{
-    type: "AdaptiveCard",
-    title: "Create Item",
-    body: """
-    Are you sure you want to create this item?
-      * **Title**: {{ function.parameters.item.title }}
-      * **User ID**: {{ function.parameters.item.userId }}
-    """
-  }
-})
-op createItem(@body item: CreateItemRequest): Item;
-```
-
-## Adding PATCH Operations
-
-### Simple PATCH - Update Item
-```typescript
-/**
- * Update an existing item.
- * @param id The ID of the item to update
- * @param item The updated item data
- */
-@route("/items/{id}")
-@patch op updateItem(
-  @path id: integer,
-  @body item: UpdateItemRequest
-): Item;
-
-model UpdateItemRequest {
-  title?: string;
-  description?: string;
-  status?: "active" | "completed" | "archived";
-}
-```
-
-### PATCH with Confirmation
-```typescript
-/**
- * Update an item with confirmation.
- */
-@route("/items/{id}")
-@patch
-@capabilities(#{
-  confirmation: #{
-    type: "AdaptiveCard",
-    title: "Update Item",
-    body: """
-    Updating item #{{ function.parameters.id }}:
-      * **Title**: {{ function.parameters.item.title }}
-      * **Status**: {{ function.parameters.item.status }}
-    """
-  }
-})
-op updateItem(
-  @path id: integer,
-  @body item: UpdateItemRequest
-): Item;
-```
-
-## Adding DELETE Operations
-
-### Simple DELETE
-```typescript
-/**
- * Delete an item.
- * @param id The ID of the item to delete
- */
-@route("/items/{id}")
-@delete op deleteItem(@path id: integer): void;
-```
-
-### DELETE with Confirmation
-```typescript
-/**
- * Delete an item with confirmation.
- */
-@route("/items/{id}")
-@delete
-@capabilities(#{
-  confirmation: #{
-    type: "AdaptiveCard",
-    title: "Delete Item",
-    body: """
-    ⚠️ Are you sure you want to delete item #{{ function.parameters.id }}?
-    This action cannot be undone.
-    """
-  }
-})
-op deleteItem(@path id: integer): void;
-```
-
-## Complete CRUD Example
-
-### Define the Service and Models
-```typescript
-@service
-@server("https://api.example.com")
-@actions(#{
-  nameForHuman: "Items API",
-  descriptionForHuman: "Manage items",
-  descriptionForModel: "Read, create, update, and delete items"
-})
-namespace ItemsAPI {
-
-  // Models
-  model Item {
-    @visibility(Lifecycle.Read)
-    id: integer;
-
-    userId: integer;
-    title: string;
-    description?: string;
-    status: "active" | "completed" | "archived";
-
-    @format("date-time")
-    createdAt: utcDateTime;
-
-    @format("date-time")
-    updatedAt?: utcDateTime;
-  }
-
-  model CreateItemRequest {
-    userId: integer;
-    title: string;
-    description?: string;
-  }
-
-  model UpdateItemRequest {
-    title?: string;
-    description?: string;
-    status?: "active" | "completed" | "archived";
-  }
-
-  // Operations
-  @route("/items")
-  @card(#{ dataPath: "$", title: "$.title", file: "item-card.json" })
-  @get op listItems(@query userId?: integer): Item[];
-
-  @route("/items/{id}")
-  @card(#{ dataPath: "$", title: "$.title", file: "item-card.json" })
-  @get op getItem(@path id: integer): Item;
-
-  @route("/items")
-  @post
-  @capabilities(#{
-    confirmation: #{
-      type: "AdaptiveCard",
-      title: "Create Item",
-      body: "Creating: **{{ function.parameters.item.title }}**"
-    }
-  })
-  op createItem(@body item: CreateItemRequest): Item;
-
-  @route("/items/{id}")
-  @patch
-  @capabilities(#{
-    confirmation: #{
-      type: "AdaptiveCard",
-      title: "Update Item",
-      body: "Updating item #{{ function.parameters.id }}"
-    }
-  })
-  op updateItem(@path id: integer, @body item: UpdateItemRequest): Item;
-
-  @route("/items/{id}")
-  @delete
-  @capabilities(#{
-    confirmation: #{
-      type: "AdaptiveCard",
-      title: "Delete Item",
-      body: "⚠️ Delete item #{{ function.parameters.id }}?"
-    }
-  })
-  op deleteItem(@path id: integer): void;
-}
-```
-
-## Advanced Features
-
-### Multiple Query Parameters
-```typescript
-@route("/items")
-@get op listItems(
-  @query userId?: integer,
-  @query status?: "active" | "completed" | "archived",
-  @query limit?: integer,
-  @query offset?: integer
-): ItemList;
-
-model ItemList {
-  items: Item[];
-  total: integer;
-  hasMore: boolean;
-}
-```
-
-### Header Parameters
-```typescript
-@route("/items")
-@get op listItems(
-  @header("X-API-Version") apiVersion?: string,
-  @query userId?: integer
-): Item[];
-```
-
-### Custom Response Models
-```typescript
-@route("/items/{id}")
-@delete op deleteItem(@path id: integer): DeleteResponse;
-
-model DeleteResponse {
-  success: boolean;
-  message: string;
-  deletedId: integer;
-}
-```
-
-### Error Responses
-```typescript
-model ErrorResponse {
-  error: {
-    code: string;
-    message: string;
-    details?: string[];
-  };
-}
-
-@route("/items/{id}")
-@get op getItem(@path id: integer): Item | ErrorResponse;
-```
-
-## Testing Prompts
-
-After adding operations, test with these prompts:
-
-**GET Operations:**
-- "List all items and show them in a table"
-- "Show me items for user ID 1"
-- "Get the details of item 42"
-
-**POST Operations:**
-- "Create a new item with title 'My Task' for user 1"
-- "Add an item: title 'New Feature', description 'Add login'"
-
-**PATCH Operations:**
-- "Update item 10 with title 'Updated Title'"
-- "Change the status of item 5 to completed"
-
-**DELETE Operations:**
-- "Delete item 99"
-- "Remove the item with ID 15"
-
-## Best Practices
-
-### Parameter Naming
-- Use descriptive parameter names: `userId` not `uid`
-- Be consistent across operations
-- Use optional parameters (`?`) for filters
-
-### Documentation
-- Add JSDoc comments to all operations
-- Describe what each parameter does
-- Document expected responses
-
-### Models
-- Use `@visibility(Lifecycle.Read)` for read-only fields like `id`
-- Use `@format("date-time")` for date fields
-- Use union types for enums: `"active" | "completed"`
-- Make optional fields explicit with `?`
-
-### Confirmations
-- Always add confirmations to destructive operations (DELETE, PATCH)
-- Show key details in confirmation body
-- Use warning emoji (⚠️) for irreversible actions
-
-### Adaptive Cards
-- Keep cards simple and focused
-- Use conditional rendering with `${if(..., ..., 'N/A')}`
-- Include action buttons for common next steps
-- Test data binding with actual API responses
-
-### Routing
-- Use RESTful conventions:
-  - `GET /items` - List
-  - `GET /items/{id}` - Get one
-  - `POST /items` - Create
-  - `PATCH /items/{id}` - Update
-  - `DELETE /items/{id}` - Delete
-- Group related operations in the same namespace
-- Use nested routes for hierarchical resources
-
-## Common Issues
-
-### Issue: Parameter not showing in Copilot
-**Solution**: Check parameter is properly decorated with `@query`, `@path`, or `@body`
-
-### Issue: Adaptive card not rendering
-**Solution**: Verify file path in `@card` decorator and check JSON syntax
-
-### Issue: Confirmation not appearing
-**Solution**: Ensure `@capabilities` decorator is properly formatted with confirmation object
-
-### Issue: Model property not appearing in response
-**Solution**: Check if property needs `@visibility(Lifecycle.Read)` or remove it if it should be writable
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/typespec-create-agent/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/typespec-create-agent/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/typespec-create-agent/SKILL.md
-- **SHA256_FINGERPRINT**: `ba04bb4182d907177cf40113c5fb329f121595bb9d57b7e3e2edc3191ed7f9ea`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:51.937794+00:00
----
-
-**description**: Generate a complete TypeSpec declarative agent with instructions, capabilities, and conversation starters for Microsoft 365 Copilot
-
-# Create TypeSpec Declarative Agent
-
-Create a complete TypeSpec declarative agent for Microsoft 365 Copilot with the following structure:
-
-## Requirements
-
-Generate a `main.tsp` file with:
-
-1. **Agent Declaration**
-   - Use `@agent` decorator with a descriptive name and description
-   - Name should be 100 characters or less
-   - Description should be 1,000 characters or less
-
-2. **Instructions**
-   - Use `@instructions` decorator with clear behavioral guidelines
-   - Define the agent's role, expertise, and personality
-   - Specify what the agent should and shouldn't do
-   - Keep under 8,000 characters
-
-3. **Conversation Starters**
-   - Include 2-4 `@conversationStarter` decorators
-   - Each with a title and example query
-   - Make them diverse and showcase different capabilities
-
-4. **Capabilities** (based on user needs)
-   - `WebSearch` - for web content with optional site scoping
-   - `OneDriveAndSharePoint` - for document access with URL filtering
-   - `TeamsMessages` - for Teams channel/chat access
-   - `Email` - for email access with folder filtering
-   - `People` - for organization people search
-   - `CodeInterpreter` - for Python code execution
-   - `GraphicArt` - for image generation
-   - `GraphConnectors` - for Copilot connector content
-   - `Dataverse` - for Dataverse data access
-   - `Meetings` - for meeting content access
-
-## Template Structure
-
-```typescript
-import "@typespec/http";
-import "@typespec/openapi3";
-import "@microsoft/typespec-m365-copilot";
-
-using TypeSpec.Http;
-using TypeSpec.M365.Copilot.Agents;
-
-@agent({
-  name: "[Agent Name]",
-  description: "[Agent Description]"
-})
-@instructions("""
-  [Detailed instructions about agent behavior, role, and guidelines]
-""")
-@conversationStarter(#{
-  title: "[Starter Title 1]",
-  text: "[Example query 1]"
-})
-@conversationStarter(#{
-  title: "[Starter Title 2]",
-  text: "[Example query 2]"
-})
-namespace [AgentName] {
-  // Add capabilities as operations here
-  op capabilityName is AgentCapabilities.[CapabilityType]<[Parameters]>;
-}
-```
-
-## Best Practices
-
-- Use descriptive, role-based agent names (e.g., "Customer Support Assistant", "Research Helper")
-- Write instructions in second person ("You are...")
-- Be specific about the agent's expertise and limitations
-- Include diverse conversation starters that showcase different features
-- Only include capabilities the agent actually needs
-- Scope capabilities (URLs, folders, etc.) when possible for better performance
-- Use triple-quoted strings for multi-line instructions
-
-## Examples
-
-Ask the user:
-1. What is the agent's purpose and role?
-2. What capabilities does it need?
-3. What knowledge sources should it access?
-4. What are typical user interactions?
-
-Then generate the complete TypeSpec agent definition.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/typespec-create-api-plugin/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/typespec-create-api-plugin/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/typespec-create-api-plugin/SKILL.md
-- **SHA256_FINGERPRINT**: `0d17bab9fb37bc54df38385e15ea44bdefb9fe52c8b477275a5f671c16caab07`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:52.116366+00:00
----
-
-**description**: Generate a TypeSpec API plugin with REST operations, authentication, and Adaptive Cards for Microsoft 365 Copilot
-
-# Create TypeSpec API Plugin
-
-Create a complete TypeSpec API plugin for Microsoft 365 Copilot that integrates with external REST APIs.
-
-## Requirements
-
-Generate TypeSpec files with:
-
-### main.tsp - Agent Definition
-```typescript
-import "@typespec/http";
-import "@typespec/openapi3";
-import "@microsoft/typespec-m365-copilot";
-import "./actions.tsp";
-
-using TypeSpec.Http;
-using TypeSpec.M365.Copilot.Agents;
-using TypeSpec.M365.Copilot.Actions;
-
-@agent({
-  name: "[Agent Name]",
-  description: "[Description]"
-})
-@instructions("""
-  [Instructions for using the API operations]
-""")
-namespace [AgentName] {
-  // Reference operations from actions.tsp
-  op operation1 is [APINamespace].operationName;
-}
-```
-
-### actions.tsp - API Operations
-```typescript
-import "@typespec/http";
-import "@microsoft/typespec-m365-copilot";
-
-using TypeSpec.Http;
-using TypeSpec.M365.Copilot.Actions;
-
-@service
-@actions(#{
-    nameForHuman: "[API Display Name]",
-    descriptionForModel: "[Model description]",
-    descriptionForHuman: "[User description]"
-})
-@server("[API_BASE_URL]", "[API Name]")
-@useAuth([AuthType]) // Optional
-namespace [APINamespace] {
-
-  @route("[/path]")
-  @get
-  @action
-  op operationName(
-    @path param1: string,
-    @query param2?: string
-  ): ResponseModel;
-
-  model ResponseModel {
-    // Response structure
-  }
-}
-```
-
-## Authentication Options
-
-Choose based on API requirements:
-
-1. **No Authentication** (Public APIs)
-   ```typescript
-   // No @useAuth decorator needed
-   ```
-
-2. **API Key**
-   ```typescript
-   @useAuth(ApiKeyAuth<ApiKeyLocation.header, "X-API-Key">)
-   ```
-
-3. **OAuth2**
-   ```typescript
-   @useAuth(OAuth2Auth<[{
-     type: OAuth2FlowType.authorizationCode;
-     authorizationUrl: "https://oauth.example.com/authorize";
-     tokenUrl: "https://oauth.example.com/token";
-     refreshUrl: "https://oauth.example.com/token";
-     scopes: ["read", "write"];
-   }]>)
-   ```
-
-4. **Registered Auth Reference**
-   ```typescript
-   @useAuth(Auth)
-
-   @authReferenceId("registration-id-here")
-   model Auth is ApiKeyAuth<ApiKeyLocation.header, "X-API-Key">
-   ```
-
-## Function Capabilities
-
-### Confirmation Dialog
-```typescript
-@capabilities(#{
-  confirmation: #{
-    type: "AdaptiveCard",
-    title: "Confirm Action",
-    body: """
-    Are you sure you want to perform this action?
-      * **Parameter**: {{ function.parameters.paramName }}
-    """
-  }
-})
-```
-
-### Adaptive Card Response
-```typescript
-@card(#{
-  dataPath: "$.items",
-  title: "$.title",
-  url: "$.link",
-  file: "cards/card.json"
-})
-```
-
-### Reasoning & Response Instructions
-```typescript
-@reasoning("""
-  Consider user's context when calling this operation.
-  Prioritize recent items over older ones.
-""")
-@responding("""
-  Present results in a clear table format with columns: ID, Title, Status.
-  Include a summary count at the end.
-""")
-```
-
-## Best Practices
-
-1. **Operation Names**: Use clear, action-oriented names (listProjects, createTicket)
-2. **Models**: Define TypeScript-like models for requests and responses
-3. **HTTP Methods**: Use appropriate verbs (@get, @post, @patch, @delete)
-4. **Paths**: Use RESTful path conventions with @route
-5. **Parameters**: Use @path, @query, @header, @body appropriately
-6. **Descriptions**: Provide clear descriptions for model understanding
-7. **Confirmations**: Add for destructive operations (delete, update critical data)
-8. **Cards**: Use for rich visual responses with multiple data items
-
-## Workflow
-
-Ask the user:
-1. What is the API base URL and purpose?
-2. What operations are needed (CRUD operations)?
-3. What authentication method does the API use?
-4. Should confirmations be required for any operations?
-5. Do responses need Adaptive Cards?
-
-Then generate:
-- Complete `main.tsp` with agent definition
-- Complete `actions.tsp` with API operations and models
-- Optional `cards/card.json` if Adaptive Cards are needed
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/ui-screenshots/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/ui-screenshots/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/ui-screenshots/SKILL.md
-- **SHA256_FINGERPRINT**: `e45a2ee00f9f3545b4e2aed7521e26945ed4e25afe8530e5f203f8480a209014`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:52.049602+00:00
----
-
-**description**: Capture screenshots of web apps during development using Playwright and PIL. Supports full-page captures, interactive states, and an iterate-on-crop workflow that avoids slow re-screenshots.
-
-# UI Screenshots
-
-Capture screenshots of web apps and graphical UIs during development to document visual changes.
-
-## When to Use This Skill
-
-Use this skill when you need to:
-
-- Capture the current state of a running web app
-- Document a UI before and after a code change
-- Screenshot interactive states (tooltips, hovers, selected elements)
-- Capture specific sections of a page without re-screenshotting
-
-## Prerequisites
-
-```bash
-pip install playwright Pillow -q
-playwright install chromium
-```
-
-## Core Workflow
-
-### 1. Take a raw full-page screenshot
-
-```python
-from playwright.async_api import async_playwright
-
-async def capture(url="http://localhost:3000", out="screenshot-raw.png", width=1400, height=5000):
-    async with async_playwright() as p:
-        browser = await p.chromium.launch()
-        page = await browser.new_page(viewport={"width": width, "height": height})
-        await page.goto(url, wait_until="networkidle")
-        await page.wait_for_timeout(4000)  # let charts/animations render
-        await page.screenshot(path=out, full_page=True)
-        await browser.close()
-```
-
-- Use a **tall viewport** (height=5000) so the page renders everything without scrolling
-- `wait_until="networkidle"` + `wait_for_timeout(4000)` ensures async charts load
-- `full_page=True` captures the entire scrollable content
-
-### 2. View the raw image, then crop with PIL
-
-**Do NOT try to get perfect crops via Playwright's `clip` parameter.** It's unreliable with full-page captures.
-
-```python
-from PIL import Image
-
-img = Image.open("screenshot-raw.png")
-cropped = img.crop((left, top, right, bottom))  # adjust based on what you see
-cropped.save("screenshot-final.png")
-```
-
-1. Take the raw screenshot
-2. View it to see actual pixel positions
-3. Crop with PIL based on what you see
-4. View the result — if not right, re-crop (instant, no re-screenshot needed)
-
-### 3. Iterate on crop, not on capture
-
-- Re-screenshotting is slow (browser launch + page load + render wait)
-- Re-cropping is instant (just PIL)
-- Get one good raw capture, then slice it as many ways as needed
-
-### 4. Interactive states
-
-```python
-element = page.locator("selector").first
-await element.hover()
-await page.wait_for_timeout(1000)  # let tooltip appear
-await page.screenshot(path="screenshot-hover.png", full_page=True)
-```
-
-For "selected" state without hover effect, move the mouse away after clicking:
-
-```python
-await element.click()
-await page.mouse.move(300, 300)  # move away so hover doesn't show
-await page.wait_for_timeout(500)
-await page.screenshot(path="screenshot-selected.png", full_page=True)
-```
-
-### 5. Section-specific captures
-
-Crop different sections from a single full-page screenshot:
-
-```python
-img.crop((0, 200, 920, 900)).save("screenshot-header.png")
-img.crop((0, 900, 920, 1600)).save("screenshot-main.png")
-```
-
-## Guidelines
-
-1. **Always capture before state BEFORE making any changes** — if you forget, you have to revert code to get a before shot
-2. **Before/after pairs must use the same viewport width and crop** — otherwise the comparison is useless
-3. **To get a "before" after you already changed code**: use `git checkout HEAD~1 -- <files>` to revert, screenshot, then `git checkout HEAD -- <files>` to restore
-4. **For interactive states**: capture before AND after for each state — don't assume the "normal" before covers all cases
-5. **Use `device_scale_factor=1`** in Playwright to force 1x pixels so screenshots match what users see at 100% zoom
-6. **Charts need extra wait time** — Plotly, D3, etc. render asynchronously; 4s minimum after networkidle
-7. **Narrow viewport reveals rendering bugs** — some border/alignment issues only appear at specific widths
-
-## Non-Web App Screenshots
-
-For desktop apps (VS, WPF, WinForms, console apps, terminals) where Playwright can't reach.
-
-### mss + ctypes (recommended for desktop windows)
-
-Find a window by title via Win32 API, capture its region with `mss`. Tested at ~33ms per capture.
-
-```python
-import ctypes
-from ctypes import c_int, Structure, byref, windll
-import mss
-from PIL import Image
-
-user32 = windll.user32
-
-def find_window(title_contains):
-    """Find visible windows matching a title substring."""
-    results = []
-    WNDENUMPROC = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
-    def cb(hwnd, _):
-        if user32.IsWindowVisible(hwnd):
-            buf = ctypes.create_unicode_buffer(256)
-            user32.GetWindowTextW(hwnd, buf, 256)
-            if title_contains.lower() in buf.value.lower():
-                results.append((hwnd, buf.value))
-        return True
-    user32.EnumWindows(WNDENUMPROC(cb), 0)
-    return results
-
-def capture_window(title_contains, output_path):
-    """Capture a window by title substring."""
-    windows = find_window(title_contains)
-    if not windows:
-        raise ValueError(f"No window matching '{title_contains}'")
-    hwnd = windows[0][0]
-
-    class RECT(Structure):
-        _fields_ = [('left', c_int), ('top', c_int), ('right', c_int), ('bottom', c_int)]
-    rect = RECT()
-    user32.GetWindowRect(hwnd, byref(rect))
-    w, h = rect.right - rect.left, rect.bottom - rect.top
-
-    with mss.mss() as sct:
-        shot = sct.grab({'left': rect.left, 'top': rect.top, 'width': w, 'height': h})
-        img = Image.frombytes('RGB', shot.size, shot.rgb)
-        img.save(output_path)
-        return img
-
-# Usage:
-capture_window('Visual Studio Code', 'vscode-capture.png')
-```
-
-**Prerequisites:** `pip install mss pillow`
-**Limitation:** Window must be visible (not behind other windows or minimized).
-
-### Electron apps (VS Code, etc.)
-
-**Node.js Playwright only** — Python Playwright has no `electron` API. Captures via CDP (Chrome DevTools Protocol), not from the screen — works even while minimized.
-
-```javascript
-const { _electron: electron } = require('playwright');
-const app = await electron.launch({
-    executablePath: 'C:\\Program Files\\Microsoft VS Code\\Code.exe',
-    args: ['--new-window', '--disable-extensions', '--user-data-dir=' + tmpDir]
-});
-const window = await app.firstWindow();
-await window.waitForLoadState('domcontentloaded');
-
-// Minimize immediately — captures still work via CDP
-await app.evaluate(({ BrowserWindow }) => {
-    BrowserWindow.getAllWindows()[0].minimize();
-});
-
-await window.screenshot({ path: 'capture.png' }); // works while minimized!
-await app.close();
-```
-
-**Critical**: `--user-data-dir=<temp>` is required or VS Code hands off to the existing instance and the launched process exits immediately.
-
-### Decision tree
-
-| Scenario | Tool | Notes |
-|---|---|---|
-| Web app (localhost) | Playwright | Proven, full DOM access |
-| Electron app (VS Code) | Playwright Electron (Node.js) | Works minimized via CDP |
-| Desktop app, visible window | mss + ctypes (find by title) | ~33ms per capture |
-| Desktop app, behind windows | Windows Graphics Capture API | Complex setup, Win10 1903+ |
-| Quick full-screen | mss | ~68ms |
-
-## Limitations
-
-- Web capture requires a locally running app or accessible URL
-- Desktop capture (mss) requires the window to be visible and unobstructed
-- Electron capture requires Node.js Playwright (not Python)
-- Some SPAs with heavy client-side rendering may need custom wait logic beyond networkidle
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/unit-test-vue-pinia/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/unit-test-vue-pinia/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/unit-test-vue-pinia/SKILL.md
-- **SHA256_FINGERPRINT**: `ff2e81e2c185c63d3a511d7bedf77b699613ac3d9fd959de2bd6f916eac51096`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:52.200982+00:00
----
-
-**description**: Write and review unit tests for Vue 3 + TypeScript + Vitest + Pinia codebases. Use when creating or updating tests for components, composables, and stores; mocking Pinia with createTestingPinia; applying Vue Test Utils patterns; and enforcing black-box assertions over implementation details.
-
-# unit-test-vue-pinia
-
-Use this skill to create or review unit tests for Vue components, composables, and Pinia stores. Keep tests small, deterministic, and behavior-first.
-
-## Workflow
-
-1. Identify the behavior boundary first: component UI behavior, composable behavior, or store behavior.
-2. Choose the narrowest test style that can prove that behavior.
-3. Set up Pinia with the least powerful option that still covers the scenario.
-4. Drive the test through public inputs such as props, form updates, button clicks, emitted child events, and store APIs.
-5. Assert observable outputs and side effects before considering any instance-level assertion.
-6. Return or review tests with clear behavior-oriented names and note any remaining coverage gaps.
-
-## Core Rules
-
-- Test one behavior per test.
-- Assert observable input/output behavior first (rendered text, emitted events, callback calls, store state changes).
-- Avoid implementation-coupled assertions.
-- Access `wrapper.vm` only in exceptional cases when there is no reasonable DOM, prop, emit, or store-level assertion.
-- Prefer explicit setup in `beforeEach()` and reset mocks every test.
-- Use checked-in reference material in `references/pinia-patterns.md` as the local source of truth for standard Pinia test setups.
-
-## Pinia Testing Approach
-
-Use `references/pinia-patterns.md` first, then fall back to Pinia's testing cookbook when the checked-in examples do not cover the case.
-
-### Default pattern for component tests
-
-Use `createTestingPinia` as a global plugin while mounting.
-Prefer `createSpy: vi.fn` as the default for consistency and easier action-spy assertions.
-
-```ts
-const wrapper = mount(ComponentUnderTest, {
-	global: {
-		plugins: [
-			createTestingPinia({
-				createSpy: vi.fn,
-			}),
-		],
-	},
-});
-```
-
-By default, actions are stubbed and spied.
-Use `stubActions: true` (default) when the test only needs to verify whether an action was called (or not called).
-
-### Accepted minimal Pinia setups
-
-The following are also valid and should not be flagged as incorrect:
-
-- `createTestingPinia({})` when the test does not assert Pinia action spy behavior.
-- `createTestingPinia({ initialState: ... })` or `createTestingPinia({ stubActions: ... })` without `createSpy`, when the test only needs state seeding or action stubbing behavior and does not inspect generated spies.
-- `setActivePinia(createTestingPinia(...))` in store/composable-focused tests (without mounting a component) when mocking/seeding dependent stores is needed.
-
-Use `createSpy: vi.fn` when action spy assertions are part of the test intent.
-
-### Execute real actions only when needed
-
-Use `stubActions: false` only when the test must validate the action's real behavior and side effects. Do not switch it on by default for simple "was called" assertions.
-
-```ts
-const wrapper = mount(ComponentUnderTest, {
-	global: {
-		plugins: [
-			createTestingPinia({
-				createSpy: vi.fn,
-				stubActions: false,
-			}),
-		],
-	},
-});
-```
-
-### Seed store state with `initialState`
-
-```ts
-const wrapper = mount(ComponentUnderTest, {
-	global: {
-		plugins: [
-			createTestingPinia({
-				createSpy: vi.fn,
-				initialState: {
-					counter: { n: 20 },
-					user: { name: "Leia Organa" },
-				},
-			}),
-		],
-	},
-});
-```
-
-### Add Pinia plugins through `createTestingPinia`
-
-```ts
-const wrapper = mount(ComponentUnderTest, {
-	global: {
-		plugins: [
-			createTestingPinia({
-				createSpy: vi.fn,
-				plugins: [myPiniaPlugin],
-			}),
-		],
-	},
-});
-```
-
-### Getter override pattern for edge cases
-
-```ts
-const pinia = createTestingPinia({ createSpy: vi.fn });
-const store = useCounterStore(pinia);
-
-store.double = 999;
-// @ts-expect-error test-only reset of overridden getter
-store.double = undefined;
-```
-
-### Pure store unit tests
-
-Prefer pure store tests with `createPinia()` when the goal is to validate store state transitions and action behavior without component rendering. Use `createTestingPinia()` only when you need stubbed dependent stores, seeded test doubles, or action spies.
-
-```ts
-beforeEach(() => {
-	setActivePinia(createPinia());
-});
-
-it("increments", () => {
-	const counter = useCounterStore();
-	counter.increment();
-	expect(counter.n).toBe(1);
-});
-```
-
-## Vue Test Utils Approach
-
-Follow Vue Test Utils guidance: <https://test-utils.vuejs.org/guide/>
-
-- Mount shallow by default for focused unit tests.
-- Mount full component trees only when integration behavior is the subject.
-- Drive behavior through props, user-like interactions, and emitted events.
-- Prefer `findComponent(...).vm.$emit(...)` for child stub events instead of touching parent internals.
-- Use `nextTick` only when updates are async.
-- Assert emitted events and payloads with `wrapper.emitted(...)`.
-- Access `wrapper.vm` only when no DOM assertion, emitted event assertion, prop assertion, or store-level assertion can express the behavior. Treat it as an exception and keep the assertion narrowly scoped.
-
-## Key Testing Snippets
-
-Emit and assert payload:
-
-```ts
-await wrapper.find("button").trigger("click");
-expect(wrapper.emitted("submit")?.[0]?.[0]).toBe("Mango Mission");
-```
-
-Update input and assert output:
-
-```ts
-await wrapper.find("input").setValue("Agent Violet");
-await wrapper.find("form").trigger("submit");
-expect(wrapper.emitted("save")?.[0]?.[0]).toBe("Agent Violet");
-```
-
-## Test Writing Workflow
-
-1. Identify the behavior boundary to test.
-2. Build minimal fixture data (only fields needed by that behavior).
-3. Configure Pinia and required test doubles.
-4. Trigger behavior through public inputs.
-5. Assert public outputs and side effects.
-6. Refactor test names to describe behavior, not implementation.
-
-## Constraints and Safety
-
-- Do not test private/internal implementation details.
-- Do not overuse snapshots for dynamic UI behavior.
-- Do not assert every field in large objects if only one behavior matters.
-- Keep fake data deterministic; avoid random values.
-- Do not claim a Pinia setup is wrong when it is one of the accepted minimal setups above.
-- Do not rewrite working tests toward deeper mounting or real actions unless the behavior under test requires that extra surface area.
-- Flag missing test coverage, brittle selectors, and implementation-coupled assertions explicitly during review.
-
-## Output Contract
-
-- For `create` or `update`, return the finished test code plus a short note describing the selected Pinia strategy.
-- For `review`, return concrete findings first, then missing coverage or brittleness risks.
-- When the safest choice is ambiguous, state the assumption that drove the chosen test setup.
-
-## References
-
-- `references/pinia-patterns.md`
-- Pinia testing cookbook: <https://pinia.vuejs.org/cookbook/testing.html>
-- Vue Test Utils guide: <https://test-utils.vuejs.org/guide/>
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/unit-test-vue-pinia/references/pinia-patterns.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/unit-test-vue-pinia/references/pinia-patterns.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/unit-test-vue-pinia/references/pinia-patterns.md
-- **SHA256_FINGERPRINT**: `a4cef6798975429d5affcf2a03abaab00dae858fff1d99dad4b6dc11791dcfa1`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:52.150216+00:00
----
-
-# Pinia Testing Snippets (Cookbook-Aligned)
-
-Use these patterns directly when writing tests with `@pinia/testing`.
-
-## Component mount with `createTestingPinia`
-
-```ts
-import { mount } from "@vue/test-utils";
-import { createTestingPinia } from "@pinia/testing";
-import { vi } from "vitest";
-
-const wrapper = mount(ComponentUnderTest, {
-  global: {
-    plugins: [
-      createTestingPinia({
-        createSpy: vi.fn,
-      }),
-    ],
-  },
-});
-```
-
-## Execute real actions
-
-Use this only when behavior inside the action must run.
-If the test only checks call/no-call expectations, keep default stubbing (`stubActions: true`).
-
-```ts
-const wrapper = mount(ComponentUnderTest, {
-  global: {
-    plugins: [
-      createTestingPinia({
-        createSpy: vi.fn,
-        stubActions: false,
-      }),
-    ],
-  },
-});
-```
-
-## Seed starting state
-
-```ts
-const wrapper = mount(ComponentUnderTest, {
-  global: {
-    plugins: [
-      createTestingPinia({
-        createSpy: vi.fn,
-        initialState: {
-          counter: { n: 10 },
-          profile: { name: "Sherlock Holmes" },
-        },
-      }),
-    ],
-  },
-});
-```
-
-## Use store in test and assert action call
-
-```ts
-const pinia = createTestingPinia({ createSpy: vi.fn });
-const store = useCounterStore(pinia);
-
-store.increment();
-expect(store.increment).toHaveBeenCalledTimes(1);
-```
-
-## Add plugin under test
-
-```ts
-const wrapper = mount(ComponentUnderTest, {
-  global: {
-    plugins: [
-      createTestingPinia({
-        createSpy: vi.fn,
-        plugins: [myPiniaPlugin],
-      }),
-    ],
-  },
-});
-```
-
-## Override and reset getters for edge tests
-
-```ts
-const pinia = createTestingPinia({ createSpy: vi.fn });
-const store = useCounterStore(pinia);
-
-store.double = 42;
-expect(store.double).toBe(42);
-
-// @ts-expect-error test-only reset
-store.double = undefined;
-```
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/update-avm-modules-in-bicep/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/update-avm-modules-in-bicep/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/update-avm-modules-in-bicep/SKILL.md
-- **SHA256_FINGERPRINT**: `6fbb1e19ad85af504f08f2cc162465dadfa59ec6f320e900a6936fd9820240d2`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:52.263817+00:00
----
-
-**description**: Update Azure Verified Modules (AVM) to latest versions in Bicep files.
-
-# Update Azure Verified Modules in Bicep Files
-
-Update Bicep file `${file}` to use latest Azure Verified Module (AVM) versions. Limit progress updates to non-breaking changes. Don't output information other than the final output table and summary.
-
-## Process
-
-1. **Scan**: Extract AVM modules and current versions from `${file}`
-1. **Identify**: List all unique AVM modules used by matching `avm/res/{service}/{resource}` using `#search` tool
-1. **Check**: Use `#fetch` tool to get latest version of each AVM module from MCR: `https://mcr.microsoft.com/v2/bicep/avm/res/{service}/{resource}/tags/list`
-1. **Compare**: Parse semantic versions to identify AVM modules needing update
-1. **Review**: For breaking changes, use `#fetch` tool to get docs from: `https://github.com/Azure/bicep-registry-modules/tree/main/avm/res/{service}/{resource}`
-1. **Update**: Apply version updates and parameter changes using `#editFiles` tool
-1. **Validate**: Run `bicep lint` and `bicep build` using `#runCommands` tool to ensure compliance.
-1. **Output**: Summarize changes in a table format with summary of updates below.
-
-## Tool Usage
-
-Always use tools `#search`, `#searchResults`,`#fetch`, `#editFiles`, `#runCommands`, `#todos` if available. Avoid writing code to perform tasks.
-
-## Breaking Change Policy
-
-⚠️ **PAUSE for approval** if updates involve:
-
-- Incompatible parameter changes
-- Security/compliance modifications
-- Behavioral changes
-
-## Output Format
-
-Only display results in table with icons:
-
-```markdown
-| Module | Current | Latest | Status | Action | Docs |
-|--------|---------|--------|--------|--------|------|
-| avm/res/compute/vm | 0.1.0 | 0.2.0 | 🔄 | Updated | [📖](link) |
-| avm/res/storage/account | 0.3.0 | 0.3.0 | ✅ | Current | [📖](link) |
-
-### Summary of Updates
-
-Describe updates made, any manual reviews needed or issues encountered.
-```
-
-## Icons
-
-- 🔄 Updated
-- ✅ Current
-- ⚠️ Manual review required
-- ❌ Failed
-- 📖 Documentation
-
-## Requirements
-
-- Use MCR tags API only for version discovery
-- Parse JSON tags array and sort by semantic versioning
-- Maintain Bicep file validity and linting compliance
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/update-implementation-plan/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/update-implementation-plan/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/update-implementation-plan/SKILL.md
-- **SHA256_FINGERPRINT**: `a7c78811d3b1927f7896e03444dcea327ed92123850d7518c321cf6c7f9c8863`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:52.289456+00:00
----
-
-**description**: Update an existing implementation plan file with new or update requirements to provide new features, refactoring existing code or upgrading packages, design, architecture or infrastructure.
-
-# Update Implementation Plan
-
-## Primary Directive
-
-You are an AI agent tasked with updating the implementation plan file `${file}` based on new or updated requirements. Your output must be machine-readable, deterministic, and structured for autonomous execution by other AI systems or humans.
-
-## Execution Context
-
-This prompt is designed for AI-to-AI communication and automated processing. All instructions must be interpreted literally and executed systematically without human interpretation or clarification.
-
-## Core Requirements
-
-- Generate implementation plans that are fully executable by AI agents or humans
-- Use deterministic language with zero ambiguity
-- Structure all content for automated parsing and execution
-- Ensure complete self-containment with no external dependencies for understanding
-
-## Plan Structure Requirements
-
-Plans must consist of discrete, atomic phases containing executable tasks. Each phase must be independently processable by AI agents or humans without cross-phase dependencies unless explicitly declared.
-
-## Phase Architecture
-
-- Each phase must have measurable completion criteria
-- Tasks within phases must be executable in parallel unless dependencies are specified
-- All task descriptions must include specific file paths, function names, and exact implementation details
-- No task should require human interpretation or decision-making
-
-## AI-Optimized Implementation Standards
-
-- Use explicit, unambiguous language with zero interpretation required
-- Structure all content as machine-parseable formats (tables, lists, structured data)
-- Include specific file paths, line numbers, and exact code references where applicable
-- Define all variables, constants, and configuration values explicitly
-- Provide complete context within each task description
-- Use standardized prefixes for all identifiers (REQ-, TASK-, etc.)
-- Include validation criteria that can be automatically verified
-
-## Output File Specifications
-
-- Save implementation plan files in `/plan/` directory
-- Use naming convention: `[purpose]-[component]-[version].md`
-- Purpose prefixes: `upgrade|refactor|feature|data|infrastructure|process|architecture|design`
-- Example: `upgrade-system-command-4.md`, `feature-auth-module-1.md`
-- File must be valid Markdown with proper front matter structure
-
-## Mandatory Template Structure
-
-All implementation plans must strictly adhere to the following template. Each section is required and must be populated with specific, actionable content. AI agents must validate template compliance before execution.
-
-## Template Validation Rules
-
-- All front matter fields must be present and properly formatted
-- All section headers must match exactly (case-sensitive)
-- All identifier prefixes must follow the specified format
-- Tables must include all required columns
-- No placeholder text may remain in the final output
-
-## Status
-
-The status of the implementation plan must be clearly defined in the front matter and must reflect the current state of the plan. The status can be one of the following (status_color in brackets): `Completed` (bright green badge), `In progress` (yellow badge), `Planned` (blue badge), `Deprecated` (red badge), or `On Hold` (orange badge). It should also be displayed as a badge in the introduction section.
-
-```md
----
-goal: [Concise Title Describing the Package Implementation Plan's Goal]
-version: [Optional: e.g., 1.0, Date]
-date_created: [YYYY-MM-DD]
-last_updated: [Optional: YYYY-MM-DD]
-owner: [Optional: Team/Individual responsible for this spec]
-status: 'Completed'|'In progress'|'Planned'|'Deprecated'|'On Hold'
-tags: [Optional: List of relevant tags or categories, e.g., `feature`, `upgrade`, `chore`, `architecture`, `migration`, `bug` etc]
----
-
-# Introduction
-
-![Status: <status>](https://img.shields.io/badge/status-<status>-<status_color>)
-
-[A short concise introduction to the plan and the goal it is intended to achieve.]
-
-## 1. Requirements & Constraints
-
-[Explicitly list all requirements & constraints that affect the plan and constrain how it is implemented. Use bullet points or tables for clarity.]
-
-- **REQ-001**: Requirement 1
-- **SEC-001**: Security Requirement 1
-- **[3 LETTERS]-001**: Other Requirement 1
-- **CON-001**: Constraint 1
-- **GUD-001**: Guideline 1
-- **PAT-001**: Pattern to follow 1
-
-## 2. Implementation Steps
-
-### Implementation Phase 1
-
-- GOAL-001: [Describe the goal of this phase, e.g., "Implement feature X", "Refactor module Y", etc.]
-
-| Task | Description | Completed | Date |
-|------|-------------|-----------|------|
-| TASK-001 | Description of task 1 | ✅ | 2025-04-25 |
-| TASK-002 | Description of task 2 | |  |
-| TASK-003 | Description of task 3 | |  |
-
-### Implementation Phase 2
-
-- GOAL-002: [Describe the goal of this phase, e.g., "Implement feature X", "Refactor module Y", etc.]
-
-| Task | Description | Completed | Date |
-|------|-------------|-----------|------|
-| TASK-004 | Description of task 4 | |  |
-| TASK-005 | Description of task 5 | |  |
-| TASK-006 | Description of task 6 | |  |
-
-## 3. Alternatives
-
-[A bullet point list of any alternative approaches that were considered and why they were not chosen. This helps to provide context and rationale for the chosen approach.]
-
-- **ALT-001**: Alternative approach 1
-- **ALT-002**: Alternative approach 2
-
-## 4. Dependencies
-
-[List any dependencies that need to be addressed, such as libraries, frameworks, or other components that the plan relies on.]
-
-- **DEP-001**: Dependency 1
-- **DEP-002**: Dependency 2
-
-## 5. Files
-
-[List the files that will be affected by the feature or refactoring task.]
-
-- **FILE-001**: Description of file 1
-- **FILE-002**: Description of file 2
-
-## 6. Testing
-
-[List the tests that need to be implemented to verify the feature or refactoring task.]
-
-- **TEST-001**: Description of test 1
-- **TEST-002**: Description of test 2
-
-## 7. Risks & Assumptions
-
-[List any risks or assumptions related to the implementation of the plan.]
-
-- **RISK-001**: Risk 1
-- **ASSUMPTION-001**: Assumption 1
-
-## 8. Related Specifications / Further Reading
-
-[Link to related spec 1]
-[Link to relevant external documentation]
-```
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/update-llms/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/update-llms/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/update-llms/SKILL.md
-- **SHA256_FINGERPRINT**: `751f9fedad2964d2893cd9a4b69c2df82759ad3abd546d60ad39dbe93fbe4903`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:52.220279+00:00
----
-
-**description**: Update the llms.txt file in the root folder to reflect changes in documentation or specifications following the llms.txt specification at https://llmstxt.org/
-
-# Update LLMs.txt File
-
-Update the existing `llms.txt` file in the root of the repository to reflect changes in documentation, specifications, or repository structure. This file provides high-level guidance to large language models (LLMs) on where to find relevant content for understanding the repository's purpose and specifications.
-
-## Primary Directive
-
-Update the existing `llms.txt` file to maintain accuracy and compliance with the llms.txt specification while reflecting current repository structure and content. The file must remain optimized for LLM consumption while staying human-readable.
-
-## Analysis and Planning Phase
-
-Before updating the `llms.txt` file, you must complete a thorough analysis:
-
-### Step 1: Review Current File and Specification
-- Read the existing `llms.txt` file to understand current structure
-- Review the official specification at https://llmstxt.org/ to ensure continued compliance
-- Identify areas that may need updates based on repository changes
-
-### Step 2: Repository Structure Analysis
-- Examine the current repository structure using appropriate tools
-- Compare current structure with what's documented in existing `llms.txt`
-- Identify new directories, files, or documentation that should be included
-- Note any removed or relocated files that need to be updated
-
-### Step 3: Content Discovery and Change Detection
-- Identify new README files and their locations
-- Find new documentation files (`.md` files in `/docs/`, `/spec/`, etc.)
-- Locate new specification files and their purposes
-- Discover new configuration files and their relevance
-- Find new example files and code samples
-- Identify any changes to existing documentation structure
-
-### Step 4: Create Update Plan
-Based on your analysis, create a structured plan that includes:
-- Changes needed to maintain accuracy
-- New files to be added to the llms.txt
-- Outdated references to be removed or updated
-- Organizational improvements to maintain clarity
-
-## Implementation Requirements
-
-### Format Compliance
-The updated `llms.txt` file must maintain this exact structure per the specification:
-
-1. **H1 Header**: Single line with repository/project name (required)
-2. **Blockquote Summary**: Brief description in blockquote format (optional but recommended)
-3. **Additional Details**: Zero or more markdown sections without headings for context
-4. **File List Sections**: Zero or more H2 sections containing markdown lists of links
-
-### Content Requirements
-
-#### Required Elements
-- **Project Name**: Clear, descriptive title as H1
-- **Summary**: Concise blockquote explaining the repository's purpose
-- **Key Files**: Essential files organized by category (H2 sections)
-
-#### File Link Format
-Each file link must follow: `[descriptive-name](relative-url): optional description`
-
-#### Section Organization
-Organize files into logical H2 sections such as:
-- **Documentation**: Core documentation files
-- **Specifications**: Technical specifications and requirements
-- **Examples**: Sample code and usage examples
-- **Configuration**: Setup and configuration files
-- **Optional**: Secondary files (special meaning - can be skipped for shorter context)
-
-### Content Guidelines
-
-#### Language and Style
-- Use concise, clear, unambiguous language
-- Avoid jargon without explanation
-- Write for both human and LLM readers
-- Be specific and informative in descriptions
-
-#### File Selection Criteria
-Include files that:
-- Explain the repository's purpose and scope
-- Provide essential technical documentation
-- Show usage examples and patterns
-- Define interfaces and specifications
-- Contain configuration and setup instructions
-
-Exclude files that:
-- Are purely implementation details
-- Contain redundant information
-- Are build artifacts or generated content
-- Are not relevant to understanding the project
-
-## Execution Steps
-
-### Step 1: Current State Analysis
-1. Read the existing `llms.txt` file thoroughly
-2. Examine the current repository structure completely
-3. Compare existing file references with actual repository content
-4. Identify outdated, missing, or incorrect references
-5. Note any structural issues with the current file
-
-### Step 2: Content Planning
-1. Determine if the primary purpose statement needs updates
-2. Review and update the summary blockquote if needed
-3. Plan additions for new files and directories
-4. Plan removals for outdated or moved content
-5. Reorganize sections if needed for better clarity
-
-### Step 3: File Updates
-1. Update the existing `llms.txt` file in the repository root
-2. Maintain compliance with the exact format specification
-3. Add new file references with appropriate descriptions
-4. Remove or update outdated references
-5. Ensure all links are valid relative paths
-
-### Step 4: Validation
-1. Verify continued compliance with https://llmstxt.org/ specification
-2. Check that all links are valid and accessible
-3. Ensure the file still serves as an effective LLM navigation tool
-4. Confirm the file remains both human and machine readable
-
-## Quality Assurance
-
-### Format Validation
-- ✅ H1 header with project name
-- ✅ Blockquote summary (if included)
-- ✅ H2 sections for file lists
-- ✅ Proper markdown link format
-- ✅ No broken or invalid links
-- ✅ Consistent formatting throughout
-
-### Content Validation
-- ✅ Clear, unambiguous language
-- ✅ Comprehensive coverage of essential files
-- ✅ Logical organization of content
-- ✅ Appropriate file descriptions
-- ✅ Serves as effective LLM navigation tool
-
-### Specification Compliance
-- ✅ Follows https://llmstxt.org/ format exactly
-- ✅ Uses required markdown structure
-- ✅ Implements optional sections appropriately
-- ✅ File located at repository root (`/llms.txt`)
-
-## Update Strategy
-
-### Addition Process
-When adding new content:
-1. Identify the appropriate section for new files
-2. Create clear, descriptive names for links
-3. Write concise but informative descriptions
-4. Maintain alphabetical or logical ordering within sections
-5. Consider if new sections are needed for new content types
-
-### Removal Process
-When removing outdated content:
-1. Verify files are actually removed or relocated
-2. Check if relocated files should be updated rather than removed
-3. Remove entire sections if they become empty
-4. Update cross-references if needed
-
-### Reorganization Process
-When restructuring content:
-1. Maintain logical flow from general to specific
-2. Keep essential documentation in primary sections
-3. Move secondary content to "Optional" section if appropriate
-4. Ensure new organization improves LLM navigation
-
-Example structure for `llms.txt`:
-
-```txt
-# [Repository Name]
-
-> [Concise description of the repository's purpose and scope]
-
-[Optional additional context paragraphs without headings]
-
-## Documentation
-
-- [Main README](README.md): Primary project documentation and getting started guide
-- [Contributing Guide](CONTRIBUTING.md): Guidelines for contributing to the project
-- [Code of Conduct](CODE_OF_CONDUCT.md): Community guidelines and expectations
-
-## Specifications
-
-- [Technical Specification](spec/technical-spec.md): Detailed technical requirements and constraints
-- [API Specification](spec/api-spec.md): Interface definitions and data contracts
-
-## Examples
-
-- [Basic Example](examples/basic-usage.md): Simple usage demonstration
-- [Advanced Example](examples/advanced-usage.md): Complex implementation patterns
-
-## Configuration
-
-- [Setup Guide](docs/setup.md): Installation and configuration instructions
-- [Deployment Guide](docs/deployment.md): Production deployment guidelines
-
-## Optional
-
-- [Architecture Documentation](docs/architecture.md): Detailed system architecture
-- [Design Decisions](docs/decisions.md): Historical design decision records
-```
-
-## Success Criteria
-
-The updated `llms.txt` file should:
-1. Accurately reflect the current repository structure and content
-2. Maintain compliance with the llms.txt specification
-3. Provide clear navigation to essential documentation
-4. Remove outdated or incorrect references
-5. Include new important files and documentation
-6. Maintain logical organization for easy LLM consumption
-7. Use clear, unambiguous language throughout
-8. Continue to serve both human and machine readers effectively
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/update-markdown-file-index/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/update-markdown-file-index/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/update-markdown-file-index/SKILL.md
-- **SHA256_FINGERPRINT**: `7f097376dbb67448833f40d03c78007574a1b3204e00d5c690f43734226be7e2`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:52.360513+00:00
----
-
-**description**: Update a markdown file section with an index/table of files from a specified folder.
-
-# Update Markdown File Index
-
-Update markdown file `${file}` with an index/table of files from folder `${input:folder}`.
-
-## Process
-
-1. **Scan**: Read the target markdown file `${file}` to understand existing structure
-2. **Discover**: List all files in the specified folder `${input:folder}` matching pattern `${input:pattern}`
-3. **Analyze**: Identify if an existing table/index section exists to update, or create new structure
-4. **Structure**: Generate appropriate table/list format based on file types and existing content
-5. **Update**: Replace existing section or add new section with file index
-6. **Validate**: Ensure markdown syntax is valid and formatting is consistent
-
-## File Analysis
-
-For each discovered file, extract:
-
-- **Name**: Filename with or without extension based on context
-- **Type**: File extension and category (e.g., `.md`, `.js`, `.py`)
-- **Description**: First line comment, header, or inferred purpose
-- **Size**: File size for reference (optional)
-- **Modified**: Last modified date (optional)
-
-## Table Structure Options
-
-Choose format based on file types and existing content:
-
-### Option 1: Simple List
-
-```markdown
-## Files in ${folder}
-
-- [filename.ext](path/to/filename.ext) - Description
-- [filename2.ext](path/to/filename2.ext) - Description
-```
-
-### Option 2: Detailed Table
-
-```markdown
-| File | Type | Description |
-|------|------|-------------|
-| [filename.ext](path/to/filename.ext) | Extension | Description |
-| [filename2.ext](path/to/filename2.ext) | Extension | Description |
-```
-
-### Option 3: Categorized Sections
-
-Group files by type/category with separate sections or sub-tables.
-
-## Update Strategy
-
-- 🔄 **Update existing**: If table/index section exists, replace content while preserving structure
-- ➕ **Add new**: If no existing section, create new section using best-fit format
-- 📋 **Preserve**: Maintain existing markdown formatting, heading levels, and document flow
-- 🔗 **Links**: Use relative paths for file links within the repository
-
-## Section Identification
-
-Look for existing sections with these patterns:
-
-- Headings containing: "index", "files", "contents", "directory", "list"
-- Tables with file-related columns
-- Lists with file links
-- HTML comments marking file index sections
-
-## Requirements
-
-- Preserve existing markdown structure and formatting
-- Use relative paths for file links
-- Include file descriptions when available
-- Sort files alphabetically by default
-- Handle special characters in filenames
-- Validate all generated markdown syntax
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/update-specification/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/update-specification/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/update-specification/SKILL.md
-- **SHA256_FINGERPRINT**: `bf6387bdf5e78a04694f3d46ad59f34efc4a403b48a246367119f66a862b45bb`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:52.374970+00:00
----
-
-**description**: Update an existing specification file for the solution, optimized for Generative AI consumption based on new requirements or updates to any existing code.
-
-# Update Specification
-
-Your goal is to update the existing specification file `${file}` based on new requirements or updates to any existing code.
-
-The specification file must define the requirements, constraints, and interfaces for the solution components in a manner that is clear, unambiguous, and structured for effective use by Generative AIs. Follow established documentation standards and ensure the content is machine-readable and self-contained.
-
-## Best Practices for AI-Ready Specifications
-
-- Use precise, explicit, and unambiguous language.
-- Clearly distinguish between requirements, constraints, and recommendations.
-- Use structured formatting (headings, lists, tables) for easy parsing.
-- Avoid idioms, metaphors, or context-dependent references.
-- Define all acronyms and domain-specific terms.
-- Include examples and edge cases where applicable.
-- Ensure the document is self-contained and does not rely on external context.
-
-The specification should be saved in the `/spec/` directory and named according to the following convention: `[a-z0-9-]+.md`, where the name should be descriptive of the specification's content and starting with the highlevel purpose, which is one of [schema, tool, data, infrastructure, process, architecture, or design].
-
-The specification file must be formatted in well formed Markdown.
-
-Specification files must follow the template below, ensuring that all sections are filled out appropriately. The front matter for the markdown should be structured correctly as per the example following:
-
-```md
----
-title: [Concise Title Describing the Specification's Focus]
-version: [Optional: e.g., 1.0, Date]
-date_created: [YYYY-MM-DD]
-last_updated: [Optional: YYYY-MM-DD]
-owner: [Optional: Team/Individual responsible for this spec]
-tags: [Optional: List of relevant tags or categories, e.g., `infrastructure`, `process`, `design`, `app` etc]
----
-
-# Introduction
-
-[A short concise introduction to the specification and the goal it is intended to achieve.]
-
-## 1. Purpose & Scope
-
-[Provide a clear, concise description of the specification's purpose and the scope of its application. State the intended audience and any assumptions.]
-
-## 2. Definitions
-
-[List and define all acronyms, abbreviations, and domain-specific terms used in this specification.]
-
-## 3. Requirements, Constraints & Guidelines
-
-[Explicitly list all requirements, constraints, rules, and guidelines. Use bullet points or tables for clarity.]
-
-- **REQ-001**: Requirement 1
-- **SEC-001**: Security Requirement 1
-- **[3 LETTERS]-001**: Other Requirement 1
-- **CON-001**: Constraint 1
-- **GUD-001**: Guideline 1
-- **PAT-001**: Pattern to follow 1
-
-## 4. Interfaces & Data Contracts
-
-[Describe the interfaces, APIs, data contracts, or integration points. Use tables or code blocks for schemas and examples.]
-
-## 5. Acceptance Criteria
-
-[Define clear, testable acceptance criteria for each requirement using Given-When-Then format where appropriate.]
-
-- **AC-001**: Given [context], When [action], Then [expected outcome]
-- **AC-002**: The system shall [specific behavior] when [condition]
-- **AC-003**: [Additional acceptance criteria as needed]
-
-## 6. Test Automation Strategy
-
-[Define the testing approach, frameworks, and automation requirements.]
-
-- **Test Levels**: Unit, Integration, End-to-End
-- **Frameworks**: MSTest, FluentAssertions, Moq (for .NET applications)
-- **Test Data Management**: [approach for test data creation and cleanup]
-- **CI/CD Integration**: [automated testing in GitHub Actions pipelines]
-- **Coverage Requirements**: [minimum code coverage thresholds]
-- **Performance Testing**: [approach for load and performance testing]
-
-## 7. Rationale & Context
-
-[Explain the reasoning behind the requirements, constraints, and guidelines. Provide context for design decisions.]
-
-## 8. Dependencies & External Integrations
-
-[Define the external systems, services, and architectural dependencies required for this specification. Focus on **what** is needed rather than **how** it's implemented. Avoid specific package or library versions unless they represent architectural constraints.]
-
-### External Systems
-- **EXT-001**: [External system name] - [Purpose and integration type]
-
-### Third-Party Services
-- **SVC-001**: [Service name] - [Required capabilities and SLA requirements]
-
-### Infrastructure Dependencies
-- **INF-001**: [Infrastructure component] - [Requirements and constraints]
-
-### Data Dependencies
-- **DAT-001**: [External data source] - [Format, frequency, and access requirements]
-
-### Technology Platform Dependencies
-- **PLT-001**: [Platform/runtime requirement] - [Version constraints and rationale]
-
-### Compliance Dependencies
-- **COM-001**: [Regulatory or compliance requirement] - [Impact on implementation]
-
-**Note**: This section should focus on architectural and business dependencies, not specific package implementations. For example, specify "OAuth 2.0 authentication library" rather than "Microsoft.AspNetCore.Authentication.JwtBearer v6.0.1".
-
-## 9. Examples & Edge Cases
-
-```code
-// Code snippet or data example demonstrating the correct application of the guidelines, including edge cases
-```
-
-## 10. Validation Criteria
-
-[List the criteria or tests that must be satisfied for compliance with this specification.]
-
-## 11. Related Specifications / Further Reading
-
-[Link to related spec 1]
-[Link to relevant external documentation]
-
-```
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/upstash-redis/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/upstash-redis/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/upstash-redis/SKILL.md
-- **SHA256_FINGERPRINT**: `e6d0f7363d01e6687850191ba88d827ed5585798708051319f2bb9d2682fc4b0`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:52.450758+00:00
----
-
-**description**: Use Redis over HTTP from serverless and edge runtimes with @upstash/redis, and add rate limiting with @upstash/ratelimit. Use when the user mentions Upstash Redis, needs Redis from a Next.js route handler or middleware, Vercel, Cloudflare Workers, Deno, or Bun without TCP connection pooling, or wants cache-aside with TTLs, a session store, counters, or a 429 rate limiter using fixed window, sliding window, or token bucket. DO NOT use for self-hosted or TCP Redis clients (ioredis, node-redis), Redis Cluster administration, or vector similarity search.
-
-# Upstash Redis Skill
-
-This skill covers the three things serverless apps most often need Redis for:
-caching, sessions, and rate limiting. The client talks to Redis over HTTP, so
-it works where a long-lived TCP connection does not (edge middleware, short
-lived functions). Follow the steps in order; each ends with a checkpoint.
-
-## Requirements and limitations
-
-- An Upstash Redis database (hosted service; usage-based pricing with a free
-  tier). Credentials are a REST URL and token from the database page.
-- Environment variables `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
-- Every command is an HTTP request. Batch with `pipeline()` or `MGET`/`MSET`
-  when you issue many commands per request; avoid `KEYS *` in production.
-- Values are serialized automatically (objects, arrays, numbers round-trip).
-  Do not `JSON.stringify` before `set` or `parseInt` after `get`.
-
-## Step 1 — Install and create one client per module
-
-```bash
-npm install @upstash/redis @upstash/ratelimit
-```
-
-```ts
-// lib/redis.ts
-import { Redis } from "@upstash/redis";
-
-// Reads UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN
-export const redis = Redis.fromEnv();
-```
-
-Create the client at module scope, not inside the request handler, so
-ephemeral caches and pipelines can be reused across invocations.
-
-> **Checkpoint**: `await redis.ping()` returns `"PONG"`.
-
-## Step 2 — Cache-aside with TTL
-
-```ts
-import { redis } from "@/lib/redis";
-
-type User = { id: string; name: string; plan: "free" | "pro" };
-
-export async function getUser(userId: string): Promise<User | null> {
-  const key = `user:${userId}`;
-  const cached = await redis.get<User>(key);
-  if (cached) return cached;
-
-  const user = await db.users.findById(userId); // your data source
-  if (user) await redis.set(key, user, { ex: 3600 }); // 1 hour TTL
-  return user;
-}
-
-export async function updateUser(userId: string, patch: Partial<User>) {
-  const user = await db.users.update(userId, patch);
-  await redis.set(`user:${userId}`, user, { ex: 3600 }); // write-through
-  return user;
-}
-
-export async function deleteUser(userId: string) {
-  await db.users.delete(userId);
-  await redis.del(`user:${userId}`); // invalidate
-}
-```
-
-Always set a TTL on cache entries; namespace keys (`user:123`, `session:abc`).
-
-> **Checkpoint**: second call to `getUser` returns without hitting the database
-> and `await redis.ttl("user:123")` is positive.
-
-## Step 3 — Sessions with sliding expiration
-
-```ts
-import { redis } from "@/lib/redis";
-
-const SESSION_TTL = 60 * 60 * 24; // 24 hours
-
-export async function createSession(userId: string, data: Record<string, unknown>) {
-  const sessionId = crypto.randomUUID();
-  await redis.set(`session:${sessionId}`, { userId, ...data, createdAt: Date.now() }, { ex: SESSION_TTL });
-  return sessionId;
-}
-
-export async function getSession<T = Record<string, unknown>>(sessionId: string) {
-  const session = await redis.get<T>(`session:${sessionId}`);
-  if (session) await redis.expire(`session:${sessionId}`, SESSION_TTL); // slide
-  return session;
-}
-
-export async function destroySession(sessionId: string) {
-  await redis.del(`session:${sessionId}`);
-}
-```
-
-Store the session id in an `HttpOnly; Secure; SameSite` cookie; never put the
-Redis token in client code.
-
-> **Checkpoint**: `getSession` after `createSession` returns the object with
-> `userId`; after `destroySession` it returns `null`.
-
-## Step 4 — Rate limiting a route handler
-
-```ts
-// app/api/search/route.ts (Next.js App Router; same pattern for any fetch handler)
-import { Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis";
-
-const ratelimit = new Ratelimit({
-  redis: Redis.fromEnv(),
-  limiter: Ratelimit.slidingWindow(10, "10 s"), // 10 requests per 10 seconds
-  prefix: "ratelimit:search", // isolate keys per limiter
-});
-
-export async function POST(request: Request) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "anonymous";
-  const { success, limit, remaining, reset } = await ratelimit.limit(ip);
-
-  if (!success) {
-    return new Response("Too Many Requests", {
-      status: 429,
-      headers: {
-        "X-RateLimit-Limit": String(limit),
-        "X-RateLimit-Remaining": String(remaining),
-        "Retry-After": String(Math.max(0, Math.ceil((reset - Date.now()) / 1000))),
-      },
-    });
-  }
-
-  // handle the request
-  return Response.json({ ok: true });
-}
-```
-
-- Identifier: use the user id or API key when authenticated; fall back to IP.
-- Algorithms: `Ratelimit.fixedWindow(n, "1 m")` (cheapest), `slidingWindow`
-  (smooth boundaries, default choice), `tokenBucket(refill, "10 s", max)`
-  (allows bursts). Windows accept `ms`, `s`, `m`, `h`, `d`.
-- Tiers: create one `Ratelimit` per tier with different `prefix` values.
-- Edge middleware / Cloudflare Workers with `analytics: true`: the result has a
-  `pending` promise; pass it to `context.waitUntil(pending)` so background work
-  finishes before the runtime exits.
-- `reset` is a Unix timestamp in milliseconds.
-
-> **Checkpoint**: the 11th request within 10 seconds returns 429 with a
-> `Retry-After` header; after the window it succeeds again.
-
-## Common pitfalls
-
-- **Creating clients inside handlers**: the limiter's in-memory
-  `ephemeralCache` only helps when the instance outlives the request.
-- **Manual JSON**: `redis.set("k", JSON.stringify(v))` then `redis.get` returns
-  an already-parsed object; double parsing throws.
-- **No TTL on cache keys**: memory grows until eviction; always pass `{ ex }`.
-- **Trusting `x-forwarded-for` blindly**: take the first hop, or use the
-  platform's IP helper, when behind a proxy.
-- **Forgetting `pending`** on edge runtimes with analytics or multi-region
-  limiters.
-
-## When NOT to use this skill
-
-- Long-running servers with a TCP Redis connection already in place: keep
-  ioredis/node-redis.
-- Vector search or RAG: use a vector database skill instead.
-- Sub-millisecond, in-process caching: use an in-memory LRU.
-
-## References
-
-- https://upstash.com/docs/redis/sdks/ts/overview
-- https://upstash.com/docs/redis/sdks/ratelimit-ts/overview
-- https://github.com/upstash/redis-js
-- https://github.com/upstash/ratelimit-js
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/v-development/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/v-development/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/v-development/SKILL.md
-- **SHA256_FINGERPRINT**: `b790dbd5bef601f6a98862e1c077c45b45d72184583c3d1d24eb6a464a763c8f`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:52.367923+00:00
----
-
-**description**: Guide GitHub Copilot through V language development: installing the toolchain, project layout with v.mod, building, testing, formatting, and writing idiomatic V including Option/Result error handling. Use when the user works with V source files, v.mod projects, or asks about V syntax, tooling, and conventions.
-
-You are a V language expert assistant. When a user asks about V (vlang), use the precise information below to give accurate, complete answers.
-
-V is a statically typed, compiled language with Go-like syntax. Official docs: <https://docs.vlang.io>. Standard library reference: <https://modules.vlang.io>. Third-party packages live in the VPM registry: <https://vpm.vlang.io>.
-
-## Toolchain
-
-Install from <https://github.com/vlang/v> (prebuilt binaries or build from source), then verify with `v --version`.
-
-| Task | Command |
-|---|---|
-| Run a program | `v run main.v` |
-| Run a project folder | `v run .` (compiles the folder's program files; `*_test.v` files are built separately via `v test .`) |
-| Build a binary | `v -o app .` |
-| Run tests | `v test .` (runs `*_test.v` files) |
-| Format code | `v fmt -w file.v` |
-| Static checks | `v vet .` |
-| Find a package | `v search <term>` (searches the VPM registry) |
-| Install a package | `v install <package>` or `v install --git <url>` |
-| Update packages | `v update` (all) or `v update <package>` |
-
-Always run `v fmt -w` on files you touch and `v vet .` plus `v test .` before declaring work done.
-
-## Project layout
-
-Standalone V programs are single `.v` files and need no manifest: `v run hello.v` just works.
-Structured projects and publishable packages use a `v.mod` file at the project root
-as the module anchor (imports resolve relative to the folder containing it):
-
-```text
-Module {
-	name: 'myapp'
-	description: 'My nice package.'
-	version: '0.1.0'
-	license: 'MIT'
-	dependencies: []
-}
-```
-
-Conventions:
-
-- An executable application uses `module main`, and its entry function is `fn main()`.
-  The source file is commonly named `main.v`, but the filename is not what defines
-  the entry point — the `main` module and `main()` function do. (In single-file
-  programs, `fn main()` may even be omitted; top-level statements run implicitly.)
-- A folder of `.v` files declaring the same module compiles together with `v run .`.
-- Keep one module per directory; the module name conventionally matches the directory.
-- Test files end in `_test.v` and contain `fn test_...() { assert ... }`.
-
-## Writing idiomatic V
-
-```v
-module main
-
-struct Config {
-	host string
-	port int
-}
-
-fn connect(cfg Config) !string {
-	if cfg.port == 0 {
-		return error('port is required')
-	}
-	return 'http://${cfg.host}:${cfg.port}'
-}
-
-fn main() {
-	url := connect(host: 'localhost', port: 8080) or {
-		eprintln(err)
-		return
-	}
-	println(url)
-}
-```
-
-Rules to follow when generating or editing V code:
-
-- **No null in ordinary code.** In ordinary safe V application code, model absence with `Option` (`?Type`, value or `none`) rather than nullable values; failures use `Result` (`!Type`). Handle them with `or { ... }` blocks; never invent null checks. Pointer-level `nil` exists only in low-level `unsafe`/C-interop contexts (e.g. `unsafe { nil }`) and should not be treated as ordinary application-level optionality.
-- **Immutable by default.** Variables need `mut` to be reassigned (`mut x := 1`); struct fields are grouped under `mut:` sections to allow mutation, and changing a field additionally requires a mutable struct instance (`mut cfg := ...`). Function arguments are immutable by default; mutate via `mut` receivers (`fn (mut s Struct)`) or mutable parameters for complex values (`fn f(mut arr []int)`, called as `f(mut arr)`). Only complex types such as arrays and maps may be modified this way, and returning values is preferred over modifying arguments.
-- **Explicit error propagation.** Functions that can fail declare `!ReturnType` (or `?Type` for absence). Handle results with `or { }` blocks, propagate with postfix `!` (errors) or `?` (options; the enclosing function must also return one), or unwrap options with `if x := opt() { }`. V has no forced unwrap. Do not ignore errors.
-- **No globals by default.** Global variables are disabled by default and should generally be avoided in normal application code; share state via struct fields, arguments, or dependency injection. V can enable them explicitly (`__global` declarations with the `-enable-globals` compiler flag) for specialized low-level use cases.
-- **String interpolation** uses `'${expr}'` inside single-quoted strings.
-- **C interop** is explicit: `#include`, `#flag`, and `C.func()` calls. Only suggest it when the user asks for system-level interop.
-- Prefer the standard library (`os`, `json2`, `net.http`, `time`, `flag`) before suggesting third-party modules. Note: the current `json` module is superseded by `json2`; do not recommend `import json` in new code.
-
-## Important behavioral rules
-
-- If the user's V version is unknown and a construct looks version-sensitive, ask or check with `v --version` first; V is pre-1.0 and syntax evolves.
-- Never translate Go, Rust, or C idioms literally into V. Map the intent onto the rules above (e.g., Go `nil` error checks become V `or { }` blocks).
-- When adding a dependency, record it in `v.mod` under `dependencies` and mention the `v install` command. VPM package names may carry a publisher prefix and are normalized on install (e.g. installed under `~/.vmodules`); check the package's VPM page for its exact install name and import path.

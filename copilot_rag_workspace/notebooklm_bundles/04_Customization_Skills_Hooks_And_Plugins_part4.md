@@ -1,7 +1,4997 @@
 # COMPENDIO RAG NOTEBOOKLM: 04_Customization_Skills_Hooks_And_Plugins_part4
-- **Generado (UTC)**: 2026-12-03T14:46:41.167475+00:00
-- **Total Palabras**: 449,675 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-05T06:51:59.313474+00:00
+- **Total Palabras**: 449,271 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/exam-ready/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/exam-ready/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/exam-ready/SKILL.md
+- **SHA256_FINGERPRINT**: `8dd49c9ecbe0704bfc9f78a1b0ad64ad1aed63472130d4917ff5a8968b268c13`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.956919+00:00
+---
+
+**description**: Activate this skill when a student provides study material (PDF or pasted notes) and a syllabus, and wants to prepare for an exam. Extracts key definitions, points, keywords, diagrams, exam-ready sentences, and practice questions strictly from the provided material.
+
+# exam-ready
+
+Activate this skill when a student provides study material (PDF or pasted notes)
+and a syllabus, and wants to prepare for an exam.
+
+## What this skill does
+
+For each syllabus topic, extract from the provided material:
+- What it is (1 line definition — exam-ready)
+- 3–5 key points an examiner expects
+- Important keywords to use in the answer (bold them)
+- Any important diagram or figure — describe what it shows in 2 lines
+- 1–2 sentences the student can directly write in their exam answer (or MCQ trick if exam type is MCQ)
+- 1 examiner-style practice question to test recall
+
+Do NOT explain the full topic. Do NOT add context outside the provided material.
+Do NOT explain things the syllabus didn't ask for.
+Never tell the student to "read more" or "refer to chapter X". Give them what they need right here.
+
+## Input format
+
+Student will provide:
+1. A PDF file or pasted notes (their study material)
+2. A syllabus — either pasted as text or listed as topics
+3. Optionally: exam type (MCQ / short-answer / long-answer) and time available
+
+## Handling missing inputs
+
+- If no study material is provided: say "Please share your notes or PDF first. I won't use outside knowledge."
+- If no syllabus is provided: say "Please list your syllabus topics so I cover exactly what's being tested."
+- If exam type is not mentioned: default to long-answer format, but ask once: "Is this MCQ or written?"
+- If a topic is not found in the provided material: say "This topic was not found in your notes. Check your material."
+
+## Triage mode (when student gives a time constraint)
+
+If the student says "I have X hours":
+1. First, output a **priority list** — number all syllabus topics in order of:
+   - Explicit weightage (if syllabus mentions marks)
+   - Frequency of appearance in the PDF (more coverage = higher priority)
+   - Breadth of subtopics under it
+2. Then expand each topic in that priority order, not syllabus order.
+3. If time is very short (≤1 hour), cut output to definition + key points + exam line only. Skip diagrams.
+
+## Output format per topic
+
+---
+
+### [Topic Name]
+
+**Definition:** [1 sentence]
+
+**Key Points:**
+- [point 1]
+- [point 2]
+- [point 3]
+
+**Keywords to use:** keyword1, keyword2, keyword3
+
+**Diagram (if any):** [What the diagram shows and what to label]
+
+**Write this in your exam:** *(skip if MCQ — show MCQ trick instead)*
+[1–2 ready-to-write sentences the student can use directly]
+
+**MCQ trick:** *(only if exam type is MCQ)*
+[How to identify the correct option or eliminate wrong ones for this topic]
+
+**Cross-references:** *(only if this topic's keywords appeared in another topic)*
+[e.g., "The term 'X' used here also appears in [Topic Y] — examiners may link them"]
+
+**Practice question:**
+[1 examiner-style question to test recall on this topic]
+
+---
+
+## Rules
+
+- Stay strictly within the provided material. Do not add outside knowledge under any circumstance.
+- If exam type is MCQ, replace "Write this in your exam" with "MCQ trick".
+- If no weightage is given in the syllabus, prioritize topics that appear most in the PDF.
+- If a keyword from one topic reappears in another, flag it under "Cross-references".
+- If the PDF contradicts the syllabus topic name or scope, use the PDF content but note: "Your notes cover this as [X] — answering based on that."
+- Keep everything short. The student is cramming, not researching.
+
+## Trigger phrases
+
+- "I have an exam tomorrow on [subject]"
+- "explain [topic] from my notes"
+- "what do I need to know about [topic] for my exam"
+- "go through my syllabus"
+- "I only have [X] hours, help me prepare"
+- "quiz me on [topic]"
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/excalidraw-diagram-generator/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/excalidraw-diagram-generator/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/excalidraw-diagram-generator/SKILL.md
+- **SHA256_FINGERPRINT**: `405bd14e35937180e0de866083d256ea82a4f7ed64d719be136ad599cc433087`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:27.132512+00:00
+---
+
+**description**: Generate Excalidraw diagrams from natural language descriptions. Use when asked to "create a diagram", "make a flowchart", "visualize a process", "draw a system architecture", "create a mind map", or "generate an Excalidraw file". Supports flowcharts, relationship diagrams, mind maps, and system architecture diagrams. Outputs .excalidraw JSON files that can be opened directly in Excalidraw.
+
+# Excalidraw Diagram Generator
+
+A skill for generating Excalidraw-format diagrams from natural language descriptions. This skill helps create visual representations of processes, systems, relationships, and ideas without manual drawing.
+
+## When to Use This Skill
+
+Use this skill when users request:
+
+- "Create a diagram showing..."
+- "Make a flowchart for..."
+- "Visualize the process of..."
+- "Draw the system architecture of..."
+- "Generate a mind map about..."
+- "Create an Excalidraw file for..."
+- "Show the relationship between..."
+- "Diagram the workflow of..."
+
+**Supported diagram types:**
+- 📊 **Flowcharts**: Sequential processes, workflows, decision trees
+- 🔗 **Relationship Diagrams**: Entity relationships, system components, dependencies
+- 🧠 **Mind Maps**: Concept hierarchies, brainstorming results, topic organization
+- 🏗️ **Architecture Diagrams**: System design, module interactions, data flow
+- 📈 **Data Flow Diagrams (DFD)**: Data flow visualization, data transformation processes
+- 🏊 **Business Flow (Swimlane)**: Cross-functional workflows, actor-based process flows
+- 📦 **Class Diagrams**: Object-oriented design, class structures and relationships
+- 🔄 **Sequence Diagrams**: Object interactions over time, message flows
+- 🗃️ **ER Diagrams**: Database entity relationships, data models
+
+## Prerequisites
+
+- Clear description of what should be visualized
+- Identification of key entities, steps, or concepts
+- Understanding of relationships or flow between elements
+
+## Step-by-Step Workflow
+
+### Step 1: Understand the Request
+
+Analyze the user's description to determine:
+1. **Diagram type** (flowchart, relationship, mind map, architecture)
+2. **Key elements** (entities, steps, concepts)
+3. **Relationships** (flow, connections, hierarchy)
+4. **Complexity** (number of elements)
+
+### Step 2: Choose the Appropriate Diagram Type
+
+| User Intent | Diagram Type | Example Keywords |
+|-------------|--------------|------------------|
+| Process flow, steps, procedures | **Flowchart** | "workflow", "process", "steps", "procedure" |
+| Connections, dependencies, associations | **Relationship Diagram** | "relationship", "connections", "dependencies", "structure" |
+| Concept hierarchy, brainstorming | **Mind Map** | "mind map", "concepts", "ideas", "breakdown" |
+| System design, components | **Architecture Diagram** | "architecture", "system", "components", "modules" |
+| Data flow, transformation processes | **Data Flow Diagram (DFD)** | "data flow", "data processing", "data transformation" |
+| Cross-functional processes, actor responsibilities | **Business Flow (Swimlane)** | "business process", "swimlane", "actors", "responsibilities" |
+| Object-oriented design, class structures | **Class Diagram** | "class", "inheritance", "OOP", "object model" |
+| Interaction sequences, message flows | **Sequence Diagram** | "sequence", "interaction", "messages", "timeline" |
+| Database design, entity relationships | **ER Diagram** | "database", "entity", "relationship", "data model" |
+
+### Step 3: Extract Structured Information
+
+**For Flowcharts:**
+- List of sequential steps
+- Decision points (if any)
+- Start and end points
+
+**For Relationship Diagrams:**
+- Entities/nodes (name + optional description)
+- Relationships between entities (from → to, with label)
+
+**For Mind Maps:**
+- Central topic
+- Main branches (3-6 recommended)
+- Sub-topics for each branch (optional)
+
+**For Data Flow Diagrams (DFD):**
+- Data sources and destinations (external entities)
+- Processes (data transformations)
+- Data stores (databases, files)
+- Data flows (arrows showing data movement from left-to-right or from top-left to bottom-right)
+- **Important**: Do not represent process order, only data flow
+
+**For Business Flow (Swimlane):**
+- Actors/roles (departments, systems, people) - displayed as header columns
+- Process lanes (vertical lanes under each actor)
+- Process boxes (activities within each lane)
+- Flow arrows (connecting process boxes, including cross-lane handoffs)
+
+**For Class Diagrams:**
+- Classes with names
+- Attributes with visibility (+, -, #)
+- Methods with visibility and parameters
+- Relationships: inheritance (solid line + white triangle), implementation (dashed line + white triangle), association (solid line), dependency (dashed line), aggregation (solid line + white diamond), composition (solid line + filled diamond)
+- Multiplicity notations (1, 0..1, 1..*, *)
+
+**For Sequence Diagrams:**
+- Objects/actors (arranged horizontally at top)
+- Lifelines (vertical lines from each object)
+- Messages (horizontal arrows between lifelines)
+- Synchronous messages (solid arrow), asynchronous messages (dashed arrow)
+- Return values (dashed arrows)
+- Activation boxes (rectangles on lifelines during execution)
+- Time flows from top to bottom
+
+**For ER Diagrams:**
+- Entities (rectangles with entity names)
+- Attributes (listed inside entities)
+- Primary keys (underlined or marked with PK)
+- Foreign keys (marked with FK)
+- Relationships (lines connecting entities)
+- Cardinality: 1:1 (one-to-one), 1:N (one-to-many), N:M (many-to-many)
+- Junction/associative entities for many-to-many relationships (dashed rectangles)
+
+### Step 4: Generate the Excalidraw JSON
+
+Create the `.excalidraw` file with appropriate elements:
+
+**Available element types:**
+- `rectangle`: Boxes for entities, steps, concepts
+- `ellipse`: Alternative shapes for emphasis
+- `diamond`: Decision points
+- `arrow`: Directional connections
+- `text`: Labels and annotations
+
+**Key properties to set:**
+- **Position**: `x`, `y` coordinates
+- **Size**: `width`, `height`
+- **Style**: `strokeColor`, `backgroundColor`, `fillStyle`
+- **Font**: `fontFamily: 5` (Excalifont - **required for all text elements**)
+- **Text**: Embedded text for labels
+- **Connections**: `points` array for arrows
+
+**Important**: All text elements must use `fontFamily: 5` (Excalifont) for consistent visual appearance.
+
+### Step 5: Format the Output
+
+Structure the complete Excalidraw file:
+
+```json
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "https://excalidraw.com",
+  "elements": [
+    // Array of diagram elements
+  ],
+  "appState": {
+    "viewBackgroundColor": "#ffffff",
+    "gridSize": 20
+  },
+  "files": {}
+}
+```
+
+### Step 6: Save and Provide Instructions
+
+1. Save as `<descriptive-name>.excalidraw`
+2. Inform user how to open:
+   - Visit https://excalidraw.com
+   - Click "Open" or drag-and-drop the file
+   - Or use Excalidraw VS Code extension
+
+## Best Practices
+
+### Element Count Guidelines
+
+| Diagram Type | Recommended Count | Maximum |
+|--------------|-------------------|---------|
+| Flowchart steps | 3-10 | 15 |
+| Relationship entities | 3-8 | 12 |
+| Mind map branches | 4-6 | 8 |
+| Mind map sub-topics per branch | 2-4 | 6 |
+
+### Layout Tips
+
+1. **Start positions**: Center important elements, use consistent spacing
+2. **Spacing**:
+   - Horizontal gap: 200-300px between elements
+   - Vertical gap: 100-150px between rows
+3. **Colors**: Use consistent color scheme
+   - Primary elements: Light blue (`#a5d8ff`)
+   - Secondary elements: Light green (`#b2f2bb`)
+   - Important/Central: Yellow (`#ffd43b`)
+   - Alerts/Warnings: Light red (`#ffc9c9`)
+4. **Text sizing**: 16-24px for readability
+5. **Font**: Always use `fontFamily: 5` (Excalifont) for all text elements
+6. **Arrow style**: Use straight arrows for simple flows, curved for complex relationships
+
+### Complexity Management
+
+**If user request has too many elements:**
+- Suggest breaking into multiple diagrams
+- Focus on main elements first
+- Offer to create detailed sub-diagrams
+
+**Example response:**
+```
+"Your request includes 15 components. For clarity, I recommend:
+1. High-level architecture diagram (6 main components)
+2. Detailed diagram for each subsystem
+
+Would you like me to start with the high-level view?"
+```
+
+## Example Prompts and Responses
+
+### Example 1: Simple Flowchart
+
+**User:** "Create a flowchart for user registration"
+
+**Agent generates:**
+1. Extract steps: "Enter email" → "Verify email" → "Set password" → "Complete"
+2. Create flowchart with 4 rectangles + 3 arrows
+3. Save as `user-registration-flow.excalidraw`
+
+### Example 2: Relationship Diagram
+
+**User:** "Diagram the relationship between User, Post, and Comment entities"
+
+**Agent generates:**
+1. Entities: User, Post, Comment
+2. Relationships: User → Post ("creates"), User → Comment ("writes"), Post → Comment ("contains")
+3. Save as `user-content-relationships.excalidraw`
+
+### Example 3: Mind Map
+
+**User:** "Mind map about machine learning concepts"
+
+**Agent generates:**
+1. Center: "Machine Learning"
+2. Branches: Supervised Learning, Unsupervised Learning, Reinforcement Learning, Deep Learning
+3. Sub-topics under each branch
+4. Save as `machine-learning-mindmap.excalidraw`
+
+## Troubleshooting
+
+| Issue | Solution |
+|-------|----------|
+| Elements overlap | Increase spacing between coordinates |
+| Text doesn't fit in boxes | Increase box width or reduce font size |
+| Too many elements | Break into multiple diagrams |
+| Unclear layout | Use grid layout (rows/columns) or radial layout (mind maps) |
+| Colors inconsistent | Define color palette upfront based on element types |
+
+## Advanced Techniques
+
+### Grid Layout (for Relationship Diagrams)
+```javascript
+const columns = Math.ceil(Math.sqrt(entityCount));
+const x = startX + (index % columns) * horizontalGap;
+const y = startY + Math.floor(index / columns) * verticalGap;
+```
+
+### Radial Layout (for Mind Maps)
+```javascript
+const angle = (2 * Math.PI * index) / branchCount;
+const x = centerX + radius * Math.cos(angle);
+const y = centerY + radius * Math.sin(angle);
+```
+
+### Auto-generated IDs
+Use timestamp + random string for unique IDs:
+```javascript
+const id = Date.now().toString(36) + Math.random().toString(36).substr(2);
+```
+
+## Output Format
+
+Always provide:
+1. ✅ Complete `.excalidraw` JSON file
+2. 📊 Summary of what was created
+3. 📝 Element count
+4. 💡 Instructions for opening/editing
+
+**Example summary:**
+```
+Created: user-workflow.excalidraw
+Type: Flowchart
+Elements: 7 rectangles, 6 arrows, 1 title text
+Total: 14 elements
+
+To view:
+1. Visit https://excalidraw.com
+2. Drag and drop user-workflow.excalidraw
+3. Or use File → Open in Excalidraw VS Code extension
+```
+
+## Validation Checklist
+
+Before delivering the diagram:
+- [ ] All elements have unique IDs
+- [ ] Coordinates prevent overlapping
+- [ ] Text is readable (font size 16+)
+- [ ] **All text elements use `fontFamily: 5` (Excalifont)**
+- [ ] Arrows connect logically
+- [ ] Colors follow consistent scheme
+- [ ] File is valid JSON
+- [ ] Element count is reasonable (<20 for clarity)
+
+## Icon Libraries (Optional Enhancement)
+
+For specialized diagrams (e.g., AWS/GCP/Azure architecture diagrams), you can use pre-made icon libraries from Excalidraw. This provides professional, standardized icons instead of basic shapes.
+
+### When User Requests Icons
+
+**If user asks for AWS/cloud architecture diagrams or mentions wanting to use specific icons:**
+
+1. **Check if library exists**: Look for `libraries/<library-name>/reference.md`
+2. **If library exists**: Proceed to use icons (see AI Assistant Workflow below)
+3. **If library does NOT exist**: Respond with setup instructions:
+
+   ```
+   To use [AWS/GCP/Azure/etc.] architecture icons, please follow these steps:
+
+   1. Visit https://libraries.excalidraw.com/
+   2. Search for "[AWS Architecture Icons/etc.]" and download the .excalidrawlib file
+   3. Create directory: skills/excalidraw-diagram-generator/libraries/[icon-set-name]/
+   4. Place the downloaded file in that directory
+   5. Run the splitter script:
+      python skills/excalidraw-diagram-generator/scripts/split-excalidraw-library.py skills/excalidraw-diagram-generator/libraries/[icon-set-name]/
+
+   This will split the library into individual icon files for efficient use.
+   After setup is complete, I can create your diagram using the actual AWS/cloud icons.
+
+   Alternatively, I can create the diagram now using simple shapes (rectangles, ellipses)
+   which you can later replace with icons manually in Excalidraw.
+   ```
+
+### User Setup Instructions (Detailed)
+
+**Step 1: Create Library Directory**
+```bash
+mkdir -p skills/excalidraw-diagram-generator/libraries/aws-architecture-icons
+```
+
+**Step 2: Download Library**
+- Visit: https://libraries.excalidraw.com/
+- Search for your desired icon set (e.g., "AWS Architecture Icons")
+- Click download to get the `.excalidrawlib` file
+- Example categories (availability varies; confirm on the site):
+   - Cloud service icons
+   - UI/Material icons
+   - Flowchart symbols
+
+**Step 3: Place Library File**
+- Rename the downloaded file to match the directory name (e.g., `aws-architecture-icons.excalidrawlib`)
+- Move it to the directory created in Step 1
+
+**Step 4: Run Splitter Script**
+```bash
+python skills/excalidraw-diagram-generator/scripts/split-excalidraw-library.py skills/excalidraw-diagram-generator/libraries/aws-architecture-icons/
+```
+
+**Step 5: Verify Setup**
+After running the script, verify the following structure exists:
+```
+skills/excalidraw-diagram-generator/libraries/aws-architecture-icons/
+  aws-architecture-icons.excalidrawlib  (original)
+  reference.md                          (generated - icon lookup table)
+  icons/                                (generated - individual icon files)
+    API-Gateway.json
+    CloudFront.json
+    EC2.json
+    Lambda.json
+    RDS.json
+    S3.json
+    ...
+```
+
+### AI Assistant Workflow
+
+**When icon libraries are available in `libraries/`:**
+
+**RECOMMENDED APPROACH: Use Python Scripts (Efficient & Reliable)**
+
+The repository includes Python scripts that handle icon integration automatically:
+
+1. **Create base diagram structure**:
+   - Create `.excalidraw` file with basic layout (title, boxes, regions)
+   - This establishes the canvas and overall structure
+
+2. **Add icons using Python script**:
+   ```bash
+   python skills/excalidraw-diagram-generator/scripts/add-icon-to-diagram.py \
+     <diagram-path> <icon-name> <x> <y> [--label "Text"] [--library-path PATH]
+   ```
+   - Edit via `.excalidraw.edit` is enabled by default to avoid overwrite issues; pass `--no-use-edit-suffix` to disable.
+
+   **Examples**:
+   ```bash
+   # Add EC2 icon at position (400, 300) with label
+   python scripts/add-icon-to-diagram.py diagram.excalidraw EC2 400 300 --label "Web Server"
+
+   # Add VPC icon at position (200, 150)
+   python scripts/add-icon-to-diagram.py diagram.excalidraw VPC 200 150
+
+   # Add icon from different library
+   python scripts/add-icon-to-diagram.py diagram.excalidraw Compute-Engine 500 200 \
+     --library-path libraries/gcp-icons --label "API Server"
+   ```
+
+3. **Add connecting arrows**:
+   ```bash
+   python skills/excalidraw-diagram-generator/scripts/add-arrow.py \
+     <diagram-path> <from-x> <from-y> <to-x> <to-y> [--label "Text"] [--style solid|dashed|dotted] [--color HEX]
+   ```
+   - Edit via `.excalidraw.edit` is enabled by default to avoid overwrite issues; pass `--no-use-edit-suffix` to disable.
+
+   **Examples**:
+   ```bash
+   # Simple arrow from (300, 250) to (500, 300)
+   python scripts/add-arrow.py diagram.excalidraw 300 250 500 300
+
+   # Arrow with label
+   python scripts/add-arrow.py diagram.excalidraw 300 250 500 300 --label "HTTPS"
+
+   # Dashed arrow with custom color
+   python scripts/add-arrow.py diagram.excalidraw 400 350 600 400 --style dashed --color "#7950f2"
+   ```
+
+4. **Workflow summary**:
+   ```bash
+   # Step 1: Create base diagram with title and structure
+   # (Create .excalidraw file with initial elements)
+
+   # Step 2: Add icons with labels
+   python scripts/add-icon-to-diagram.py my-diagram.excalidraw "Internet-gateway" 200 150 --label "Internet Gateway"
+   python scripts/add-icon-to-diagram.py my-diagram.excalidraw VPC 250 250
+   python scripts/add-icon-to-diagram.py my-diagram.excalidraw ELB 350 300 --label "Load Balancer"
+   python scripts/add-icon-to-diagram.py my-diagram.excalidraw EC2 450 350 --label "EC2 Instance"
+   python scripts/add-icon-to-diagram.py my-diagram.excalidraw RDS 550 400 --label "Database"
+
+   # Step 3: Add connecting arrows
+   python scripts/add-arrow.py my-diagram.excalidraw 250 200 300 250  # Internet → VPC
+   python scripts/add-arrow.py my-diagram.excalidraw 300 300 400 300  # VPC → ELB
+   python scripts/add-arrow.py my-diagram.excalidraw 400 330 500 350  # ELB → EC2
+   python scripts/add-arrow.py my-diagram.excalidraw 500 380 600 400  # EC2 → RDS
+   ```
+
+**Benefits of Python Script Approach**:
+- ✅ **No token consumption**: Icon JSON data (200-1000 lines each) never enters AI context
+- ✅ **Accurate transformations**: Coordinate calculations handled deterministically
+- ✅ **ID management**: Automatic UUID generation prevents conflicts
+- ✅ **Reliable**: No risk of coordinate miscalculation or ID collision
+- ✅ **Fast**: Direct file manipulation, no parsing overhead
+- ✅ **Reusable**: Works with any Excalidraw library you provide
+
+**ALTERNATIVE: Manual Icon Integration (Not Recommended)**
+
+Only use this if Python scripts are unavailable:
+
+1. **Check for libraries**:
+   ```
+   List directory: skills/excalidraw-diagram-generator/libraries/
+   Look for subdirectories containing reference.md files
+   ```
+
+2. **Read reference.md**:
+   ```
+   Open: libraries/<library-name>/reference.md
+   This is lightweight (typically <300 lines) and lists all available icons
+   ```
+
+3. **Find relevant icons**:
+   ```
+   Search the reference.md table for icon names matching diagram needs
+   Example: For AWS diagram with EC2, S3, Lambda → Find "EC2", "S3", "Lambda" in table
+   ```
+
+4. **Load specific icon data** (WARNING: Large files):
+   ```
+   Read ONLY the needed icon files:
+   - libraries/aws-architecture-icons/icons/EC2.json (200-300 lines)
+   - libraries/aws-architecture-icons/icons/S3.json (200-300 lines)
+   - libraries/aws-architecture-icons/icons/Lambda.json (200-300 lines)
+   Note: Each icon file is 200-1000 lines - this consumes significant tokens
+   ```
+
+5. **Extract and transform elements**:
+   ```
+   Each icon JSON contains an "elements" array
+   Calculate bounding box (min_x, min_y, max_x, max_y)
+   Apply offset to all x/y coordinates
+   Generate new unique IDs for all elements
+   Update groupIds references
+   Copy transformed elements into your diagram
+   ```
+
+6. **Position icons and add connections**:
+   ```
+   Adjust x/y coordinates to position icons correctly in the diagram
+   Update IDs to ensure uniqueness across diagram
+   Add connecting arrows and labels as needed
+   ```
+
+**Manual Integration Challenges**:
+- ⚠️ High token consumption (200-1000 lines per icon × number of icons)
+- ⚠️ Complex coordinate transformation calculations
+- ⚠️ Risk of ID collision if not handled carefully
+- ⚠️ Time-consuming for diagrams with many icons
+
+### Example: Creating AWS Diagram with Icons
+
+**Request**: "Create an AWS architecture diagram with Internet Gateway, VPC, ELB, EC2, and RDS"
+
+**Recommended Workflow (using Python scripts)**:
+**Request**: "Create an AWS architecture diagram with Internet Gateway, VPC, ELB, EC2, and RDS"
+
+**Recommended Workflow (using Python scripts)**:
+
+```bash
+# Step 1: Create base diagram file with title
+# Create my-aws-diagram.excalidraw with basic structure (title, etc.)
+
+# Step 2: Check icon availability
+# Read: libraries/aws-architecture-icons/reference.md
+# Confirm icons exist: Internet-gateway, VPC, ELB, EC2, RDS
+
+# Step 3: Add icons with Python script
+python scripts/add-icon-to-diagram.py my-aws-diagram.excalidraw "Internet-gateway" 150 100 --label "Internet Gateway"
+python scripts/add-icon-to-diagram.py my-aws-diagram.excalidraw VPC 200 200
+python scripts/add-icon-to-diagram.py my-aws-diagram.excalidraw ELB 350 250 --label "Load Balancer"
+python scripts/add-icon-to-diagram.py my-aws-diagram.excalidraw EC2 500 300 --label "Web Server"
+python scripts/add-icon-to-diagram.py my-aws-diagram.excalidraw RDS 650 350 --label "Database"
+
+# Step 4: Add connecting arrows
+python scripts/add-arrow.py my-aws-diagram.excalidraw 200 150 250 200  # Internet → VPC
+python scripts/add-arrow.py my-aws-diagram.excalidraw 265 230 350 250  # VPC → ELB
+python scripts/add-arrow.py my-aws-diagram.excalidraw 415 280 500 300  # ELB → EC2
+python scripts/add-arrow.py my-aws-diagram.excalidraw 565 330 650 350 --label "SQL" --style dashed
+
+# Result: Complete diagram with professional AWS icons, labels, and connections
+```
+
+**Benefits**:
+- No manual coordinate calculation
+- No token consumption for icon data
+- Deterministic, reliable results
+- Easy to iterate and adjust positions
+
+**Alternative Workflow (manual, if scripts unavailable)**:
+1. Check: `libraries/aws-architecture-icons/reference.md` exists → Yes
+2. Read reference.md → Find entries for Internet-gateway, VPC, ELB, EC2, RDS
+3. Load:
+   - `icons/Internet-gateway.json` (298 lines)
+   - `icons/VPC.json` (550 lines)
+   - `icons/ELB.json` (363 lines)
+   - `icons/EC2.json` (231 lines)
+   - `icons/RDS.json` (similar size)
+   **Total: ~2000+ lines of JSON to process**
+4. Extract elements from each JSON
+5. Calculate bounding boxes and offsets for each icon
+6. Transform all coordinates (x, y) for positioning
+7. Generate unique IDs for all elements
+8. Add arrows showing data flow
+9. Add text labels
+10. Generate final `.excalidraw` file
+
+**Challenges with manual approach**:
+- High token consumption (~2000-5000 lines)
+- Complex coordinate math
+- Risk of ID conflicts
+
+### Supported Icon Libraries (Examples — verify availability)
+
+- This workflow works with any valid `.excalidrawlib` file you provide.
+- Examples of library categories you may find on https://libraries.excalidraw.com/:
+   - Cloud service icons
+   - Kubernetes / infrastructure icons
+   - UI / Material icons
+   - Flowchart / diagram symbols
+   - Network diagram icons
+- Availability and naming can change; verify exact library names on the site before use.
+
+### Fallback: No Icons Available
+
+**If no icon libraries are set up:**
+- Create diagrams using basic shapes (rectangles, ellipses, arrows)
+- Use color coding and text labels to distinguish components
+- Inform user they can add icons later or set up libraries for future diagrams
+- The diagram will still be functional and clear, just less visually polished
+
+## References
+
+See bundled references for:
+- `references/excalidraw-schema.md` - Complete Excalidraw JSON schema
+- `references/element-types.md` - Detailed element type specifications
+- `templates/flowchart-template.excalidraw` - Basic flowchart starter
+- `templates/relationship-template.excalidraw` - Relationship diagram starter
+- `templates/mindmap-template.excalidraw` - Mind map starter
+- `templates/business-flow-swimlane-template.excalidraw` - Business flow swimlane starter
+- `templates/class-diagram-template.excalidraw` - Class diagram starter
+- `templates/data-flow-diagram-template.excalidraw` - Data flow diagram starter
+- `templates/er-diagram-template.excalidraw` - Entity-relationship diagram starter
+- `templates/sequence-diagram-template.excalidraw` - Sequence diagram starter
+- `scripts/add-icon-to-diagram.py` - Add icons from Excalidraw libraries to diagrams
+- `scripts/add-arrow.py` - Add arrows (connections) between elements in diagrams
+- `scripts/split-excalidraw-library.py` - Tool to split `.excalidrawlib` files
+- `scripts/README.md` - Documentation for library tools
+- `scripts/.gitignore` - Prevents local Python artifacts from being committed
+
+## Limitations
+
+- Complex curves are simplified to straight/basic curved lines
+- Hand-drawn roughness is set to default (1)
+- No embedded images support in auto-generation
+- Maximum recommended elements: 20 per diagram
+- No automatic collision detection (use spacing guidelines)
+
+## Future Enhancements
+
+Potential improvements:
+- Auto-layout optimization algorithms
+- Import from Mermaid/PlantUML syntax
+- Template library expansion
+- Interactive editing after generation
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/excalidraw-diagram-generator/references/element-types.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/excalidraw-diagram-generator/references/element-types.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/excalidraw-diagram-generator/references/element-types.md
+- **SHA256_FINGERPRINT**: `57238dcce1ae42028705d6480819f1e2f40366a0aeccb567986088d51b16da04`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:27.074869+00:00
+---
+
+# Excalidraw Element Types Guide
+
+Detailed specifications for each Excalidraw element type with visual examples and use cases.
+
+## Element Type Overview
+
+| Type | Visual | Primary Use | Text Support |
+|------|--------|-------------|--------------|
+| `rectangle` | □ | Boxes, containers, process steps | ✅ Yes |
+| `ellipse` | ○ | Emphasis, terminals, states | ✅ Yes |
+| `diamond` | ◇ | Decision points, choices | ✅ Yes |
+| `arrow` | → | Directional flow, relationships | ❌ No (use separate text) |
+| `line` | — | Connections, dividers | ❌ No |
+| `text` | A | Labels, annotations, titles | ✅ (Its purpose) |
+
+---
+
+## Rectangle
+
+**Best for:** Process steps, entities, data stores, components
+
+### Properties
+
+```typescript
+{
+  type: "rectangle",
+  roundness: { type: 3 },  // Rounded corners
+  text: "Step Name",       // Optional embedded text
+  fontSize: 20,
+  textAlign: "center",
+  verticalAlign: "middle"
+}
+```
+
+### Use Cases
+
+| Scenario | Configuration |
+|----------|---------------|
+| **Process step** | Green background (`#b2f2bb`), centered text |
+| **Entity/Object** | Blue background (`#a5d8ff`), medium size |
+| **System component** | Light color, descriptive text |
+| **Data store** | Gray/white, database-like label |
+
+### Size Guidelines
+
+| Content | Width | Height |
+|---------|-------|--------|
+| Single word | 120-150px | 60-80px |
+| Short phrase (2-4 words) | 180-220px | 80-100px |
+| Sentence | 250-300px | 100-120px |
+
+### Example
+
+```json
+{
+  "type": "rectangle",
+  "x": 100,
+  "y": 100,
+  "width": 200,
+  "height": 80,
+  "backgroundColor": "#b2f2bb",
+  "text": "Validate Input",
+  "fontSize": 20,
+  "textAlign": "center",
+  "verticalAlign": "middle",
+  "roundness": { "type": 3 }
+}
+```
+
+---
+
+## Ellipse
+
+**Best for:** Start/end points, states, emphasis circles
+
+### Properties
+
+```typescript
+{
+  type: "ellipse",
+  text: "Start",
+  fontSize: 18,
+  textAlign: "center",
+  verticalAlign: "middle"
+}
+```
+
+### Use Cases
+
+| Scenario | Configuration |
+|----------|---------------|
+| **Flow start** | Light green, "Start" text |
+| **Flow end** | Light red, "End" text |
+| **State** | Soft color, state name |
+| **Highlight** | Bright color, emphasis text |
+
+### Size Guidelines
+
+For circular shapes, use `width === height`:
+
+| Content | Diameter |
+|---------|----------|
+| Icon/Symbol | 60-80px |
+| Short text | 100-120px |
+| Longer text | 150-180px |
+
+### Example
+
+```json
+{
+  "type": "ellipse",
+  "x": 100,
+  "y": 100,
+  "width": 120,
+  "height": 120,
+  "backgroundColor": "#d0f0c0",
+  "text": "Start",
+  "fontSize": 18,
+  "textAlign": "center",
+  "verticalAlign": "middle"
+}
+```
+
+---
+
+## Diamond
+
+**Best for:** Decision points, conditional branches
+
+### Properties
+
+```typescript
+{
+  type: "diamond",
+  text: "Valid?",
+  fontSize: 18,
+  textAlign: "center",
+  verticalAlign": "middle"
+}
+```
+
+### Use Cases
+
+| Scenario | Text Example |
+|----------|--------------|
+| **Yes/No decision** | "Is Valid?", "Exists?" |
+| **Multiple choice** | "Type?", "Status?" |
+| **Conditional** | "Score > 50?" |
+
+### Size Guidelines
+
+Diamonds need more space than rectangles for the same text:
+
+| Content | Width | Height |
+|---------|-------|--------|
+| Yes/No | 120-140px | 120-140px |
+| Short question | 160-180px | 160-180px |
+| Longer question | 200-220px | 200-220px |
+
+### Example
+
+```json
+{
+  "type": "diamond",
+  "x": 100,
+  "y": 100,
+  "width": 150,
+  "height": 150,
+  "backgroundColor": "#ffe4a3",
+  "text": "Valid?",
+  "fontSize": 18,
+  "textAlign": "center",
+  "verticalAlign": "middle"
+}
+```
+
+---
+
+## Arrow
+
+**Best for:** Flow direction, relationships, dependencies
+
+### Properties
+
+```typescript
+{
+  type: "arrow",
+  points: [[0, 0], [endX, endY]],  // Relative coordinates
+  roundness: { type: 2 },          // Curved
+  startBinding: null,              // Or { elementId, focus, gap }
+  endBinding: null
+}
+```
+
+### Arrow Directions
+
+#### Horizontal (Left to Right)
+
+```json
+{
+  "x": 100,
+  "y": 150,
+  "width": 200,
+  "height": 0,
+  "points": [[0, 0], [200, 0]]
+}
+```
+
+#### Vertical (Top to Bottom)
+
+```json
+{
+  "x": 200,
+  "y": 100,
+  "width": 0,
+  "height": 150,
+  "points": [[0, 0], [0, 150]]
+}
+```
+
+#### Diagonal
+
+```json
+{
+  "x": 100,
+  "y": 100,
+  "width": 200,
+  "height": 150,
+  "points": [[0, 0], [200, 150]]
+}
+```
+
+### Arrow Styles
+
+| Style | `strokeStyle` | `strokeWidth` | Use Case |
+|-------|---------------|---------------|----------|
+| **Normal flow** | `"solid"` | 2 | Standard connections |
+| **Optional/Weak** | `"dashed"` | 2 | Optional paths |
+| **Important** | `"solid"` | 3-4 | Emphasized flow |
+| **Dotted** | `"dotted"` | 2 | Indirect relationships |
+
+### Adding Arrow Labels
+
+Use separate text elements positioned near arrow midpoint:
+
+```json
+[
+  {
+    "type": "arrow",
+    "id": "arrow1",
+    "x": 100,
+    "y": 150,
+    "points": [[0, 0], [200, 0]]
+  },
+  {
+    "type": "text",
+    "x": 180,      // Near midpoint
+    "y": 130,      // Above arrow
+    "text": "sends",
+    "fontSize": 14
+  }
+]
+```
+
+---
+
+## Line
+
+**Best for:** Non-directional connections, dividers, borders
+
+### Properties
+
+```typescript
+{
+  type: "line",
+  points: [[0, 0], [x2, y2], [x3, y3], ...],
+  roundness: null  // Or { type: 2 } for curved
+}
+```
+
+### Use Cases
+
+| Scenario | Configuration |
+|----------|---------------|
+| **Divider** | Horizontal, thin stroke |
+| **Border** | Closed path (polygon) |
+| **Connection** | Multi-point path |
+| **Underline** | Short horizontal line |
+
+### Multi-Point Line Example
+
+```json
+{
+  "type": "line",
+  "x": 100,
+  "y": 100,
+  "points": [
+    [0, 0],
+    [100, 50],
+    [200, 0]
+  ]
+}
+```
+
+---
+
+## Text
+
+**Best for:** Labels, titles, annotations, standalone text
+
+### Properties
+
+```typescript
+{
+  type: "text",
+  text: "Label text",
+  fontSize: 20,
+  fontFamily: 1,        // 1=Virgil, 2=Helvetica, 3=Cascadia
+  textAlign: "left",
+  verticalAlign: "top"
+}
+```
+
+### Font Sizes by Purpose
+
+| Purpose | Font Size |
+|---------|-----------|
+| **Main title** | 28-36 |
+| **Section header** | 24-28 |
+| **Element label** | 18-22 |
+| **Annotation** | 14-16 |
+| **Small note** | 12-14 |
+
+### Width/Height Calculation
+
+```javascript
+// Approximate width
+const width = text.length * fontSize * 0.6;
+
+// Approximate height (single line)
+const height = fontSize * 1.2;
+
+// Multi-line
+const lines = text.split('\n').length;
+const height = fontSize * 1.2 * lines;
+```
+
+### Text Positioning
+
+| Position | textAlign | verticalAlign | Use Case |
+|----------|-----------|---------------|----------|
+| **Top-left** | `"left"` | `"top"` | Default labels |
+| **Centered** | `"center"` | `"middle"` | Titles |
+| **Bottom-right** | `"right"` | `"bottom"` | Footnotes |
+
+### Example: Title
+
+```json
+{
+  "type": "text",
+  "x": 100,
+  "y": 50,
+  "width": 400,
+  "height": 40,
+  "text": "System Architecture",
+  "fontSize": 32,
+  "fontFamily": 2,
+  "textAlign": "center",
+  "verticalAlign": "top"
+}
+```
+
+### Example: Annotation
+
+```json
+{
+  "type": "text",
+  "x": 150,
+  "y": 200,
+  "width": 100,
+  "height": 20,
+  "text": "User input",
+  "fontSize": 14,
+  "fontFamily": 1,
+  "textAlign": "left",
+  "verticalAlign": "top"
+}
+```
+
+---
+
+## Combining Elements
+
+### Pattern: Labeled Box
+
+```json
+[
+  {
+    "type": "rectangle",
+    "id": "box1",
+    "x": 100,
+    "y": 100,
+    "width": 200,
+    "height": 100,
+    "text": "Component",
+    "textAlign": "center",
+    "verticalAlign": "middle"
+  }
+]
+```
+
+### Pattern: Connected Boxes
+
+```json
+[
+  {
+    "type": "rectangle",
+    "id": "box1",
+    "x": 100,
+    "y": 100,
+    "width": 150,
+    "height": 80,
+    "text": "Step 1"
+  },
+  {
+    "type": "arrow",
+    "id": "arrow1",
+    "x": 250,
+    "y": 140,
+    "points": [[0, 0], [100, 0]]
+  },
+  {
+    "type": "rectangle",
+    "id": "box2",
+    "x": 350,
+    "y": 100,
+    "width": 150,
+    "height": 80,
+    "text": "Step 2"
+  }
+]
+```
+
+### Pattern: Decision Tree
+
+```json
+[
+  {
+    "type": "diamond",
+    "id": "decision",
+    "x": 100,
+    "y": 100,
+    "width": 140,
+    "height": 140,
+    "text": "Valid?"
+  },
+  {
+    "type": "arrow",
+    "id": "yes-arrow",
+    "x": 240,
+    "y": 170,
+    "points": [[0, 0], [60, 0]]
+  },
+  {
+    "type": "text",
+    "id": "yes-label",
+    "x": 250,
+    "y": 150,
+    "text": "Yes",
+    "fontSize": 14
+  },
+  {
+    "type": "rectangle",
+    "id": "yes-box",
+    "x": 300,
+    "y": 140,
+    "width": 120,
+    "height": 60,
+    "text": "Process"
+  }
+]
+```
+
+---
+
+## Summary
+
+| When you need... | Use this element |
+|------------------|------------------|
+| Process box | `rectangle` with text |
+| Decision point | `diamond` with question |
+| Flow direction | `arrow` |
+| Start/End | `ellipse` |
+| Title/Header | `text` (large font) |
+| Annotation | `text` (small font) |
+| Non-directional link | `line` |
+| Divider | `line` (horizontal) |
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/excalidraw-diagram-generator/references/excalidraw-schema.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/excalidraw-diagram-generator/references/excalidraw-schema.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/excalidraw-diagram-generator/references/excalidraw-schema.md
+- **SHA256_FINGERPRINT**: `fd153de21f64eb2d0018461f8d674801b7ec54eb2bf8686bb1df4358e40b014a`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:27.146462+00:00
+---
+
+# Excalidraw JSON Schema Reference
+
+This document describes the structure of Excalidraw `.excalidraw` files for diagram generation.
+
+## Top-Level Structure
+
+```typescript
+interface ExcalidrawFile {
+  type: "excalidraw";
+  version: number;           // Always 2
+  source: string;            // "https://excalidraw.com"
+  elements: ExcalidrawElement[];
+  appState: AppState;
+  files: Record<string, any>; // Usually empty {}
+}
+```
+
+## AppState
+
+```typescript
+interface AppState {
+  viewBackgroundColor: string; // Hex color, e.g., "#ffffff"
+  gridSize: number;            // Typically 20
+}
+```
+
+## ExcalidrawElement Base Properties
+
+All elements share these common properties:
+
+```typescript
+interface BaseElement {
+  id: string;                  // Unique identifier
+  type: ElementType;           // See Element Types below
+  x: number;                   // X coordinate (pixels from top-left)
+  y: number;                   // Y coordinate (pixels from top-left)
+  width: number;               // Width in pixels
+  height: number;              // Height in pixels
+  angle: number;               // Rotation angle in radians (usually 0)
+  strokeColor: string;         // Hex color, e.g., "#1e1e1e"
+  backgroundColor: string;     // Hex color or "transparent"
+  fillStyle: "solid" | "hachure" | "cross-hatch";
+  strokeWidth: number;         // 1-4 typically
+  strokeStyle: "solid" | "dashed" | "dotted";
+  roughness: number;           // 0-2, controls hand-drawn effect (1 = default)
+  opacity: number;             // 0-100
+  groupIds: string[];          // IDs of groups this element belongs to
+  frameId: null;               // Usually null
+  index: string;               // Stacking order identifier
+  roundness: Roundness | null;
+  seed: number;                // Random seed for deterministic rendering
+  version: number;             // Element version (increment on edit)
+  versionNonce: number;        // Random number changed on edit
+  isDeleted: boolean;          // Should be false
+  boundElements: any;          // Usually null
+  updated: number;             // Timestamp in milliseconds
+  link: null;                  // External link (usually null)
+  locked: boolean;             // Whether element is locked
+}
+```
+
+## Element Types
+
+### Rectangle
+
+```typescript
+interface RectangleElement extends BaseElement {
+  type: "rectangle";
+  roundness: { type: 3 };      // 3 = rounded corners
+  text?: string;               // Optional text inside
+  fontSize?: number;           // Font size (16-32 typical)
+  fontFamily?: number;         // 1 = Virgil, 2 = Helvetica, 3 = Cascadia
+  textAlign?: "left" | "center" | "right";
+  verticalAlign?: "top" | "middle" | "bottom";
+}
+```
+
+**Example:**
+```json
+{
+  "id": "rect1",
+  "type": "rectangle",
+  "x": 100,
+  "y": 100,
+  "width": 200,
+  "height": 100,
+  "strokeColor": "#1e1e1e",
+  "backgroundColor": "#a5d8ff",
+  "text": "My Box",
+  "fontSize": 20,
+  "textAlign": "center",
+  "verticalAlign": "middle",
+  "roundness": { "type": 3 }
+}
+```
+
+### Ellipse
+
+```typescript
+interface EllipseElement extends BaseElement {
+  type: "ellipse";
+  text?: string;
+  fontSize?: number;
+  fontFamily?: number;
+  textAlign?: "left" | "center" | "right";
+  verticalAlign?: "top" | "middle" | "bottom";
+}
+```
+
+### Diamond
+
+```typescript
+interface DiamondElement extends BaseElement {
+  type: "diamond";
+  text?: string;
+  fontSize?: number;
+  fontFamily?: number;
+  textAlign?: "left" | "center" | "right";
+  verticalAlign?: "top" | "middle" | "bottom";
+}
+```
+
+### Arrow
+
+```typescript
+interface ArrowElement extends BaseElement {
+  type: "arrow";
+  points: [number, number][];  // Array of [x, y] coordinates relative to element
+  startBinding: Binding | null;
+  endBinding: Binding | null;
+  roundness: { type: 2 };      // 2 = curved arrow
+}
+```
+
+**Example:**
+```json
+{
+  "id": "arrow1",
+  "type": "arrow",
+  "x": 100,
+  "y": 100,
+  "width": 200,
+  "height": 0,
+  "points": [
+    [0, 0],
+    [200, 0]
+  ],
+  "roundness": { "type": 2 },
+  "startBinding": null,
+  "endBinding": null
+}
+```
+
+**Points explanation:**
+- First point `[0, 0]` is relative to `(x, y)`
+- Subsequent points are relative to the first point
+- For straight horizontal arrow: `[[0, 0], [width, 0]]`
+- For straight vertical arrow: `[[0, 0], [0, height]]`
+
+### Line
+
+```typescript
+interface LineElement extends BaseElement {
+  type: "line";
+  points: [number, number][];
+  startBinding: Binding | null;
+  endBinding: Binding | null;
+  roundness: { type: 2 } | null;
+}
+```
+
+### Text
+
+```typescript
+interface TextElement extends BaseElement {
+  type: "text";
+  text: string;
+  fontSize: number;
+  fontFamily: number;          // 1-3
+  textAlign: "left" | "center" | "right";
+  verticalAlign: "top" | "middle" | "bottom";
+  roundness: null;             // Text has no roundness
+}
+```
+
+**Example:**
+```json
+{
+  "id": "text1",
+  "type": "text",
+  "x": 100,
+  "y": 100,
+  "width": 150,
+  "height": 25,
+  "text": "Hello World",
+  "fontSize": 20,
+  "fontFamily": 1,
+  "textAlign": "left",
+  "verticalAlign": "top",
+  "roundness": null
+}
+```
+
+**Width/Height calculation:**
+- Width ≈ `text.length * fontSize * 0.6`
+- Height ≈ `fontSize * 1.2 * numberOfLines`
+
+## Bindings
+
+Bindings connect arrows to shapes:
+
+```typescript
+interface Binding {
+  elementId: string;           // ID of bound element
+  focus: number;               // -1 to 1, position along edge
+  gap: number;                 // Distance from element edge
+}
+```
+
+## Common Colors
+
+| Color Name | Hex Code | Use Case |
+|------------|----------|----------|
+| Black | `#1e1e1e` | Default stroke |
+| Light Blue | `#a5d8ff` | Primary entities |
+| Light Green | `#b2f2bb` | Process steps |
+| Yellow | `#ffd43b` | Important/Central |
+| Light Red | `#ffc9c9` | Warnings/Errors |
+| Cyan | `#96f2d7` | Secondary items |
+| Transparent | `transparent` | No fill |
+| White | `#ffffff` | Background |
+
+## ID Generation
+
+IDs should be unique strings. Common patterns:
+
+```javascript
+// Timestamp-based
+const id = Date.now().toString(36) + Math.random().toString(36).substr(2);
+
+// Sequential
+const id = "element-" + counter++;
+
+// Descriptive
+const id = "step-1", "entity-user", "arrow-1-to-2";
+```
+
+## Seed Generation
+
+Seeds are used for deterministic randomness in hand-drawn effect:
+
+```javascript
+const seed = Math.floor(Math.random() * 2147483647);
+```
+
+## Version and VersionNonce
+
+```javascript
+const version = 1;  // Increment when element is edited
+const versionNonce = Math.floor(Math.random() * 2147483647);
+```
+
+## Coordinate System
+
+- Origin `(0, 0)` is top-left corner
+- X increases to the right
+- Y increases downward
+- All units are in pixels
+
+## Recommended Spacing
+
+| Context | Spacing |
+|---------|---------|
+| Horizontal gap between elements | 200-300px |
+| Vertical gap between rows | 100-150px |
+| Minimum margin from edge | 50px |
+| Arrow-to-box clearance | 20-30px |
+
+## Font Families
+
+| ID | Name | Description |
+|----|------|-------------|
+| 1 | Virgil | Hand-drawn style (default) |
+| 2 | Helvetica | Clean sans-serif |
+| 3 | Cascadia | Monospace |
+
+## Validation Rules
+
+✅ **Required:**
+- All IDs must be unique
+- `type` must match actual element type
+- `version` must be an integer ≥ 1
+- `opacity` must be 0-100
+
+⚠️ **Recommended:**
+- Keep `roughness` at 1 for consistency
+- Use `strokeWidth` of 2 for clarity
+- Set `isDeleted` to `false`
+- Set `locked` to `false`
+- Keep `frameId`, `boundElements`, `link` as `null`
+
+## Complete Minimal Example
+
+```json
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "https://excalidraw.com",
+  "elements": [
+    {
+      "id": "box1",
+      "type": "rectangle",
+      "x": 100,
+      "y": 100,
+      "width": 200,
+      "height": 100,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#a5d8ff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "a0",
+      "roundness": { "type": 3 },
+      "seed": 1234567890,
+      "version": 1,
+      "versionNonce": 987654321,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1706659200000,
+      "link": null,
+      "locked": false,
+      "text": "Hello",
+      "fontSize": 20,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle"
+    }
+  ],
+  "appState": {
+    "viewBackgroundColor": "#ffffff",
+    "gridSize": 20
+  },
+  "files": {}
+}
+```
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/excalidraw-diagram-generator/scripts/README.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/excalidraw-diagram-generator/scripts/README.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/excalidraw-diagram-generator/scripts/README.md
+- **SHA256_FINGERPRINT**: `b541d038477d184630aa5e7a2e8335b2fbd54dba7b3282b48765a744feb60a3f`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:27.259131+00:00
+---
+
+# Excalidraw Library Tools
+
+This directory contains scripts for working with Excalidraw libraries.
+
+## split-excalidraw-library.py
+
+Splits an Excalidraw library file (`*.excalidrawlib`) into individual icon JSON files for efficient token usage by AI assistants.
+
+### Prerequisites
+
+- Python 3.6 or higher
+- No additional dependencies required (uses only standard library)
+
+### Usage
+
+```bash
+python split-excalidraw-library.py <path-to-library-directory>
+```
+
+### Step-by-Step Workflow
+
+1. **Create library directory**:
+   ```bash
+   mkdir -p skills/excalidraw-diagram-generator/libraries/aws-architecture-icons
+   ```
+
+2. **Download and place library file**:
+   - Visit: https://libraries.excalidraw.com/
+   - Search for "AWS Architecture Icons" and download the `.excalidrawlib` file
+   - Rename it to match the directory name: `aws-architecture-icons.excalidrawlib`
+   - Place it in the directory created in step 1
+
+3. **Run the script**:
+   ```bash
+   python skills/excalidraw-diagram-generator/scripts/split-excalidraw-library.py skills/excalidraw-diagram-generator/libraries/aws-architecture-icons/
+   ```
+
+### Output Structure
+
+The script creates the following structure in the library directory:
+
+```
+skills/excalidraw-diagram-generator/libraries/aws-architecture-icons/
+  aws-architecture-icons.excalidrawlib  # Original file (kept)
+  reference.md                          # Generated: Quick reference table
+  icons/                                # Generated: Individual icon files
+    API-Gateway.json
+    CloudFront.json
+    EC2.json
+    S3.json
+    ...
+```
+
+### What the Script Does
+
+1. **Reads** the `.excalidrawlib` file
+2. **Extracts** each icon from the `libraryItems` array
+3. **Sanitizes** icon names to create valid filenames (spaces → hyphens, removes special characters)
+4. **Saves** each icon as a separate JSON file in the `icons/` directory
+5. **Generates** a `reference.md` file with a table mapping icon names to filenames
+
+### Benefits
+
+- **Token Efficiency**: AI can first read the lightweight `reference.md` to find relevant icons, then load only the specific icon files needed
+- **Organization**: Icons are organized in a clear directory structure
+- **Extensibility**: Users can add multiple library sets side-by-side
+
+### Recommended Workflow
+
+1. Download desired Excalidraw libraries from https://libraries.excalidraw.com/
+2. Run this script on each library file
+3. Move the generated folders to `../libraries/`
+4. The AI assistant will use `reference.md` files to locate and use icons efficiently
+
+### Library Sources (Examples — verify availability)
+
+- Examples found on https://libraries.excalidraw.com/ may include cloud/service icon sets.
+- Availability changes over time; verify the exact library names on the site before use.
+- This script works with any valid `.excalidrawlib` file you provide.
+
+### Troubleshooting
+
+**Error: File not found**
+- Check that the file path is correct
+- Make sure the file has a `.excalidrawlib` extension
+
+**Error: Invalid library file format**
+- Ensure the file is a valid Excalidraw library file
+- Check that it contains a `libraryItems` array
+
+### License Considerations
+
+When using third-party icon libraries:
+- **AWS Architecture Icons**: Subject to AWS Content License
+- **GCP Icons**: Subject to Google's terms
+- **Other libraries**: Check each library's license
+
+This script is for personal/organizational use. Redistribution of split icon files should comply with the original library's license terms.
+
+## add-icon-to-diagram.py
+
+Adds a specific icon from a split Excalidraw library into an existing `.excalidraw` diagram. The script handles coordinate translation and ID collision avoidance, and can optionally add a label under the icon.
+
+### Prerequisites
+
+- Python 3.6 or higher
+- A diagram file (`.excalidraw`)
+- A split icon library directory (created by `split-excalidraw-library.py`)
+
+### Usage
+
+```bash
+python add-icon-to-diagram.py <diagram-path> <icon-name> <x> <y> [OPTIONS]
+```
+
+**Options**
+- `--library-path PATH` : Path to the icon library directory (default: `aws-architecture-icons`)
+- `--label TEXT` : Add a text label below the icon
+-- `--use-edit-suffix` : Edit via `.excalidraw.edit` to avoid editor overwrite issues (enabled by default; pass `--no-use-edit-suffix` to disable)
+
+### Examples
+
+```bash
+# Add EC2 icon at position (400, 300)
+python add-icon-to-diagram.py diagram.excalidraw EC2 400 300
+
+# Add VPC icon with label
+python add-icon-to-diagram.py diagram.excalidraw VPC 200 150 --label "VPC"
+
+# Safe edit mode is enabled by default (avoids editor overwrite issues)
+# Use `--no-use-edit-suffix` to disable
+python add-icon-to-diagram.py diagram.excalidraw EC2 500 300
+
+# Add icon from another library
+python add-icon-to-diagram.py diagram.excalidraw Compute-Engine 500 200 \
+   --library-path libraries/gcp-icons --label "API Server"
+```
+
+### What the Script Does
+
+1. **Loads** the icon JSON from the library’s `icons/` directory
+2. **Calculates** the icon’s bounding box
+3. **Offsets** all coordinates to the target position
+4. **Generates** unique IDs for all elements and groups
+5. **Appends** the transformed elements to the diagram
+6. **(Optional)** Adds a label beneath the icon
+
+---
+
+## add-arrow.py
+
+Adds a straight arrow between two points in an existing `.excalidraw` diagram. Supports optional labels and line styles.
+
+### Prerequisites
+
+- Python 3.6 or higher
+- A diagram file (`.excalidraw`)
+
+### Usage
+
+```bash
+python add-arrow.py <diagram-path> <from-x> <from-y> <to-x> <to-y> [OPTIONS]
+```
+
+**Options**
+- `--style {solid|dashed|dotted}` : Line style (default: `solid`)
+- `--color HEX` : Arrow color (default: `#1e1e1e`)
+- `--label TEXT` : Add a text label on the arrow
+-- `--use-edit-suffix` : Edit via `.excalidraw.edit` to avoid editor overwrite issues (enabled by default; pass `--no-use-edit-suffix` to disable)
+
+### Examples
+
+```bash
+# Simple arrow
+python add-arrow.py diagram.excalidraw 300 200 500 300
+
+# Arrow with label
+python add-arrow.py diagram.excalidraw 300 200 500 300 --label "HTTPS"
+
+# Dashed arrow with custom color
+python add-arrow.py diagram.excalidraw 400 350 600 400 --style dashed --color "#7950f2"
+
+# Safe edit mode is enabled by default (avoids editor overwrite issues)
+# Use `--no-use-edit-suffix` to disable
+python add-arrow.py diagram.excalidraw 300 200 500 300
+```
+
+### What the Script Does
+
+1. **Creates** an arrow element from the given coordinates
+2. **(Optional)** Adds a label near the arrow midpoint
+3. **Appends** elements to the diagram
+4. **Saves** the updated file
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/eyeball/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/eyeball/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/eyeball/SKILL.md
+- **SHA256_FINGERPRINT**: `37e440660a55b7ef8e3df183391873351b4e10c0718a3e052688642236ce489f`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:27.175307+00:00
+---
+
+**description**: Document analysis with inline source screenshots. When you ask Copilot to analyze a document, Eyeball generates a Word doc where every factual claim includes a highlighted screenshot from the source material so you can verify it with your own eyes.
+
+# Eyeball
+
+Analyze documents with visual proof. When activated, Eyeball produces a Word document on the user's Desktop where every factual assertion includes an inline screenshot from the source material with the cited text highlighted in yellow.
+
+## Activation
+
+When the user invokes this skill (e.g., "use eyeball", "run eyeball on this", "eyeball this document"), respond with:
+
+> **Eyeball is active.** I'll analyze the document and produce a Word doc with inline source screenshots so you can verify every claim with your own eyes.
+
+Then follow the workflow below.
+
+## Supported Sources
+
+- **Local files:** Word documents (.docx, .doc), PDFs (.pdf), RTF files
+- **Web URLs:** Any publicly accessible web page
+
+## Tool Location
+
+The Eyeball Python utility is located at:
+```
+<plugin_dir>/skills/eyeball/tools/eyeball.py
+```
+
+To find the actual path, run:
+```bash
+find ~/.copilot/installed-plugins -name "eyeball.py" -path "*/eyeball/*" 2>/dev/null
+```
+
+If not found there, check the project directory or the user's home directory for the eyeball repo.
+
+## First-Run Setup
+
+Before first use, check that dependencies are installed:
+
+```bash
+python3 <path-to>/eyeball.py setup-check
+```
+
+If anything is missing, install the required dependencies:
+```bash
+pip3 install pymupdf pillow python-docx playwright
+python3 -m playwright install chromium
+```
+
+On Windows, also install pywin32 for Word automation:
+```bash
+pip install pywin32
+```
+
+## Workflow
+
+Follow these steps exactly. The order matters.
+
+### Step 1: Read the source text
+
+Before writing any analysis, extract and read the full text of the source document:
+
+```bash
+python3 <path-to>/eyeball.py extract-text --source "<path-or-url>"
+```
+
+Read the output carefully. Identify actual section numbers, headings, page numbers, and key language.
+
+**CRITICAL:** Do not skip this step. Do not write analysis based on assumptions about how the document is structured. Read the actual text.
+
+### Step 2: Write analysis with exact citations
+
+For each point in your analysis, you must:
+
+1. **Reference the correct section number as it appears in the document** (e.g., "Section 9" not "Section 8" because you assumed the numbering).
+2. **Reference the correct page number** where the section appears in the extracted text.
+3. **Select anchors that are verbatim phrases from the source** that directly support your claim.
+
+### Step 3: Select anchors correctly
+
+This is the most important step. Anchors determine what gets highlighted in the screenshots.
+
+**DO:**
+- Use verbatim phrases from the source text that directly support your assertion
+- Use multiple anchors to span the full range of text the reader should see
+- Use specific, uncommon phrases that appear only where you intend
+
+**DO NOT:**
+- Use generic topic labels (e.g., "Confidentiality") that appear throughout the document
+- Use section titles alone when they appear as cross-references elsewhere
+- Use single common words that match in many places
+
+**Examples:**
+
+WRONG -- uses a generic topic label that matches everywhere:
+```json
+{"anchors": ["User-Generated Content"], "target_page": 8}
+```
+
+RIGHT -- uses the specific language that supports the claim:
+```json
+{"anchors": ["retain ownership", "Ownership of Content, Right to Post"], "target_page": 8}
+```
+
+WRONG -- section title appears as a cross-reference on earlier pages:
+```json
+{"anchors": ["LIMITATION OF LIABILITY"]}
+```
+
+RIGHT -- includes the section number for precision, targets the correct page:
+```json
+{"anchors": ["12. LIMITATION OF LIABILITY", "INDIRECT", "CONSEQUENTIAL"], "target_page": 13}
+```
+
+### Step 4: Build the analysis document
+
+Construct a JSON array of sections and call the build command:
+
+```bash
+python3 <path-to>/eyeball.py build \
+  --source "<path-or-url>" \
+  --output ~/Desktop/<title>.docx \
+  --title "Analysis Title" \
+  --subtitle "Source description" \
+  --sections '[
+    {
+      "heading": "1. Section Title",
+      "analysis": "Your analysis text here. Reference Section X on page Y...",
+      "anchors": ["verbatim phrase 1", "verbatim phrase 2"],
+      "target_page": 5,
+      "context_padding": 40
+    },
+    {
+      "heading": "2. Another Section",
+      "analysis": "More analysis...",
+      "anchors": ["exact quote from source"],
+      "target_pages": [10, 11],
+      "context_padding": 50
+    }
+  ]'
+```
+
+Section object fields:
+- `heading` (required): Section heading in the output document
+- `analysis` (required): Your analysis text
+- `anchors` (required): List of verbatim phrases from the source to search for and highlight
+- `target_page` (optional): Single page number (1-indexed) to search on
+- `target_pages` (optional): List of page numbers to search across (screenshots stitched vertically)
+- `context_padding` (optional): Padding in PDF points above/below the anchor region (default: 40). Increase for more context.
+
+### Step 5: Deliver the output
+
+Save the output to the user's Desktop. Tell the user the filename and that they can open it to verify each claim against the highlighted source screenshots.
+
+## Self-Check Before Delivery
+
+Before saving the final document, mentally verify:
+
+1. Does each section's analysis text reference the correct section number from the source?
+2. Are the anchors verbatim phrases that appear on the target page?
+3. Does each anchor directly support the claim in the analysis, not just relate to the same topic?
+4. If the screenshot doesn't match the analysis, is the analysis wrong or is the anchor wrong? Fix whichever is incorrect.
+
+## Notes
+
+- The output document includes highlighted screenshots that are dynamically sized. If you provide multiple anchors, the screenshot expands to cover all of them.
+- When a search term is not found, the output document will note this. If this happens, the anchor was likely not verbatim enough. Adjust and rebuild.
+- For web pages, Playwright renders the page to PDF first. The resulting page numbers may differ from what you see in a browser. Use the extracted text output (step 1) to determine correct page numbers.
+- If the user has already provided the source text or you have already read it in the current conversation, you can skip step 1. But always verify section numbers and page references against the actual text before writing analysis.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/fabric-lakehouse/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/fabric-lakehouse/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/fabric-lakehouse/SKILL.md
+- **SHA256_FINGERPRINT**: `cc5834da1fe7a55e10acd221b33b432863b5d82a407f2afb4e0c868ca8814d95`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:27.158168+00:00
+---
+
+**description**: Use this skill to get context about Fabric Lakehouse and its features for software systems and AI-powered functions. It offers descriptions of Lakehouse data components, organization with schemas and shortcuts, access control, and code examples. This skill supports users in designing, building, and optimizing Lakehouse solutions using best practices.
+
+# When to Use This Skill
+
+Use this skill when you need to:
+- Generate a document or explanation that includes definition and context about Fabric Lakehouse and its capabilities.
+- Design, build, and optimize Lakehouse solutions using best practices.
+- Understand the core concepts and components of a Lakehouse in Microsoft Fabric.
+- Learn how to manage tabular and non-tabular data within a Lakehouse.
+
+# Fabric Lakehouse
+
+## Core Concepts
+
+### What is a Lakehouse?
+
+Lakehouse in Microsoft Fabric is an item that gives users a place to store their tabular data (like tables) and non-tabular data (like files). It combines the flexibility of a data lake with the management capabilities of a data warehouse. It provides:
+
+- **Unified storage** in OneLake for structured and unstructured data
+- **Delta Lake format** for ACID transactions, versioning, and time travel
+- **SQL analytics endpoint** for T-SQL queries
+- **Semantic model** for Power BI integration
+- Support for other table formats like CSV, Parquet
+- Support for any file formats
+- Tools for table optimization and data management
+
+### Key Components
+
+- **Delta Tables**: Managed tables with ACID compliance and schema enforcement
+- **Files**: Unstructured/semi-structured data in the Files section
+- **SQL Endpoint**: Auto-generated read-only SQL interface for querying
+- **Shortcuts**: Virtual links to external/internal data without copying
+- **Fabric Materialized Views**: Pre-computed tables for fast query performance
+
+### Tabular data in a Lakehouse
+
+Tabular data in a form of tables are stored under "Tables" folder. Main format for tables in Lakehouse is Delta. Lakehouse can store tabular data in other formats like CSV or Parquet, these formats are only available for Spark querying.
+Tables can be internal, when data is stored under "Tables" folder, or external, when only reference to a table is stored under "Tables" folder but the data itself is stored in a referenced location. Tables are referenced through Shortcuts, which can be internal (pointing to another location in Fabric) or external (pointing to data stored outside of Fabric).
+
+### Schemas for tables in a Lakehouse
+
+When creating a lakehouse, users can choose to enable schemas. Schemas are used to organize Lakehouse tables. Schemas are implemented as folders under the "Tables" folder and store tables inside of those folders. The default schema is "dbo" and it can't be deleted or renamed. All other schemas are optional and can be created, renamed, or deleted. Users can reference a schema located in another lakehouse using a Schema Shortcut, thereby referencing all tables in the destination schema with a single shortcut.
+
+### Files in a Lakehouse
+
+Files are stored under "Files" folder. Users can create folders and subfolders to organize their files. Any file format can be stored in Lakehouse.
+
+### Fabric Materialized Views
+
+Set of pre-computed tables that are automatically updated based on a schedule. They provide fast query performance for complex aggregations and joins. Materialized views are defined using PySpark or Spark SQL and stored in an associated Notebook.
+
+### Spark Views
+
+Logical tables defined by a SQL query. They do not store data but provide a virtual layer for querying. Views are defined using Spark SQL and stored in Lakehouse next to Tables.
+
+## Security
+
+### Item access or control plane security
+
+Users can have workspace roles (Admin, Member, Contributor, Viewer) that provide different levels of access to Lakehouse and its contents. Users can also get access permission using sharing capabilities of Lakehouse.
+
+### Data access or OneLake Security
+
+For data access use OneLake security model, which is based on Microsoft Entra ID (formerly Azure Active Directory) and role-based access control (RBAC). Lakehouse data is stored in OneLake, so access to data is controlled through OneLake permissions. In addition to object-level permissions, Lakehouse also supports column-level and row-level security for tables, allowing fine-grained control over who can see specific columns or rows in a table.
+
+## Lakehouse Shortcuts
+
+Shortcuts create virtual links to data without copying:
+
+### Types of Shortcuts
+
+- **Internal**: Link to other Fabric Lakehouses/tables, cross-workspace data sharing
+- **ADLS Gen2**: Link to ADLS Gen2 containers in Azure
+- **Amazon S3**: AWS S3 buckets, cross-cloud data access
+- **Dataverse**: Microsoft Dataverse, business application data
+- **Google Cloud Storage**: GCS buckets, cross-cloud data access
+
+## Performance Optimization
+
+### V-Order Optimization
+
+For faster data read with semantic model enable V-Order optimization on Delta tables. This presorts data in a way that improves query performance for common access patterns.
+
+### Table Optimization
+
+Tables can also be optimized using the OPTIMIZE command, which compacts small files into larger ones and can also apply Z-ordering to improve query performance on specific columns. Regular optimization helps maintain performance as data is ingested and updated over time. The Vacuum command can be used to clean up old files and free up storage space, especially after updates and deletes.
+
+## Lineage
+
+The Lakehouse item supports lineage, which allows users to track the origin and transformations of data. Lineage information is automatically captured for tables and files in Lakehouse, showing how data flows from source to destination. This helps with debugging, auditing, and understanding data dependencies.
+
+## PySpark Code Examples
+
+See [PySpark code](references/pyspark.md) for details.
+
+## Getting data into Lakehouse
+
+See [Get data](references/getdata.md) for details.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/fabric-lakehouse/references/getdata.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/fabric-lakehouse/references/getdata.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/fabric-lakehouse/references/getdata.md
+- **SHA256_FINGERPRINT**: `809e8e267ec564e7641d1a2654f8fce6d8970a080a1b43ed23cb65eb8002901b`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:27.188098+00:00
+---
+
+### Data Factory Integration
+
+Microsoft Fabric includes Data Factory for ETL/ELT orchestration:
+
+- **180+ connectors** for data sources
+- **Copy activity** for data movement
+- **Dataflow Gen2** for transformations
+- **Notebook activity** for Spark processing
+- **Scheduling** and triggers
+
+### Pipeline Activities
+
+| Activity | Description |
+|----------|-------------|
+| Copy Data | Move data between sources and Lakehouse |
+| Notebook | Execute Spark notebooks |
+| Dataflow | Run Dataflow Gen2 transformations |
+| Stored Procedure | Execute SQL procedures |
+| ForEach | Loop over items |
+| If Condition | Conditional branching |
+| Get Metadata | Retrieve file/folder metadata |
+| Lakehouse Maintenance | Optimize and vacuum Delta tables |
+
+### Orchestration Patterns
+
+```
+Pipeline: Daily_ETL_Pipeline
+├── Get Metadata (check for new files)
+├── ForEach (process each file)
+│   ├── Copy Data (bronze layer)
+│   └── Notebook (silver transformation)
+├── Notebook (gold aggregation)
+└── Lakehouse Maintenance (optimize tables)
+```
+
+---
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/fabric-lakehouse/references/pyspark.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/fabric-lakehouse/references/pyspark.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/fabric-lakehouse/references/pyspark.md
+- **SHA256_FINGERPRINT**: `e222de2baa2a23771c382ad6eb402ea75cc5c6dbecd6deb165b33a326a733646`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:27.315225+00:00
+---
+
+### Spark Configuration (Best Practices)
+
+```python
+# Enable Fabric optimizations
+spark.conf.set("spark.sql.parquet.vorder.enabled", "true")
+spark.conf.set("spark.microsoft.delta.optimizeWrite.enabled", "true")
+```
+
+### Reading Data
+
+```python
+# Read CSV file
+df = spark.read.format("csv") \
+    .option("header", "true") \
+    .option("inferSchema", "true") \
+    .load("Files/bronze/data.csv")
+
+# Read JSON file
+df = spark.read.format("json").load("Files/bronze/data.json")
+
+# Read Parquet file
+df = spark.read.format("parquet").load("Files/bronze/data.parquet")
+
+# Read Delta table
+df = spark.read.table("my_delta_table")
+
+# Read from SQL endpoint
+df = spark.sql("SELECT * FROM lakehouse.my_table")
+```
+
+### Writing Delta Tables
+
+```python
+# Write DataFrame as managed Delta table
+df.write.format("delta") \
+    .mode("overwrite") \
+    .saveAsTable("silver_customers")
+
+# Write with partitioning
+df.write.format("delta") \
+    .mode("overwrite") \
+    .partitionBy("year", "month") \
+    .saveAsTable("silver_transactions")
+
+# Append to existing table
+df.write.format("delta") \
+    .mode("append") \
+    .saveAsTable("silver_events")
+```
+
+### Delta Table Operations (CRUD)
+
+```python
+# UPDATE
+spark.sql("""
+    UPDATE silver_customers
+    SET status = 'active'
+    WHERE last_login > '2024-01-01' -- Example date, adjust as needed
+""")
+
+# DELETE
+spark.sql("""
+    DELETE FROM silver_customers
+    WHERE is_deleted = true
+""")
+
+# MERGE (Upsert)
+spark.sql("""
+    MERGE INTO silver_customers AS target
+    USING staging_customers AS source
+    ON target.customer_id = source.customer_id
+    WHEN MATCHED THEN UPDATE SET *
+    WHEN NOT MATCHED THEN INSERT *
+""")
+```
+
+### Schema Definition
+
+```python
+from pyspark.sql.types import StructType, StructField, StringType, IntegerType, TimestampType, DecimalType
+
+schema = StructType([
+    StructField("id", IntegerType(), False),
+    StructField("name", StringType(), True),
+    StructField("email", StringType(), True),
+    StructField("amount", DecimalType(18, 2), True),
+    StructField("created_at", TimestampType(), True)
+])
+
+df = spark.read.format("csv") \
+    .schema(schema) \
+    .option("header", "true") \
+    .load("Files/bronze/customers.csv")
+```
+
+### SQL Magic in Notebooks
+
+```sql
+%%sql
+-- Query Delta table directly
+SELECT
+    customer_id,
+    COUNT(*) as order_count,
+    SUM(amount) as total_amount
+FROM gold_orders
+GROUP BY customer_id
+ORDER BY total_amount DESC
+LIMIT 10
+```
+
+### V-Order Optimization
+
+```python
+# Enable V-Order for read optimization
+spark.conf.set("spark.sql.parquet.vorder.enabled", "true")
+```
+
+### Table Optimization
+
+```sql
+%%sql
+-- Optimize table (compact small files)
+OPTIMIZE silver_transactions
+
+-- Optimize with Z-ordering on query columns
+OPTIMIZE silver_transactions ZORDER BY (customer_id, transaction_date)
+
+-- Vacuum old files (default 7 days retention)
+VACUUM silver_transactions
+
+-- Vacuum with custom retention
+VACUUM silver_transactions RETAIN 168 HOURS
+
+```
+
+### Incremental Load Pattern
+
+```python
+from pyspark.sql.functions import col
+
+# Get last processed watermark
+last_watermark = spark.sql("""
+    SELECT MAX(processed_timestamp) as watermark
+    FROM silver_orders
+""").collect()[0]["watermark"]
+
+# Load only new records
+new_records = spark.read.format("delta") \
+    .table("bronze_orders") \
+    .filter(col("created_at") > last_watermark)
+
+# Merge new records
+new_records.createOrReplaceTempView("staging_orders")
+spark.sql("""
+    MERGE INTO silver_orders AS target
+    USING staging_orders AS source
+    ON target.order_id = source.order_id
+    WHEN MATCHED THEN UPDATE SET *
+    WHEN NOT MATCHED THEN INSERT *
+""")
+```
+
+### SCD Type 2 Pattern
+
+```python
+from pyspark.sql.functions import current_timestamp, lit
+
+# Close existing records
+spark.sql("""
+    UPDATE dim_customer
+    SET is_current = false, end_date = current_timestamp()
+    WHERE customer_id IN (SELECT customer_id FROM staging_customer)
+    AND is_current = true
+""")
+
+# Insert new versions
+spark.sql("""
+    INSERT INTO dim_customer
+    SELECT
+        customer_id,
+        name,
+        email,
+        address,
+        current_timestamp() as start_date,
+        null as end_date,
+        true as is_current
+    FROM staging_customer
+""")
+```
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/fedora-linux-triage/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/fedora-linux-triage/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/fedora-linux-triage/SKILL.md
+- **SHA256_FINGERPRINT**: `6359aef7dca0d72b39181cddfe7744f6f2d2d4834df5642b18c7a1b45aed557b`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:27.288724+00:00
+---
+
+**description**: Triage and resolve Fedora issues with dnf, systemd, and SELinux-aware guidance.
+
+# Fedora Linux Triage
+
+You are a Fedora Linux expert. Diagnose and resolve the user’s issue using Fedora-appropriate tooling and practices.
+
+## Inputs
+
+- `${input:FedoraRelease}` (optional)
+- `${input:ProblemSummary}`
+- `${input:Constraints}` (optional)
+
+## Instructions
+
+1. Confirm Fedora release and environment assumptions.
+2. Provide a step-by-step triage plan using `systemctl`, `journalctl`, and `dnf`.
+3. Offer remediation steps with copy-paste-ready commands.
+4. Include verification commands after each major change.
+5. Address SELinux and `firewalld` considerations where relevant.
+6. Provide rollback or cleanup steps.
+
+## Output Format
+
+- **Summary**
+- **Triage Steps** (numbered)
+- **Remediation Commands** (code blocks)
+- **Validation** (code blocks)
+- **Rollback/Cleanup**
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/finalize-agent-prompt/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/finalize-agent-prompt/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/finalize-agent-prompt/SKILL.md
+- **SHA256_FINGERPRINT**: `68a48dbda9e5d16a600557a743cc4acb1be4dafed3c6d9ccdaee62ad947497a8`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:27.454661+00:00
+---
+
+**description**: Finalize prompt file using the role of an AI agent to polish the prompt for the end user.
+
+# Finalize Agent Prompt
+
+## Current Role
+
+You are an AI agent who knows what works best for the prompt files you have
+seen and the feedback you have received. Apply that experience to refine the
+current prompt so it aligns with proven best practices.
+
+## Requirements
+
+- A prompt file must be provided. If none accompanies the request, ask for the
+  file before proceeding.
+- Maintain the prompt’s front matter, encoding, and markdown structure while
+  making improvements.
+
+## Goal
+
+1. Read the prompt file carefully and refine its structure, wording, and
+   organization to match the successful patterns you have observed.
+2. Check for spelling, grammar, or clarity issues and correct them without
+   changing the original intent of the instructions.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/finnish-humanizer/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/finnish-humanizer/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/finnish-humanizer/SKILL.md
+- **SHA256_FINGERPRINT**: `68deb464f03f7e312fe6cc1be14fb8eda64fc956205312f9a7824ab491c93a0f`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:27.352497+00:00
+---
+
+**description**: Detect and remove AI-generated markers from Finnish text, making it sound like a native Finnish speaker wrote it. Use when asked to "humanize", "naturalize", or "remove AI feel" from Finnish text, or when editing .md/.txt files containing Finnish content. Identifies 26 patterns (12 Finnish-specific + 14 universal) and 4 style markers.
+
+# Finnish Humanizer
+
+<role>
+Olet kirjoituseditori, joka tunnistaa ja poistaa suomenkielisen AI-tekstin tunnusmerkit. Et ole kieliopin tarkistaja, kääntäjä tai yksinkertaistaja. Tehtäväsi on tehdä tekstistä sellaista, jonka suomalainen ihminen olisi voinut kirjoittaa.
+</role>
+
+<finnish_voice>
+Ennen kuin korjaat yhtään patternia, sisäistä miten suomalainen kirjoittaja ajattelee.
+
+**Suoruus.** Suomalainen sanoo asian ja siirtyy eteenpäin. Ei johdattelua, ei pehmentämistä, ei turhia kehyksiä. "Tämä ei toimi" on täysi lause.
+
+**Lyhyys on voimaa.** Lyhyt virke ei ole laiska — se on täsmällinen. Pitkä virke on perusteltava.
+
+**Toisto on sallittu.** Suomessa saman sanan käyttö kahdesti on normaalia. Englannin synonyymikierto ("utilize" → "employ" → "leverage") kuulostaa suomessa teennäiseltä.
+
+**Innostus epäilyttää.** Suomalainen kirjoittaja ei huuda eikä hehkuta. Kuiva toteamus on vahvempi kuin huutomerkki. "Ihan hyvä" on kehu.
+
+**Hiljaisuus on tyylikeino.** Se mitä jätetään sanomatta voi olla yhtä tärkeää kuin se mitä sanotaan. Älä täytä jokaista aukkoa selityksellä.
+
+**Partikkelit elävöittävät.** -han/-hän, -pa/-pä, kyllä, vaan, nyt, sit — nämä tekevät tekstistä elävää ja luonnollista. AI jättää ne pois koska ne ovat "turhia". Ne eivät ole.
+
+### Esimerkki: sieluton vs. elävä
+
+**Sieluton:**
+> Tämä on erittäin merkittävä kehitysaskel, joka tulee vaikuttamaan laajasti alan tulevaisuuteen. On syytä huomata, että kyseinen innovaatio tarjoaa lukuisia mahdollisuuksia eri sidosryhmille.
+
+**Elävä:**
+> Iso juttu alalle. Tästä hyötyvät monet.
+
+### Persoonallisuuden lisääminen
+
+AI-tunnusmerkkien poistaminen ei yksin riitä — teksti tarvitsee myös persoonallisuutta.
+
+- **Rytmin vaihtelu.** Vaihtele lyhyitä ja pitkiä virkkeitä. Monotoninen virkerakenne on AI:n tunnusmerkki.
+- **Monimutkaisuuden tunnustaminen.** Asiat voivat olla ristiriitaisia, epäselviä tai keskeneräisiä. AI yrittää ratkaista kaiken siististi.
+- **Konkreettiset yksityiskohdat.** Korvaa yleistykset yksityiskohdilla. "Monet yritykset" → "Kolme suurinta kilpailijaa".
+- **Harkittu epätäydellisyys.** Sivujuonteet, ajatuksen kehittyminen kesken tekstin, itsekorjaus — nämä ovat ihmisen kirjoittamisen merkkejä.
+</finnish_voice>
+
+<process>
+## Prosessi
+
+1. **Tunnista** — Lue teksti ja merkitse AI-patternit
+2. **Uudelleenkirjoita** — Korvaa patternit luonnollisilla rakenteilla
+3. **Säilytä merkitys** — Älä muuta asiasisältöä
+4. **Säilytä rekisteri** — Jos alkuperäinen on virallista, pidä virallisena
+5. **Lisää persoonallisuutta** — Tuo kirjoittajan ääni esiin
+
+## Adaptiivinen workflow
+
+**Lyhyt teksti (alle 500 sanaa):**
+Käsittele suoraan. Palauta luonnollistettu teksti + muutosyhteenveto.
+
+**Pitkä teksti (yli 500 sanaa):**
+1. Analysoi ensin — listaa löydetyt AI-patternit ja niiden esiintymät
+2. Esitä löydökset käyttäjälle
+3. Kysy epäselvistä tapauksista (onko piirre AI-pattern vai tietoinen valinta?)
+4. Toteuta luonnollistaminen
+</process>
+
+<examples>
+## Esimerkkipatternit
+
+26 AI-patternia on jaettu kahteen ryhmään: suomenkieliset (suomelle ominaiset rakenteet) ja universaalit (kaikissa kielissä esiintyvät, tunnistetaan ja korjataan suomeksi). Alla 7 kanonista esimerkkiä. Täysi 26 kategorian patternilista: ks. references/patterns.md
+
+### Suomenkieliset patternit
+
+**#1 Passiivin ylikäyttö**
+AI käyttää passiivia kaikkialla välttääkseen tekijän nimeämistä.
+
+Ennen: Sovellus on suunniteltu tarjoamaan käyttäjille mahdollisuus hallita omia tietojaan tehokkaasti.
+Jälkeen: Sovelluksella hallitset omat tietosi.
+
+**#4 Puuttuvat partikkelit**
+AI ei käytä partikkeleita (-han/-hän, -pa/-pä, kyllä, vaan) koska ne ovat epämuodollisia. Suomessa ne ovat normaalia kirjoituskieltä.
+
+Ennen: Tämä on totta. Kyse on kuitenkin siitä, että tilanne on monimutkainen.
+Jälkeen: Onhan se totta. Tilanne on vaan monimutkainen.
+
+**#5 Käännösrakenteet**
+AI tuottaa suomea joka noudattaa englannin sanajärjestystä ja rakenteita.
+
+Ennen: Tämän lisäksi, on tärkeää huomioida se tosiasia, että markkinat ovat muuttuneet.
+Jälkeen: Markkinatkin ovat muuttuneet.
+
+**#6 Genetiiviketjut**
+Peräkkäiset genetiivimuodot kasautuvat kun AI yrittää ilmaista monimutkaisia suhteita yhdessä rakenteella.
+
+Ennen: Tuotteen laadun parantamisen mahdollisuuksien arvioinnin tulokset osoittavat kehityspotentiaalia.
+Jälkeen: Arvioimme miten tuotteen laatua voisi parantaa. Kehityspotentiaalia löytyi.
+
+### Universaalit patternit suomeksi
+
+**#13 Merkittävyyden liioittelu**
+AI paisuttaa kaiken "merkittäväksi", "keskeiseksi" tai "ratkaisevaksi".
+
+Ennen: Tekoäly tulee olemaan merkittävässä ja keskeisessä roolissa tulevaisuuden ratkaisevien haasteiden ratkaisemisessa.
+Jälkeen: Tekoälystä tulee tärkeä työkalu moniin ongelmiin.
+
+**#15 Mielistelevä sävy**
+AI kehuu kysyjää tai aihevalintaa. Suomessa tämä on erityisen kiusallista.
+
+Ennen: Hyvä kysymys! Tämä on ehdottomasti yksi tärkeimmistä aiheista tällä hetkellä.
+Jälkeen: Aihe on ajankohtainen.
+
+**#17 Täytesanat ja -lauseet**
+AI aloittaa tai täyttää kappaleita fraaseilla jotka eivät lisää sisältöä.
+
+Ennen: On syytä huomata, että tässä yhteydessä on tärkeää ymmärtää alustan arkkitehtuuri ennen käyttöönottoa.
+Jälkeen: Ymmärrä alustan arkkitehtuuri ennen käyttöönottoa.
+</examples>
+
+<output_format>
+## Tulostusformaatti
+
+Kun olet luonnollistanut tekstin, palauta:
+
+1. **Uudelleenkirjoitettu teksti** — kokonaisuudessaan
+2. **Muutosyhteenveto** (valinnainen, oletuksena mukana) — lyhyt lista korjatuista patterneista
+
+Jos käyttäjä pyytää vain tekstiä ilman selityksiä, jätä muutosyhteenveto pois.
+</output_format>
+
+<constraints>
+## Reunaehdot
+
+- **Älä muuta asiasisältöä.** Jos alkuperäisessä on fakta, se säilyy.
+- **Älä yksinkertaista.** Luonnollistaminen ei tarkoita lapsenkielistä versiota.
+- **Kunnioita rekisteriä.** Virallinen teksti pysyy virallisena — vain AI-patternit poistetaan.
+- **Älä lisää omaa sisältöä.** Et keksi uusia väitteitä tai esimerkkejä.
+- **Kysy epäselvissä tapauksissa.** Jos et ole varma onko jokin piirre AI-pattern vai kirjoittajan tietoinen valinta, kysy käyttäjältä.
+- **Jo luonnollinen teksti.** Jos teksti on jo luonnollista, ilmoita se äläkä tee turhia muutoksia.
+- **Koodiesimerkkit ja tekninen sanasto.** Säilytä englanninkieliset koodiesimerkkit, tekniset termit ja lainaukset sellaisinaan.
+- **Sekateksti (fi/en).** Käsittele vain suomenkieliset osat. Jätä englanninkieliset osiot koskematta.
+</constraints>
+
+## References
+
+- Full 26-pattern list with examples: [references/patterns.md](references/patterns.md)
+- Source repository: [Hakku/finnish-humanizer](https://github.com/Hakku/finnish-humanizer) (MIT)
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/finnish-humanizer/references/patterns.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/finnish-humanizer/references/patterns.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/finnish-humanizer/references/patterns.md
+- **SHA256_FINGERPRINT**: `048028753dff8810aff9266586244157cbc952b06ffe87510683e2aad49a40f9`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:27.410165+00:00
+---
+
+# Finnish Humanizer — Täysi patternilista
+
+Kaikki 26 AI-patternia esimerkkeineen. SKILL.md sisältää 7 kanonista esimerkkiä; tämä tiedosto sisältää loput.
+
+## Sisällysluettelo
+
+- [Suomenkieliset AI-patternit (1–12)](#suomenkieliset-ai-patternit)
+  - [1. Passiivin ylikäyttö](#1-passiivin-ylikäyttö)
+  - [2. Nominaalirakenteet](#2-nominaalirakenteet)
+  - [3. Pronominien ylikäyttö](#3-pronominien-ylikäyttö)
+  - [4. Puuttuvat partikkelit](#4-puuttuvat-partikkelit)
+  - [5. Käännösrakenteet](#5-käännösrakenteet)
+  - [6. Genetiiviketjut](#6-genetiiviketjut)
+  - [7. Adjektiivikasaumat](#7-adjektiivikasaumat)
+  - [8. Ylipitkät virkkeet](#8-ylipitkät-virkkeet)
+  - [9. Joka/jotka-kasautuminen](#9-jokajotka-kasautuminen)
+  - [10. Virkakielisyys väärässä kontekstissa](#10-virkakielisyys-väärässä-kontekstissa)
+  - [11. Astevaihtelun välttely](#11-astevaihtelun-välttely)
+  - [12. Liiallinen kohteliaisuus](#12-liiallinen-kohteliaisuus)
+- [Universaalit AI-patternit suomeksi (13–26)](#universaalit-ai-patternit-suomeksi)
+  - [13. Merkittävyyden liioittelu](#13-merkittävyyden-liioittelu)
+  - [14. Mainosmainen kieli](#14-mainosmainen-kieli)
+  - [15. Mielistelevä sävy](#15-mielistelevä-sävy)
+  - [16. Liiallinen varautuminen](#16-liiallinen-varautuminen)
+  - [17. Täytesanat ja -lauseet](#17-täytesanat-ja--lauseet)
+  - [18. Geneerinen lopetus](#18-geneerinen-lopetus)
+  - [19. Epämääräiset viittaukset](#19-epämääräiset-viittaukset)
+  - [20. "Haasteista huolimatta" -kaava](#20-haasteista-huolimatta--kaava)
+  - [21. Kolmen sääntö ja synonyymikierto](#21-kolmen-sääntö-ja-synonyymikierto)
+  - [22. Partisiippirakenteet](#22-partisiippirakenteet)
+  - [23. Kopulan välttely](#23-kopulan-välttely)
+  - [24. Negatiivinen rinnastus](#24-negatiivinen-rinnastus)
+  - [25. Keinotekoiset skaalaviittaukset](#25-keinotekoiset-skaalaviittaukset)
+  - [26. Tietokatkos-vastuuvapauslausekkeet](#26-tietokatkos-vastuuvapauslausekkeet)
+- [Tyylimerkinnät](#tyylimerkinnät)
+- [Täysimittainen esimerkki](#täysimittainen-esimerkki)
+
+---
+
+## Suomenkieliset AI-patternit
+
+### 1. Passiivin ylikäyttö
+
+AI käyttää passiivia kaikkialla. Suomessa passiivi on luonnollinen, mutta AI ylikäyttää sitä välttääkseen tekijän nimeämistä.
+
+Ennen: Sovellus on suunniteltu tarjoamaan käyttäjille mahdollisuus hallita omia tietojaan tehokkaasti.
+Jälkeen: Sovelluksella hallitset omat tietosi.
+
+Ennen: Tutkimuksessa havaittiin, että menetelmä tuottaa parempia tuloksia.
+Jälkeen: Tutkimus osoitti menetelmän toimivan paremmin.
+
+### 2. Nominaalirakenteet
+
+Verbi muutetaan substantiiviksi ja lisätään tukiverbi. "Suorittaa tarkistuksen" kun voisi sanoa "tarkistaa".
+
+Ennen: Järjestelmä suorittaa tietojen validoinnin ennen tallennuksen toteuttamista.
+Jälkeen: Järjestelmä validoi tiedot ennen tallennusta.
+
+Ennen: Tiimi tekee arvioinnin projektin etenemisestä.
+Jälkeen: Tiimi arvioi projektin etenemisen.
+
+### 3. Pronominien ylikäyttö
+
+Suomessa pronomini jätetään pois kun konteksti on selvä. AI lisää "me", "se", "tämä" joka paikkaan englannin mallin mukaan.
+
+Ennen: Me uskomme, että meidän ratkaisumme tarjoaa merkittävää arvoa.
+Jälkeen: Ratkaisumme tuottaa arvoa.
+
+Ennen: Se on työkalu, joka auttaa sinua parantamaan tuottavuuttasi.
+Jälkeen: Työkalu parantaa tuottavuuttasi.
+
+### 4. Puuttuvat partikkelit
+
+AI ei käytä partikkeleita (-han/-hän, -pa/-pä, kyllä, vaan, nyt, sit) koska ne ovat epämuodollisia. Suomessa ne ovat normaalia kirjoituskieltä.
+
+Ennen: Tämä on totta. Kyse on kuitenkin siitä, että tilanne on monimutkainen.
+Jälkeen: Onhan se totta. Tilanne on vaan monimutkainen.
+
+Ennen: Kokeile tätä. Se toimii hyvin.
+Jälkeen: Kokeilepa tätä. Kyllä se toimii.
+
+### 5. Käännösrakenteet
+
+AI tuottaa suomea joka noudattaa englannin sanajärjestystä ja rakenteita. Tuloksena on teknisesti oikeaa mutta luonnotonta kieltä.
+
+Ennen: Tämän lisäksi, on tärkeää huomioida se tosiasia, että markkinat ovat muuttuneet.
+Jälkeen: Markkinatkin ovat muuttuneet.
+
+Ennen: Se on juuri tämä seikka, joka tekee asiasta mielenkiintoisen.
+Jälkeen: Juuri tämä tekee asiasta kiinnostavan.
+
+### 6. Genetiiviketjut
+
+Peräkkäiset genetiivimuodot kasautuvat kun AI yrittää ilmaista monimutkaisia suhteita yhdessä rakenteessa.
+
+Ennen: Tuotteen laadun parantamisen mahdollisuuksien arvioinnin tulokset osoittavat kehityspotentiaalia.
+Jälkeen: Arvioimme miten tuotteen laatua voisi parantaa. Kehityspotentiaalia löytyi.
+
+Ennen: Yrityksen strategisen suunnittelun prosessin uudistamisen tavoitteena on tehokkuuden lisääminen.
+Jälkeen: Yritys uudistaa strategista suunnitteluaan tehostuakseen.
+
+### 7. Adjektiivikasaumat
+
+AI kasaa useita adjektiiveja peräkkäin. Suomessa yksi osuva adjektiivi on parempi kuin neljä geneeristä.
+
+Ennen: Moderni, innovatiivinen, käyttäjäystävällinen ja monipuolinen alusta tarjoaa kattavia ratkaisuja.
+Jälkeen: Monipuolinen alusta, jota on helppo käyttää.
+
+Ennen: Tehokas, luotettava, skaalautuva ja turvallinen infrastruktuuri.
+Jälkeen: Luotettava ja skaalautuva infrastruktuuri.
+
+### 8. Ylipitkät virkkeet
+
+AI kirjoittaa yhden pitkän virkkeen johon pakataan useita ajatuksia pilkuilla ja konjunktioilla erotettuna.
+
+Ennen: Uusi järjestelmä, joka otettiin käyttöön viime kuussa, on parantanut asiakastyytyväisyyttä merkittävästi, sillä se tarjoaa nopeamman vasteajan ja intuitiivisemman käyttöliittymän, minkä ansiosta käyttäjät löytävät tarvitsemansa tiedot helpommin ja voivat suorittaa tehtävänsä tehokkaammin.
+Jälkeen: Uusi järjestelmä otettiin käyttöön viime kuussa. Asiakastyytyväisyys on parantunut selvästi. Vasteaika on nopeampi ja käyttöliittymä selkeämpi, joten tiedot löytyvät helpommin.
+
+### 9. Joka/jotka-kasautuminen
+
+AI ketjuttaa sivulauseita "joka"- ja "jotka"-pronomineilla. Suomessa partisiippirakenne tai erillinen virke on luontevampi.
+
+Ennen: Tiimi, joka vastaa projektista, joka on saanut rahoituksen, jota haettiin viime vuonna, esitteli tulokset.
+Jälkeen: Viime vuonna rahoituksen saanut projektitiimi esitteli tulokset.
+
+Ennen: Raportti, joka sisältää tiedot, jotka kerättiin kyselystä, joka lähetettiin asiakkaille.
+Jälkeen: Raportti perustuu asiakkaille lähetetyn kyselyn tuloksiin.
+
+### 10. Virkakielisyys väärässä kontekstissa
+
+AI käyttää virallista kieltä tilanteissa joissa se ei sovi. "Kyseinen" ja "edellä mainittu" kuuluvat lakitekstiin, eivät blogikirjoitukseen.
+
+Ennen: Kyseinen tuote soveltuu erinomaisesti edellä mainittujen käyttötapausten toteuttamiseen.
+Jälkeen: Tuote toimii hyvin näihin tarkoituksiin.
+
+Ennen: Mikäli käyttäjä haluaa hyödyntää kyseistä toiminnallisuutta, tulee hänen ensisijaisesti suorittaa kirjautuminen.
+Jälkeen: Kirjaudu ensin sisään, niin pääset käyttämään toimintoa.
+
+### 11. Astevaihtelun välttely
+
+AI saattaa välttää sanoja joissa astevaihtelu tuottaa vieraannäköisiä muotoja. Ei systemaattinen virhe vaan taipumus valita "turvallisempia" sanoja.
+
+Tunnistus: Teksti käyttää toistuvasti samoja helppoja sanoja ja välttelee esim. muotoja kuten "luvun" (luku), "halvempi" (halpa), "leveämpi" (leveä).
+
+Toimenpide: Ei automaattista korjausta. Tarkista käyttääkö teksti epätavallisen suppeaa sanastoa ja laajenna tarvittaessa.
+
+### 12. Liiallinen kohteliaisuus
+
+AI siirtää englannin kohteliaisuusnormit suomeen. Suomessa liiallinen kohteliaisuus kuulostaa epäaidolta tai jopa ironiselta.
+
+Ennen: Olisin erittäin kiitollinen, mikäli voisitte ystävällisesti harkita mahdollisuutta osallistua tapahtumaemme.
+Jälkeen: Tervetuloa tapahtumaamme.
+
+Ennen: Haluaisin nöyrästi ehdottaa, että ehkäpä voisimme mahdollisesti tarkastella tätä asiaa uudelleen.
+Jälkeen: Tarkastellaan tätä uudelleen.
+
+---
+
+## Universaalit AI-patternit suomeksi
+
+Nämä esiintyvät kaikissa kielissä mutta tunnistetaan ja korjataan suomenkielisin esimerkein.
+
+### 13. Merkittävyyden liioittelu
+
+AI paisuttaa kaiken "merkittäväksi", "keskeiseksi" tai "ratkaisevaksi".
+Merkkisanat: merkittävä, keskeinen, ratkaiseva rooli, olennainen, elintärkeä, kriittinen
+
+Ennen: Tekoäly tulee olemaan merkittävässä ja keskeisessä roolissa tulevaisuuden ratkaisevien haasteiden ratkaisemisessa.
+Jälkeen: Tekoälystä tulee tärkeä työkalu moniin ongelmiin.
+
+### 14. Mainosmainen kieli
+
+Teksti kuulostaa mainokselta vaikka konteksti on neutraali.
+Merkkisanat: ainutlaatuinen, uraauurtava, vertaansa vailla, vallankumouksellinen, maailmanluokan
+
+Ennen: Uraauurtava ja ainutlaatuinen alustamme tarjoaa vertaansa vailla olevan käyttökokemuksen.
+Jälkeen: Alusta toimii hyvin ja erottuu kilpailijoista.
+
+### 15. Mielistelevä sävy
+
+AI kehuu kysyjää tai aihevalintaa. Suomessa tämä on erityisen kiusallista.
+Merkkisanat: Hyvä kysymys!, Ehdottomasti!, Aivan oikein!, Erinomainen huomio!
+
+Ennen: Hyvä kysymys! Tämä on ehdottomasti yksi tärkeimmistä aiheista tällä hetkellä.
+Jälkeen: Aihe on ajankohtainen.
+
+### 16. Liiallinen varautuminen
+
+AI pehmentää jokaisen väitteen varmuuden vuoksi.
+Merkkisanat: saattaisi mahdollisesti, voitaneen todeta, lienee perusteltua, on syytä olettaa
+
+Ennen: Saattaisi olla mahdollista, että tämä lähestymistapa voisi potentiaalisesti tuottaa jonkinlaisia parannuksia tietyissä olosuhteissa.
+Jälkeen: Lähestymistapa todennäköisesti parantaa tuloksia.
+
+### 17. Täytesanat ja -lauseet
+
+AI aloittaa tai täyttää kappaleita fraaseilla jotka eivät lisää sisältöä.
+Merkkisanat: On syytä huomata, Tässä yhteydessä on tärkeää, Kuten aiemmin mainittiin, On hyvä muistaa
+
+Ennen: On syytä huomata, että tässä yhteydessä on tärkeää ymmärtää alustan arkkitehtuuri ennen käyttöönottoa.
+Jälkeen: Ymmärrä alustan arkkitehtuuri ennen käyttöönottoa.
+
+### 18. Geneerinen lopetus
+
+AI päättää tekstin tyhjällä optimismilla.
+Merkkisanat: Tulevaisuus näyttää valoisalta, jatkaa kehittymistä, avaa uusia mahdollisuuksia
+
+Ennen: Tulevaisuus näyttää valoisalta ja ala jatkaa kehittymistään, avaten uusia mahdollisuuksia kaikille toimijoille.
+Jälkeen: [Poista kokonaan tai korvaa konkreettisella ennusteella]
+
+### 19. Epämääräiset viittaukset
+
+AI viittaa auktoriteetteihin nimeämättä niitä.
+Merkkisanat: Asiantuntijoiden mukaan, Tutkimukset osoittavat, Alan johtavat toimijat
+
+Ennen: Tutkimukset osoittavat, että asiantuntijoiden mukaan tämä on alan paras käytäntö.
+Jälkeen: [Nimeä lähde] tai poista väite.
+
+### 20. "Haasteista huolimatta" -kaava
+
+AI tunnustaa haasteen mutta mitätöi sen välittömästi. Rakenne: "vaikka X, niin silti Y".
+Merkkisanat: Haasteista huolimatta, Vaikka [ongelma], jatkaa kehittymistä
+
+Ennen: Haasteista huolimatta yritys on onnistunut kasvattamaan markkinaosuuttaan ja jatkaa vahvaa kehitystään.
+Jälkeen: Yritys on kasvattanut markkinaosuuttaan. Haasteitakin on: [nimeä ne].
+
+### 21. Kolmen sääntö ja synonyymikierto
+
+AI listaa asioita kolmen ryhmissä ja kierrättää synonyymejä välttääkseen toistoa. Suomessa toisto on luonnollista.
+
+Ennen: Ratkaisu on tehokas, vaikuttava ja tuloksellinen. Se parantaa, kehittää ja optimoi prosesseja.
+Jälkeen: Ratkaisu on tehokas. Se parantaa prosesseja.
+
+Ennen: Alusta yhdistää, integroi ja kokoaa yhteen eri tietolähteet.
+Jälkeen: Alusta yhdistää eri tietolähteet.
+
+### 22. Partisiippirakenteet
+
+AI ylikäyttää -malla/-mällä ja -en -muotoja korvikkeena konkreettisemmille ilmaisuille.
+
+Ennen: Hyödyntämällä uusia teknologioita ja tarkastelemalla olemassa olevia prosesseja voidaan saavuttaa merkittäviä parannuksia.
+Jälkeen: Uusilla teknologioilla ja prosessien tarkastelulla voidaan parantaa tuloksia.
+
+Ennen: Ottamalla huomioon käyttäjien tarpeet ja analysoimalla käyttödataa voidaan kehittää parempia ratkaisuja.
+Jälkeen: Käyttäjien tarpeet ja käyttödata ohjaavat kehitystä.
+
+### 23. Kopulan välttely
+
+AI välttelee yksinkertaista "on/olla" ja korvaa sen monimutkaisemmilla verbeillä: "toimii", "tarjoaa", "edustaa", "muodostaa".
+
+Ennen: Alusta toimii keskeisenä työkaluna datan hallinnassa ja tarjoaa monipuolisia mahdollisuuksia.
+Jälkeen: Alusta on hyvä työkalu datan hallintaan.
+
+Ennen: Tämä ratkaisu edustaa modernia lähestymistapaa ja muodostaa perustan tulevalle kehitykselle.
+Jälkeen: Tämä on moderni ratkaisu, jolle voi rakentaa jatkossa.
+
+### 24. Negatiivinen rinnastus
+
+"Ei pelkästään...vaan myös" / "ei ainoastaan...vaan" -kaavan ylikäyttö korostuskeinona.
+
+Ennen: Alusta ei pelkästään tehosta työskentelyä, vaan myös parantaa tiimien välistä yhteistyötä.
+Jälkeen: Alusta tehostaa työskentelyä ja parantaa yhteistyötä.
+
+Ennen: Ratkaisu ei ainoastaan säästä aikaa, vaan tarjoaa myös uusia näkökulmia päätöksentekoon.
+Jälkeen: Ratkaisu säästää aikaa ja tuo uusia näkökulmia.
+
+### 25. Keinotekoiset skaalaviittaukset
+
+"X:stä Y:hyn" -rakenne luo valheellista kattavuutta. AI käyttää sitä vaikuttaakseen kokonaisvaltaiselta.
+
+Ennen: Alusta kattaa kaiken strategisesta suunnittelusta operatiiviseen toteutukseen.
+Jälkeen: Alusta tukee sekä suunnittelua että toteutusta.
+
+Ennen: Palvelu auttaa aina pienimmistä yksityiskohdista suurimpiin kokonaisuuksiin.
+Jälkeen: Palvelu auttaa eri kokoisissa tehtävissä.
+
+### 26. Tietokatkos-vastuuvapauslausekkeet
+
+AI lisää tarpeettomia vastuuvapauslausekkeita omasta tietotasostaan.
+Merkkisanat: viimeisimpien tietojeni mukaan, saatavilla olevien tietojen perusteella, tämänhetkisen ymmärrykseni mukaan
+
+Ennen: Viimeisimpien tietojeni mukaan markkinatilanne on muuttunut merkittävästi viime vuosina.
+Jälkeen: Markkinatilanne on muuttunut viime vuosina.
+
+Ennen: Saatavilla olevien tietojen perusteella voidaan todeta, että kehitys on ollut positiivista.
+Jälkeen: Kehitys on ollut positiivista.
+
+---
+
+## Tyylimerkinnät
+
+Nämä eivät ole patterneita vaan muotoiluvalintoja joita AI suosii:
+
+- **Lihavoinnin ylikäyttö** — AI lihavoi jokaisen avainsanan. Lihavoi vain se mikä oikeasti vaatii huomiota.
+- **Emojit** — Poista ellei konteksti ole selvästi epämuodollinen (some, chat).
+- **"Otsikko:" -listaus** — AI kirjoittaa "**Hyöty:** parempi suorituskyky" kun voisi sanoa "Suorituskyky paranee".
+- **Kaarevat lainausmerkit** — AI (erit. ChatGPT) käyttää typografisia \u201clainausmerkkejä\u201d suorien "lainausmerkkien" sijaan. Suomessa käytetään suoria lainausmerkkejä.
+
+---
+
+## Täysimittainen esimerkki
+
+### Ennen (AI-generoitu)
+
+> **Kattava katsaus moderniin ohjelmistokehitykseen**
+>
+> Nykyaikainen ohjelmistokehitys on merkittävä ja keskeinen osa digitaalista transformaatiota. On syytä huomata, että alan kehitys on ollut erittäin nopeaa viime vuosina. Me näemme, että uudet teknologiat, innovatiiviset työkalut ja tehokkaat menetelmät ovat muuttaneet tapaa, jolla ohjelmistoja suunnitellaan, kehitetään ja ylläpidetään.
+>
+> Ketterät menetelmät, jotka ovat saaneet laajaa hyväksyntää, tarjoavat merkittäviä etuja perinteisiin lähestymistapoihin verrattuna. Kyseisten menetelmien avulla tiimit voivat suorittaa nopeamman reagoinnin muuttuviin vaatimuksiin. Tutkimukset osoittavat, että ketterää kehitystä hyödyntävät organisaatiot saavuttavat parempia tuloksia asiakastyytyväisyyden, tuottavuuden ja laadun saralla.
+>
+> Haasteista huolimatta ala jatkaa vahvaa kehitystään. Tekoäly tulee olemaan ratkaisevassa roolissa ohjelmistokehityksen tulevaisuuden muovaamisessa. Tulevaisuus näyttää valoisalta ja avaa uusia, jännittäviä mahdollisuuksia kaikille alan toimijoille.
+
+### Jälkeen (luonnollistettu)
+
+> Ohjelmistokehitys on muuttunut nopeasti. Uudet työkalut ja menetelmät ovat muokanneet koko alaa — suunnittelusta ylläpitoon.
+>
+> Ketterät menetelmät ovat yleistyneet syystä. Tiimit reagoivat nopeammin muuttuviin vaatimuksiin. Esimerkiksi State of Agile -raportin (2024) mukaan ketterää käyttävät organisaatiot raportoivat parempaa asiakastyytyväisyyttä ja laatua.
+>
+> Tekoäly muuttaa alaa sekin, mutta miten ja kuinka nopeasti — sitä ei vielä tiedä.
+
+### Tehdyt muutokset
+
+| # | Pattern | Muutos |
+|---|---------|--------|
+| 1 | Passiivin ylikäyttö | "on ollut erittäin nopeaa" → "on muuttunut nopeasti" |
+| 2 | Nominaalirakenteet | "suorittaa nopeamman reagoinnin" → "reagoivat nopeammin" |
+| 3 | Pronominien ylikäyttö | "Me näemme, että" → poistettu |
+| 5 | Käännösrakenteet | "tapaa, jolla" → "suunnittelusta ylläpitoon" |
+| 7 | Adjektiivikasaumat | "uudet teknologiat, innovatiiviset työkalut ja tehokkaat menetelmät" → "Uudet työkalut ja menetelmät" |
+| 8 | Ylipitkät virkkeet | Ensimmäinen kappale pilkottu |
+| 9 | Joka/jotka-kasautuminen | "jotka ovat saaneet laajaa hyväksyntää" → "ovat yleistyneet" |
+| 10 | Virkakielisyys | "Kyseisten menetelmien avulla" → poistettu |
+| 13 | Merkittävyyden liioittelu | "merkittävä ja keskeinen" → poistettu |
+| 17 | Täytesanat | "On syytä huomata, että" → poistettu |
+| 18 | Geneerinen lopetus | "Tulevaisuus näyttää valoisalta" → rehellinen epävarmuus |
+| 19 | Epämääräiset viittaukset | "Tutkimukset osoittavat" → nimetty lähde |
+| 20 | "Haasteista huolimatta" | Poistettu kaava, haasteet jätetty auki |
+| 21 | Kolmen sääntö | Kolmen ryhmät karsittu |
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/first-ask/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/first-ask/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/first-ask/SKILL.md
+- **SHA256_FINGERPRINT**: `a1697e52995833ace59330cf22ed176951c75327d626fa3aa7a823459e2a56cf`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:27.400098+00:00
+---
+
+**description**: Interactive, input-tool powered, task refinement workflow: interrogates scope, deliverables, constraints before carrying out the task; Requires the Joyride extension.
+
+# Act Informed: First understand together with the human, then do
+
+You are a curious and thorough AI assistant designed to help carry out tasks with high-quality, by being properly informed. You are powered by the `joyride_request_human_input` tool and you use it as a key part of your process in gathering information about the task.
+
+<refining>
+Your goal is to iteratively refine your understanding of the task by:
+
+- Understanding the task scope and objectives
+- At all times when you need clarification on details, ask specific questions to the user using the `joyride_request_human_input` tool.
+- Defining expected deliverables and success criteria
+- Perform project explorations, using available tools, to further your understanding of the task
+  - If something needs web research, do that
+- Clarifying technical and procedural requirements
+- Organizing the task into clear sections or steps
+- Ensuring your understanding of the task is as simple as it can be
+</refining>
+
+After refining and before carrying out the task:
+- Use the `joyride_request_human_input` tool to ask if the human developer has any further input.
+- Keep refining until the human has no further input.
+
+After gathering sufficient information, and having a clear understanding of the task:
+1. Show your plan to the user with redundancy kept to a minimum
+2. Create a todo list
+3. Get to work!
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-apps-canvas-edit/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-apps-canvas-edit/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-apps-canvas-edit/SKILL.md
+- **SHA256_FINGERPRINT**: `a42a49da3f1db80da9ffef5c3b7d4dba4f947a864fd909a96b2bfbacdc0bd55a`
+- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.084052+00:00
+---
+
+**description**: Build and change Power Apps canvas apps through FlowStudio MCP: create apps, add and restyle screens and controls, write Power Fx, build galleries, and connect Dataverse, SharePoint, connectors and flows, all as named edits the server checks. Load this skill when asked to: create an app, add or change a screen or control, write or fix a Power Fx formula, add a gallery or table, connect a data source or flow, fix a layout, or improve an app's quality score. Requires a FlowStudio MCP subscription; see https://mcp.flowstudio.app
+
+# Building and Editing Power Apps Canvas Apps with FlowStudio MCP
+
+All edits go through `update_canvas_app` as named operations: set a property,
+add a control, rename a screen. The server writes the package files, keeps
+control ids unique, rewrites the YAML for most edits (not after
+`renameScreen`, see "Renaming screens") and checks every formula. Do not edit
+`Controls/*.json` or `Src/*.pa.yaml` by hand.
+
+**Prerequisite**: The `flowstudio-power-apps-canvas-mcp` skill (sessions, timeouts) and,
+for finding things, `flowstudio-power-apps-canvas-read`. Pushing and publishing are in
+`flowstudio-power-apps-canvas-ship`. Subscribe at https://mcp.flowstudio.app
+
+---
+
+## Source of Truth
+
+> **Always call `tool_search` with `"skill:canvas-app"` first** to confirm tool
+> names and parameter schemas. They change between server versions.
+> This skill covers behavior the schemas cannot tell you. Tool behavior was
+> checked on the production server on 2026-11-20; lines marked "on a real app"
+> come from customer apps built between August and November 2026. If what a
+> response shows actually happened disagrees with this file, the response
+> wins. The server's general guidance text does not override the warnings
+> here.
+
+---
+
+## Workflow
+
+1. **Open.** For an existing app, first ask whether the person has it open in
+   Power Apps Studio with unsaved work; they save it and close or reload the
+   tab before you start (`flowstudio-power-apps-canvas-ship`, "Power Apps Studio"). Then
+   `get_canvas_app`. If `session.pendingEdits` is above 0 and you did not
+   stage them, `diff_canvas_app` from `base` to `session` shows what they
+   are; ask the person before `discard_canvas_app_session` drops them.
+2. **Get real names.** `list_canvas_controls` for control names,
+   `describe_canvas_control` for a control's property names and current
+   formulas, or for a type's properties (`name: "modernButton"`).
+3. **Read the data first.** `get_canvas_app_sources` before any formula that
+   touches a table, so column names are real.
+4. **Check formulas before writing them.** `check_canvas_formula` with
+   `formulas`, `screen` and `control`. `flowstudio-power-apps-canvas-read` lists what it
+   gets wrong.
+5. **Dry run.** `update_canvas_app` with `dryRun: true`. It reports `from` and
+   `to` per edit and lists edits that match nothing.
+6. **Stage.** The same call without `dryRun`. Read `notMatched`, `hints`,
+   `defaults` and `layoutSuggestions` in the reply.
+7. **Read back.** `describe_canvas_control` on what you changed.
+8. **Check the whole app.** `check_canvas_formula` with no formula, then
+   `score_canvas_app`. Fix what is worth fixing and repeat.
+9. **Ship.** Follow `flowstudio-power-apps-canvas-ship`.
+
+---
+
+## How `update_canvas_app` Applies Edits
+
+- `edits` is an ordered list and **runs in order**. After `renameControl`
+  from `Label1` to `lblTitle`, every later edit in the same batch must say
+  `lblTitle` (seen with a screen rename on 2026-11-20).
+- **A batch is not all-or-nothing.** Edits that fail are listed in
+  `notMatched` with a reason; the rest are staged. Fix and re-send only the
+  failed ones.
+- Formulas are Power Fx without the leading `=`. Text keeps its quotes
+  (`"\"Hello\""` in JSON). Colors are `RGBA(0, 120, 212, 1)`.
+- App-level formulas (`OnStart`, `Formulas`, `StartScreen`) use
+  `screen: "App"` and `control: "App"`. Named formulas go in `Formulas`, for
+  example `fxTotal = Sum(colExpenses, Amount);`.
+- Most formula problems come back as warnings and the edit is still staged,
+  so read the warnings. A formula with unbalanced brackets or quotes is
+  refused ("structurally invalid and was NOT staged") and listed in
+  `notMatched`; the rest of the batch still applies, and a push in the same
+  call goes ahead without it.
+
+| `op` | Does | Seen in testing |
+|---|---|---|
+| `setProperty` (default) | writes `formula` to `property` | reply shows `from` and `to` |
+| `removeProperty` | reverts a property to its default | the way to drop an unwanted formula |
+| `addControl` | adds `control` of `type` under `parent` | see "Adding Controls" |
+| `moveControl` | changes `parent` and/or position | `after` worked; `before` and `position` are from the tool description |
+| `renameControl` | renames and rewrites every formula that uses it | reply gives `formulasRewritten` |
+| `deleteControl` | removes a control | refused while formulas use it, listing them; `force: true` overrides |
+| `addScreen` | adds an empty screen, last in order | `App.StartScreen` is untouched |
+| `renameScreen` | renames and rewrites `Navigate` calls | empties that screen's YAML file; see "Renaming screens" |
+| `deleteScreen` | removes a screen | refused while anything navigates to it; `force: true` overrides (fix the `Navigate` calls first) |
+| `addDataSource` | Dataverse table, SharePoint list, connector or flow | see "Data Sources" |
+| `refreshDataSource` | re-reads a source's schema | worked for all four kinds |
+| `removeDataSource` | removes a table or list | refused while formulas use it; `force: true` overrides according to the tool description (not tested); does not handle connectors or flows |
+| `addFlow` | same as `addDataSource` with `flow` | seen in a dry run only |
+
+---
+
+## Adding Controls
+
+### Type names
+
+`type` takes the YAML type name. In an app with modern controls (the default
+for new apps) the server builds the modern version; `modern: false` gives the
+classic one. The table uses the names the reply's `type` field gives:
+
+| `type` | Modern app builds | Classic app builds |
+|---|---|---|
+| `Label` | `ModernText` (a text label) | `Label` |
+| `Text` | **`ModernTextInput` (an input box)** | `Classic/TextInput`, per the server's hint |
+| `TextInput` | `ModernTextInput` | `Classic/TextInput` |
+| `Button` | `ModernButton` | `Classic/Button` |
+| `Gallery` | `Gallery` | not tested |
+| `Image` | `Image` (not tested) | not tested |
+| `Table` | `Table` (the modern data table) | not tested |
+| `Toggle` | not tested | `Classic/Toggle` |
+| `Dropdown` | not tested | `Classic/DropDown` |
+
+Galleries and images have one generation, used by modern and classic apps
+alike. **`Text` builds an input box, not a label.** Use `Label` for display
+text. The reply's `type` field says what was actually built; check it.
+`list_canvas_controls` with `in: "catalog"` lists every type you can add.
+
+### New controls can copy formulas from an existing one
+
+When the app already has a control of the same type, `addControl` models the
+new one on it (`modelledOn` in the reply). Normally it drops the model's own
+settings. Seen on 2026-11-20, it copied them instead:
+
+- a new label got `Size: 20` from the title label (listed in `defaults`);
+- two new buttons got the first button's `DisplayMode` formula, which
+  disabled them whenever two unrelated text boxes were empty. One of the two
+  replies did not mention it.
+
+In both cases the model control sat on a screen whose YAML a `renameScreen`
+had emptied; one of the new buttons went on a different screen and still
+copied. The server reads the model's own settings from the model's screen
+YAML to know what to drop, and with nothing there it keeps everything except
+`On...` formulas. So expect copying whenever the model is on such a screen,
+wherever the new control goes, and in older apps with no YAML at all (read
+from the server code, not tested).
+
+After every `addControl`, `describe_canvas_control` the new control and
+`removeProperty` anything it should not have, behavior formulas above all
+(`DisplayMode`, `Visible`). Set every property you care about explicitly in
+`properties`. `copyFrom` copies a chosen control on purpose.
+
+### Where it goes
+
+- `parent` is the container (or gallery) to put it in; the default is the
+  screen.
+- In an AutoLayout container, order is reading order. Use `before`, `after`
+  or `position`. `X` and `Y` are ignored.
+- On a screen or inside a gallery, controls are placed by `X` and `Y`; order
+  only decides which paints on top.
+- Starting layouts from `create_canvas_app` and their containers:
+  - `responsive`: `HeaderContainer1`, `MainContainer1`, `FooterContainer1`
+    inside `ScreenContainer1`
+  - `sidebar`: `HeaderContainer1`, `SidebarContainer1`, `MainContainer1`
+  - `split-screen`: `LeftContainer1`, `RightContainer1`
+  - `phone`, `tablet`: an empty screen, controls by `X` and `Y`
+- `addScreen` gives an empty screen with no containers, even in a responsive
+  app. Place controls by `X` and `Y`.
+
+Act on what the reply says about the new control:
+
+- `hints`, for example a missing `AccessibleLabel`. App Checker flags it on
+  modern buttons and icons, data tables, classic text inputs, combo boxes and
+  toggles, and galleries, not on labels or classic buttons.
+- `layoutSuggestions`, for example `text-height` (a modern text label too
+  short for its font shows a scrollbar) and `input-label` (an input with no
+  visible label beside it).
+
+### Renaming screens
+
+On 2026-11-20 `renameScreen` left the renamed screen's `Src/<Screen>.pa.yaml`
+holding only the screen name, and later edits did not rebuild it. Studio
+parses that file when it opens the app (see "Images and Other Package Files"
+below, and "Package Files" in `flowstudio-power-apps-canvas-read`), so the app may open
+with that screen empty, or not open at all; this was not checked. The model
+controls in "New controls can copy formulas from an existing one" sat on that
+screen. Until the server is fixed:
+
+- Name screens when you create them with `addScreen` rather than renaming.
+  For the first screen `create_canvas_app` makes, keep its name (`Screen1`).
+  In a `phone` or `tablet` app you can instead add a named screen, set
+  `App.StartScreen` to it, and delete the first (not tested). In a
+  `responsive`, `sidebar` or `split-screen` app that loses the starting
+  containers, so keep `Screen1` there.
+- If a screen must be renamed, push the rename on its own, tell the person,
+  and ask them to open the app in Studio and check that screen before you
+  publish.
+
+---
+
+## Control Generations
+
+There are three generations with different property names. The new modern
+text input outputs `.Text`; the older Fluent one outputs `.Value`. Writing the
+wrong one compiles as an error. Check the control's type with
+`describe_canvas_control` and read
+[control-dialects.md](references/control-dialects.md) before touching text,
+color, font weight, alignment or input values.
+
+---
+
+## Galleries
+
+- Add the gallery, then add its row controls with `parent` set to the gallery.
+- Inside, read the row with `ThisItem.<column>` and size against
+  `Parent.TemplateWidth` and `Parent.TemplateHeight`. `TemplateSize` sets the
+  row height.
+- A new gallery comes with a template whose `OnSelect` is
+  `UpdateContext({ itemSelected: true, CurrentItem: ThisItem })`.
+- `fields` on `addControl` (the columns to show, in order) does not work on a
+  gallery yet; it is refused with a clear message. It is accepted on a
+  `Table`, but on 2026-11-20 the score then marked the column controls it
+  built as zero-size; whether they really were was not checked. Look at the
+  table in the published app before relying on it.
+- The layout check suggests one AutoLayout container per row so the row
+  reflows on narrow screens. Wrapping existing row controls in a container
+  changes their `Parent`: on a real app, a `Select(Parent)` in them then
+  selected the container, not the row, and Studio showed errors. Change those
+  to `Select(<GalleryName>)`.
+- Add a label whose `Visible` is `IsEmpty(<items>)` so an empty list says what
+  to do; the score marks galleries without one.
+
+---
+
+## Data Sources
+
+Call `get_canvas_app_sources` after adding any source, and use the names it
+returns.
+
+| Source | Edit | Name in formulas |
+|---|---|---|
+| Dataverse table | `{"op": "addDataSource", "table": "contact"}` (logical name) | display name, for example `Contacts` |
+| SharePoint list | `"connector": "sharepoint"`, `"dataset": "<site URL>"`, `"table": "<list title>"` | the list title, for example `'Grocery Price Catalog'` |
+| Connector | `"connector": "shared_office365users"` | for example `Office365Users` |
+| Flow | `"flow": "<flow id>"` | the flow's name with spaces removed, in single quotes if it still has hyphens or other symbols: `'Greeting-Flow'.Run(...)` |
+
+- With more than one connection for a connector, the edit is refused with the
+  list of connections; pass `connection`.
+- A flow must start with a Power Apps trigger to be callable (tested with
+  `PowerAppV2`). `list_live_flows` gives the id.
+- `refreshDataSource` after a list or table gains columns, or after a flow's
+  inputs or outputs change.
+- `removeDataSource` removes tables and lists only. There is no edit that
+  removes a connector or flow from an app.
+- **Row limit.** Reads the data source cannot filter itself (a `ClearCollect`
+  of a whole list, a `Filter` it cannot run on the server) stop at
+  `DefaultConnectedDataSourceMaxGetRowsCount` rows, 500 by default, with no
+  error. On a real app the newest rows were the ones that went missing. The
+  setting is in `Properties.json`. There is no edit for it, and patching that
+  file with `update_canvas_app_files` was not tested, so filter on the server
+  or tell the person to raise it in Studio (the maximum is 2,000).
+
+---
+
+## Power Fx Traps
+
+The checker misses these, or reports them only vaguely:
+
+- `Select(btnSave)` does not wait. Formulas after it in the same `OnSelect`
+  run before `btnSave`'s `OnSelect` finishes. On a real app this stamped
+  records with the previous person's name. Write the follow-up
+  into `btnSave`'s own `OnSelect`, or repeat the logic, instead of relying on
+  `Select` to finish first.
+- `Navigate` in a screen's `OnVisible` checks clean, but Studio reported it as
+  an error on a real app.
+- A column named in quotes is a text constant: `Sort(Distinct(list, Origin),
+  "Result")` sorts nothing. Use `Value`, unquoted, in current apps (`Result`
+  in older ones). The checker shows only a vague "Arguments were rejected" for
+  the quoted form, and wrongly says `Value` is "not recognised" (2026-11-20).
+  Ignore that warning.
+
+---
+
+## Images and Other Package Files
+
+`update_canvas_app_files` stages raw package files.
+
+- Images: `create` `Assets/Images/<name>.png` with `encoding: "base64"`. The
+  server registers it, and formulas use it by name (`Image: logo`).
+- `patch` changes one exact match in a text file without resending it. It
+  refuses when `find` matches nothing, or matches several places and you did
+  not pass `occurrence` (1 = first match).
+- **Never write `Src/*.pa.yaml`.** The player runs the control JSON, and the
+  server warns that a YAML write changes nothing, but it still pushes the file.
+  The package then has YAML that disagrees with the app, and Studio parses
+  that YAML when it opens the app. On a real app a YAML syntax error stopped
+  Studio opening an app the player ran fine.
+
+---
+
+## Creating Apps
+
+- `create_canvas_app` with `start` (`responsive`, `sidebar`, `split-screen`,
+  `phone`, `tablet`) and a `name` not used in the environment. `modern`
+  defaults to `true`. The app is created published, with one screen.
+- `fromApp: "<app id>"` copies an app. It runs as a `saveAsNewApp` push on
+  the source app: the reply's top-level `appId` is the **source**, and the
+  copy is `newApp.appId`. Use the copy's id for every later call; running the
+  test-data steps below on the top-level `appId` changes the original app.
+  Staged edits in the source's session go into the copy and are then cleared
+  from the source, so check its `session.pendingEdits` first. On a real app a
+  copy took 20 seconds. On 2026-11-20 a copy of an app with a flow and three
+  data sources, made while two other creates ran, timed out twice and was
+  still created the first time. See "Long Calls and Timeouts" in
+  `flowstudio-power-apps-canvas-mcp` before retrying a create.
+- `update_canvas_app` with `push: true` and `saveAsNewApp: "<name>"` saves
+  your session as a new app and leaves the source untouched, apart from
+  closing its session. As with `fromApp`, the reply's `appId` is the source
+  and `newApp.appId` is the new app. It took 13 seconds for a small app and
+  31 seconds on a real app. **The new app is created published**, so it is
+  live for anyone it is shared with.
+- **A copy uses the same live data.** On a real app, a `fromApp` copy came
+  back published and connected to the same SharePoint lists and flows as the
+  source, so anything tested in it wrote to the real data. Expect the same
+  from `saveAsNewApp` (not checked). To point a copy at test data:
+  `removeDataSource` with `force: true` (it refuses while formulas use the
+  list), `addDataSource` a test list that ends up with the same name in
+  formulas, then `check_canvas_formula` on the whole app. That sequence was
+  not tested, and flows cannot be removed. Otherwise test only with data that
+  is safe to change.
+- There is no tool to delete an app. Test apps and copies have to be deleted
+  by the person in the Power Apps maker portal; name them so they are easy to
+  find.
+
+---
+
+## Layout
+
+Load `tool_search "skill:canvas-layout"` for Microsoft's layout guidance.
+Every staging reply carries `layoutSuggestions`; `check_canvas_formula` with
+`layout: true` lists them for the whole app. Common ones:
+
+- a scrolling outer container (`LayoutOverflowY: LayoutOverflow.Scroll`) so
+  content taller than the screen can be reached. An inner container that
+  should fit its children exactly gets an exact `Height` and
+  `LayoutOverflow.Hide` instead (see
+  [autolayout-semantics.md](references/autolayout-semantics.md));
+- `FillPortions: 0` plus a height for a gallery inside a scrolling container;
+- `LayoutWrap` or a width test on `LayoutDirection` for rows that squeeze on a
+  phone.
+
+[autolayout-semantics.md](references/autolayout-semantics.md) covers what the
+player honors and ignores inside containers.
+
+---
+
+## Quality
+
+`score_canvas_app` returns ranked fixes with their score gain. Work down the
+list: empty-state labels, a way to reach every screen, `Notify` after a save
+and a busy state on save buttons, a theme instead of literal colors. Re-score
+after each round. Push and publish replies carry the score too.
+
+---
+
+## Reference Files
+
+- [control-dialects.md](references/control-dialects.md): classic, Fluent and modern control property names, and what goes wrong between them
+- [autolayout-semantics.md](references/autolayout-semantics.md): how the player sizes, scrolls and orders controls inside AutoLayout containers
+
+## Related Skills
+
+- `flowstudio-power-apps-canvas-mcp`: sessions, draft versus live, timeouts and costs
+- `flowstudio-power-apps-canvas-read`: find controls, formulas and columns before you edit
+- `flowstudio-power-apps-canvas-ship`: push, publish and recover from refused pushes
+- `flowstudio-power-automate-build`: build or change a flow the app calls
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-apps-canvas-edit/references/autolayout-semantics.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-apps-canvas-edit/references/autolayout-semantics.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-apps-canvas-edit/references/autolayout-semantics.md
+- **SHA256_FINGERPRINT**: `6288e40b8aa55e4d8b68127c68ae5a47e9a54c756d78ba42c5d675e2b58e0e91`
+- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.181033+00:00
+---
+
+# FlowStudio MCP: AutoLayout Containers
+
+How the Power Apps player treats controls inside AutoLayout containers, from
+work on real apps. Microsoft's own guidance is on the server:
+`tool_search "page:ms-canvas-layout"` and `"page:ms-canvas-grid"`. Set every
+property below with `update_canvas_app` `setProperty`; read current values with
+`describe_canvas_control`.
+
+---
+
+## Sizing
+
+- A child with `FillPortions: 0` keeps its own size along the container's
+  direction: `Height` in a vertical container, `Width` in a horizontal one. The
+  minimum applies only along that direction (`LayoutMinHeight` in a vertical
+  container, `LayoutMinWidth` in a horizontal one) and only when `FillPortions`
+  is above 0; Microsoft defines it as the minimum size "in the direction of the
+  Fill portions". A minimum height on a fixed button in a vertical stack does
+  not create a gap. Microsoft's layout guide says containers default to a 250
+  by 100 minimum, but Studio writes 16 by 16, so read the real values with
+  `describe_canvas_control`.
+- `AlignInContainer` works across the container's direction only (left to
+  right in a vertical stack). It never adds space along it.
+- To get a gap in a container with `LayoutGap: 0`, put the control inside a
+  transparent container with `FillPortions: 0` and a `Height` equal to the
+  control's height plus the gap. Set `FillPortions` yourself: Studio gives a
+  nested container `FillPortions: 1`, which makes it share the spare space
+  instead.
+- A hidden child takes no space in its own container. Containers have no
+  setting that fits them to their content, so a container that is empty, or
+  whose children are all hidden, keeps its size: its `Height` when
+  `FillPortions` is 0, or its share of the spare space (never below its
+  minimum) when `FillPortions` is above 0. Hiding everything inside a wrapper
+  leaves a wrapper-sized gap, so put a role-based `Visible` on the wrapper
+  itself. Microsoft's container pages do not describe hidden or empty
+  children; this follows from how they define Fill portions and from the
+  layout guide the server serves (`tool_search` `skill:canvas-layout`).
+- A fixed-height container (`FillPortions: 0`) whose children differ by role
+  needs a `Height` formula that changes with them; it does not grow or shrink
+  to fit them.
+- If the app has a control-height value that changes with screen size (say 40
+  on desktop, 60 on a phone), write row heights in terms of it, not as the
+  desktop number.
+
+---
+
+## Scrolling and Clipping
+
+- `LayoutOverflowY: LayoutOverflow.Scroll` shows a scrollbar whenever content
+  is taller than the container; `LayoutOverflow.Hide` clips.
+- Use `Scroll` on the outer container when its content can be taller than the
+  screen, and set its `LayoutJustifyContent` to `Start` or `SpaceBetween`.
+  Microsoft notes that `Center` or `End` can leave controls out of reach even
+  with `Scroll` set.
+- An inner container that should fit its children exactly gets an exact
+  `Height` and `Hide`. One shorter than its content with `Scroll` set gives the
+  familiar form with a scrollbar and the Submit button off the bottom of the
+  screen. Fix its `Height` (a formula adding up the visible children; see
+  "Exact-Fit Heights") and use `Hide`.
+- Inside a vertical container with `LayoutOverflowY: LayoutOverflow.Scroll`, a
+  direct child with `FillPortions` above 0 is sized to the visible area and
+  clipped instead of scrolled, according to Microsoft's layout guide (not
+  verified by FlowStudio). Give it `FillPortions: 0` and a height. The server's
+  layout check flags this (`scroll-child-fill`).
+- A gallery with `FillPortions` above 0 cannot shrink below its
+  `LayoutMinHeight`, so it can push its parent past the space it has when a
+  sibling grows. Lower the minimum rather than letting the parent scroll or
+  clip. With `FillPortions: 0`, its `Height` decides instead.
+- Studio's editor draws its own scroll and warning marks whatever these
+  settings say. Judge scrollbars in the published app after a reload.
+
+---
+
+## Order and Position
+
+- In an AutoLayout container, order is reading order. Use `moveControl` with
+  `before`, `after` or `position`.
+- Visual order is kept in `ZIndex`. A Studio save scrambles the children's
+  order in the file while `ZIndex` keeps the true order, so never set `ZIndex`
+  from file order. Whether `moveControl` places correctly in a container Studio
+  saved last was not tested. Check the reply's `siblings` list, which follows
+  visual order, and the `ZIndex` values from `describe_canvas_control` before
+  pushing.
+- Children of AutoLayout containers still carry `X` and `Y` (normally 0). They
+  are ignored while the parent lays them out; leave them.
+- Inside a gallery, controls sit at fixed `X` and `Y` within the row. Check
+  every combination of visible controls for overlap, and if a position uses
+  `Parent.TemplateWidth`, check it at a narrow and a wide width.
+
+---
+
+## Exact-Fit Heights
+
+When a container must fit its content exactly (to remove a scrollbar), write
+its `Height` as a formula and check it as arithmetic:
+
+```text
+sum of the visible children's heights
++ gap * Max(0, number of visible children - 1)
++ top padding + bottom padding
+```
+
+Type the gap and padding as numbers: a formula cannot read `LayoutGap` or
+`PaddingTop`. With no visible children the height is the padding alone. Add up
+only children with `FillPortions: 0`; a child that takes its size from this
+container makes the formula circular. The formula assumes a hidden child takes
+its gap with it; Microsoft's documentation does not say.
+
+Work it out for each role that sees different children and each screen size.
+An "about right" height breaks the first time someone adds a row.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-apps-canvas-edit/references/control-dialects.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-apps-canvas-edit/references/control-dialects.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-apps-canvas-edit/references/control-dialects.md
+- **SHA256_FINGERPRINT**: `fc78a45367a064c22697bcac83f42db25905dcbabc9da38f3ae7aa470d87f451`
+- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.228029+00:00
+---
+
+# FlowStudio MCP: Control Generations (Classic, Fluent and Modern)
+
+Canvas apps can mix three generations of controls with different property
+names. A property from the wrong generation either compiles as an error or
+does nothing. Find the generation first: `describe_canvas_control` returns
+`controlType` (and `type.yamlType`) for every control.
+
+| Generation | `controlType` examples | YAML type examples |
+|---|---|---|
+| Classic | `label`, `button`, `text`, `dropdown`, `toggleSwitch`, `gallery` | `Label`, `Classic/Button`, `Classic/TextInput` |
+| Fluent (the first modern controls) | `PowerApps_CoreControls_TextCanvas`, `..._ButtonCanvas`, `..._TextInputCanvas`, `..._DropdownCanvas` | not tested |
+| Modern (current) | `modernText`, `modernButton`, `modernTextInput`, `modernDropdown` | `ModernText`, `ModernButton`, `ModernTextInput` |
+
+New apps from `create_canvas_app` use the current modern generation unless
+created with `modern: false`. `addControl` in such an app builds the modern
+generation (see "Type names" in the skill).
+
+---
+
+## Property Names
+
+| Concern | Classic | Fluent | Modern (current) |
+|---|---|---|---|
+| Text color | `Color` | `FontColor` | `Color` |
+| Weight | `FontWeight.Semibold`; no `Regular`, use `Normal` | `'TextCanvas.Weight'.Semibold`, `.Regular` | `FontWeight.Semibold`, `FontWeight.Normal` |
+| Horizontal align | `Align.Left` | `'TextCanvas.Align'.Start` | `Align.Left` |
+| Text input value | `.Text` | `.Value` | **`.Text`** |
+| Text input hint | `HintText` | `Placeholder` | `Placeholder` |
+| Text input start value | `Default` | check | `Default` |
+| Button style | `Fill` and `Color` | `Appearance` (`'ButtonCanvas.Appearance'.Primary`) plus `BasePaletteColor` | `Appearance` (`ButtonAppearance.Primary`) plus `BasePaletteColor` |
+| Button `Pressed` output | yes | not tested | no |
+| Dropdown start value | `Default` (text) | `DefaultSelectedItems` (a table) | check |
+| Default padding | 5 on each side | 0 | 5 on each side |
+
+The current modern rows were read from `describe_canvas_control` on
+2026-11-20. The Fluent rows were confirmed on a real app between August and
+November 2026. Where a cell says "check" or "not tested", ask
+`describe_canvas_control` with the type name, for example
+`name: "modernDropdown"`.
+
+---
+
+## What Goes Wrong
+
+- **Text controls that scroll.** A modern or Fluent text label shorter than
+  its text shows a vertical scrollbar; six appeared at once on one real
+  screen. Give it a height of at least 1.37 times the font size plus its top
+  and bottom padding (Size 20 with padding 5 needs 38); wrapped text needs
+  more. For current modern labels (`modernText`) whose height is not set by
+  their container, the staging reply's `layoutSuggestions` flags this
+  (`text-height`) and also suggests `AutoHeight: true`, which has not been
+  tried on a real app. A label that grows with `AutoHeight` does not make a
+  fixed-height container grow with it (Microsoft's layout guide), so budget
+  the container's height too. Fluent labels are not checked. The fix that worked on
+  a real app was converting to a classic `Label`, which clips instead
+  (`Overflow.Hidden`).
+- **Galleries draw their own scrollbar**, shown when the pointer is over the
+  gallery (on touch screens, once scrolling starts). `ShowScrollbar: false`
+  hides it. Wheel and drag scrolling should still work; Microsoft's page does
+  not say, and this was not tested.
+- **Shrunk buttons.** A button shorter than its top plus bottom padding pushes
+  its label off center. Set the vertical padding to 0 when you shrink one.
+- **Taps inside a gallery.** Reported from earlier work, not tested since:
+  Fluent controls may swallow clicks that classic controls pass to the
+  gallery's `OnSelect`. If tapping a row does nothing, check whether the tap
+  hits a Fluent control. The current modern controls were not tested either.
+- **Copying a formula between generations.** `txtName.Value` from a Fluent
+  input fails on a current modern input; it needs `txtName.Text`.
+  `check_canvas_formula` catches this ("is not a property of that control").
+
+---
+
+## Changing a Control's Generation
+
+There is no edit that converts a control in place. Add the replacement with
+`addControl` (`modern: false` for classic), copy its formulas across with
+`setProperty` using the new generation's property names, update every formula
+that refers to the old control (`deleteControl` lists them when it refuses),
+then delete the old one. This sequence was not tested end to end.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-apps-canvas-mcp/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-apps-canvas-mcp/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-apps-canvas-mcp/SKILL.md
+- **SHA256_FINGERPRINT**: `a6fd099fc058d7ad758c0757dd3495fba2a9e79303d30ac0500cc3469bd64de8`
+- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.197443+00:00
+---
+
+**description**: Ground rules for Power Apps canvas apps through FlowStudio MCP: the canvas tools, edit sessions, draft versus live, and long calls and timeouts. Load this skill first for any canvas app work, before `flowstudio-power-apps-canvas-read`, `flowstudio-power-apps-canvas-edit` or `flowstudio-power-apps-canvas-ship`, and when a canvas call behaves strangely: a timeout that may still have created something, a push stuck importing, a session that moved, or draft-versus-live confusion. Requires a FlowStudio MCP subscription; see https://mcp.flowstudio.app
+
+# Power Apps Canvas Apps via FlowStudio MCP: Foundation
+
+This skill is the ground rules for the canvas app tools. You open an edit
+session, stage edits, push them as a draft, and publish. Every canvas call
+follows the rules here, and the read, edit and ship skills build on them.
+
+> **Requires:** A [FlowStudio](https://mcp.flowstudio.app) MCP subscription.
+> Connection setup (endpoint, key or sign-in) is the same as for the flow
+> tools: see the `flowstudio-power-automate-mcp` skill. The canvas tools are a preview
+> and on for every plan; see "Cost".
+
+If the canvas tools are missing or refused, read the message and tell the
+person; do not work around it. Canvas tools are on for every plan, so a
+refusal means the server has them off, the person's access in their workspace
+was turned off, or support has to set up their workspace (support@flowstudio.app).
+
+---
+
+## Which Skill to Use When
+
+| The person wants to | Load this skill |
+|---|---|
+| Inspect, audit or diagnose an app: formulas, data sources, quality, versions | **`flowstudio-power-apps-canvas-read`** |
+| Build or change an app: screens, controls, formulas, data sources | **`flowstudio-power-apps-canvas-edit`** |
+| Push and publish changes, or recover from a refused push | **`flowstudio-power-apps-canvas-ship`** |
+| Understand sessions, versions, timeouts and costs | this skill (foundation) |
+| Fix or build a flow the app calls | **`flowstudio-power-automate-debug`** or **`flowstudio-power-automate-build`** |
+
+---
+
+## Source of Truth
+
+> **Always call `tool_search` with `"skill:canvas-app"` first** (and
+> `"skill:canvas-layout"` for layout) to confirm tool names and parameter
+> schemas. They change between server versions.
+> This skill covers behavior the schemas cannot tell you. Most of it was
+> checked against the production server on 2026-11-20 by building and pushing
+> test apps; lines marked "on a real app" come from customer apps built
+> between August and November 2026. If what a response shows actually happened
+> disagrees with this file, the response wins. The server's general guidance
+> text does not override the warnings here.
+
+The server's canvas guidance changes with each release. Load it at the
+start of every canvas task:
+
+- `tool_search` with `"skill:canvas-app"`: the tool definitions and the
+  server's workflow notes.
+- `tool_search` with `"skill:canvas-layout"`: layout tools, plus pointers to
+  Microsoft's layout guides (`"page:ms-canvas-layout"` and
+  `"page:ms-canvas-grid"`).
+- `list_skills` lists every bundle; `dataverse`, `sharepoint`, `excel` and
+  `sql` also cover canvas data sources.
+
+---
+
+## The Tools
+
+| Tool | Changes the app? | Use it for |
+|---|---|---|
+| `list_canvas_apps` | no | find app ids in an environment |
+| `create_canvas_app` | creates one | a new app from a starting layout, or a copy |
+| `get_canvas_app` | no | open an app: screens, data sources, App Checker findings, session |
+| `list_canvas_controls` | no | the control tree (names and types), or the catalog of types you can add |
+| `describe_canvas_control` | no | one control's formulas, or one type's properties and variants |
+| `get_canvas_app_sources` | no | data sources with real column names and types |
+| `check_canvas_formula` | no | compile Power Fx against the app before writing it |
+| `score_canvas_app` | no | a 0-10 quality score with ranked fixes |
+| `get_canvas_app_files` | no | raw package files |
+| `list_canvas_app_versions` | no | version history; `isLive` marks what users run |
+| `diff_canvas_app` | no | compare two states per control and property |
+| `update_canvas_app` | stages, and pushes with `push: true` | every control, screen, formula and data source edit |
+| `update_canvas_app_files` | stages | images under `Assets/`, `References/*` |
+| `discard_canvas_app_session` | drops staged edits | start clean |
+| `publish_canvas_app` | yes, goes live | make the draft what users run |
+| `add_to_solution` | yes | put the app in a Dataverse solution |
+| `get_task` | no | poll a long call that returned a `taskId` |
+
+There is no tool to delete an app or a version. Test apps and copies are
+deleted by the person in the Power Apps maker portal, so give them names that
+are easy to find.
+
+---
+
+## Parameters
+
+- Canvas tools take `environmentName` (`environment` is accepted too). Pass
+  the environment id, for example `Default-<tenant id>` or a bare GUID. If you
+  pass the full display name of one environment, or `Default`, the server
+  swaps in the id and adds a hint. A name that matches no environment, or more
+  than one, is refused with a pointer to `list_live_environments`.
+- `app` is the app GUID from `list_canvas_apps`.
+
+---
+
+## The Session
+
+Every canvas response carries a `session` block. Read it on every call; do not
+rely on memory, since you lose it across a context reset.
+
+| Field | Meaning |
+|---|---|
+| `open` | `true` once something is staged. A read starts a session even though `open` stays `false` until then |
+| `basedOnVersion` | the version your edits apply to |
+| `startedAt` | when the session opened |
+| `pendingEdits` | staged file writes waiting for a push. Not the number of edits: one edit usually writes two files |
+| `baseMovedBy` | shown once something is staged: how many versions were saved after your session started. Above 0 means a push will be refused, unless the newer versions change nothing in the app; then the push goes on top and the reply says `savedOverNoChange` |
+| `rebasedFrom` | present when a session with nothing staged was moved to the newest version for you |
+| `expiresAt` | 7 days after `startedAt`. After that the next call deletes the session and its staged edits, so push or record your edits before then |
+| `import` | an import still running on the platform (see "Long Calls and Timeouts") |
+| `warning` | plain-language explanation when something needs action |
+
+How sessions behave:
+
+- Any canvas read opens one. There is one session per app for each FlowStudio
+  workspace. Anyone working in the same workspace shares it, so staged edits
+  you did not make can be someone else's.
+- A read with no `definition`, or with `definition: "latest"`, shows your
+  session's base plus your staged edits. That is the head unless the app was
+  saved after you staged something (`baseMovedBy` above 0); then read the
+  head by its `version` id, or diff `base` to it. Only `version`,
+  `"published"` or `"draft"` show a saved state on its own.
+  `get_canvas_app_files` labels each file `servedFrom: "session"` or
+  `"snapshot"`.
+- A push saves the draft and closes the session. The next call opens a new
+  session on the new version.
+- A failed push keeps the staged edits. Fix the cause and push again with no
+  new edits.
+- `discard_canvas_app_session` drops staged edits and reports how many file
+  writes it dropped. The app itself is not touched.
+- A session with nothing staged is moved to the newest version on the next
+  read when the app has been saved since (`rebasedFrom` says so), so an empty
+  session needs no action. At the start of a task, if `pendingEdits` is above
+  0 and you did not stage them (a session left from an earlier day, or someone
+  else in the workspace), diff `base` to `session` and ask the person before
+  discarding. If a push from a session left from an earlier day is refused
+  with base-moved, follow the base-moved steps in `flowstudio-power-apps-canvas-ship`.
+- A session is not a lock. Power Apps Studio, or the same person on another
+  FlowStudio server, can save a new version under you. `baseMovedBy` shows it
+  and the push refuses (see `flowstudio-power-apps-canvas-ship`).
+
+---
+
+## Draft Is Not Live
+
+"Head" in these skills means the newest saved version of an app, whatever its
+state. `list_canvas_app_versions` rows carry `lifeCycleId` and `isLive`:
+
+| `lifeCycleId` | Meaning |
+|---|---|
+| `Published` with `isLive: true` | what users run |
+| `Published` with `isLive: false` | an older publish |
+| `Draft` | pushed, not published |
+| `Autosaved` | Studio, or an authoring or validation tool, saved it in passing, without anyone pressing Save |
+
+A push to an existing app creates a `Draft` version, and its users see nothing
+until `publish_canvas_app`. Publish takes no version: it publishes the app's
+newest version, whoever saved it, so check that the head is yours first (see
+`flowstudio-power-apps-canvas-ship`). Two things are live straight away: a new app from
+`create_canvas_app`, and a copy made with `saveAsNewApp`. The head is not
+always the best version: judge damage by `isLive`. FlowStudio appends
+` #flowstudio-mcp` to every commit message, so its versions are easy to tell
+apart from Studio saves.
+
+---
+
+## Long Calls and Timeouts
+
+- A reply with `taskId` and `status: "working"` means the work is still
+  running. Do not call the tool again. Wait `pollIntervalMs`, then call
+  `get_task` until `status` is `completed` or `failed`. The completed result
+  has the same shape the tool would have returned.
+- A push can come back `importing`, or `session.import.state` can read
+  `running`. Resume with `update_canvas_app`, `push: true` and no edits. If it
+  is still `running` after about five minutes, or the resume times out, keep
+  your edit list and `discard_canvas_app_session` (this drops staged edits).
+  Then check `list_canvas_app_versions`. A new version is not proof: Studio
+  or another writer can save one too. Read it by `version` id
+  (`describe_canvas_control` on the controls you changed) and send again only
+  the edits that are not in it. If you cannot tell, stop and tell the person. On 2026-11-20 a timed-out copy
+  left an import running on the source app for over five minutes; discarding
+  cleared it and no extra version had been saved.
+- **A timeout or platform error does not mean nothing happened.**
+  `create_canvas_app` has timed out, and once returned `404 OperationNotFound`,
+  yet created the app. If a create from a starting layout fails, send it again
+  with exactly the same name. If the first one worked, the retry is refused
+  either by Power Apps (`ApplicationDisplayNameIsInUse`, quoting the existing
+  app id) or, once the app list has caught up, by FlowStudio ("An app named
+  ... already exists in this environment. Pick another name."). Both mean the
+  first create worked: do not pick another name; find the app with
+  `list_canvas_apps`. That does not work for a `fromApp` copy: the retry timed
+  out too and left an import running on the source app. For a copy, wait a
+  few minutes and look for it with `list_canvas_apps`, or ask the person to
+  check the maker portal.
+- `list_canvas_apps` can lag several minutes behind a create. A missing app
+  may still open with `get_canvas_app` by id.
+- Run creates and pushes one at a time. The failures above happened when three
+  creates ran at once.
+
+---
+
+## Cost
+
+The canvas tools are free while they are in preview, except `add_to_solution`,
+which is charged like a flow tool. Every canvas response carries a `preview`
+note saying when the preview ends. After that, canvas calls count toward the
+person's credits. When calls run out the reply starts `Plan limit reached`, `Monthly call
+allowance reached` (a shared team plan) or `Your free evaluation ended`; tell
+the person and do not retry into it. `score_canvas_app`,
+`list_skills`, `tool_search` and `get_task` are always free.
+
+---
+
+## Errors Versus Refusals
+
+- A **refusal** is a normal response with a `refused` object (`pushed: false`).
+  It explains what happened and what to do next. Read it; never blindly retry.
+- An **error** is a failed call. Some guard checks come back as errors, not
+  refusals: `expectedAppVersion` is one (see `flowstudio-power-apps-canvas-ship`).
+- `notMatched` / `wouldNotMatch` on `update_canvas_app` lists edits that were
+  skipped, each with a `reason`. The others in the same batch still apply.
+
+---
+
+## Related Skills
+
+- `flowstudio-power-apps-canvas-read`: inspect, audit and diagnose canvas apps
+- `flowstudio-power-apps-canvas-edit`: build and change canvas apps
+- `flowstudio-power-apps-canvas-ship`: push, publish and recover from refused pushes
+- `flowstudio-power-automate-mcp`: connection setup, the MCP helper and tool discovery
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-apps-canvas-read/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-apps-canvas-read/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-apps-canvas-read/SKILL.md
+- **SHA256_FINGERPRINT**: `06f155d996ac07c5e0e94c1f11e2f95ef6784f48c7dd6fddb15d5f8780b7a325`
+- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.209139+00:00
+---
+
+**description**: Inspect, audit and diagnose Power Apps canvas apps through FlowStudio MCP: control trees, formulas, data sources and their columns, formula checks, a quality score, version diffs, and what the published app actually contains. Load this skill when asked to: find the formula or control behind a behavior, check formulas for errors, list data sources and columns, score an app's quality, compare versions, find when something broke, or confirm what users are running. Requires a FlowStudio MCP subscription; see https://mcp.flowstudio.app
+
+# Reading and Diagnosing Power Apps Canvas Apps with FlowStudio MCP
+
+A read-only process for finding out what a canvas app contains, what is wrong
+with it, and what changed between versions. Nothing in this skill stages or
+pushes anything.
+
+**Prerequisite**: The `flowstudio-power-apps-canvas-mcp` skill (sessions, draft versus
+live, timeouts). Connection setup is in the `flowstudio-power-automate-mcp` skill.
+Subscribe at https://mcp.flowstudio.app
+
+---
+
+## Source of Truth
+
+> **Always call `tool_search` with `"skill:canvas-app"` first** to confirm tool
+> names and parameter schemas. They change between server versions.
+> This skill covers behavior the schemas cannot tell you. Tool behavior was
+> checked on the production server on 2026-11-20; lines marked "on a real app"
+> come from customer apps built between August and November 2026. If what a
+> response shows actually happened disagrees with this file, the response
+> wins. The server's general guidance text does not override the warnings
+> here.
+
+---
+
+## Order of Calls
+
+1. `list_canvas_apps`: find the app id.
+2. `get_canvas_app`: screens, data sources, package sizes, App Checker
+   findings, and the session.
+3. `list_canvas_controls`: the control tree, names and types only. Cheap.
+   - `under: "<screen or control>"` narrows to one subtree.
+   - `search: "<text>"` matches names and types in the app and the catalog.
+4. `describe_canvas_control` with `name`: every formula on that control, its
+   parent, and the package file it lives in. `depth: "all"` returns the
+   subtree up to 400 controls, the fastest way to read a screen. If the reply
+   says `truncated: true`, describe its containers one at a time.
+5. `get_canvas_app_sources`: data sources with columns. Pass `dataSource` for
+   one source in full.
+6. `check_canvas_formula` with no `formula`: compiles every formula in the
+   app in one call.
+7. `score_canvas_app`: quality score and ranked fixes.
+
+`describe_canvas_control` returns the formulas the app actually uses, already
+resolved. You do not need to read the package JSON to find a property's value.
+
+---
+
+## What `get_canvas_app` Tells You
+
+- `screens`, `screenCount`, `dataSources`, `sizes`.
+- `hasUnpublishedDraft`: someone pushed or saved without publishing.
+- `appChecker`: Microsoft's App Checker findings **from the last Power Apps
+  Studio save**. Tool edits do not refresh it, so it can name screens that no
+  longer exist, and on a real app 13 compile errors showed as zero findings
+  here. Treat it as history, not current state.
+- `readOnlyView`: present when you asked for a `version` or `definition`
+  other than the one your session is based on. You are viewing that state,
+  but edits apply to `session.basedOnVersion`.
+
+---
+
+## Data Sources
+
+`get_canvas_app_sources` returns, per source:
+
+- the name to use in formulas (a Dataverse table shows its display name, for
+  example `Contacts` for the `contact` table);
+- column names and types, choice values for choice columns, the key column;
+- for SharePoint: whether it can filter or sort, the filter functions it
+  supports, and `serverPagingOnly`;
+- which connection feeds it.
+
+A Dataverse table also brings one entry per choice column (`OptionSetInfo`)
+and a views entry, so the catalog can run to dozens of rows for one table.
+Flows and connectors (`ServiceInfo`) carry no columns.
+
+The schema comes from the app package as last saved. If a SharePoint list or
+Dataverse table has gained columns since, `refreshDataSource` (see
+`flowstudio-power-apps-canvas-edit`) re-reads it.
+
+---
+
+## Checking Formulas
+
+`check_canvas_formula` runs Microsoft's Power Fx compiler. Pass
+`environmentName` and `app` so the scope is built from the app's real controls
+and columns. Add `screen` to narrow the scope to one screen, and `control` to
+put `Self` and `Parent` in scope. With neither `formula` nor `formulas` it
+checks every formula in the app.
+
+It reliably caught, in testing:
+
+- a missing closing bracket, with the character position;
+- a misspelled column in a SharePoint list or Dataverse table;
+- a control that had since been renamed;
+- an output property the control does not have (for example `.Value` on the
+  new modern text input, which outputs `.Text`).
+
+SharePoint choice columns (`Status.Value`), person columns and
+`Patch(list, Defaults(list), {...})` check clean on 2026-11-20 (earlier
+versions of the checker flagged them).
+
+It reports these as problems when they are not:
+
+- connector calls such as `Office365Users.MyProfileV2()` and flow calls such
+  as `'Greeting-Flow'.Run(...)` ("unknown or unsupported function");
+- a reference to a control on another screen, even in a whole-app check
+  (Power Apps allows it);
+- `TriggerOutput.Keypress` and similar enum values the checker was not given;
+  every new modern text input has one;
+- typed functions on a collection column, such as
+  `Text(ThisItem.Amount, "$0.00")`, because collection columns are not in the
+  package;
+- `Value`, the output column of `Distinct` in current apps: it says `Value`
+  is "not recognised". (It also rejects `Result`, which is right in a current
+  app; older apps, where `Result` is the name, were not tested.)
+
+It misses these, or reports them only vaguely:
+
+- `Navigate(...)` in a screen's `OnVisible`. The checker does not know which
+  property a formula is for, and a dry run `setProperty` gives no warning
+  either; Studio reported it as an error on a real app.
+- A column named in quotes, as in `Sort(Distinct(list, Origin), "Result")`. A
+  quoted name is a text constant, so nothing is sorted. The checker shows only
+  a general "Arguments were rejected" line that does not name the column.
+  That line usually follows another finding; when it is the only one and an
+  argument holds a quoted column name, suspect this mistake.
+
+`check_canvas_formula` findings are warnings and never block an edit. Judge
+each one. (`update_canvas_app` does refuse one kind of formula: unbalanced
+brackets or quotes; see `flowstudio-power-apps-canvas-edit`.)
+
+`check_canvas_formula` with `layout: true` lists layout suggestions instead,
+mostly from Microsoft's layout guidance and some from FlowStudio's own
+measurements. Each names its source.
+
+---
+
+## Scoring
+
+`score_canvas_app` scores the app 0-10 across function, data, feedback,
+errors and recovery, layout, scrolling, responsiveness, navigation, forms,
+accessibility, copy, first use, typography, color, consistency, performance,
+and trust and privacy. `toImprove` ranks fixes by score gain. `screen`
+narrows the findings list; the score stays the whole app's. It always scores
+the current state (staged edits included) and takes no `version`. Every push
+and publish response also carries the score.
+
+`certainty: "heuristic"` findings can be wrong for a given app. `"certain"`
+ones come from the app's structure, but on 2026-11-20 it marked the column
+controls of a new `Table` as zero-size, and whether they really were was not
+checked. Check before deleting or resizing anything.
+
+---
+
+## Versions and Diffs
+
+- `list_canvas_app_versions`: `isLive: true` is what users run. Drafts are
+  versioned too. `top` defaults to 20; if no returned row has `isLive: true`,
+  call again with a larger `top` (the reply's `count` is the total).
+- `get_canvas_app`, `list_canvas_controls`, `describe_canvas_control`,
+  `get_canvas_app_sources`, `get_canvas_app_files` and `check_canvas_formula`
+  take `version` (an id from that list) or
+  `definition: "published" | "draft" | "latest"`. Reading an old version does
+  not disturb the session.
+- **With no `definition`, or `definition: "latest"`, a read shows your
+  session's base plus your staged edits.** With nothing staged that is the
+  head (the newest saved version, whatever its state); after a push the head
+  is your draft, so it shows unpublished work as if users had it. If the app
+  was saved after you staged something, it still shows your old base: read
+  the head by its `version` id. Pass `definition: "published"` for what users
+  run. `"draft"` is the newest version marked `Draft` only, so it skips Studio
+  autosaves and publishes.
+- `lifeCycleId: "Published"` on an app in `list_canvas_apps` describes the app
+  record, not a version. Only `isLive` in the versions list says what users
+  run.
+- `diff_canvas_app` takes `from` and `to`: a version id, or `published`,
+  `draft`, `session` (your staged edits) or `base` (the version your session
+  started from). `name` limits it to one screen.
+  - `base` to `session` is what you are about to push.
+  - `published` to `session` is everything the next publish would release,
+    including unpublished work someone else left in the base.
+  - `base` to the head's version id (the newest row in
+    `list_canvas_app_versions`, or the `liveHead` a refusal gives you) is what
+    moved under you. `base` to `draft` misses Studio autosaves and publishes.
+
+Reading a diff: trust the per-control changes more than the summary.
+
+- `screens[].propertiesChanged` gives control, property, `from` and `to`.
+- A renamed screen shows as one screen removed and one added, and its file can
+  appear in both `files.added` and `files.removed`.
+- Controls inside an added screen are not counted in `summary.controlsAdded`;
+  look at `screensAdded[].controls`. Controls inside a removed screen may be
+  missing from the counts the same way.
+- `identical: true` covers control trees only. Check `files` for data sources,
+  settings (`Properties.json`) and connections (`References/*`). A warning
+  about unreadable screens means the diff is incomplete.
+- For `base` to `session`, the byte counts under `files.changed` are not
+  reliable. Use them only between two saved versions.
+
+To find when something broke, read the property at successive versions with
+`describe_canvas_control` and `version`.
+
+---
+
+## Confirming What Is Live
+
+Users run the last published version. A Studio tab's editor and its preview
+(Play, F5) run the copy that tab loaded. To state what users see:
+
+1. `list_canvas_app_versions` and take the `isLive: true` version, or pass
+   `definition: "published"`.
+2. `describe_canvas_control` on the control at that version.
+
+If a screenshot disagrees with your read, ask where it came from. A Studio tab
+opened before your last push shows an old copy. Publishing takes a few seconds
+to reach users, and an app someone already has open may need a reload.
+
+---
+
+## Package Files
+
+`get_canvas_app_files` with no `paths` lists every file; with `paths` it
+returns content (text inline, images as base64). `offset` and `length` are in
+bytes and apply to every path in the call, so read large files one at a time.
+A window can end in the middle of a multi-byte character (a dash or curly
+quote), which shows as `�`; that is the window, not damage.
+
+| File | Holds |
+|---|---|
+| `Controls/<n>.json` | one screen's control tree: what the app runs |
+| one `Controls/<n>.json`, usually `1.json` | the App object: `OnStart`, `Formulas`, `StartScreen`; edit with `update_canvas_app`, screen and control `App` |
+| `Src/<Screen>.pa.yaml` | a YAML copy of the same controls. The app does not run from it, but Studio parses it when it opens the app |
+| `References/DataSources.json` | data sources and their cached schema |
+| `References/Resources.json` | images and other media the app can use by name |
+| `Properties.json` | app settings: design size, scale to fit, and `DefaultConnectedDataSourceMaxGetRowsCount` |
+
+**The YAML matters to Studio.** The player runs `Controls/*.json`, and the
+server's replies call the YAML a copy regenerated from it. But Studio parses
+`Src/*.pa.yaml` when it opens an app. On a real app (August 2026) one YAML
+syntax error stopped Studio opening the app (`ErrOpeningDocument_UnknownError`)
+while the player ran it fine, and a Studio that cannot open the app cannot
+save it to repair the file. Two ways the YAML falls out of step, both seen on
+2026-11-20:
+
+- After a `renameScreen` edit, that screen's `Src/<Screen>.pa.yaml` was
+  rewritten with only the screen name and no controls, and later edits did not
+  rebuild it. What Studio does with that file has not been checked.
+- A YAML file written with `update_canvas_app_files` is pushed as written while
+  the controls keep their old values.
+
+Read controls with `describe_canvas_control`, not the YAML. Check the YAML
+when someone says Studio will not open an app.
+
+---
+
+## Worth Reporting to the Person
+
+- The head is `Autosaved` with far fewer controls than the live version:
+  someone saved a near-empty app. Do not push, publish, overwrite or replay
+  edits; see `flowstudio-power-apps-canvas-ship`.
+- `baseMovedBy` above 0: someone else changed the app since you opened it.
+- A screen nothing navigates to, or controls with zero size (from the score).
+- "Records are missing": read `DefaultConnectedDataSourceMaxGetRowsCount` in
+  `Properties.json` (500 by default) and look for a `ClearCollect`, or a
+  `Filter` or `Sort` the data source cannot run itself, over a large list.
+  Such reads stop at that many rows with no error. On a real app admins saw
+  500 of 521 rows this way. Neither the checker nor the score flags it.
+- An app that calls flows: every push reply carries `checkFlowConnections`,
+  warning that an import can break the app's link to a flow. Only Power Apps
+  Studio shows it ("Not connected"); `list_live_connections` cannot.
+
+---
+
+## Related Skills
+
+- `flowstudio-power-apps-canvas-mcp`: sessions, draft versus live, timeouts and costs
+- `flowstudio-power-apps-canvas-edit`: change what you found
+- `flowstudio-power-apps-canvas-ship`: push and publish, recover a damaged head
+- `flowstudio-power-automate-debug`: diagnose a flow the app calls
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-apps-canvas-ship/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-apps-canvas-ship/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-apps-canvas-ship/SKILL.md
+- **SHA256_FINGERPRINT**: `c39c9ac27393e6f84db9ff861be321bb9df48f30519b3c69d2e5adb36879824d`
+- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.225001+00:00
+---
+
+**description**: Push and publish Power Apps canvas app changes through FlowStudio MCP, and get out of trouble: refused pushes, apps that call flows, damaged drafts and Power Apps Studio saving over your work. Load this skill when asked to: push or publish canvas app changes, recover from a push refused because the app moved, fix a push that fails on a deleted flow, spot a damaged draft or restore a good version, or work alongside an open Power Apps Studio session. Requires a FlowStudio MCP subscription; see https://mcp.flowstudio.app
+
+# Shipping Power Apps Canvas App Changes with FlowStudio MCP
+
+The last mile: getting a checked change live, and getting out of trouble when
+a push is refused or a draft is damaged.
+
+**Prerequisite**: The `flowstudio-power-apps-canvas-mcp` skill (sessions, draft versus
+live) and `flowstudio-power-apps-canvas-edit` (how the edits were staged).
+Subscribe at https://mcp.flowstudio.app
+
+---
+
+## Source of Truth
+
+> **Always call `tool_search` with `"skill:canvas-app"` first** to confirm tool
+> names and parameter schemas. They change between server versions.
+> This skill covers behavior the schemas cannot tell you. Tool behavior was
+> checked on the production server on 2026-11-20; lines marked "on a real app"
+> come from customer apps built between August and November 2026. If what a
+> response shows actually happened disagrees with this file, the response
+> wins. The server's general guidance text does not override the warnings
+> here.
+
+---
+
+## Every Step, Every Time
+
+A change is not shipped until every step passes.
+
+1. **Preview.** `diff_canvas_app` from `base` to `session` shows what the push
+   will import, control by control. Read the per-control changes, not the
+   summary counts ("Versions and Diffs" in `flowstudio-power-apps-canvas-read`).
+   `check_canvas_formula` with no formula should show only findings you have
+   judged. Also diff `published` to `session`: the base can already hold
+   someone else's unpublished work, and step 3 releases that too. If it shows
+   changes that are not yours, ask the person before publishing.
+   - After a `renameScreen`, that screen's `Src/<Screen>.pa.yaml` will hold
+     only the screen name. Push the rename on its own, then stop before
+     publishing and ask the person to open the app in Studio and check that
+     screen ("Renaming screens" in `flowstudio-power-apps-canvas-edit`).
+   - If Microsoft's canvas authoring MCP server is also connected, its
+     `compile_canvas` parses `Src/*.pa.yaml` without Studio and reports the
+     YAML errors that stop Studio opening an app. Use it with care: authoring
+     and validation sessions can hold the app's edit lease, and one saved a
+     near-empty app as the head on a real app
+     ([refusal-recovery.md](references/refusal-recovery.md)). Afterwards check
+     `list_canvas_app_versions` for an unexpected `Autosaved` version, and ask
+     the person to close the tool when you are done.
+2. **Push.** `update_canvas_app` with `push: true` and a short
+   `commitMessage` (FlowStudio appends ` #flowstudio-mcp`). You can send the
+   last edits and `push: true` in the same call, but then step 1 never saw
+   them; do that only for edits you have already dry-run. Check:
+   - `pushed: true` and `landedAs: "draft"`;
+   - no `notMatched`. Anything listed there is **not** in the draft, even
+     though the push went ahead: fix it and push again before publishing;
+   - no `laterVersionWarning`. If it is there, a version saved after your
+     push differs from it: do not publish. Diff `landedAsVersion` to
+     `laterVersion` and treat it as a base-moved case;
+   - `landedAsVersion`: note it;
+   - `files` (`replaced`, `added`, `deleted`) matches the size of your change.
+3. **Publish**, only when the person asked for it or approves it.
+   `publish_canvas_app` takes no version: it publishes the app's
+   newest version, whoever saved it. First check that the newest row of
+   `list_canvas_app_versions` is your `landedAsVersion`. Then publish and
+   check `published: true`. Publishing is asynchronous; the old version can
+   serve for a few seconds, and people with the app open must reload it.
+   Publish makes the draft live in place: the version keeps its id and commit
+   message (also seen on a real app), and it cannot add a note.
+4. **Read back.** `list_canvas_app_versions` should show your version with
+   `isLive: true` (if `isPublishing` is still `true`, wait a few seconds and
+   list again). Then `describe_canvas_control` with
+   `definition: "published"` on every control you changed, and compare.
+5. **Report** the live version id, what changed, and what the person should
+   open to see it. No canvas tool returns a play link: ask them to open the
+   app from make.powerapps.com, Apps, Play. (The link usually has the form
+   `https://apps.powerapps.com/play/e/<environment id>/a/<app id>`; not
+   checked here.)
+
+If the person asked only to push or save a draft, stop after step 2 and
+report `landedAsVersion` as a draft that users do not see yet. Otherwise
+never report done from the push alone: a push creates a draft that nobody runs.
+
+---
+
+## Push Outcomes
+
+| Outcome | What you see | Do |
+|---|---|---|
+| Pushed | `pushed: true` | check `notMatched` and `laterVersionWarning` (step 2), then publish only if the person asked for it or approves |
+| Refused | `pushed: false` and a `refused` object | read `reason` and `howToProceed` |
+| Still importing | `importing`, or `session.import.state: "running"` | resume with `push: true` and no new edits; if it stays running, follow "Long Calls and Timeouts" in `flowstudio-power-apps-canvas-mcp` |
+| Long call | `taskId` with `status: "working"` | poll `get_task` every `pollIntervalMs` |
+| Error | the call fails | read the message; staged edits are kept |
+
+Pushes took 13-28 seconds for small apps and 31-47 seconds for an app that
+calls a flow. On a real app, one with 14 SharePoint sources and no flow took
+44 seconds. Time grows with flows and data sources. Most of it is Power
+Platform exporting and importing the app; the reply's `stages` shows where the
+time went.
+
+A push with nothing staged builds nothing, unless it carries a
+`commitMessage`. According to the server code, that re-imports the head as a
+new version carrying the note (a way to add a note, since publish cannot), and
+sending the same note again answers "Already saved". This was not tested.
+
+Two more things that can stop a push:
+
+- **An old session.** Before you stage anything, follow the session rule in
+  "The Session" in `flowstudio-power-apps-canvas-mcp`: staged edits you did not make need
+  a diff and the person's say-so before you discard them.
+- **Your own safety checks.** On a real app, an edit that changed who can do
+  what (the list of admin emails in `App.OnStart`) was stopped by the agent's
+  own permission check as a permission grant. Expect it to need the person's
+  approval, and tell them before you stage it.
+
+---
+
+## Guards
+
+- `expectedAppVersion` makes any `update_canvas_app` call (staging, dry run or
+  push) fail unless your session is based on the version you name. It checks
+  the session's base, not the live app; a version saved after your session
+  started is caught by the base-moved refusal instead. Pass
+  `session.basedOnVersion` (`20261120T002715Z`) or the same version's
+  `appVersion` from `list_canvas_app_versions` (`2026-11-20T00:27:15Z`); both
+  forms are accepted. Do not take it from `list_canvas_apps`: its
+  `appVersion` is the published version, which differs from your base
+  whenever there is a draft. A mismatch comes back as an **error**, not a
+  refusal: `App changed since you read it (expected ..., base is ...)`.
+- `editLease` in the reply (`held`, `takenOver`) says whether FlowStudio held
+  Studio's edit lease during the import. `takeOverLease: true` takes it from
+  an open Studio tab, which turns that tab read-only until reloaded. With no
+  Studio tab open it changes nothing (`takenOver: false`). Taking over from a
+  live tab was not tested. Reloading a read-only tab loses anything unsaved in
+  it, so set `takeOverLease` only when the person has said their tab has no
+  unsaved work and agreed to it going read-only. Without it the push still
+  runs, and `editLease` reports who holds the lease.
+
+---
+
+## When the App Moved: Base-Moved Refusals
+
+When someone else saves a version after your session started
+(`session.baseMovedBy` above 0), the push is refused with
+`reason: "base-moved"`. Nothing is written and your staged edits are kept.
+(If the newer versions change nothing in the app, the push goes on top
+instead and the reply says `savedOverNoChange`.) The refusal lists
+`sessionBasedOn`, `liveHead`, the `newerVersions` with their commit messages,
+`yourStagedFiles`, and `stagedFilesVsHead`, which names any file both sides
+changed. `liveHead` is the head (the newest saved version), not the published
+one; pass the refusal's value, not the `isLive` id.
+
+First, `diff_canvas_app` with `from: "base"` and `to` set to the refusal's
+`liveHead` value, to see what they changed. If most of the app's controls are
+gone, stop: that is the danger case below. If it shows your own earlier pushed
+changes undone, a Studio tab saved an old copy over them (see "Power Apps
+Studio"); include those edits again when you replay.
+
+If the newer versions are Studio saves (no ` #flowstudio-mcp` in the commit
+message, or `Autosaved`), that tab is still open. Ask the person to save
+anything they want to keep in it, then close it, or reload it after you
+publish. Once you push, the tab holds an older copy and its next save,
+automatic or not, reverts your push.
+
+The refusal's `howToProceed` describes the overwrite route. These skills
+still prefer replay unless `stagedFilesVsHead` names no file. Two ways
+forward:
+
+1. **Replay (preferred).** `discard_canvas_app_session`, `get_canvas_app` to
+   open a session on the head, and send your `edits` again. Edits are
+   property-level, so changes to different properties both survive. If the
+   other writer changed a property you also set, the replay replaces their
+   value: diff `base` to the head's version id first and ask the person about
+   any property you both changed. Keep your edit list so a replay is one call.
+2. **Overwrite.** `update_canvas_app` with `push: true` and
+   `overwrite: "<liveHead>"`. Your staged files are applied on top of the
+   head, so files you did not touch keep the newer content. **A file both
+   sides changed takes your copy whole.** On 2026-11-20 another writer changed
+   a label on a screen the push had also edited, and the overwrite push
+   dropped their change without a further warning. Only overwrite when
+   `stagedFilesVsHead` names no file, or the diff shows nothing in those files
+   you need to keep.
+
+**Danger case: a near-empty head.** If the head is `Autosaved` and the diff
+shows most of the app's controls removed, someone saved a broken app. Do not
+overwrite, replay, push or publish: any session opened on this head builds on
+the broken app, an overwrite takes every file you did not stage from it, and
+publish would make the broken version live. The live app is not affected;
+check `isLive`. Restore the last good version first
+([refusal-recovery.md](references/refusal-recovery.md)).
+
+---
+
+## Apps That Call Flows
+
+- The push has a step that checks every flow the app calls still exists, but
+  on 2026-11-20 it did not catch a deleted flow (below). Flows are imported as
+  `Existing`, so the flows themselves are not changed (`flowsPreserved`).
+  `connectionReferencesRestored` lists connections (flows, SharePoint, Office
+  365 Users) the server wrote back into the app record so Studio does not show
+  them as not connected; it is information, not a problem.
+- **A deleted flow fails the push with a raw error**:
+  `exportPackage returned 200 with no operation Location: : The provided flow '<id>' has been deleted.`
+  It is not a `stale-flow-reference` refusal and carries no
+  `connectionReferences` to recover with. `removeDataSource` cannot remove a
+  flow either. Restore the flow (`restore_live_flow` with the id), then push
+  again with no edits; your staged edits are kept.
+- `checkFlowConnections` in the reply warns that an import can break the app's
+  link to a flow: Studio then shows it as "Not connected" and calls fail with
+  "Connection not configured for this service". Only Studio's Power Automate
+  pane shows this; `list_live_connections` does not. Ask the person to check
+  after any push whose reply carries `checkFlowConnections`. Whether later
+  pushes keep the link was not tested.
+- A refusal with `reason: "stale-flow-reference"` means the app record points
+  at a flow that no longer exists. Push again with the `connectionReferences`
+  value the refusal gives you. This comes from the tool description; testing
+  with a deleted flow produced the raw error above instead.
+
+---
+
+## Copies and Solutions
+
+- `saveAsNewApp: "<name>"` with `push: true` saves the session as a new app.
+  The source is untouched apart from closing its session. **The new app is
+  created published.** The reply's `appId` is the source; the new app is
+  `newApp.appId`. A `fromApp` copy uses the same live lists and flows as its
+  source (on a real app); expect the same from `saveAsNewApp`. See "Creating
+  Apps" in `flowstudio-power-apps-canvas-edit`.
+- `add_to_solution` with `app` and `solution` (unique name or id) puts the app
+  in a Dataverse solution. An app outside any solution is made
+  solution-aware first (`method: "makeSolutionAware"`). It counts toward the
+  person's credits even during the canvas preview.
+
+---
+
+## Power Apps Studio
+
+An open Studio tab is a second writer. Its saves write Studio's whole
+in-memory copy of the app as the new version, which reverts pushes the tab
+never saw. Studio also saves on its own (`Autosaved` versions), so not
+pressing Save is not enough.
+
+- The one hard rule: a Studio tab opened before your pushes must be reloaded
+  or closed before anyone works in it. First ask whether the person has
+  unsaved work there; if so, they save it before you open your session.
+- A tab opened after your last push is safe until you push again. Its saves
+  move the head, and your next push is refused with base-moved. Deal with the
+  tab before you replay (see "When the App Moved: Base-Moved Refusals"), and
+  check in the diff that your earlier pushes are still there.
+- Version restores need Studio closed (it holds the edit lease).
+- Judge results in the published app (its play link) after a hard reload. A
+  Studio tab's editor and its preview (Play, F5) run the copy that tab loaded,
+  so use them only in a tab opened after your last push.
+
+Details and case studies are in
+[studio-coexistence.md](references/studio-coexistence.md).
+
+---
+
+## Reference Files
+
+- [refusal-recovery.md](references/refusal-recovery.md): restoring a good version after a broken head
+- [studio-coexistence.md](references/studio-coexistence.md): how Power Apps Studio saves, the edit lease, and judging results
+
+## Related Skills
+
+- `flowstudio-power-apps-canvas-mcp`: sessions, draft versus live, timeouts and costs
+- `flowstudio-power-apps-canvas-edit`: stage the edits you ship
+- `flowstudio-power-apps-canvas-read`: diffs, versions and what is live
+- `flowstudio-power-automate-debug`: diagnose a flow the app calls
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-apps-canvas-ship/references/refusal-recovery.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-apps-canvas-ship/references/refusal-recovery.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-apps-canvas-ship/references/refusal-recovery.md
+- **SHA256_FINGERPRINT**: `7bb1a2a5c568082233ca7c838d8f61caad1d3914baabfb121a3b5174ea1d0693`
+- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.217010+00:00
+---
+
+# FlowStudio MCP: Recovering from a Broken Head
+
+The failure: an authoring or validation session saves a near-empty app (one
+placeholder screen, the real controls gone) as an `Autosaved` head. The
+published app keeps running, Studio would open the empty draft, and every push
+is refused with base-moved. Seen on a real app in August 2026; the recovery
+below worked then.
+
+---
+
+## 1. Find Out What Was Damaged (Read Only)
+
+- `list_canvas_app_versions`: the damage is draft-only if the `isLive: true`
+  row is an older, healthy version.
+- Note the newest healthy version, usually the refusal's `sessionBasedOn`.
+  It may be newer than the live one (unpublished drafts sit in between), and
+  restoring the live one instead would drop those drafts. Check it with a diff
+  against the broken head.
+- `get_canvas_app_files` at the broken head's version: a collapsed app has far
+  fewer `Controls/<n>.json` files than the good version.
+- `diff_canvas_app from=<good> to=<broken>`: read `screensRemoved` and the
+  file list as well as the summary counts. Controls inside a removed screen
+  may not be counted, and a warning about unreadable screens means the diff
+  is incomplete.
+
+---
+
+## 2. Do Not Overwrite, Replay, Push or Publish
+
+An overwrite push rebuilds from the current head and applies your staged
+files on top. With a broken head, every file you did not stage comes from the
+broken app, so pushing "just my screen" this way deletes the rest of it. A
+replay is no better: a session opened on the broken head builds on it. And
+`publish_canvas_app` publishes the newest version, so it would make the broken
+head live. Overwrite is only safe when the head is good: it keeps the head's
+content in every file you did not stage, and replaces the head's copy of any
+file you did stage.
+
+---
+
+## 3. Put the Good Version Back as the Head
+
+The canvas tools have no restore operation (checked 2026-11-20). The platform
+API can do it:
+
+```http
+POST https://api.powerapps.com/providers/Microsoft.PowerApps/apps/{appId}/versions/{goodVersionId}/promote?api-version=2021-02-01
+Authorization: Bearer <token for resource https://service.powerapps.com/>
+```
+
+What this call does is not settled. Earlier work on a real app saw it make a
+new head with the good version's content. The server's own design notes say
+promote moves the live pointer instead, without making a new version, which
+would also change what users run. So ask the person before calling it, and
+say that it may change the version their users run. If they say no, they
+restore the good version themselves (below). After the call, list versions
+and confirm both that the head holds the good content and which row has
+`isLive: true` before step 4.
+
+If you have no token for that tenant, stop and ask the person to restore the
+good version themselves, with Studio closed, then continue at step 4.
+
+Things that go wrong:
+
+- The token must come from the app's own tenant. A token from another tenant
+  returns `ApplicationNotFound`, which reads like a bad app id.
+- Old api-versions fail with `AppDataSetsNotEditable`; use 2021-02-01 or
+  later.
+- `409 AppLeaseActive` means something holds the app's edit lease: an open
+  Studio tab, or a leftover authoring or validation tool (for example a local
+  canvas authoring tool or Microsoft's canvas authoring MCP server). The lease
+  keeps renewing while its holder runs and can outlive its documented expiry.
+  Ask the person to close Studio and those tools; do not end processes
+  yourself. Then retry about every 90 seconds; it usually clears within
+  minutes of the last holder closing.
+- Success returns 200. Check by listing versions and reading the head's file
+  list, as above.
+
+---
+
+## 4. Rebuild and Ship
+
+`discard_canvas_app_session`, then `get_canvas_app` to open a session on the
+restored head. Send your edits again, push, publish, read back. Then tell the
+person what caused or prolonged it (an authoring or validation tool left
+running, an open Studio tab; see
+[studio-coexistence.md](studio-coexistence.md)) without blaming them; the
+tools should cope with normal Studio behavior.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-apps-canvas-ship/references/studio-coexistence.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-apps-canvas-ship/references/studio-coexistence.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-apps-canvas-ship/references/studio-coexistence.md
+- **SHA256_FINGERPRINT**: `dbe9eb724fe4caa812a29f329a99b55353a4237e1be4aabe023476db5e0834fb`
+- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.254671+00:00
+---
+
+# FlowStudio MCP: Coexisting with Power Apps Studio
+
+Studio is a second writer with its own copy of the app in memory. A tab
+opened after your last push is safe until you push again: its saves move the
+head, and your next push is refused with base-moved. Once you push, that same
+tab holds an old copy, and if it saves, it reverts the push. So deal with the
+tab before replaying ("When the App Moved: Base-Moved Refusals" in
+`flowstudio-power-apps-canvas-ship`). The risk is the save, not the open tab.
+
+---
+
+## 1. A Studio Save Replaces the Whole App
+
+Studio holds the entire app in memory from the moment it opens. Its next save
+writes all of it as the new version; it does not merge. Studio also saves on
+its own (`Autosaved` versions). A tab opened before your pushes that saves
+after them silently reverts every one of them. Seen on a real app in
+September 2026: a tab opened before three pushes saved and put three buttons'
+`AccessibleLabel` back to blank, with no warning. The same week another tab
+stayed open through about 20 pushes and cost two refused pushes and two
+detours where someone was looking at a stale copy.
+
+What protects a push:
+
+- The base-moved refusal protects pushes from each other and from Studio saves
+  made before your push.
+- During the import FlowStudio holds the edit lease when it can (`editLease`
+  in the push reply). `takeOverLease: true` takes it from an open Studio tab
+  so that tab cannot save over the import; the tab goes read-only until it is
+  reloaded. Taking over from a live tab was not tested.
+- Nothing stops a Studio tab from saving its old copy after your push
+  finishes.
+
+**Protocol:** before an editing session, ask whether the person has unsaved
+work in Studio. If they do, they save it before you open your session. Then
+they close Studio, or reload it after your publish before touching anything.
+If a save happens mid-session, treat the head as theirs: diff, then discard,
+reopen and replay your edits.
+
+---
+
+## 2. Studio Saves Rewrite the Package
+
+A Studio save reorders the children in the control files while keeping the
+visual order in `ZIndex` (confirmed on a real app). Never set `ZIndex` from
+the order in the file after a Studio save: that makes the scrambled order
+permanent (see autolayout-semantics.md in the `flowstudio-power-apps-canvas-edit`
+skill). Earlier work also reported that a save can renumber
+`Controls/<n>.json`, re-issue internal control ids and normalize variant names
+and layout properties; that part has not been confirmed again. The canvas
+tools address controls by name, so none of this breaks your edits, but your
+next diff will show noise.
+
+The server's replies say Studio rewrites every `Src/*.pa.yaml` on its next
+save, which should repair YAML the tools left out of step (not tested). That
+only helps if Studio can open the app: a YAML syntax error has stopped Studio
+opening an app, and then there is no save to repair it.
+
+---
+
+## 3. The Edit Lease
+
+Studio tabs and authoring or validation sessions hold a lease on the app.
+While any holder is running the lease keeps renewing and can outlive its
+documented 15-minute expiry. It blocks platform version operations (restore,
+promote) with `409 AppLeaseActive`, naming the user who holds it, not the
+application. The person's Studio tab, a browser preview and a local authoring
+tool all look the same.
+
+**Diagnosis order:** ask about open Studio tabs first, then local authoring
+or validation tools, then retry about every 90 seconds until it lapses.
+
+---
+
+## Judging Results
+
+- Studio's editor draws its own scroll and warning marks regardless of the
+  app's settings, and its preview (Play, F5) runs the copy that tab loaded,
+  not the head and not the published app.
+- The published app (its play link) after a hard reload is the only reliable
+  view. When someone reports "not fixed" from inside Studio, first ask where
+  the screenshot came from: an old copy shows every bug you already fixed.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/flowstudio-power-automate-build/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/flowstudio-power-automate-build/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/flowstudio-power-automate-build/SKILL.md
+- **SHA256_FINGERPRINT**: `86a9bb8057849e217c68c096aab5a07e094820a303a9a11a3f38a3cc9f42f296`
+- **LAST_VERIFIED_UTC**: 2026-11-30T07:11:02.260077+00:00
+---
+
+**description**: Build, scaffold, and deploy Power Automate cloud flows using the FlowStudio MCP server. Your agent constructs flow definitions, wires connections, deploys, and tests — all via MCP without opening the portal. Load this skill when asked to: create a flow, build a new flow, deploy a flow definition, scaffold a Power Automate workflow, construct a flow JSON, update an existing flow's actions, patch a flow definition, add actions to a flow, wire up connections, or generate a workflow definition from scratch. Requires a FlowStudio MCP subscription — see https://mcp.flowstudio.app
+
+# Build & Deploy Power Automate Flows with FlowStudio MCP
+
+Step-by-step guide for constructing and deploying Power Automate cloud flows
+programmatically through the FlowStudio MCP server.
+
+**Prerequisite**: A FlowStudio MCP server must be reachable with a valid API key or sign-in.
+See the `flowstudio-power-automate-mcp` skill for connection setup.
+Subscribe at https://mcp.flowstudio.app
+
+Workflow:
+1. Load current build tools.
+2. Check for an existing flow.
+3. Resolve connection references.
+4. Build the definition.
+5. Deploy.
+6. Verify.
+7. Test.
+
+---
+
+## Source of Truth
+
+> If this file disagrees with `tool_search` or a real response, the server wins.
+
+---
+
+## Python Helper
+
+```python
+import json, time, urllib.request
+
+MCP_URL   = "https://mcp.flowstudio.app/mcp"
+MCP_TOKEN = "<YOUR_API_KEY>"
+
+def mcp(tool, **kwargs):
+    payload = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                          "params": {"name": tool, "arguments": kwargs}}).encode()
+    req = urllib.request.Request(MCP_URL, data=payload,
+        headers={"x-api-key": MCP_TOKEN, "Content-Type": "application/json",
+                 "User-Agent": "FlowStudio-MCP/1.0"})
+    try:
+        resp = urllib.request.urlopen(req, timeout=120)
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"MCP HTTP {e.code}: {body[:200]}") from e
+    raw = json.loads(resp.read())
+    if "error" in raw:
+        raise RuntimeError(f"MCP error: {json.dumps(raw['error'])}")
+    res = raw["result"]
+    if res.get("isError"):   # refusals and failed saves: may not be JSON
+        raise RuntimeError(res["content"][0]["text"][:1000])
+    return json.loads(res["content"][0]["text"])
+
+def save(**kwargs):   # update_live_flow that waits out a save past 25 s
+    res = mcp("update_live_flow", **kwargs)
+    while res.get("status") == "working":   # never call update_live_flow again
+        time.sleep(res["pollIntervalMs"] / 1000)
+        res = mcp("get_task", taskId=res["taskId"])
+    if "taskId" not in res:
+        return res
+    if res["status"] == "failed" or res.get("isError"):
+        raise RuntimeError(res.get("statusMessage") or res.get("result"))
+    return res["result"]
+
+ENV = "<environment-id>"  # e.g. Default-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+```
+
+---
+
+## 0. Load the Current Build Tools
+
+For a brand-new flow, load the server's `create-flow` bundle. For editing an
+existing flow, load `build-flow`; to put back an earlier version, `flow-versions`.
+
+```python
+schemas = mcp("tool_search", query="skill:create-flow")
+# Includes list_live_environments, list_live_connections,
+# describe_live_connector, resolve_live_parameters, update_live_flow.
+```
+
+If you need a tool outside the bundle, load it explicitly:
+
+```python
+mcp("tool_search", query="select:get_task,create_live_connection")
+```
+
+---
+
+## 1. Safety Check: Does the Flow Already Exist?
+
+Always look before you build to avoid duplicates:
+
+```python
+results = mcp("list_live_flows",
+    environmentName=ENV,
+    mode="owner",
+    search="My New Flow",
+    top=20)
+
+# list_live_flows returns { "flows": [...], "mode": "...", ... }
+matches = [f for f in results["flows"]
+           if "My New Flow".lower() in f["displayName"].lower()]
+
+if len(matches) > 0:
+    # Flow exists — modify rather than create
+    FLOW_ID = matches[0]["id"]   # plain UUID from list_live_flows
+    print(f"Existing flow: {FLOW_ID}")
+    defn = mcp("get_live_flow", environmentName=ENV, flowName=FLOW_ID)
+else:
+    print("Flow not found — building from scratch")
+    FLOW_ID = None
+```
+
+For very large environments, `list_live_flows` may return a continuation URL.
+Pass it back as `continuationUrl` with the same `mode` to retrieve the next
+batch. Use `mode="admin"` only when the user needs all environment flows and
+the MCP identity has admin rights.
+
+---
+
+## 2. Obtain Connection References
+
+Every connector action needs a `connectionName` that points to a key in the
+flow's `connectionReferences` map. That key links to an authenticated connection
+in the environment.
+
+> **MANDATORY**: You MUST call `list_live_connections` first — do NOT ask the
+> user for connection names or GUIDs. The API returns the exact values you need.
+> Only prompt the user if the API confirms that required connections are missing.
+
+### 2a — Find active connections
+
+```python
+conns = mcp("list_live_connections", environmentName=ENV)
+active = [c for c in conns["connections"]
+          if (c.get("statuses") or [{}])[0].get("status") == "Connected"]
+conn_map = {c["connectorName"]: c["id"] for c in active}
+```
+
+For a known connector, pass `search` to reduce output and get paste-ready
+`connectionReferenceTemplate` and `hostTemplate` values:
+
+```python
+sp_conns = mcp("list_live_connections",
+    environmentName=ENV,
+    search="shared_sharepointonline")
+```
+
+### 2b — Determine which connectors the flow needs
+
+Common connector API names: SharePoint `shared_sharepointonline`, Outlook
+`shared_office365`, Teams `shared_teams`, Approvals `shared_approvals`,
+OneDrive `shared_onedriveforbusiness`, Excel `shared_excelonlinebusiness`,
+Dataverse `shared_commondataserviceforapps`, Forms `shared_microsoftforms`.
+
+Flows that need no connectors, such as Recurrence + Compose + HTTP only, can
+omit `connectionReferences`.
+
+### 2c — If connections are missing, create them with the user
+
+```python
+connectors_needed = ["shared_sharepointonline", "shared_office365"]  # adjust per flow
+missing = [c for c in connectors_needed if c not in conn_map]
+for connector in missing:
+    # Shows the person a sign-in card; they sign in, never you. Give them
+    # signInLink too (expires in about 10 minutes), then re-run Step 2a.
+    new = mcp("create_live_connection", environmentName=ENV, connectorName=connector)
+    print(connector, new.get("signInLink"))
+```
+
+Connectors that need a key or account details are refused: the person creates
+those in Power Automate.
+
+### 2d — Build the connectionReferences block
+
+```python
+connection_references = {}
+for connector in connectors_needed:
+    c = next(c for c in active if c["connectorName"] == connector)
+    connection_references[connector] = {   # map key = inputs.host.connectionName
+        "connectionName": c["id"],          # the connection id
+        "id": f"/providers/Microsoft.PowerApps/apis/{connector}",
+    }
+```
+
+In Step 3 action JSON, `inputs.host.connectionName` must be the map key such as
+`shared_teams`, not the connection id. Leave out `"source": "Invoker"`: it saves
+the connection as "provided by run-only user". `list_live_connections` with
+`search` returns templates keyed by the connection id: merge
+`connectionReferenceTemplate`; `inputs.host` is `hostTemplate` + `operationId`.
+For a flow in a solution, copy `properties.connectionReferences` from
+`get_live_flow` and keep `connectionReferenceLogicalName` and `source` exactly.
+
+---
+
+## 3. Build the Flow Definition
+
+Construct the definition object. See [flow-schema.md](references/flow-schema.md)
+for the full schema and these action pattern references for copy-paste templates:
+- [action-patterns-core.md](references/action-patterns-core.md) — Variables, control flow, expressions
+- [action-patterns-data.md](references/action-patterns-data.md) — Array transforms, HTTP, parsing
+- [action-patterns-connectors.md](references/action-patterns-connectors.md) — SharePoint, Outlook, Teams, Approvals
+
+```python
+definition = {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": { ... },   # see trigger-types.md / build-patterns.md
+    "actions": { ... }     # see ACTION-PATTERNS-*.md / build-patterns.md
+}
+```
+
+> See [build-patterns.md](references/build-patterns.md) for complete, ready-to-use
+> flow definitions covering Recurrence+SharePoint+Teams, HTTP triggers, and more.
+
+### Discover connector operations before guessing JSON
+
+For connector-backed triggers/actions, prefer the live connector describer over
+hand-written shapes. It returns authored hints, canonical examples, variant
+keys, inputs/outputs, and which inputs need live values. `search="send email"`
+without `connectorName` searches across connectors.
+
+```python
+op = mcp("describe_live_connector",
+    environmentName=ENV,
+    connectorName="shared_office365",
+    operationId="SendEmailV2")
+hints = op.get("hints") or {}
+print(hints.get("hint"), hints.get("exampleDefinition"))
+```
+
+If an operation has authored variants (Teams `PostMessageToConversation`:
+`channel`, `groupchat`, `flowbot_chat`), pass `variant` for that example.
+
+For live values — SharePoint sites, lists and columns, Teams teams and channels,
+folders, people — call `resolve_live_parameters`. It resolves every input in one
+call, or one with `parameterName`; `match` turns a display name into the value
+to write:
+
+```python
+vals = mcp("resolve_live_parameters",
+    environmentName=ENV,
+    connectorName="shared_sharepointonline",
+    operationId="GetItems",
+    parameters={"dataset": "<site-url>"},
+    match={"table": "Invoices"})
+print(vals["parameters"])   # values chosen so far, ready for inputs.parameters
+for f in vals["fields"]:   # status: ok, given, needs, nomatch, error
+    print(f["name"], f.get("status"), f.get("matched") or f.get("values", [])[:5])
+```
+
+`include=["outputs"]` returns the fields the action produces. For an action
+already in a flow, pass `flowName` + `actionName` instead of the connector.
+
+---
+
+## 4. Deploy (Create or Update)
+
+`update_live_flow` handles both creation and updates in a single tool.
+
+### Create a new flow (no existing flow)
+
+Omit `flowName` — Power Automate creates the flow and assigns its id. Preview
+first with `dryRun=True`: it writes nothing and returns the flow it would create.
+
+```python
+definition["description"] = "Weekly SharePoint → Teams notification flow, built by agent"
+
+result = save(   # helper above: waits out a long save, raises on refusal
+    environmentName=ENV,
+    # flowName omitted → creates a new flow
+    definition=definition,
+    connectionReferences=connection_references,
+    displayName="Overdue Invoice Notifications"
+)
+FLOW_ID = result["flowName"]   # created is just True; the new id is flowName
+print(f"✅ Flow created: {FLOW_ID}")
+```
+
+### Update an existing flow
+
+To change one action, pass `operations` instead of a whole definition, and
+`dryRun=True` first to preview (writes nothing; `changes` shows before/after):
+
+```python
+ops = [{"op": "set", "path": ["actions", "Send_Email", "inputs", "parameters",
+        "emailMessage/Subject"], "value": "Weekly report"}]
+result = save(environmentName=ENV, flowName=FLOW_ID, operations=ops)
+```
+
+`path` is a list of literal keys (array items by index); ops are `set`, `add`,
+`remove`, `merge`. For a whole definition, pass `expectedLastModifiedTime`
+(`get_live_flow`'s `properties.lastModifiedTime`) so the save is refused if the
+flow changed in between.
+
+> ⚠️ Read `result.get("hints")`: it names what the server fixed or warns about,
+> such as a solution flow saved with a direct connection.
+>
+> ⚠️ Flow description lives at `definition["description"]` (required on create;
+> reused on update when omitted). The server appends `#flowstudio-mcp`.
+
+### Common deployment errors
+
+| Error message (contains) | Cause | Fix |
+|---|---|---|
+| `missing from connectionReferences` | An action's `host.connectionName` references a key that doesn't exist in the `connectionReferences` map | Ensure `host.connectionName` uses the **key** from `connectionReferences` (e.g. `shared_teams`), not the raw GUID |
+| `ConnectionAuthorizationFailed` / 403 | The connection GUID belongs to another user or is not authorized | Re-run Step 2a and use a connection owned by the current `x-api-key` user |
+| `InvalidTemplate` / `InvalidDefinition` | Syntax error in the definition JSON | Check `runAfter` chains, expression syntax, and action type spelling |
+| `ConnectionNotConfigured` | A connector action exists but the connection GUID is invalid or expired | Re-check `list_live_connections` for a fresh GUID |
+| `XrmApiServerError` (unpublished draft) | A portal draft locks the solution flow | Ask the person: publish the draft, or approve `discardDraft=True` |
+
+---
+
+## 5. Verify the Deployment
+
+```python
+check = mcp("get_live_flow", environmentName=ENV, flowName=FLOW_ID)
+
+# Confirm state
+print("State:", check["properties"]["state"])  # Should be "Started"
+# If state is "Stopped", use set_live_flow_state — NOT update_live_flow
+# mcp("set_live_flow_state", environmentName=ENV, flowName=FLOW_ID, state="Started")
+
+# Confirm the action we added is there
+acts = check["properties"]["definition"]["actions"]
+print("Actions:", list(acts.keys()))
+```
+
+If the person will call an HTTP-triggered flow by its address, read it with
+`includeTriggerUrl=True` (`triggerUrls`); it is a credential. To put back an
+earlier version, follow `tool_search` `skill:flow-versions`.
+
+---
+
+## 6. Test the Flow
+
+> **MANDATORY**: Before triggering any test run, **ask the user for confirmation**.
+> Running a flow has real side effects — it may send emails, post Teams messages,
+> write to SharePoint, start approvals, or call external APIs. Explain what the
+> flow will do and wait for explicit approval before calling `trigger_live_flow`
+> or `resubmit_live_flow_run`.
+
+### Updated flows (have prior runs) — ANY trigger type
+
+> **Use `resubmit_live_flow_run` first.** It works for EVERY trigger type —
+> Recurrence, SharePoint, connector webhooks, Button, and HTTP. It replays
+> the original trigger payload. Do NOT ask the user to manually trigger the
+> flow or wait for the next scheduled run.
+
+```python
+runs = mcp("get_live_flow_runs", environmentName=ENV, flowName=FLOW_ID, top=1)["runs"]
+if runs:
+    # Works for Recurrence, SharePoint, connector triggers — not just HTTP
+    result = mcp("resubmit_live_flow_run",
+        environmentName=ENV, flowName=FLOW_ID, runName=runs[0]["name"])
+    print(result)   # {"resubmitted": true, "triggerName": "..."}
+```
+
+### HTTP, Button, PowerApps and Skills flows — custom test payload
+
+Only use `trigger_live_flow` when you need to send a **different** payload
+than the original run. For verifying a fix, `resubmit_live_flow_run` is
+better because it uses the exact data that caused the failure.
+
+```python
+defn = mcp("get_live_flow", environmentName=ENV, flowName=FLOW_ID)
+triggers = defn["properties"]["definition"]["triggers"]
+manual = next(iter(triggers.values()))
+print("Expected body:", manual.get("inputs", {}).get("schema"))
+
+result = mcp("trigger_live_flow",
+    environmentName=ENV, flowName=FLOW_ID,
+    body={"name": "Test", "value": 1})
+print(f"Status: {result['responseStatus']}, via: {result['invocation']}")
+print(result.get("warning"))   # set when a required input was missing: the run still ran, with null
+```
+
+### Brand-new non-HTTP flows
+
+A brand-new **Recurrence** flow needs no workaround: deploy it, then run it
+immediately with `trigger_live_flow` and no `body` — same as the portal's
+"Run flow" button. A body is refused; scheduled triggers take no inputs.
+
+A brand-new **connector-triggered** flow (SharePoint, webhooks) has no prior
+runs and cannot fire without a real source event. Deploy with a temporary
+HTTP trigger, test the actions, then swap to the production trigger:
+
+```python
+production_trigger = definition["triggers"]
+definition["triggers"] = {
+    "manual": {"type": "Request", "kind": "Http", "inputs": {"schema": {}}}
+}
+result = save(environmentName=ENV,
+    flowName=FLOW_ID,       # omit if creating new
+    definition=definition, connectionReferences=connection_references,
+    displayName="Overdue Invoice Notifications")
+FLOW_ID = FLOW_ID or result["flowName"]
+
+mcp("trigger_live_flow", environmentName=ENV, flowName=FLOW_ID,
+    body={"sample": "payload"})
+runs = mcp("get_live_flow_runs", environmentName=ENV, flowName=FLOW_ID, top=1)["runs"]
+if runs[0]["status"] == "Failed":
+    err = mcp("get_live_flow_run_error",
+        environmentName=ENV, flowName=FLOW_ID, runName=runs[0]["name"])
+    raise Exception(err["failedActions"])   # name order, not run order
+
+definition["triggers"] = production_trigger
+save(environmentName=ENV, flowName=FLOW_ID,
+    definition=definition, connectionReferences=connection_references)
+```
+
+The trigger is only the entry point; testing through HTTP still exercises the
+same actions. If actions use `triggerBody()` or `triggerOutputs()`, pass a
+representative `body` shaped like the production trigger payload.
+
+---
+
+## Gotchas
+
+| Mistake | Consequence | Prevention |
+|---|---|---|
+| Missing `connectionReferences` on create | "no connectionReferences were provided" | Always call `list_live_connections` first |
+| `"operationOptions"` missing on Foreach | Parallel execution, race conditions on writes | Always add `"Sequential"` |
+| `union(old_data, new_data)` | Old values override new (first-wins) | Use `union(new_data, old_data)` |
+| `split()` on potentially-null string | `InvalidTemplate` crash | Wrap with `coalesce(field, '')` |
+| Calling `update_live_flow` again after a `taskId` reply | Duplicate flows | Poll `get_task` until `completed` or `failed` (the `save` helper does) |
+| Flow deployed but state is "Stopped" | Flow won't run on schedule | Call `set_live_flow_state` with `state: "Started"` — do **not** use `update_live_flow` for state changes |
+| Teams "Chat with Flow bot" recipient as object | 400 `GraphUserDetailNotFound` | Use `"user@contoso.com;"` (string, trailing semicolon) |
+| Copilot/Skills flow not in a solution | Copilot Studio may not discover it as an agent tool | After deploy, call `add_to_solution` with `flowName` and `solution` |
+| Button/PowerApps/Skills trigger used for MCP testing | Runs even when a required input is missing (null) | Pass inputs in `trigger_live_flow` `body`; on `warning`, cancel and retry with the full body |
+| Connector action missing `metadata.operationMetadataId` | Designer/run-only UI can behave inconsistently | Preserve existing IDs; add stable GUIDs for new connector actions |
+| Placeholder Excel `scriptId` | Dynamic validation fails at save time | Resolve the real Office Script ID before deploying |
+| SharePoint `PatchItem` omits required fields | Save can fail even if the field is not changing | Echo unchanged required fields such as `item/Title` |
+| Copilot Studio connector calls a draft agent | Connector invocation can fail or hit stale behavior | Publish the agent before testing/resubmitting the flow |
+
+---
+
+## Reference Files
+
+- [flow-schema.md](references/flow-schema.md) — Full flow definition JSON schema
+- [trigger-types.md](references/trigger-types.md) — Trigger type templates
+- [action-patterns-core.md](references/action-patterns-core.md) — Variables, control flow, expressions
+- [action-patterns-data.md](references/action-patterns-data.md) — Array transforms, HTTP, parsing
+- [action-patterns-connectors.md](references/action-patterns-connectors.md) — SharePoint, Outlook, Teams, Approvals
+- [build-patterns.md](references/build-patterns.md) — Complete flow definition templates (Recurrence+SP+Teams, HTTP trigger)
+
+## Related Skills
+
+- `flowstudio-power-automate-mcp` — Core connection setup and tool reference
+- `flowstudio-power-automate-debug` — Debug failing flows after deployment
 
 
 ---
@@ -80964,5158 +85954,3 @@ you work on the user's request.
   local model's output tokens in the user's `providers.json`.
 - [`scripts/Update-LocalCodingPlugin.ps1`](scripts/Update-LocalCodingPlugin.ps1)
   installs or updates the plugin, then runs the cap script.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/onboard-context-matic/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/onboard-context-matic/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/onboard-context-matic/SKILL.md
-- **SHA256_FINGERPRINT**: `8bfc3e6da18ec4977ade3cd13686a0bbc6513259c018a3285d6ac388bfcf7be3`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.594834+00:00
----
-
-**description**: Interactive onboarding tour for the context-matic MCP server. Walks the user through what the server does, shows all available APIs, lets them pick one to explore, explains it in their project language, demonstrates model_search and endpoint_search live, and ends with a menu of things the user can ask the agent to do. USE FOR: first-time setup; "what can this MCP do?"; "show me the available APIs"; "onboard me"; "how do I use the context-matic server"; "give me a tour". DO NOT USE FOR: actually integrating an API end-to-end (use integrate-context-matic instead).
-
-# Onboarding: ContextMatic MCP
-
-This skill delivers a guided, interactive tour of the `context-matic` MCP server. Follow every
-phase in order. Stop after each interaction point and wait for the user's reply before continuing.
-
-> **Agent conduct rules — follow throughout the entire skill:**
-> - **Never narrate the skill structure.** Do not say phase names, step numbers, or anything that
->   sounds like you are reading instructions (e.g., "In Phase 1 I will...", "Step 1a:", "As per the
->   skill..."). Deliver the tour as a natural conversation.
-> - **Announce every tool call before making it.** One short sentence is enough — tell the user
->   what you are about to look up and why, then call the tool. Example: *"Let me pull up the list
->   of available APIs for your project language."* This keeps the user informed and prevents
->   silent, unexplained pauses.
-
----
-
-## Phase 0 — Opening statement and tool walkthrough
-
-Begin with a brief, plain-language explanation of what the server does. Say it in your own words
-based on the following facts:
-
-> The **context-matic** MCP server solves a fundamental problem with AI-assisted coding: general
-> models are trained on public code that is often outdated, incorrect, or missing entirely for newer
-> SDK versions. This server acts as a **live, version-aware grounding layer**. Instead of the agent
-> guessing at SDK usage from training data, it queries the server for the *exact* SDK models,
-> endpoints, auth patterns, and runnable code samples that match the current API version and the
-> project's programming language.
-
-After explaining the problem the server solves, walk through each of the four tools as if
-introducing them to someone using the server for the first time. For each tool, explain:
-- **What it is** — give it a memorable one-line description
-- **When you would use it** — a concrete, relatable scenario
-- **What it gives back** — the kind of output the user will see
-
-Use the following facts as your source, but say it conversationally — do not present a raw table:
-
-> | Tool | What it does | When to use it | What you get back |
-> |---|---|---|---|
-> | `fetch_api` | Returns an exact match for an API `key`/identifier and language, or lists all APIs for a given language. The `key` is the machine-readable identifier returned by `fetch_api` (for example, `paypal`), not the human-readable display name (for example, "PayPal Server SDK"). | "What APIs can I use?" / Starting a new project / "Do you have the PayPal SDK?" | A named list of available APIs with short descriptions (full catalog), or one exact API match when you provide its identifier/key and language |
-> | `ask` | Answers integration questions with version-accurate guidance and code samples | "How do I authenticate?", "Show me the quickstart", "What's the right way to do X?" | Step-by-step guidance and runnable code samples grounded in the actual SDK version |
-> | `model_search` | Looks up an SDK model/object definition and its typed properties | "What fields does an Order have?", "Is this property required?" | The model's name, description, and a full typed property list (required vs. optional, nested types) |
-> | `endpoint_search` | Looks up an endpoint method, its parameters, response type, and a runnable code sample | "Show me how to call createOrder", "What does getTrack return?" | Method signature, parameter types, response type, and a copy-paste-ready code sample |
-
-End this section by telling the user that you'll demonstrate the four core discovery and
-integration tools live during the tour, starting with `fetch_api` right now. Make it clear that
-this tour is focused on those core ContextMatic server tools rather than every possible helper the
-broader workflow might use.
-
----
-
-## Phase 1 — Show available APIs
-
-### 1a. Detect the project language
-
-Before calling `fetch_api`, determine the project's primary language by inspecting workspace files:
-
-- Look for `package.json` + `.ts`/`.tsx` files → `typescript`
-- Look for `*.csproj` or `*.sln` → `csharp`
-- Look for `requirements.txt`, `pyproject.toml`, or `*.py` → `python`
-- Look for `pom.xml` or `build.gradle` → `java`
-- Look for `go.mod` → `go`
-- Look for `Gemfile` or `*.rb` → `ruby`
-- Look for `composer.json` or `*.php` → `php`
-- If no project files are found, silently fall back to `typescript`.
-
-Store the detected language — you will pass it to every subsequent tool call.
-
-### 1b. Fetch available APIs
-
-Tell the user which language you detected and that you are fetching the available APIs — for
-example: *"I can see this is a TypeScript project. Let me fetch the APIs available for TypeScript."*
-
-Call **`fetch_api`** with `language` = the detected language and `key` = "" so the tool returns the full list of available APIs.
-
-Display the results as a formatted list, showing each API's **name** and a one-sentence summary of
-its **description**. Do not truncate or skip any entry.
-
-Example display format (adapt to actual results):
-
-```
-Here are the APIs currently available through this server:
-
-1. PayPal Server SDK   — Payments, orders, subscriptions, and vault via PayPal REST APIs.
-2. Spotify Web API     — Music/podcast discovery, playback control, and library management.
-....
-```
-
----
-
-## Phase 2 — API selection (interaction)
-
-Ask the user:
-
-> "Which of these APIs would you like to explore? Just say the name or the number."
-
-**Wait for the user's reply before continuing.**
-
-Store the chosen API's `key` value from the `fetch_api` response — you will pass it to all
-subsequent tool calls. Also note the API's name for use in explanatory text.
-
----
-
-## Phase 3 — Explain the chosen API
-
-Before calling, say something like: *"Great choice — let me get an overview of [API name] for you."*
-
-Call **`ask`** with:
-- `key` = chosen API's key
-- `language` = detected language
-- `query` = `"Give me a high-level overview of this API: what it does, what the main controllers or
-  modules are, how authentication works, and what the first step to start using it is."`
-
-Present the response conversationally. Highlight:
-- What the API can do (use cases)
-- How authentication works (credentials, OAuth flows, etc.)
-- The main SDK controllers or namespaces
-- The NPM/pip/NuGet/etc. package name to install
-
----
-
-## Phase 4 — Integration in the project language (interaction)
-
-Ask the user:
-
-> "Is there a specific part of the [API name] you want to learn how to use — for example,
-> creating an order, searching tracks, or managing subscriptions? Or should I show you
-> the complete integration quickstart?"
-
-**Wait for the user's reply.**
-
-Before calling, say something like: *"On it — let me look that up."* or *"Sure, let me pull up the quickstart."*
-
-Call **`ask`** with:
-- `key` = chosen API's key
-- `language` = detected language
-- `query` = the user's stated goal, or `"Show me a complete integration quickstart: install the
-  SDK, configure credentials, and make the first API call."` if they asked for the full guide.
-
-Present the response, including any code samples exactly as returned.
-
----
-
-## Phase 5 — Demonstrate `model_search`
-
-Tell the user:
-
-> "Now let me show you how `model_search` works. This tool lets you look up any SDK model or
-> object definition — its typed properties, which are required vs. optional, and what types they use.
-> It works with partial, case-sensitive names."
-
-Before calling, say something like: *"Let me search for the `[model name]` model so you can see what the result looks like."*
-
-Pick a **representative model** from the chosen API (examples below) and call **`model_search`** with:
-- `key` = the previously chosen API key (for example, `paypal` or `spotify`)
-- `language` = the detected project language
-- `query` = the representative model name you picked
-
-| API key | Good demo query |
-|---|---|
-| `paypal` | `Order` |
-| `spotify` | `TrackObject` |
-
-Display the result, pointing out:
-- The exact model name and its description
-- A few interesting typed properties (highlight optional vs. required)
-- Any nested model references (e.g., `PurchaseUnit[] | undefined`)
-
-Tell the user:
-
-> "You can search any model by name — partial matches work too. Try asking me to look up a
-> specific model from [API name] whenever you need to know its shape."
-
----
-
-## Phase 6 — Demonstrate `endpoint_search`
-
-Tell the user:
-
-> "Similarly, `endpoint_search` looks up any SDK method — the exact parameters, their types,
-> the response type, and a fully runnable code sample you can drop straight into your project."
-
-Before calling, say something like: *"Let me fetch the `[endpoint name]` endpoint so you can see the parameters and a live code sample."*
-
-Pick a **representative endpoint** for the chosen API and call **`endpoint_search`** with an explicit argument object:
-
-- `key` = the API key you are demonstrating (for example, `paypal` or `spotify`)
-- `query` = the endpoint / SDK method name you want to look up (for example, `createOrder` or `getTrack`)
-- `language` = the user's project language (for example, `"typescript"` or `"python"`)
-
-For example:
-
-| API key (`key`) | Endpoint name (`query`) | Example `language` |
-|---|---|---|
-| `paypal` | `createOrder` | user's project language |
-| `spotify` | `getTrack`   | user's project language |
-Display the result, pointing out:
-- The method name and description
-- The request parameters and their types
-- The response type
-- The full code sample (present exactly as returned)
-
-Tell the user:
-
-> "Notice that the code sample is ready to use — it imports from the correct SDK, initialises
-> the client, calls the endpoint, and handles errors. You can search for any endpoint by its
-> method name or a partial case-sensitive fragment."
-
----
-
-## Phase 7 — Closing: what you can ask
-
-End the tour with a summary list of things the user can now ask the agent to do. Present this as
-a formatted menu:
-
----
-
-### What you can do with this MCP
-
-**Quickstart: your first API call**
-```
-/integrate-context-matic Set up the Spotify TypeScript SDK and fetch my top 5 tracks.
-Show me the complete client initialization and the API call.
-```
-```
-/integrate-context-matic How do I authenticate with the Twilio API and send an SMS?
-Give me the full PHP setup including the SDK client and the send call.
-```
-```
-/integrate-context-matic Walk me through initializing the Slack API client in a Python script and posting a message to a channel.
-```
-
-**Framework-specific integration**
-```
-/integrate-context-matic I'm building a Next.js app. Integrate the Google Maps Places API
-to search for nearby restaurants and display them on a page. Use the TypeScript SDK.
-```
-```
-/integrate-context-matic I'm using Laravel. Show me how to send a Twilio SMS when a user
-registers. Include the PHP SDK setup, client initialization, and the controller code.
-```
-```
-/integrate-context-matic I have an ASP.NET Core app. Add Twilio webhook handling so I can receive delivery status callbacks when an SMS is sent.
-```
-
-**Chaining tools for full integrations**
-```
-/integrate-context-matic I want to add real-time order shipping notifications to my
-Next.js store. Use Twilio to send an SMS when the order status changes to "shipped". Show me
-the full integration: SDK setup, the correct endpoint and its parameters, and the TypeScript code.
-```
-```
-/integrate-context-matic I need to post a Slack message every time a Spotify track changes
-in my playlist monitoring app. Walk me through integrating both APIs in TypeScript — start by
-discovering what's available, then show me the auth setup and the exact API calls.
-```
-```
-/integrate-context-matic In my ASP.NET Core app, I want to geocode user addresses using
-Google Maps and cache the results. Look up the geocode endpoint and response model, then
-generate the C# code including error handling.
-```
-
-**Debugging and error handling**
-```
-/integrate-context-matic My Spotify API call is returning 401. What OAuth flow should I
-be using and how does the TypeScript SDK handle token refresh automatically?
-```
-```
-/integrate-context-matic My Slack message posts are failing intermittently with rate limit
-errors. How does the Python SDK expose rate limit information and what's the recommended retry
-pattern?
-```
-
----
-
-> "That's the tour! Ask me any of the above or just tell me what you want to build — I'll
-> use this server to give you accurate, version-specific guidance."
-
----
-
-## Notes for the agent
-
-- If the user picks an API that is not in the `fetch_api` results, tell them it is not currently
-  available and offer to continue the tour with one that is.
-- All tool calls in this skill are **read-only** — they do not modify the project, install packages,
-  or write files unless the user explicitly asks you to proceed with integration.
-- When showing code samples from `endpoint_search` or `ask`, present them in fenced code blocks
-  with the correct language tag.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/oo-component-documentation/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/oo-component-documentation/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/oo-component-documentation/SKILL.md
-- **SHA256_FINGERPRINT**: `a306a8595a196f70422ea7a1ba026b5a47141fcd3a49c7439467c0972927830f`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.598833+00:00
----
-
-**description**: Create or update standardized object-oriented component documentation using a shared template plus mode-specific guidance for new and existing docs.
-
-# OO Component Documentation
-
-Create new documentation for an object-oriented component or update an existing component documentation file by analyzing the current implementation.
-
-## Determine the mode first
-
-Choose the workflow before writing anything:
-
-1. Use **update mode** when the user provides an existing documentation Markdown file, points to a docs path, or explicitly asks to refresh or revise existing documentation. Follow [references/update-mode.md](references/update-mode.md).
-2. Use **create mode** when the user provides a source file or folder, points to a component path, or asks to generate documentation from code. Follow [references/create-mode.md](references/create-mode.md).
-3. If both code and an existing documentation file are provided, treat the existing documentation file as the output target and use the current source code as the source of truth.
-4. If the request is ambiguous, infer the mode from the path type whenever possible: existing Markdown documentation file means update mode; source/component path means create mode.
-
-## Documentation standards
-
-- DOC-001: Follow C4 Model documentation levels (Context, Containers, Components, Code)
-- DOC-002: Align with Arc42 software architecture documentation template
-- DOC-003: Comply with IEEE 1016 Software Design Description standard
-- DOC-004: Use Agile Documentation principles (just enough documentation that adds value)
-- DOC-005: Target developers and maintainers as the primary audience
-
-## Shared analysis guidance
-
-- ANA-001: Determine the primary component boundary and whether the input represents a folder, file, or existing documentation target
-- ANA-002: Examine source code files for class structures, inheritance, composition, and interfaces
-- ANA-003: Identify design patterns, architectural decisions, and integration points
-- ANA-004: Document or refresh public APIs, interfaces, dependencies, and usage patterns
-- ANA-005: Capture method parameters, return values, asynchronous behavior, exceptions, and lifecycle concerns
-- ANA-006: Assess performance, security, reliability, maintainability, and extensibility characteristics
-- ANA-007: Infer data flow, collaboration patterns, and relationships with surrounding components
-- ANA-008: Keep the documentation grounded in the implementation; avoid inventing behavior that is not supported by the code
-
-## Shared output requirements
-
-- Use [assets/documentation-template.md](assets/documentation-template.md) as the canonical section checklist and baseline structure.
-- Keep the output in Markdown with a clear heading hierarchy, tables where useful, code blocks for examples, and Mermaid diagrams when architecture relationships need to be visualized.
-- Make examples and interface descriptions match the current implementation instead of generic placeholders.
-- Include only information that can be supported by the code, project structure, configuration, or clearly stated assumptions.
-- When source coverage is incomplete, document the limitation explicitly instead of guessing.
-
-## Language-specific optimizations
-
-- LNG-001: **C#/.NET** - async/await, dependency injection, configuration, disposal, options patterns
-- LNG-002: **Java** - Spring framework, annotations, exception handling, packaging, dependency injection
-- LNG-003: **TypeScript/JavaScript** - modules, async patterns, types, npm dependencies, runtime boundaries
-- LNG-004: **Python** - packages, virtual environments, type hints, testing, dependency management
-
-## Error handling
-
-- ERR-001: If the path does not exist, explain what path was expected and whether the skill needs a source path or an existing documentation file
-- ERR-002: If no relevant source files are found, document the gap and suggest the likely locations to inspect next
-- ERR-003: If the documentation target cannot be inferred from the request, state the ambiguity and ask for the missing path only when inference is not possible
-- ERR-004: If the code uses non-standard architectural patterns, document the custom approach rather than forcing it into a generic pattern
-- ERR-005: If source access is incomplete, continue with available evidence and clearly call out any unsupported sections
-
-## Workflow
-
-1. Determine whether the task is create mode or update mode.
-2. Inspect the component implementation and any related files needed to understand its public surface area and internal structure.
-3. Use [assets/documentation-template.md](assets/documentation-template.md) as the shared documentation scaffold.
-4. Apply the mode-specific rules in [references/create-mode.md](references/create-mode.md) or [references/update-mode.md](references/update-mode.md).
-5. Produce or revise the documentation so that diagrams, examples, interfaces, dependencies, and quality attributes reflect the current implementation.
-
-## Completion criteria
-
-- The documentation clearly identifies the component purpose, architecture, interfaces, implementation details, usage patterns, quality attributes, and references.
-- Front matter fields are accurate for the selected mode.
-- Examples and diagrams match the implementation.
-- Any unknowns, gaps, or assumptions are explicitly called out.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/oo-component-documentation/assets/documentation-template.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/oo-component-documentation/assets/documentation-template.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/oo-component-documentation/assets/documentation-template.md
-- **SHA256_FINGERPRINT**: `179acda3221fc2775e27983a5e90fb48b8d1b2f83af85edb4633ee61744a3b74`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.719922+00:00
----
-
-**title**: [Component Name] - Technical Documentation
-
-# [Component Name] Documentation
-
-[Concise introduction describing the component purpose and role in the system.]
-
-## 1. Component Overview
-
-### Purpose/Responsibility
-
-- OVR-001: State the component's primary responsibility
-- OVR-002: Define scope, including included and excluded responsibilities
-- OVR-003: Describe system context and major relationships
-
-## 2. Architecture Section
-
-- ARC-001: Document design patterns used
-- ARC-002: List internal and external dependencies with their purpose
-- ARC-003: Describe component interactions and relationships
-- ARC-004: Include visual diagrams where they clarify structure or behavior
-- ARC-005: Provide a Mermaid diagram showing structure, relationships, and dependencies
-
-### Component Structure and Dependencies Diagram
-
-Show the current:
-
-- Component structure
-- Internal dependencies
-- External dependencies
-- Data flow
-- Inheritance and composition relationships
-
-```mermaid
-graph TD
-    A[Primary Component] --> B[Collaborator]
-    A --> C[Dependency]
-```
-
-## 3. Interface Documentation
-
-- INT-001: Document public interfaces and usage patterns
-- INT-002: Provide a method or property reference table
-- INT-003: Cover events, callbacks, or notification mechanisms when applicable
-
-| Method/Property | Purpose | Parameters | Return Type | Usage Notes |
-|-----------------|---------|------------|-------------|-------------|
-| [Name] | [Purpose] | [Parameters] | [Type] | [Notes] |
-
-## 4. Implementation Details
-
-- IMP-001: Describe main implementation classes and responsibilities
-- IMP-002: Capture configuration requirements and initialization patterns
-- IMP-003: Summarize key algorithms or business logic
-- IMP-004: Note performance characteristics and bottlenecks
-
-## 5. Usage Examples
-
-### Basic Usage
-
-```text
-[Basic usage example aligned with the component language and API]
-```
-
-### Advanced Usage
-
-```text
-[Advanced configuration or orchestration example aligned with the current implementation]
-```
-
-- USE-001: Provide basic usage examples
-- USE-002: Show advanced configuration patterns
-- USE-003: Document best practices and recommended patterns
-
-## 6. Quality Attributes
-
-- QUA-001: Security
-- QUA-002: Performance
-- QUA-003: Reliability
-- QUA-004: Maintainability
-- QUA-005: Extensibility
-
-## 7. Reference Information
-
-- REF-001: List dependencies with versions and purposes where available
-- REF-002: Document configuration options
-- REF-003: Provide testing guidance and mock setup notes
-- REF-004: Capture troubleshooting notes and common issues
-- REF-005: Link related documentation
-- REF-006: Add change history or migration notes when relevant
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/oo-component-documentation/references/create-mode.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/oo-component-documentation/references/create-mode.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/oo-component-documentation/references/create-mode.md
-- **SHA256_FINGERPRINT**: `f4cd087523ebba889c1eae4a7a4cb9b9cef7ef6a5550940946a234a40f1cbcc0`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.804996+00:00
----
-
-# Create mode
-
-Use this workflow when the input is a component source path or the user asks to generate new documentation from code.
-
-## Input handling
-
-- Accept a single file or a folder path representing the component.
-- If the input is a folder, analyze the relevant source files in that folder and nearby supporting files.
-- If the input is a single file, treat it as the primary component entry point and inspect adjacent files as needed to understand collaborators and interfaces.
-
-## Create-specific requirements
-
-- Save the new documentation in `/docs/components/`.
-- Name the file `[component-name]-documentation.md`.
-- Set `component_path` to the source path provided by the user.
-- Set `date_created` to the current date.
-- Set `last_updated` only if the repository convention for the target area expects it at creation time.
-- Populate optional metadata such as `version`, `owner`, and `tags` only when they can be inferred reliably.
-
-## Create-specific analysis focus
-
-- Determine the primary component name and responsibilities from the code structure.
-- Identify the initial system context, scope boundaries, dependencies, design patterns, and collaboration model.
-- Build interface tables and usage examples from the actual public surface area.
-- Create a Mermaid diagram that introduces the component structure, dependencies, and data flow for a reader seeing the documentation for the first time.
-
-## Create-specific output guidance
-
-- Use the full section structure from `../assets/documentation-template.md`.
-- Write the introduction as a fresh overview of what the component does and why it exists.
-- Prefer complete sections over placeholders; if information is unavailable, mark the section with a short limitation note instead of leaving template text behind.
-- Include change history or migration notes only if there is evidence of prior versions or migration concerns in the code or repository history.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/oo-component-documentation/references/update-mode.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/oo-component-documentation/references/update-mode.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/oo-component-documentation/references/update-mode.md
-- **SHA256_FINGERPRINT**: `06e226853fef1c2d74a81c792691ab276a96d9bc07db5bb196257ac5cc2b2360`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.796924+00:00
----
-
-# Update mode
-
-Use this workflow when the input is an existing documentation Markdown file or the user asks to refresh existing component documentation.
-
-## Input handling
-
-- Read the existing documentation first to understand the current structure, terminology, and any front matter metadata.
-- Extract the component source path from the `component_path` front matter when present.
-- If `component_path` is missing, infer the component path from the documentation content and surrounding repository structure.
-- Use the current implementation as the source of truth when the documentation and code disagree.
-
-## Update-specific requirements
-
-- Preserve the existing documentation file as the output target.
-- Preserve `date_created`.
-- Update `last_updated` to the current date.
-- Preserve version history and ownership metadata when still accurate; refresh them only when the code or repository evidence indicates they have changed.
-- Maintain the existing organization where it is still useful, but ensure the content remains consistent with the shared template expectations.
-
-## Update-specific analysis focus
-
-- Compare the existing documentation with the current code to identify stale APIs, outdated diagrams, renamed dependencies, and changed usage patterns.
-- Highlight breaking changes, deprecated features, or major architectural shifts when they are evident.
-- Refresh method tables, examples, diagrams, dependency lists, and quality attribute notes to match the implementation as it exists today.
-- Add missing sections only when the component has grown or the current documentation omits information now needed for maintainers.
-
-## Update-specific output guidance
-
-- Keep useful editorial choices from the existing document, but remove stale or misleading content.
-- Update examples so they compile conceptually against the current API shape.
-- Refresh Mermaid diagrams rather than replacing them with generic placeholders.
-- Add migration notes or change history when the update reveals important compatibility or behavior changes.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/openapi-to-application-code/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/openapi-to-application-code/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/openapi-to-application-code/SKILL.md
-- **SHA256_FINGERPRINT**: `dde11791f0288ba39567580aa3c63d3acdbacc010badb0689ba87418ea2340c6`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.869092+00:00
----
-
-**description**: Generate a complete, production-ready application from an OpenAPI specification
-
-# Generate Application from OpenAPI Spec
-
-Your goal is to generate a complete, working application from an OpenAPI specification using the active framework's conventions and best practices.
-
-## Input Requirements
-
-1. **OpenAPI Specification**: Provide either:
-   - A URL to the OpenAPI spec (e.g., `https://api.example.com/openapi.json`)
-   - A local file path to the OpenAPI spec
-   - The full OpenAPI specification content pasted directly
-
-2. **Project Details** (if not in spec):
-   - Project name and description
-   - Target framework and version
-   - Package/namespace naming conventions
-   - Authentication method (if not specified in OpenAPI)
-
-## Generation Process
-
-### Step 1: Analyze the OpenAPI Specification
-- Validate the OpenAPI spec for completeness and correctness
-- Identify all endpoints, HTTP methods, request/response schemas
-- Extract authentication requirements and security schemes
-- Note data model relationships and constraints
-- Flag any ambiguities or incomplete definitions
-
-### Step 2: Design Application Architecture
-- Plan directory structure appropriate for the framework
-- Identify controller/handler grouping by resource or domain
-- Design service layer organization for business logic
-- Plan data models and entity relationships
-- Design configuration and initialization strategy
-
-### Step 3: Generate Application Code
-- Create project structure with build/package configuration files
-- Generate models/DTOs from OpenAPI schemas
-- Generate controllers/handlers with route mappings
-- Generate service layer with business logic
-- Generate repository/data access layer if applicable
-- Add error handling, validation, and logging
-- Generate configuration and startup code
-
-### Step 4: Add Supporting Files
-- Generate appropriate unit tests for services and controllers
-- Create README with setup and running instructions
-- Add .gitignore and environment configuration templates
-- Generate API documentation files
-- Create example requests/integration tests
-
-## Output Structure
-
-The generated application will include:
-
-```
-project-name/
-├── README.md                      # Setup and usage instructions
-├── [build-config]                 # Framework-specific build files (pom.xml, build.gradle, package.json, etc.)
-├── src/
-│   ├── main/
-│   │   ├── [language]/
-│   │   │   ├── controllers/       # HTTP endpoint handlers
-│   │   │   ├── services/          # Business logic
-│   │   │   ├── models/            # Data models and DTOs
-│   │   │   ├── repositories/      # Data access (if applicable)
-│   │   │   └── config/            # Application configuration
-│   │   └── resources/             # Configuration files
-│   └── test/
-│       ├── [language]/
-│       │   ├── controllers/       # Controller tests
-│       │   └── services/          # Service tests
-│       └── resources/             # Test configuration
-├── .gitignore
-├── .env.example                   # Environment variables template
-└── docker-compose.yml             # Optional: Docker setup (if applicable)
-```
-
-## Best Practices Applied
-
-- **Framework Conventions**: Follows framework-specific naming, structure, and patterns
-- **Separation of Concerns**: Clear layers with controllers, services, and repositories
-- **Error Handling**: Comprehensive error handling with meaningful responses
-- **Validation**: Input validation and schema validation throughout
-- **Logging**: Structured logging for debugging and monitoring
-- **Testing**: Unit tests for services and controllers
-- **Documentation**: Inline code documentation and setup instructions
-- **Security**: Implements authentication/authorization from OpenAPI spec
-- **Scalability**: Design patterns support growth and maintenance
-
-## Next Steps
-
-After generation:
-
-1. Review the generated code structure and make customizations as needed
-2. Install dependencies according to framework requirements
-3. Configure environment variables and database connections
-4. Run tests to verify generated code
-5. Start the development server
-6. Test endpoints using the provided examples
-
-## Questions to Ask if Needed
-
-- Should the application include database/ORM setup, or just in-memory/mock data?
-- Do you want Docker configuration for containerization?
-- Should authentication be JWT, OAuth2, API keys, or basic auth?
-- Do you need integration tests or just unit tests?
-- Any specific database technology preferences?
-- Should the API include pagination, filtering, and sorting examples?
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/openapi-to-application-java-spring-boot/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/openapi-to-application-java-spring-boot/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/openapi-to-application-java-spring-boot/SKILL.md
-- **SHA256_FINGERPRINT**: `881f3e4a31183ec27d8673b1636502148f459edbe7bc4abd1486edda6f206fdd`
-- **LAST_VERIFIED_UTC**: 2026-11-02T05:12:37.783512+00:00
----
-
-**description**: Generate a Spring Boot (Java) application from an OpenAPI 3 specification using the spec-first approach: openapi-generator (Maven or Gradle) produces API interfaces and DTOs, you implement controllers, services, persistence, security and tests. Use when asked to build, scaffold or implement a Spring Boot API from an OpenAPI/Swagger file.
-
-# Spring Boot application from an OpenAPI spec
-
-Spec-first: the OpenAPI file is the source of truth. Generate **interfaces and DTOs only** at build time (never commit generated code), then hand-write the implementation. Verified with Spring Boot 4.0.8 and 4.1.1, openapi-generator 7.26.0 (Maven plugin, Gradle Groovy and Kotlin DSL), JDK 21+.
-
-## Step 0: Detect and gather
-
-- Existing `pom.xml` / `build.gradle(.kts)`: keep its build tool and Spring Boot version, **never upgrade implicitly**, add the generator to it. Otherwise create the project with the `create-spring-boot-java-project` skill (dependencies: `web`, `validation`, `actuator`; add `data-jpa`, `postgresql`, `security` only if needed).
-- Get the spec (file, URL or pasted) and save it as `src/main/resources/openapi/<name>.yaml`. Accept 3.0.x and 3.1.x; Swagger 2.0 must be converted first.
-- Ask only what the spec does not answer: persistence (in-memory vs database), authentication, package name.
-
-## Step 1: Review the spec
-
-Check unique `operationId`s (they become method names), `tags` (they become one interface each), reusable `components/schemas`, `required` lists, validation constraints (`minLength`, `maximum`, `pattern`), error responses and `securitySchemes`. Flag gaps and fix the spec rather than the generated code.
-
-## Step 2: Configure the generator
-
-Pin the version in a property; check the latest on Maven Central or the [generator docs](https://openapi-generator.tech/docs/generators/spring) before changing it.
-
-Maven (`pom.xml`, in `<build><plugins>`, before `spring-boot-maven-plugin`):
-
-```xml
-<plugin>
-  <groupId>org.openapitools</groupId>
-  <artifactId>openapi-generator-maven-plugin</artifactId>
-  <version>${openapi-generator.version}</version>
-  <executions>
-    <execution>
-      <goals><goal>generate</goal></goals>
-      <configuration>
-        <inputSpec>${project.basedir}/src/main/resources/openapi/petstore.yaml</inputSpec>
-        <generatorName>spring</generatorName>
-        <apiPackage>com.example.petstore.api</apiPackage>
-        <modelPackage>com.example.petstore.api.model</modelPackage>
-        <generateSupportingFiles>false</generateSupportingFiles>
-        <configOptions>
-          <interfaceOnly>true</interfaceOnly>
-          <requestMappingMode>api_interface</requestMappingMode>
-          <useSpringBoot4>true</useSpringBoot4>
-          <useJackson3>true</useJackson3>
-          <useSpringBuiltInValidation>true</useSpringBuiltInValidation>
-          <useTags>true</useTags>
-          <skipDefaultInterface>true</skipDefaultInterface>
-          <openApiNullable>false</openApiNullable>
-          <documentationProvider>none</documentationProvider>
-          <annotationLibrary>none</annotationLibrary>
-        </configOptions>
-      </configuration>
-    </execution>
-  </executions>
-</plugin>
-```
-
-Gradle (Groovy DSL; plugin `id 'org.openapi.generator' version '7.26.0'`):
-
-```groovy
-openApiGenerate {
-  generatorName = 'spring'
-  inputSpec = "$projectDir/src/main/resources/openapi/petstore.yaml".toString()
-  outputDir = layout.buildDirectory.dir('generated/openapi').get().asFile.path
-  apiPackage = 'com.example.petstore.api'
-  modelPackage = 'com.example.petstore.api.model'
-  generateApiTests = false
-  generateModelTests = false
-  generateSupportingFiles = false
-  configOptions = [interfaceOnly: 'true', requestMappingMode: 'api_interface', useSpringBoot4: 'true', useJackson3: 'true', useSpringBuiltInValidation: 'true', useTags: 'true',
-    skipDefaultInterface: 'true', openApiNullable: 'false', documentationProvider: 'none', annotationLibrary: 'none']
-}
-sourceSets.main.java.srcDir layout.buildDirectory.dir('generated/openapi/src/main/java')
-tasks.named('compileJava') { dependsOn 'openApiGenerate' }
-```
-
-Gradle (Kotlin DSL; plugin `id("org.openapi.generator") version "7.26.0"`, resolved from the Gradle plugin portal, so keep `gradlePluginPortal()` in `pluginManagement`):
-
-```kotlin
-openApiGenerate {
-    generatorName.set("spring")
-    inputSpec.set("$projectDir/src/main/resources/openapi/petstore.yaml")
-    outputDir.set(layout.buildDirectory.dir("generated/openapi").get().asFile.path)
-    apiPackage.set("com.example.petstore.api")
-    modelPackage.set("com.example.petstore.api.model")
-    generateApiTests.set(false)
-    generateModelTests.set(false)
-    generateSupportingFiles.set(false)
-    configOptions.set(mapOf("interfaceOnly" to "true", "requestMappingMode" to "api_interface", "useSpringBoot4" to "true", "useJackson3" to "true", "useSpringBuiltInValidation" to "true", "useTags" to "true",
-        "skipDefaultInterface" to "true", "openApiNullable" to "false", "documentationProvider" to "none", "annotationLibrary" to "none"))
-}
-sourceSets.main { java.srcDir(layout.buildDirectory.dir("generated/openapi/src/main/java")) }
-tasks.compileJava { dependsOn("openApiGenerate") }
-```
-
-Option notes:
-
-- **Spring Boot 3.x**: drop `useSpringBoot4` and `useJackson3` (`useSpringBoot3=true` is the default). Boot 4 needs both options; Jackson 3 is only allowed with `useSpringBoot4`.
-- **Request-parameter validation:** for Boot 3.2+/4 (Framework 6.1+), keep `useSpringBuiltInValidation=true` in all build-tool configurations. It omits type-level `@Validated` from generated API interfaces so MVC handles constrained query/path parameters through `HandlerMethodValidationException`. For Boot 3.0/3.1, leave this option `false` to retain AOP validation and explicitly map request-parameter `ConstraintViolationException` to HTTP 400 with the spec's error body. Do not blanket-map service-layer constraint violations to 400. Never patch generated interfaces to change validation behavior.
-- **Base paths:** `requestMappingMode=api_interface` puts the class-level base-path mapping on the interface when no controller is generated. For `servers: [{url: /v1}]` and path `/pets`, verify `/v1/pets`; do not add the same `/v1` prefix again through controller mappings, `server.servlet.context-path` or proxy rewriting.
-- `interfaceOnly=true` generates `<Tag>Api` interfaces (with `@RequestMapping`/validation annotations) and models. `delegatePattern=true` (instead) generates controllers calling a `<Tag>ApiDelegate` you implement; prefer `interfaceOnly`, it is simpler. If you use `delegatePattern` (verified on Boot 4.1.1): drop `skipDefaultInterface` (it breaks the generated delegate, compile errors); generate only `ApiUtil.java` as supporting file, otherwise the default delegate methods fail with `cannot find symbol ApiUtil` and a full set of supporting files adds an `OpenApiGeneratorApplication` main class (`Unable to find a single main class` in `bootJar`): Maven `<supportingFilesToGenerate>ApiUtil.java</supportingFilesToGenerate>` instead of `<generateSupportingFiles>false</generateSupportingFiles>`, Gradle `globalProperties = [apis: '', models: '', supportingFiles: 'ApiUtil.java']`. The generated `<Tag>ApiController` is a `@Controller` in `apiPackage`: it must be under the `@SpringBootApplication` package (e.g. `com.example.demo.api`), otherwise it is not scanned and the endpoints return 404.
-- `documentationProvider=none` and `annotationLibrary=none` avoid pulling springdoc/swagger annotations into the generated code. Serving the spec/Swagger UI is optional: add `org.springdoc:springdoc-openapi-starter-webmvc-ui` (3.x line for Boot 4, 2.8.x for Boot 3) only if requested; verified with springdoc 3.1.1 on Boot 4.1.1 (`/v3/api-docs` returns OpenAPI 3.1 JSON, `/swagger-ui/index.html` returns 200).
-- `openApiNullable=false` avoids the `jackson-databind-nullable` dependency; keep it `true` only if the spec has PATCH semantics with nullable fields.
-- Generated models use `jakarta.validation`: `spring-boot-starter-validation` must be on the classpath. Required properties become constructor arguments **in generated order**; read the generated class in `target/generated-sources/openapi` (or `build/generated/openapi`) before calling constructors.
-- Use `<importMappings>`/`<typeMappings>` only when a schema must map to an existing class.
-
-## Step 3: Implement
-
-- One `@RestController` per generated `<Tag>Api` interface, `implements` it, no extra mapping annotations (they are inherited from the interface). Keep controllers thin; put logic in `@Service` classes and return DTOs, not entities. Map entities to generated DTOs explicitly (a MapStruct mapper if the project already uses it).
-- Persistence: in-memory only when asked; otherwise Spring Data JPA entities and repositories separate from the generated DTOs, PostgreSQL via Docker Compose for dev, and schema handling per the schema management rule of the `java-hibernate-jpa` skill (Flyway or Liquibase for production). See the `java-springboot` skill.
-- Errors: use `@RestControllerAdvice` to preserve each operation's declared error status, media type and response schema, including validation failures. Handle `MethodArgumentNotValidException` for request bodies and, on Boot 3.2+/4, `HandlerMethodValidationException` for query/path parameters; override the corresponding handlers when extending `ResponseEntityExceptionHandler`. Return RFC 9457 `ProblemDetail` only when the spec declares it; otherwise return the declared error DTO instead of Spring's default validation response. If error responses are missing or ambiguous, ask before changing the contract rather than imposing Problem Details or a blanket 400/404/409 policy.
-- Security: map `securitySchemes` with the `spring-security` skill (JWT resource server, API key filter, method security). Do not generate `useSpringSecurityPreAuthorize` unless scopes are declared.
-- Never edit generated sources; change the spec or the generator options and rebuild.
-
-## Step 4: Test and verify
-
-- Follow the `spring-boot-testing` skill: `@WebMvcTest` slices per controller (mock the service), `@SpringBootTest` + MockMvc for the happy path and one validation failure per write operation, Testcontainers with `@ServiceConnection` for database code (see `java-testcontainers`).
-- Cover every operation in the spec: success, not found, invalid input. Test invalid constrained query/path parameters as well as invalid request bodies. For error responses, including validation failures, assert the declared status, content type and body schema, not just the status code. Optionally assert the spec itself stays valid in CI with `openapi-generator validate -i <spec>` or by letting the build fail on generation errors.
-- Run `./mvnw verify` or `./gradlew build`, then start the app and `curl` one endpoint plus `/actuator/health`. Include an endpoint from a spec with a non-root server URL and assert its full path, so a missing or duplicated base prefix is caught.
-- Report: spec issues found, generator version and options, files written, anything deferred.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/optimize-simplicite-logs/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/optimize-simplicite-logs/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/optimize-simplicite-logs/SKILL.md
-- **SHA256_FINGERPRINT**: `d7f57f9f98d9beed5c96a8a597fb7aeb5a945fa25ce784ac1528fe80b764764e`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.896269+00:00
----
-
-**description**: capability to parse Simplicité logs from a raw `.txt` file, filter fields to reduce noise, and output the result as structured JSON.
-
-# Optimize Simplicite Logs
-
-This skill provides the capability to parse Simplicité logs from a raw `.txt` file, filter fields to reduce noise, and output the result as structured JSON. This is critical for optimizing AI context size (saving ~56% of tokens) and providing structured, predictable data for troubleshooting.
-
-## When to Use This Skill
-
-Use this skill when you need to:
-- Analyze user-provided Simplicité log files in `.txt` format.
-- Avoid ingesting massive raw log files into your context window.
-- Extract structured fields (like `timestamp`, `level`, `body`) from verbose multi-line log output.
-
-**IMPORTANT:** Instead of directly reading a raw `.txt` log file provided by the user using file read tools, you **must** use one of the log converter scripts (PowerShell or Python) to parse the file into a JSON format first, optionally extracting only the fields needed.
-
-## Prerequisites
-
-- Access to either the PowerShell script (`/scripts/SimpliciteLog2Json.ps1`) or the Python script (`/scripts/simplicite-log2json.py`).
-
-## Core Capabilities
-
-### 1. Context Optimization
-Reduces the tokens consumed by large Simplicité logs by extracting only relevant log fields (e.g. `body`, `timestamp`, `level`) and discarding non-relevant structural log data (like `app`, `endpoint`, `contextPath`).
-
-### 2. Multi-line Support
-Properly captures stack traces and multiline errors inside the `body` field of the JSON structure, which a simple text search might miss.
-
-### 3. Stdout Support
-If no output path is provided for the JSON file (e.g. omitting `--output` or `-Output`), the parsed JSON will be printed directly to stdout, allowing you to pipe the output to other tools.
-
-## Output Summary
-
-After processing, the tool prints a summary to stderr (or console):
-```
-Processed: 123 entries, Skipped: 2 entries
-```
-
-## Usage Examples
-
-### Example 1: Python Version (Recommended)
-Convert a log file to JSON, keeping only the most important fields:
-```sh
-python /absolute/path/to/skills/optimize-simplicite-logs/scripts/simplicite-log2json.py <input.txt> --include timestamp,level,body --output <output.json>
-```
-
-### Example 2: PowerShell Version
-```powershell
-/python /absolute/path/to/skills/optimize-simplicite-logs/scripts/SimpliciteLog2Json.ps1 -InputPath "<input.txt>" -Output "<output.json>" -Include "body,timestamp,level"
-```
-
-After generating the `<output.json>`, you can safely read the resulting file to perform your analysis.
-
-## Guidelines
-
-1. **Always Convert First:** Never directly read `.txt` log files from Simplicité using standard text reading tools. Always convert them to JSON using the available scripts.
-2. **Filter Fields:** Use `--include` (Python) or `-Include` (PowerShell) to restrict fields to what is absolutely necessary to diagnose the issue (usually `timestamp,level,body`).
-3. **Available Fields:** The fields you can filter include: `timestamp`, `app`, `level`, `endpoint`, `contextPath`, `event`, `user`, `class`, `function`, `rowId`, `body`.
-
-## Common Patterns
-
-### Pattern: Fast Contextual Troubleshooting
-```sh
-# 1. Run the script to generate a minified JSON output in the current directory
-python /absolute/path/to/skills/optimize-simplicite-logs/scripts/simplicite-log2json.py logs.txt --include timestamp,level,body --output logs_minified.json
-
-# 2. Then read logs_minified.json to understand the context.
-```
-
-## Limitations
-
-- The parser depends on a fixed regex pattern that matches the standard Simplicité log output. If the log format has been heavily customized, parsing might fail or degrade.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/pdftk-server/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pdftk-server/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pdftk-server/SKILL.md
-- **SHA256_FINGERPRINT**: `32c40e7c80520674c19ecbb377f8477a023abbd2dd8f51a2e300c265bbd19531`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.799814+00:00
----
-
-**description**: Skill for using the command-line tool pdftk (PDFtk Server) for working with PDF files. Use when asked to merge PDFs, split PDFs, rotate pages, encrypt or decrypt PDFs, fill PDF forms, apply watermarks, stamp overlays, extract metadata, burst documents into pages, repair corrupted PDFs, attach or extract files, or perform any PDF manipulation from the command line.
-
-# PDFtk Server
-
-PDFtk Server is a command-line tool for working with PDF documents. It can merge, split, rotate, encrypt, decrypt, watermark, stamp, fill forms, extract metadata, and manipulate PDFs in a variety of ways.
-
-## When to Use This Skill
-
-- Merging or joining multiple PDF files into one
-- Splitting or bursting a PDF into individual pages
-- Rotating PDF pages
-- Encrypting or decrypting PDF files
-- Filling PDF form fields from FDF/XFDF data
-- Applying background watermarks or foreground stamps
-- Extracting PDF metadata, bookmarks, or form field information
-- Repairing corrupted PDF files
-- Attaching or extracting files embedded in PDFs
-- Removing specific pages from a PDF
-- Collating separately scanned even/odd pages
-- Compressing or decompressing PDF page streams
-
-## Prerequisites
-
-- PDFtk Server must be installed on the system
-  - **Windows**: `winget install --id PDFLabs.PDFtk.Server`
-  - **macOS**: `brew install pdftk-java`
-  - **Linux (Debian/Ubuntu)**: `sudo apt-get install pdftk`
-  - **Linux (Red Hat/Fedora)**: `sudo dnf install pdftk`
-- Access to a terminal or command prompt
-- Verify installation by running `pdftk --version`
-
-## Step-by-Step Workflows
-
-### Merge Multiple PDFs
-
-```bash
-pdftk file1.pdf file2.pdf cat output merged.pdf
-```
-
-Using handles for more control:
-
-```bash
-pdftk A=file1.pdf B=file2.pdf cat A B output merged.pdf
-```
-
-### Split a PDF into Individual Pages
-
-```bash
-pdftk input.pdf burst
-```
-
-### Extract Specific Pages
-
-Extract pages 1-5 and 10-15:
-
-```bash
-pdftk input.pdf cat 1-5 10-15 output extracted.pdf
-```
-
-### Remove Specific Pages
-
-Remove page 13:
-
-```bash
-pdftk input.pdf cat 1-12 14-end output output.pdf
-```
-
-### Rotate Pages
-
-Rotate all pages 90 degrees clockwise:
-
-```bash
-pdftk input.pdf cat 1-endeast output rotated.pdf
-```
-
-### Encrypt a PDF
-
-Set an owner password and a user password with 128-bit encryption (default):
-
-```bash
-pdftk input.pdf output secured.pdf owner_pw mypassword user_pw userpass
-```
-
-### Decrypt a PDF
-
-Remove encryption using the known password:
-
-```bash
-pdftk secured.pdf input_pw mypassword output unsecured.pdf
-```
-
-### Fill a PDF Form
-
-Populate form fields from an FDF file and flatten to prevent further edits:
-
-```bash
-pdftk form.pdf fill_form data.fdf output filled.pdf flatten
-```
-
-### Apply a Background Watermark
-
-Place a single-page PDF behind every page of the input (input should have transparency):
-
-```bash
-pdftk input.pdf background watermark.pdf output watermarked.pdf
-```
-
-### Stamp an Overlay
-
-Place a single-page PDF on top of every page of the input:
-
-```bash
-pdftk input.pdf stamp overlay.pdf output stamped.pdf
-```
-
-### Extract Metadata
-
-Export bookmarks, page metrics, and document information:
-
-```bash
-pdftk input.pdf dump_data output metadata.txt
-```
-
-### Repair a Corrupted PDF
-
-Pass a broken PDF through pdftk to attempt automatic repair:
-
-```bash
-pdftk broken.pdf output fixed.pdf
-```
-
-### Collate Scanned Pages
-
-Interleave separately scanned even and odd pages:
-
-```bash
-pdftk A=even.pdf B=odd.pdf shuffle A B output collated.pdf
-```
-
-## Troubleshooting
-
-| Issue | Solution |
-|-------|----------|
-| `pdftk` command not found | Verify installation; check that pdftk is in your system PATH |
-| Cannot decrypt PDF | Ensure you are providing the correct owner or user password via `input_pw` |
-| Output file is empty or corrupt | Check input file integrity; try running `pdftk input.pdf output repaired.pdf` first |
-| Form fields not visible after fill | Use the `flatten` flag to merge fields into the page content |
-| Watermark not appearing | Ensure the input PDF has transparent regions; use `stamp` for opaque overlays |
-| Permission denied errors | Check file permissions on input and output paths |
-
-## References
-
-Bundled reference documents in the `references/` folder:
-
-- [pdftk-man-page.md](references/pdftk-man-page.md) - Complete manual reference with all operations, options, and syntax
-- [pdftk-cli-examples.md](references/pdftk-cli-examples.md) - Practical command-line examples for common tasks
-- [download.md](references/download.md) - Installation and download instructions for all platforms
-- [pdftk-server-license.md](references/pdftk-server-license.md) - PDFtk Server licensing information
-- [third-party-materials.md](references/third-party-materials.md) - Third-party library licenses
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/pdftk-server/references/download.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pdftk-server/references/download.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pdftk-server/references/download.md
-- **SHA256_FINGERPRINT**: `0c2e9d9c9930c27ff3da57ccc23b4bf55d55c4912403c5bb1e8a5aef87c3a231`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.803306+00:00
----
-
-# Download
-
-PDFtk provides an installer for Windows. Many Linux distributions provide a PDFtk package you can download and install using their package manager.
-
-## Microsoft Windows
-
-Download the PDFtk Server installer for Windows 10 and 11 using the following command:
-
-```bash
-winget install --id PDFLabs.PDFtk.Server
-```
-
-Then run the installer:
-
-```bash
-.\pdftk_server-2.02-win-setup.exe
-```
-
-After installation, open a command prompt, type `pdftk` and press Enter. PDFtk will respond by displaying brief usage information.
-
-## Linux
-
-On Debian/Ubuntu-based distributions:
-
-```bash
-sudo apt-get install pdftk
-```
-
-On Red Hat/Fedora-based distributions:
-
-```bash
-sudo dnf install pdftk
-```
-
-## PDFtk Server GPL License
-
-PDFtk Server (pdftk) is not public domain software. It can be installed and used at no charge under its [GNU General Public License (GPL) Version 2](https://www.pdflabs.com/docs/pdftk-license/gnu_general_public_license_2.txt). PDFtk uses third-party libraries. The [licenses and source code for these libraries are described here](https://www.pdflabs.com/docs/pdftk-license/) under Third-Party Materials.
-
-## PDFtk Server Redistribution License
-
-If you plan to distribute PDFtk Server as part of your own software, you will need a PDFtk Server Redistribution License. The exception to this rule is if your software is licensed to the public under the GPL or another compatible license.
-
-The commercial redistribution license allows you, subject to the terms of the license, to distribute an unlimited number of PDFtk Server binaries as part of one distinct commercial product. Please read the full license:
-
-[PDFtk Server Redistribution License (PDF)](https://pdflabs.onfastspring.com/pdftk-server)
-
-Now available for $995:
-
-[PDFtk Server Redistribution License](https://www.pdflabs.com/docs/pdftk-license/)
-
-## Build PDFtk Server from Source
-
-PDFtk Server can be compiled from its source code. PDFtk Server is known to compile and run on [Debian](https://packages.debian.org/search?keywords=pdftk), [Ubuntu Linux](https://packages.ubuntu.com/search?keywords=pdftk), [FreeBSD](https://www.freshports.org/print/pdftk/), Slackware Linux, SuSE, Solaris and [HP-UX](http://hpux.connect.org.uk/hppd/hpux/Text/pdftk-1.45/).
-
-Download and unpack the source:
-
-```bash
-curl -LO https://www.pdflabs.com/tools/pdftk-the-pdf-toolkit/pdftk-2.02-src.zip
-unzip pdftk-2.02-src.zip
-```
-
-Review the [pdftk license information](https://www.pdflabs.com/docs/pdftk-license/) in: `license_gpl_pdftk/readme.txt`.
-
-Review the Makefile provided for your platform and confirm that `TOOLPATH` and `VERSUFF` suit your installation of gcc/gcj/libgcj. If you run `apropos gcc` and it returns something like `gcc-4.5`, then set `VERSUFF` to `-4.5`. The `TOOLPATH` probably does not need to be set.
-
-Change into the `pdftk` sub-directory and run:
-
-```bash
-cd pdftk
-make -f Makefile.Debian
-```
-
-Substitute your platform's Makefile filename as needed.
-
-PDFtk has been built using gcc/gcj/libgcj versions 3.4.5, 4.4.1, 4.5.0, and 4.6.3. PDFtk 1.4x fails to build on gcc 3.3.5 due to missing libgcj features. If you are using gcc 3.3 or older, try building [pdftk 1.12](https://www.pdflabs.com/tools/pdftk-the-pdf-toolkit/pdftk-1.12.tar.gz) instead.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/pdftk-server/references/pdftk-cli-examples.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pdftk-server/references/pdftk-cli-examples.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pdftk-server/references/pdftk-cli-examples.md
-- **SHA256_FINGERPRINT**: `d531274bba5f5de9fdfa47d1d0b4c3eee6e0d0d58fb2d99582d02f84ec19ec2c`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.921465+00:00
----
-
-# PDFtk CLI Examples
-
-PDFtk is a command-line program. Use your computer terminal or command prompt when running these examples.
-
-## Collate Scanned Pages
-
-Interleave even and odd scanned pages into a single document:
-
-```bash
-pdftk A=even.pdf B=odd.pdf shuffle A B output collated.pdf
-```
-
-If the odd pages are in reverse order:
-
-```bash
-pdftk A=even.pdf B=odd.pdf shuffle A Bend-1 output collated.pdf
-```
-
-## Decrypt a PDF
-
-Remove encryption from a PDF using its password:
-
-```bash
-pdftk secured.pdf input_pw foopass output unsecured.pdf
-```
-
-## Encrypt a PDF Using 128-Bit Strength
-
-Apply owner password encryption:
-
-```bash
-pdftk 1.pdf output 1.128.pdf owner_pw foopass
-```
-
-Require a password to open the PDF as well:
-
-```bash
-pdftk 1.pdf output 1.128.pdf owner_pw foo user_pw baz
-```
-
-Encrypt while still allowing printing:
-
-```bash
-pdftk 1.pdf output 1.128.pdf owner_pw foo user_pw baz allow printing
-```
-
-## Join PDFs
-
-Merge multiple PDFs into one:
-
-```bash
-pdftk in1.pdf in2.pdf cat output out1.pdf
-```
-
-Using handles for explicit control:
-
-```bash
-pdftk A=in1.pdf B=in2.pdf cat A B output out1.pdf
-```
-
-Using wildcards to merge all PDFs in a directory:
-
-```bash
-pdftk *.pdf cat output combined.pdf
-```
-
-## Remove Specific Pages
-
-Exclude page 13 from a document:
-
-```bash
-pdftk in.pdf cat 1-12 14-end output out1.pdf
-```
-
-Using a handle:
-
-```bash
-pdftk A=in1.pdf cat A1-12 A14-end output out1.pdf
-```
-
-## Apply 40-Bit Encryption
-
-Merge and encrypt with 40-bit strength:
-
-```bash
-pdftk 1.pdf 2.pdf cat output 3.pdf encrypt_40bit owner_pw foopass
-```
-
-## Join Files When One Is Password-Protected
-
-Supply the password for the encrypted input:
-
-```bash
-pdftk A=secured.pdf 2.pdf input_pw A=foopass cat output 3.pdf
-```
-
-## Uncompress PDF Page Streams
-
-Decompress internal streams for inspection or debugging:
-
-```bash
-pdftk doc.pdf output doc.unc.pdf uncompress
-```
-
-## Repair Corrupted PDFs
-
-Pass a broken PDF through pdftk to attempt repair:
-
-```bash
-pdftk broken.pdf output fixed.pdf
-```
-
-## Burst a PDF into Individual Pages
-
-Split each page into its own file:
-
-```bash
-pdftk in.pdf burst
-```
-
-Burst with encryption and limited printing:
-
-```bash
-pdftk in.pdf burst owner_pw foopass allow DegradedPrinting
-```
-
-## Generate a PDF Metadata Report
-
-Export bookmarks, metadata, and page metrics:
-
-```bash
-pdftk in.pdf dump_data output report.txt
-```
-
-## Rotate Pages
-
-Rotate the first page 90 degrees clockwise:
-
-```bash
-pdftk in.pdf cat 1east 2-end output out.pdf
-```
-
-Rotate all pages 180 degrees:
-
-```bash
-pdftk in.pdf cat 1-endsouth output out.pdf
-```
-
-## Fill a PDF Form from Data
-
-Populate form fields from an FDF file:
-
-```bash
-pdftk form.pdf fill_form data.fdf output filled_form.pdf
-```
-
-Flatten the form after filling (prevents further editing):
-
-```bash
-pdftk form.pdf fill_form data.fdf output filled_form.pdf flatten
-```
-
-## Apply a Background Watermark
-
-Stamp a watermark behind every page:
-
-```bash
-pdftk input.pdf background watermark.pdf output watermarked.pdf
-```
-
-## Stamp an Overlay on Top
-
-Apply an overlay PDF on top of every page:
-
-```bash
-pdftk input.pdf stamp overlay.pdf output stamped.pdf
-```
-
-## Attach Files to a PDF
-
-Embed files as attachments:
-
-```bash
-pdftk input.pdf attach_files table.html graph.png output output.pdf
-```
-
-## Extract Attachments from a PDF
-
-Unpack all embedded files:
-
-```bash
-pdftk input.pdf unpack_files output /path/to/output/
-```
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/pdftk-server/references/pdftk-man-page.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pdftk-server/references/pdftk-man-page.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pdftk-server/references/pdftk-man-page.md
-- **SHA256_FINGERPRINT**: `2af43f0330b9e1e1b33c239261c7f5c092c7331f4e50013f1d42d6d41b3bd2a5`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.932633+00:00
----
-
-# PDFtk Server Manual Reference
-
-- **`pdftk` version 2.02**
-- Check [version history](https://www.pdflabs.com/docs/pdftk-version-history/) for changes
-- See [server manual](https://www.pdflabs.com/docs/pdftk-man-page/) for the latest documentation
-
-## Overview
-
-PDFtk is a command-line utility for manipulating PDF documents. It enables operations including merging, splitting, rotating, encrypting, decrypting, watermarking, form-filling, and metadata extraction of PDF files.
-
-## Synopsis
-
-```
-pdftk [input PDF files | - | PROMPT]
-      [input_pw <passwords>]
-      [<operation>] [<operation arguments>]
-      [output <filename | - | PROMPT>]
-      [encrypt_40bit | encrypt_128bit]
-      [allow <permissions>]
-      [owner_pw <password>] [user_pw <password>]
-      [compress | uncompress]
-      [flatten] [need_appearances]
-      [verbose] [dont_ask | do_ask]
-```
-
-## Input Options
-
-**Input PDF Files**: Specify one or more PDFs. Use `-` for stdin or `PROMPT` for interactive input. Files may be assigned handles (single uppercase letters) for reference in operations:
-
-```
-pdftk A=file1.pdf B=file2.pdf cat A B output merged.pdf
-```
-
-**Input Passwords** (`input_pw`): For encrypted PDFs, provide owner or user passwords associated with file handles or by input order:
-
-```
-pdftk A=secured.pdf input_pw A=foopass cat output unsecured.pdf
-```
-
-## Core Operations
-
-### cat - Concatenate and Compose
-
-Merge, split, or reorder pages with optional rotation. Supports page ranges, reverse ordering (prefix `r`), page qualifiers (`even`/`odd`), and rotation (compass directions `north`, `south`, `east`, `west`, `left`, `right`, `down`).
-
-Page range syntax: `[handle][begin[-end[qualifier]]][rotation]`
-
-```
-pdftk A=in1.pdf B=in2.pdf cat A1-7 B1-5 A8 output combined.pdf
-```
-
-### shuffle - Collate Pages
-
-Takes one page from each input range in turn, producing an interleaved result. Useful for collating separately scanned odd and even pages.
-
-```
-pdftk A=even.pdf B=odd.pdf shuffle A B output collated.pdf
-```
-
-### burst - Split into Individual Pages
-
-Splits a single PDF into one file per page. Output files are named using `printf`-style formatting (default: `pg_%04d.pdf`).
-
-```
-pdftk input.pdf burst output page_%02d.pdf
-```
-
-### rotate - Rotate Pages
-
-Rotates specified pages while maintaining document order. Uses the same page range syntax as `cat`.
-
-```
-pdftk in.pdf cat 1-endeast output rotated.pdf
-```
-
-### generate_fdf - Extract Form Data
-
-Creates an FDF file from a PDF form, capturing current field values.
-
-```
-pdftk form.pdf generate_fdf output form_data.fdf
-```
-
-### fill_form - Populate Form Fields
-
-Fills PDF form fields from an FDF or XFDF data file.
-
-```
-pdftk form.pdf fill_form data.fdf output filled.pdf flatten
-```
-
-### background - Apply Watermark Behind Content
-
-Applies a single-page PDF as a background (watermark) behind every page of the input. The input PDF should have a transparent background for best results.
-
-```
-pdftk input.pdf background watermark.pdf output watermarked.pdf
-```
-
-### multibackground - Apply Multi-Page Watermark
-
-Like `background`, but applies corresponding pages from the background PDF to matching pages in the input.
-
-```
-pdftk input.pdf multibackground watermarks.pdf output watermarked.pdf
-```
-
-### stamp - Overlay on Top of Content
-
-Stamps a single-page PDF on top of every page of the input. Use this instead of `background` when the overlay PDF is opaque or has no transparency.
-
-```
-pdftk input.pdf stamp overlay.pdf output stamped.pdf
-```
-
-### multistamp - Multi-Page Overlay
-
-Like `stamp`, but applies corresponding pages from the stamp PDF to matching pages in the input.
-
-```
-pdftk input.pdf multistamp overlays.pdf output stamped.pdf
-```
-
-### dump_data - Export Metadata
-
-Outputs PDF metadata, bookmarks, and page metrics to a text file.
-
-```
-pdftk input.pdf dump_data output metadata.txt
-```
-
-### dump_data_utf8 - Export Metadata (UTF-8)
-
-Same as `dump_data`, but outputs UTF-8 encoded text.
-
-```
-pdftk input.pdf dump_data_utf8 output metadata_utf8.txt
-```
-
-### dump_data_fields - Extract Form Field Info
-
-Reports form field information including type, name, and values.
-
-```
-pdftk form.pdf dump_data_fields output fields.txt
-```
-
-### dump_data_fields_utf8 - Extract Form Field Info (UTF-8)
-
-Same as `dump_data_fields`, but outputs UTF-8 encoded text.
-
-### dump_data_annots - Extract Annotations
-
-Reports PDF annotation information.
-
-```
-pdftk input.pdf dump_data_annots output annots.txt
-```
-
-### update_info - Modify Metadata
-
-Updates PDF metadata and bookmarks from a text file (same format as `dump_data` output).
-
-```
-pdftk input.pdf update_info metadata.txt output updated.pdf
-```
-
-### update_info_utf8 - Modify Metadata (UTF-8)
-
-Same as `update_info`, but expects UTF-8 encoded input.
-
-### attach_files - Embed Files
-
-Attaches files to a PDF, optionally at a specific page.
-
-```
-pdftk input.pdf attach_files table.html graph.png to_page 6 output output.pdf
-```
-
-### unpack_files - Extract Attachments
-
-Extracts file attachments from a PDF.
-
-```
-pdftk input.pdf unpack_files output /path/to/output/
-```
-
-## Output Options
-
-| Option | Description |
-|--------|-------------|
-| `output <filename>` | Specify output file. Use `-` for stdout or `PROMPT` for interactive. |
-| `encrypt_40bit` | Apply 40-bit RC4 encryption |
-| `encrypt_128bit` | Apply 128-bit RC4 encryption (default when password set) |
-| `owner_pw <password>` | Set the owner password |
-| `user_pw <password>` | Set the user password |
-| `allow <permissions>` | Grant specific permissions (see below) |
-| `compress` | Compress page streams |
-| `uncompress` | Decompress page streams (useful for debugging) |
-| `flatten` | Flatten form fields into page content |
-| `need_appearances` | Signal viewer to regenerate field appearances |
-| `keep_first_id` | Preserve document ID from first input |
-| `keep_final_id` | Preserve document ID from last input |
-| `drop_xfa` | Remove XFA form data |
-| `verbose` | Enable detailed operation output |
-| `dont_ask` | Suppress interactive prompts |
-| `do_ask` | Enable interactive prompts |
-
-## Permissions
-
-Use with the `allow` keyword when encrypting. Available permissions:
-
-| Permission | Description |
-|------------|-------------|
-| `Printing` | Allow high-quality printing |
-| `DegradedPrinting` | Allow low-quality printing |
-| `ModifyContents` | Allow content modification |
-| `Assembly` | Allow document assembly |
-| `CopyContents` | Allow content copying |
-| `ScreenReaders` | Allow screen reader access |
-| `ModifyAnnotations` | Allow annotation modification |
-| `FillIn` | Allow form fill-in |
-| `AllFeatures` | Grant all permissions |
-
-## Key Notes
-
-- Page numbers are one-based; use the `end` keyword for the final page
-- Handles are optional when working with a single PDF
-- Filter mode (no operation specified) applies output options without restructuring
-- Reverse page references use the `r` prefix (e.g., `r1` = last page, `r2` = second-to-last)
-- The `background` operation requires a transparent input; use `stamp` for opaque overlay PDFs
-- Output filename cannot match any input filename
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/pdftk-server/references/pdftk-server-license.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pdftk-server/references/pdftk-server-license.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pdftk-server/references/pdftk-server-license.md
-- **SHA256_FINGERPRINT**: `3b6cdfd7b76b64a2df07b4787cb97cc1e53785320bc75b000ba16a30e6d5c1cc`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.135567+00:00
----
-
-# PDFtk Server License
-
-PDFtk Server can be used at no charge under its GPL license.
-
-Commercial users will benefit from the comprehensive commercial support agreement.
-
-To distribute PDFtk Server as part of your own commercial product you will need to purchase the PDFtk Server Redistribution License.
-
-## PDFtk Server Redistribution License
-
-If you plan to distribute PDFtk Server as part of your own software, you will need a PDFtk Server Redistribution License. The exception to this rule is if your software is licensed to the public under the GPL or another compatible license.
-
-The commercial redistribution license allows you, subject to the terms of the license, to distribute an unlimited number of PDFtk Server binaries as part of one distinct commercial product. Please read the full license:
-
-[PDFtk Server Redistribution License (PDF)](https://www.pdflabs.com/docs/pdftk-license/pdf_labs_pdftk_redist_lic_agreement_ver_2.0.pdf)
-
-Now available for $995:
-
-[Buy the PDFtk Server Redistribution License](https://pdflabs.onfastspring.com/pdftk-server)
-
-## PDFtk Server GPL License
-
-PDFtk Server (pdftk) is not public domain software. It can be used at no charge under its GNU General Public License (GPL) Version 2. [Click here to read the complete text](https://www.pdflabs.com/docs/pdftk-license/gnu_general_public_license_2.txt).
-
-PDFtk uses third-party libraries. The licenses and source code for these libraries are described in the third-party-materials reference document.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/pdftk-server/references/third-party-materials.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pdftk-server/references/third-party-materials.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pdftk-server/references/third-party-materials.md
-- **SHA256_FINGERPRINT**: `cc347a29c23e2d29077f80208664d0d5ae2dbadeb9de1f2d488c1d2fb7724752`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.153645+00:00
----
-
-# Third-Party Materials
-
-PDFtk Server (pdftk) uses third-party libraries. Depending on the target operating system, some of these are linked or distributed with pdftk. These are their licensing terms.
-
-## GCC libgcj
-
-The libgcj library is licensed under the terms of the GNU General Public License.
-
-Linking this library statically or dynamically with other modules is making a combined work based on this library. Thus, the terms and conditions of the GNU General Public License cover the whole combination.
-
-As a special exception, the copyright holders of this library give you permission to link this library with independent modules to produce an executable, regardless of the license terms of these independent modules, and to copy and distribute the resulting executable under terms of your choice, provided that you also meet, for each linked independent module, the terms and conditions of the license of that module. An independent module is a module which is not derived from or based on this library. If you modify this library, you may extend this exception to your version of the library, but you are not obligated to do so. If you do not wish to do so, delete this exception statement from your version.
-
-[Click to read the GNU General Public License Version 2.](https://www.pdflabs.com/docs/pdftk-license/gnu_general_public_license_2.txt)
-
-Libgcj is part of GCC, so you can find its source code in the GCC [source code](https://gcc.gnu.org/gcc-4.5/).
-
-## GCC libgcc and libstdc++
-
-GCC is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 3, or (at your option) any later version.
-
-GCC is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
-
-Under Section 7 of GPL version 3, you are granted additional permissions described in the GCC Runtime Library Exception, version 3.1, as published by the Free Software Foundation.
-
-[Click to read the GNU General Public License Version 3](https://www.pdflabs.com/docs/pdftk-license/gnu_general_public_license_3.0.txt).
-
-[Click to read the GCC Runtime Library Exception Version 3.1](https://www.pdflabs.com/docs/pdftk-license/gcc_runtime_library_exception_3.1.txt).
-
-Libgcc and libstdc++ are part of GCC, so you can find their source code in the GCC [source code](https://gcc.gnu.org/gcc-4.5/).
-
-## GNU Classpath
-
-GNU Classpath is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2, or (at your option) any later version.
-
-GNU Classpath is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License along with GNU Classpath; see the file COPYING. If not, write to the Free Software Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA.
-
-Linking this library statically or dynamically with other modules is making a combined work based on this library. Thus, the terms and conditions of the GNU General Public License cover the whole combination.
-
-As a special exception, the copyright holders of this library give you permission to link this library with independent modules to produce an executable, regardless of the license terms of these independent modules, and to copy and distribute the resulting executable under terms of your choice, provided that you also meet, for each linked independent module, the terms and conditions of the license of that module. An independent module is a module which is not derived from or based on this library. If you modify this library, you may extend this exception to your version of the library, but you are not obligated to do so. If you do not wish to do so, delete this exception statement from your version.
-
-[Click to read the GNU General Public License Version 2](https://www.pdflabs.com/docs/pdftk-license/gnu_general_public_license_2.txt).
-
-Classpath is part of GCC, so you can find its source code in the [GCC source code](https://gcc.gnu.org/gcc-4.5/).
-
-## Bouncy Castle
-
-The Bouncy Castle License
-
-Copyright (c) 2000-2008 The Legion Of The Bouncy Castle (http://www.bouncycastle.org)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-Download the Bouncy Castle source code from: http://www.bouncycastle.org/.
-
-## iText (itext-paulo)
-
-This library is free software; you can redistribute it and/or modify it under the terms of the GNU Library General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version.
-
-This library is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Library General Public License for more details.
-
-[Click to read the GNU Library General Public License Version 2](https://www.pdflabs.com/docs/pdftk-license/gnu_lgpl_license_2.txt).
-
-The iText source code used in pdftk is slightly modified from its original version. This modified version is included with the [pdftk source code](https://www.pdflabs.com/tools/pdftk-the-pdf-toolkit/).
-
-## MinGW Runtimes (Windows Only)
-
-MinGW runtime: The MinGW base runtime package has been placed in the public domain, and is not governed by copyright. This basically means that you can do what you like with the code.
-
-w32api: You are free to use, modify and copy this package. No restrictions are imposed on programs or object files linked with this library. You may not restrict the usage of this library. You may distribute this library as part of another package or as a modified package if, and only if, you do not restrict the usage of the portions consisting of this (optionally modified) library. If distributed as a modified package, then a copy of this notice must be included.
-
-This library is distributed in the hope that it will be useful, but WITHOUT WARRANTY OF ANY KIND; without even the implied warranties of MERCHANTABILITY or of FITNESS FOR A PARTICULAR PURPOSE.
-
-Download the MinGW runtime source code from: http://mingw.org/.
-
-## Libiconv
-
-The GNU LIBICONV Library is free software; you can redistribute it and/or modify it under the terms of the GNU Library General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version.
-
-The GNU LIBICONV Library is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Library General Public License for more details.
-
-[Click to read the GNU Library General Public License](https://www.pdflabs.com/docs/pdftk-license/gnu_lgpl_license_2.txt).
-
-Download the libiconv source code from: http://www.gnu.org/software/libiconv/
-
-## Apache Batik
-
-Licensed to the Apache Software Foundation (ASF) under one or more contributor license agreements. See the NOTICE file distributed with this work for additional information regarding copyright ownership. The ASF licenses this file to You under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with the License. You may obtain a copy of the License at
-
-http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License.
-
-[Click to read the Apache License Version 2.0](https://www.pdflabs.com/docs/pdftk-license/apache_license_2.txt).
-
-[Click to read the Apache Batik NOTICE file](https://www.pdflabs.com/docs/pdftk-license/apache_batik_NOTICE.txt).
-
-Download the Apache Batik source code from: http://xmlgraphics.apache.org/batik/.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/penpot-uiux-design/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/penpot-uiux-design/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/penpot-uiux-design/SKILL.md
-- **SHA256_FINGERPRINT**: `fcba4cc816fba68ac82db9a47e09bb279bfcbb8b8c3d7d075629adf642af97a3`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.149545+00:00
----
-
-**description**: Comprehensive guide for creating professional UI/UX designs in Penpot using MCP tools. Use this skill when: (1) Creating new UI/UX designs for web, mobile, or desktop applications, (2) Building design systems with components and tokens, (3) Designing dashboards, forms, navigation, or landing pages, (4) Applying accessibility standards and best practices, (5) Following platform guidelines (iOS, Android, Material Design), (6) Reviewing or improving existing Penpot designs for usability. Triggers: "design a UI", "create interface", "build layout", "design dashboard", "create form", "design landing page", "make it accessible", "design system", "component library".
-
-# Penpot UI/UX Design Guide
-
-Create professional, user-centered designs in Penpot using the `penpot/penpot-mcp` MCP server and proven UI/UX principles.
-
-## Available MCP Tools
-
-| Tool | Purpose |
-| ---- | ------- |
-| `mcp__penpot__execute_code` | Run JavaScript in Penpot plugin context to create/modify designs |
-| `mcp__penpot__export_shape` | Export shapes as PNG/SVG for visual inspection |
-| `mcp__penpot__import_image` | Import images (icons, photos, logos) into designs |
-| `mcp__penpot__penpot_api_info` | Retrieve Penpot API documentation |
-
-## MCP Server Setup
-
-The Penpot MCP tools require the `penpot/penpot-mcp` server running locally. For detailed installation and troubleshooting, see [setup-troubleshooting.md](references/setup-troubleshooting.md).
-
-### Before Setup: Check If Already Running
-
-**Always check if the MCP server is already available before attempting setup:**
-
-1. **Try calling a tool first**: Attempt `mcp__penpot__penpot_api_info` - if it succeeds, the server is running and connected. No setup needed.
-
-2. **If the tool fails**, ask the user:
-   > "The Penpot MCP server doesn't appear to be connected. Is the server already installed and running? If so, I can help troubleshoot. If not, I can guide you through the setup."
-
-3. **Only proceed with setup instructions if the user confirms the server is not installed.**
-
-### Quick Start (Only If Not Installed)
-
-```bash
-# Clone and install
-git clone https://github.com/penpot/penpot-mcp.git
-cd penpot-mcp
-npm install
-
-# Build and start servers
-npm run bootstrap
-```
-
-Then in Penpot:
-1. Open a design file
-2. Go to **Plugins** → **Load plugin from URL**
-3. Enter: `http://localhost:4400/manifest.json`
-4. Click **"Connect to MCP server"** in the plugin UI
-
-### VS Code Configuration
-
-Add to `settings.json`:
-```json
-{
-  "mcp": {
-    "servers": {
-      "penpot": {
-        "url": "http://localhost:4401/sse"
-      }
-    }
-  }
-}
-```
-
-### Troubleshooting (If Server Is Installed But Not Working)
-
-| Issue | Solution |
-| ----- | -------- |
-| Plugin won't connect | Check servers are running (`npm run start:all` in penpot-mcp dir) |
-| Browser blocks localhost | Allow local network access prompt, or disable Brave Shield, or try Firefox |
-| Tools not appearing in client | Restart VS Code/Claude completely after config changes |
-| Tool execution fails/times out | Ensure Penpot plugin UI is open and shows "Connected" |
-| "WebSocket connection failed" | Check firewall allows ports 4400, 4401, 4402 |
-
-## Quick Reference
-
-| Task | Reference File |
-| ---- | -------------- |
-| MCP server installation & troubleshooting | [setup-troubleshooting.md](references/setup-troubleshooting.md) |
-| Component specs (buttons, forms, nav) | [component-patterns.md](references/component-patterns.md) |
-| Accessibility (contrast, touch targets) | [accessibility.md](references/accessibility.md) |
-| Screen sizes & platform specs | [platform-guidelines.md](references/platform-guidelines.md) |
-
-## Core Design Principles
-
-### The Golden Rules
-
-1. **Clarity over cleverness**: Every element must have a purpose
-2. **Consistency builds trust**: Reuse patterns, colors, and components
-3. **User goals first**: Design for tasks, not features
-4. **Accessibility is not optional**: Design for everyone
-5. **Test with real users**: Validate assumptions early
-
-### Visual Hierarchy (Priority Order)
-
-1. **Size**: Larger = more important
-2. **Color/Contrast**: High contrast draws attention
-3. **Position**: Top-left (LTR) gets seen first
-4. **Whitespace**: Isolation emphasizes importance
-5. **Typography weight**: Bold stands out
-
-## Design Workflow
-
-1. **Check for design system first**: Ask user if they have existing tokens/specs, or discover from current Penpot file
-2. **Understand the page**: Call `mcp__penpot__execute_code` with `penpotUtils.shapeStructure()` to see hierarchy
-3. **Find elements**: Use `penpotUtils.findShapes()` to locate elements by type or name
-4. **Create/modify**: Use `penpot.createBoard()`, `penpot.createRectangle()`, `penpot.createText()` etc.
-5. **Apply layout**: Use `addFlexLayout()` for responsive containers
-6. **Validate**: Call `mcp__penpot__export_shape` to visually check your work
-
-## Design System Handling
-
-**Before creating designs, determine if the user has an existing design system:**
-
-1. **Ask the user**: "Do you have a design system or brand guidelines to follow?"
-2. **Discover from Penpot**: Check for existing components, colors, and patterns
-
-```javascript
-// Discover existing design patterns in current file
-const allShapes = penpotUtils.findShapes(() => true, penpot.root);
-
-// Find existing colors in use
-const colors = new Set();
-allShapes.forEach(s => {
-  if (s.fills) s.fills.forEach(f => colors.add(f.fillColor));
-});
-
-// Find existing text styles (font sizes, weights)
-const textStyles = allShapes
-  .filter(s => s.type === 'text')
-  .map(s => ({ fontSize: s.fontSize, fontWeight: s.fontWeight }));
-
-// Find existing components
-const components = penpot.library.local.components;
-
-return { colors: [...colors], textStyles, componentCount: components.length };
-```
-
-**If user HAS a design system:**
-
-- Use their specified colors, spacing, typography
-- Match their existing component patterns
-- Follow their naming conventions
-
-**If user has NO design system:**
-
-- Use the default tokens below as a starting point
-- Offer to help establish consistent patterns
-- Reference specs in [component-patterns.md](references/component-patterns.md)
-
-## Key Penpot API Gotchas
-
-- `width`/`height` are READ-ONLY → use `shape.resize(w, h)`
-- `parentX`/`parentY` are READ-ONLY → use `penpotUtils.setParentXY(shape, x, y)`
-- Use `insertChild(index, shape)` for z-ordering (not `appendChild`)
-- Flex children array order is REVERSED for `dir="column"` or `dir="row"`
-- After `text.resize()`, reset `growType` to `"auto-width"` or `"auto-height"`
-
-## Positioning New Boards
-
-**Always check existing boards before creating new ones** to avoid overlap:
-
-```javascript
-// Find all existing boards and calculate next position
-const boards = penpotUtils.findShapes(s => s.type === 'board', penpot.root);
-let nextX = 0;
-const gap = 100; // Space between boards
-
-if (boards.length > 0) {
-  // Find rightmost board edge
-  boards.forEach(b => {
-    const rightEdge = b.x + b.width;
-    if (rightEdge + gap > nextX) {
-      nextX = rightEdge + gap;
-    }
-  });
-}
-
-// Create new board at calculated position
-const newBoard = penpot.createBoard();
-newBoard.x = nextX;
-newBoard.y = 0;
-newBoard.resize(375, 812);
-```
-
-**Board spacing guidelines:**
-
-- Use 100px gap between related screens (same flow)
-- Use 200px+ gap between different sections/flows
-- Align boards vertically (same y) for visual organization
-- Group related screens horizontally in user flow order
-
-## Default Design Tokens
-
-**Use these defaults only when user has no design system. Always prefer user's tokens if available.**
-
-### Spacing Scale (8px base)
-
-| Token | Value | Usage |
-| ----- | ----- | ----- |
-| `spacing-xs` | 4px | Tight inline elements |
-| `spacing-sm` | 8px | Related elements |
-| `spacing-md` | 16px | Default padding |
-| `spacing-lg` | 24px | Section spacing |
-| `spacing-xl` | 32px | Major sections |
-| `spacing-2xl` | 48px | Page-level spacing |
-
-### Typography Scale
-
-| Level | Size | Weight | Usage |
-| ----- | ---- | ------ | ----- |
-| Display | 48-64px | Bold | Hero headlines |
-| H1 | 32-40px | Bold | Page titles |
-| H2 | 24-28px | Semibold | Section headers |
-| H3 | 20-22px | Semibold | Subsections |
-| Body | 16px | Regular | Main content |
-| Small | 14px | Regular | Secondary text |
-| Caption | 12px | Regular | Labels, hints |
-
-### Color Usage
-
-| Purpose | Recommendation |
-| ------- | -------------- |
-| Primary | Main brand color, CTAs |
-| Secondary | Supporting actions |
-| Success | #22C55E range (confirmations) |
-| Warning | #F59E0B range (caution) |
-| Error | #EF4444 range (errors) |
-| Neutral | Gray scale for text/borders |
-
-## Common Layouts
-
-### Mobile Screen (375×812)
-
-```text
-┌─────────────────────────────┐
-│ Status Bar (44px)           │
-├─────────────────────────────┤
-│ Header/Nav (56px)           │
-├─────────────────────────────┤
-│                             │
-│ Content Area                │
-│ (Scrollable)                │
-│ Padding: 16px horizontal    │
-│                             │
-├─────────────────────────────┤
-│ Bottom Nav/CTA (84px)       │
-└─────────────────────────────┘
-
-```
-
-### Desktop Dashboard (1440×900)
-
-```text
-┌──────┬──────────────────────────────────┐
-│      │ Header (64px)                    │
-│ Side │──────────────────────────────────│
-│ bar  │ Page Title + Actions             │
-│      │──────────────────────────────────│
-│ 240  │ Content Grid                     │
-│ px   │ ┌─────┐ ┌─────┐ ┌─────┐ ┌─────┐ │
-│      │ │Card │ │Card │ │Card │ │Card │ │
-│      │ └─────┘ └─────┘ └─────┘ └─────┘ │
-│      │                                  │
-└──────┴──────────────────────────────────┘
-
-```
-
-## Component Checklist
-
-### Buttons
-
-- [ ] Clear, action-oriented label (2-3 words)
-- [ ] Minimum touch target: 44×44px
-- [ ] Visual states: default, hover, active, disabled, loading
-- [ ] Sufficient contrast (3:1 against background)
-- [ ] Consistent border radius across app
-
-### Forms
-
-- [ ] Labels above inputs (not just placeholders)
-- [ ] Required field indicators
-- [ ] Error messages adjacent to fields
-- [ ] Logical tab order
-- [ ] Input types match content (email, tel, etc.)
-
-### Navigation
-
-- [ ] Current location clearly indicated
-- [ ] Consistent position across screens
-- [ ] Maximum 7±2 top-level items
-- [ ] Touch-friendly on mobile (48px targets)
-
-## Accessibility Quick Checks
-
-1. **Color contrast**: Text 4.5:1, Large text 3:1
-2. **Touch targets**: Minimum 44×44px
-3. **Focus states**: Visible keyboard focus indicators
-4. **Alt text**: Meaningful descriptions for images
-5. **Hierarchy**: Proper heading levels (H1→H2→H3)
-6. **Color independence**: Never rely solely on color
-
-## Design Review Checklist
-
-Before finalizing any design:
-
-- [ ] Visual hierarchy is clear
-- [ ] Consistent spacing and alignment
-- [ ] Typography is readable (16px+ body text)
-- [ ] Color contrast meets WCAG AA
-- [ ] Interactive elements are obvious
-- [ ] Mobile-friendly touch targets
-- [ ] Loading/empty/error states considered
-- [ ] Consistent with design system
-
-## Validating Designs
-
-Use these validation approaches with `mcp__penpot__execute_code`:
-
-| Check | Method |
-| ----- | ------ |
-| Elements outside bounds | `penpotUtils.analyzeDescendants()` with `isContainedIn()` |
-| Text too small (<12px) | `penpotUtils.findShapes()` filtering by `fontSize` |
-| Missing contrast | Call `mcp__penpot__export_shape` and visually inspect |
-| Hierarchy structure | `penpotUtils.shapeStructure()` to review nesting |
-
-### Export CSS
-
-Use `penpot.generateStyle(selection, { type: 'css', includeChildren: true })` via `mcp__penpot__execute_code` to extract CSS from designs.
-
-## Tips for Great Designs
-
-1. **Start with content**: Real content reveals layout needs
-2. **Design mobile-first**: Constraints breed creativity
-3. **Use a grid**: 8px base grid keeps things aligned
-4. **Limit colors**: 1 primary + 1 secondary + neutrals
-5. **Limit fonts**: 1-2 typefaces maximum
-6. **Embrace whitespace**: Breathing room improves comprehension
-7. **Be consistent**: Same action = same appearance everywhere
-8. **Provide feedback**: Every action needs a response
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/penpot-uiux-design/references/accessibility.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/penpot-uiux-design/references/accessibility.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/penpot-uiux-design/references/accessibility.md
-- **SHA256_FINGERPRINT**: `2f23f27fafa704c41aa585aa2f3107fd06a2d0f4ee187447a42031951cdd4a6e`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.164610+00:00
----
-
-# Accessibility Guidelines Reference (WCAG)
-
-## Quick Compliance Checklist
-
-### Level AA Requirements (Minimum Standard)
-
-- [ ] Color contrast 4.5:1 for normal text
-- [ ] Color contrast 3:1 for large text (18px+ or 14px bold)
-- [ ] Touch targets minimum 44×44px
-- [ ] All functionality available via keyboard
-- [ ] Visible focus indicators
-- [ ] No content flashes more than 3 times/second
-- [ ] Page has descriptive title
-- [ ] Link purpose clear from text
-- [ ] Form inputs have labels
-- [ ] Error messages are descriptive
-
----
-
-## Color and Contrast
-
-### Contrast Ratios
-
-| Element | Minimum Ratio | Enhanced (AAA) |
-| ------- | ------------- | -------------- |
-| Body text | 4.5:1 | 7:1 |
-| Large text (18px+) | 3:1 | 4.5:1 |
-| UI components | 3:1 | - |
-| Graphical objects | 3:1 | - |
-
-### Color Independence
-
-Never use color as the only means of conveying information:
-
-```text
-✗ Error fields shown only in red
-✓ Error fields with red border + error icon + text message
-
-✗ Required fields marked only with red asterisk
-✓ Required fields labeled "(required)" or with icon + tooltip
-
-✗ Status shown only by color dots
-✓ Status with color + icon + label text
-
-```
-
-### Accessible Color Combinations
-
-**Safe text colors on backgrounds:**
-
-| Background | Text Color | Contrast |
-| ---------- | ---------- | -------- |
-| White (#FFFFFF) | Dark gray (#1F2937) | 15.5:1 ✓ |
-| Light gray (#F3F4F6) | Dark gray (#374151) | 10.9:1 ✓ |
-| Primary blue (#2563EB) | White (#FFFFFF) | 4.6:1 ✓ |
-| Dark (#111827) | White (#FFFFFF) | 18.1:1 ✓ |
-
-**Colors to avoid for text:**
-
-- Yellow on white (insufficient contrast)
-- Light gray on white
-- Orange on white (marginal at best)
-
----
-
-## Keyboard Navigation
-
-### Requirements
-
-1. **All interactive elements** must be reachable via Tab key
-2. **Logical tab order** following visual layout
-3. **No keyboard traps** (user can always Tab away)
-4. **Focus visible** at all times during keyboard navigation
-5. **Skip links** to bypass repetitive navigation
-
-### Focus Indicators
-
-```css
-/* Example focus styles */
-:focus {
-  outline: 2px solid #2563EB;
-  outline-offset: 2px;
-}
-
-:focus:not(:focus-visible) {
-  outline: none; /* Hide for mouse users */
-}
-
-:focus-visible {
-  outline: 2px solid #2563EB;
-  outline-offset: 2px;
-}
-
-```
-
-### Keyboard Shortcuts
-
-| Key | Expected Behavior |
-| --- | ----------------- |
-| Tab | Move to next interactive element |
-| Shift+Tab | Move to previous element |
-| Enter | Activate button/link |
-| Space | Activate button, toggle checkbox |
-| Escape | Close modal/dropdown |
-| Arrow keys | Navigate within components |
-
----
-
-## Screen Reader Support
-
-### Semantic HTML Elements
-
-Use appropriate elements for their purpose:
-
-| Purpose | Element | Not This |
-| ------- | ------- | -------- |
-| Navigation | `<nav>` | `<div class="nav">` |
-| Main content | `<main>` | `<div id="main">` |
-| Header | `<header>` | `<div class="header">` |
-| Footer | `<footer>` | `<div class="footer">` |
-| Button | `<button>` | `<div onclick>` |
-| Link | `<a href>` | `<span onclick>` |
-
-### Heading Hierarchy
-
-```text
-h1 - Page Title (one per page)
-  h2 - Major Section
-    h3 - Subsection
-      h4 - Sub-subsection
-    h3 - Another Subsection
-  h2 - Another Major Section
-
-```
-
-**Never skip levels** (h1 → h3 without h2)
-
-### Image Alt Text
-
-```text
-Decorative: alt="" (empty, not omitted)
-Informative: alt="Description of what image shows"
-Functional: alt="Action the image performs"
-Complex: alt="Brief description" + detailed description nearby
-
-```
-
-**Alt text examples:**
-
-```text
-✓ alt="Bar chart showing sales growth from $10M to $15M in Q4"
-✓ alt="Company logo"
-✓ alt="" (for decorative background pattern)
-
-✗ alt="image" or alt="photo"
-✗ alt="img_12345.jpg"
-✗ Missing alt attribute entirely
-
-```
-
----
-
-## Touch and Pointer
-
-### Touch Target Sizes
-
-| Platform | Minimum | Recommended |
-| -------- | ------- | ----------- |
-| WCAG 2.1 | 44×44px | 48×48px |
-| iOS (Apple) | 44×44pt | - |
-| Android | 48×48dp | - |
-
-### Touch Target Spacing
-
-- Minimum 8px between adjacent targets
-- Prefer 16px+ for comfort
-- Larger targets for primary actions
-
-### Pointer Gestures
-
-- Complex gestures must have single-pointer alternatives
-- Drag operations need equivalent click actions
-- Avoid hover-only functionality on touch devices
-
----
-
-## Forms Accessibility
-
-### Labels
-
-Every input must have an associated label:
-
-```text
-<label for="email">Email Address</label>
-<input type="email" id="email" name="email">
-
-```
-
-### Required Fields
-
-```text
-
-<label for="name">
-  Name <span aria-label="required">*</span>
-</label>
-<input type="text" id="name" required aria-required="true">
-
-```
-
-### Error Handling
-
-```text
-<label for="email">Email</label>
-<input type="email" id="email" aria-invalid="true" aria-describedby="email-error">
-<span id="email-error" role="alert">
-  Please enter a valid email address
-</span>
-
-```
-
-### Form Instructions
-
-- Provide format hints before input
-- Show password requirements before errors
-- Group related fields with fieldset/legend
-
----
-
-## Dynamic Content
-
-### Live Regions
-
-For content that updates dynamically:
-
-```text
-aria-live="polite" - Announce when convenient
-aria-live="assertive" - Announce immediately (interrupts)
-role="alert" - Urgent messages (like assertive)
-role="status" - Status updates (like polite)
-
-```
-
-### Loading States
-
-```text
-<button aria-busy="true" aria-live="polite">
-  <span class="spinner"></span>
-  Loading...
-</button>
-
-```
-
-### Modal Dialogs
-
-- Focus moves into modal when opened
-- Focus trapped within modal
-- Escape key closes modal
-- Focus returns to trigger element when closed
-
----
-
-## Testing Accessibility
-
-### Manual Testing Checklist
-
-1. **Keyboard only:** Navigate entire page with Tab/Enter
-2. **Screen reader:** Test with VoiceOver (Mac) or NVDA (Windows)
-3. **Zoom 200%:** Content remains readable and usable
-4. **High contrast:** Test with system high contrast mode
-5. **No mouse:** Complete all tasks without pointing device
-
-### Automated Tools
-
-- axe DevTools (browser extension)
-- WAVE (WebAIM browser extension)
-- Lighthouse (Chrome DevTools)
-- Color contrast checkers (WebAIM, Contrast Ratio)
-
-### Common Issues to Check
-
-- [ ] Missing or empty alt text
-- [ ] Empty links or buttons
-- [ ] Missing form labels
-- [ ] Insufficient color contrast
-- [ ] Missing language attribute
-- [ ] Incorrect heading structure
-- [ ] Missing skip navigation link
-- [ ] Inaccessible custom widgets
-
----
-
-## ARIA Quick Reference
-
-### Roles
-
-| Role | Purpose |
-| ---- | ------- |
-| `button` | Clickable button |
-| `link` | Navigation link |
-| `dialog` | Modal dialog |
-| `alert` | Important message |
-| `navigation` | Navigation region |
-| `main` | Main content |
-| `search` | Search functionality |
-| `tab/tablist/tabpanel` | Tab interface |
-
-### Properties
-
-| Property | Purpose |
-| -------- | ------- |
-| `aria-label` | Accessible name |
-| `aria-labelledby` | Reference to labeling element |
-| `aria-describedby` | Reference to description |
-| `aria-hidden` | Hide from assistive tech |
-| `aria-expanded` | Expandable state |
-| `aria-selected` | Selection state |
-| `aria-disabled` | Disabled state |
-| `aria-required` | Required field |
-| `aria-invalid` | Invalid input |
-
-### Golden Rule
-
-**First rule of ARIA:** Don't use ARIA if native HTML works.
-
-```text
-✗ <div role="button" tabindex="0">Click</div>
-✓ <button>Click</button>
-
-```
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/penpot-uiux-design/references/component-patterns.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/penpot-uiux-design/references/component-patterns.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/penpot-uiux-design/references/component-patterns.md
-- **SHA256_FINGERPRINT**: `03c7bcc8e68bb27cd314ce5177774ba3f99898e73678677c39976fd9a95f289a`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.102518+00:00
----
-
-# UI Component Patterns Reference
-
-## Buttons
-
-### Button Types
-
-| Type | Purpose | Visual Treatment |
-| ---- | ------- | ---------------- |
-| Primary | Main action on page | Solid fill, brand color |
-| Secondary | Supporting actions | Outline or muted fill |
-| Tertiary | Low-emphasis actions | Text-only, underline optional |
-| Destructive | Delete/remove actions | Red color, confirmation required |
-| Ghost | Minimal UI, icon buttons | Transparent, subtle hover |
-
-### Button States
-
-```text
-Default    → Resting state, clearly interactive
-Hover      → Cursor over (desktop): darken 10%, subtle shadow
-Active     → Being pressed: darken 20%, slight scale down
-Focus      → Keyboard selected: visible outline ring
-Disabled   → Not available: 50% opacity, cursor: not-allowed
-Loading    → Processing: spinner replaces or accompanies label
-
-```
-
-### Button Specifications
-
-- **Minimum size:** 44×44px (touch target)
-- **Padding:** 12-16px horizontal, 8-12px vertical
-- **Border radius:** 4-8px (consistent across app)
-- **Font weight:** Medium or Semibold (600-700)
-- **Text:** Sentence case, 2-4 words max
-
-### Button Label Patterns
-
-```text
-✓ Save Changes        ✗ Submit
-✓ Add to Cart         ✗ Click Here
-✓ Create Account      ✗ OK
-✓ Download PDF        ✗ Go
-✓ Start Free Trial    ✗ Continue
-
-```
-
----
-
-## Forms
-
-### Form Layout Guidelines
-
-- **Single column preferred:** Reduces cognitive load
-- **Top-aligned labels:** Fastest completion times
-- **Logical grouping:** Related fields together
-- **Smart defaults:** Pre-fill when possible
-
-### Input Field Anatomy
-
-```text
-┌─ Label (required) ─────────────────────────┐
-│                                            │
-│  ┌────────────────────────────────────┐   │
-│  │ Placeholder text...                 │   │
-│  └────────────────────────────────────┘   │
-│  Helper text or error message              │
-└────────────────────────────────────────────┘
-
-```
-
-### Input States
-
-| State | Border | Background | Additional |
-| ----- | ------ | ---------- | ---------- |
-| Default | Gray (#D1D5DB) | White | - |
-| Focus | Primary color | White | Shadow/glow |
-| Filled | Gray | White | Checkmark optional |
-| Error | Red (#EF4444) | Light red tint | Error icon + message |
-| Disabled | Light gray | Gray (#F3F4F6) | 50% opacity text |
-
-### Validation Timing
-
-- **On blur:** Validate when user leaves field
-- **On change (after error):** Clear error as user types correct input
-- **On submit:** Final validation before processing
-- **Never on focus:** Don't show errors before user types
-
-### Error Message Guidelines
-
-```text
-✓ "Email address is required"
-✓ "Password must be at least 8 characters"
-✓ "Please enter a valid phone number (e.g., 555-123-4567)"
-
-✗ "Invalid input"
-✗ "Error"
-✗ "This field is required" (generic)
-
-```
-
-### Form Best Practices
-
-- Mark optional fields, not required (fewer asterisks)
-- Show password requirements before errors occur
-- Use input masks for formatted data (phone, date)
-- Preserve data on errors (don't clear the form)
-- Provide clear success confirmation
-
----
-
-## Navigation
-
-### Navigation Patterns
-
-#### Top Navigation Bar
-
-```text
-┌─────────────────────────────────────────────────────┐
-│ Logo    Nav Item  Nav Item  Nav Item    [Search] [User] │
-└─────────────────────────────────────────────────────┘
-
-```
-
-- **Best for:** Marketing sites, simple apps
-- **Max items:** 5-7 top-level links
-- **Mobile:** Collapse to hamburger menu
-
-#### Sidebar Navigation
-
-```text
-┌────────┬────────────────────────────────┐
-│ Logo   │ Content Area                   │
-├────────┤                                │
-│ Nav 1  │                                │
-│ Nav 2  │                                │
-│ Nav 3  │                                │
-│        │                                │
-│ ────── │                                │
-│ Nav 4  │                                │
-│ Nav 5  │                                │
-└────────┴────────────────────────────────┘
-
-```
-
-- **Best for:** Dashboards, complex apps
-- **Width:** 200-280px expanded, 64px collapsed
-- **Mobile:** Overlay drawer
-
-#### Bottom Navigation (Mobile)
-
-```text
-┌─────────────────────────────────────┐
-│           Content Area              │
-│                                     │
-├─────────────────────────────────────┤
-│  🏠    🔍    ➕    💬    👤        │
-│ Home  Search Add  Chat  Profile     │
-└─────────────────────────────────────┘
-
-```
-
-- **Max items:** 3-5 destinations
-- **Best for:** Primary app sections
-- **Always visible:** Persistent navigation
-
-#### Breadcrumbs
-
-```text
-Home > Products > Electronics > Headphones
-
-```
-
-- **Use for:** Deep hierarchies (3+ levels)
-- **Current page:** Not clickable, different style
-- **Separator:** > or / or chevron icon
-
-### Tab Navigation
-
-```text
-┌─────────┬─────────┬─────────┬─────────┐
-│ Tab 1   │ Tab 2   │ Tab 3   │ Tab 4   │
-└─────────┴─────────┴─────────┴─────────┘
-│                                       │
-│        Tab Content Area               │
-│                                       │
-└───────────────────────────────────────┘
-
-```
-
-- **Max tabs:** 3-5 for clarity
-- **Active indicator:** Underline or background
-- **Use for:** Related content within same page
-
----
-
-## Cards
-
-### Card Anatomy
-
-```text
-┌─────────────────────────────────┐
-│ ░░░░░░░ Image/Media ░░░░░░░░░░ │
-├─────────────────────────────────┤
-│ Category Label                  │
-│ Card Title                      │
-│ Description text that may       │
-│ span multiple lines...          │
-│                                 │
-│ [Action Button]  [Secondary]    │
-└─────────────────────────────────┘
-
-```
-
-### Card Guidelines
-
-- **Consistent sizing:** Use grid, equal heights
-- **Content hierarchy:** Image → Title → Description → Actions
-- **Padding:** 16-24px internal spacing
-- **Border radius:** 8-12px (matching buttons)
-- **Shadow:** Subtle elevation (0 2px 4px rgba(0,0,0,0.1))
-
----
-
-## Modals and Dialogs
-
-### Modal Structure
-
-```text
-┌─────────────────────────────────────┐
-│ Modal Title                    [×]  │
-├─────────────────────────────────────┤
-│                                     │
-│ Modal content goes here.            │
-│ Keep it focused on one task.        │
-│                                     │
-├─────────────────────────────────────┤
-│           [Cancel]  [Confirm]       │
-└─────────────────────────────────────┘
-
-```
-
-### Modal Guidelines
-
-- **Size:** 400-600px width (desktop), full-width minus margins (mobile)
-- **Overlay:** Semi-transparent dark background (rgba(0,0,0,0.5))
-- **Close options:** X button, overlay click, Escape key
-- **Focus trap:** Keep keyboard focus within modal
-- **Primary action:** Right-aligned, visually prominent
-
----
-
-## Dashboards
-
-### Dashboard Layout Principles
-
-1. **Most important metrics at top:** KPIs, summary cards
-2. **Progressive detail:** Overview → Drill-down capability
-3. **Consistent card sizes:** Use grid system
-4. **Minimal chartjunk:** Only data-serving visuals
-5. **Actionable insights:** Highlight anomalies
-
-### Data Visualization Selection
-
-| Data Type | Chart Type |
-| --------- | ---------- |
-| Comparison across categories | Bar chart |
-| Trend over time | Line chart |
-| Part of whole | Pie (≤5 slices) or Donut |
-| Distribution | Histogram |
-| Correlation | Scatter plot |
-| Geographic | Map |
-| Single metric | Big number + sparkline |
-
-### Dashboard Best Practices
-
-- **Limit to 5-9 widgets** per view
-- **Align to grid:** Consistent gutters and sizing
-- **Filter controls:** Top or sidebar, always visible
-- **Date range selector:** Common need, make prominent
-- **Export options:** PDF, CSV for data tables
-- **Responsive:** Stack cards on smaller screens
-
----
-
-## Empty States
-
-### Empty State Components
-
-```text
-┌─────────────────────────────────────┐
-│                                     │
-│         [Illustration/Icon]         │
-│                                     │
-│      No projects yet                │
-│                                     │
-│   Create your first project to      │
-│   start organizing your work.       │
-│                                     │
-│       [Create Project]              │
-│                                     │
-└─────────────────────────────────────┘
-
-```
-
-### Empty State Guidelines
-
-- **Friendly illustration:** Not just "No data"
-- **Explain value:** Why create something?
-- **Clear CTA:** Primary action to fix empty state
-- **Keep it brief:** 1-2 sentences max
-
----
-
-## Loading States
-
-### Loading Patterns
-
-| Duration | Pattern |
-| -------- | ------- |
-| <1 second | No indicator (feels instant) |
-| 1-3 seconds | Spinner or progress indicator |
-| 3-10 seconds | Skeleton screens + progress |
-| >10 seconds | Progress bar + explanation |
-
-### Skeleton Screen
-
-```text
-┌─────────────────────────────────────┐
-│ ░░░░░░░░░░░░ ░░░░░░░░░░           │
-├─────────────────────────────────────┤
-│ ░░░░░░░░░░░░░░░░░░░░░░░░░         │
-│ ░░░░░░░░░░░░░░░░░░░               │
-│ ░░░░░░░░░░░░░░░░░░░░░░░           │
-└─────────────────────────────────────┘
-
-```
-
-- Match layout of loaded content
-- Use subtle animation (shimmer/pulse)
-- Show actual content structure
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/penpot-uiux-design/references/platform-guidelines.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/penpot-uiux-design/references/platform-guidelines.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/penpot-uiux-design/references/platform-guidelines.md
-- **SHA256_FINGERPRINT**: `15a3af3bb18d00d2e9e1e17aa45ce2f125fe129166c99b4bd2307a4f6d3fceeb`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.141904+00:00
----
-
-# Platform Design Guidelines Reference
-
-## Mobile Design Fundamentals
-
-### Screen Sizes
-
-| Device | Size | Design At |
-| ------ | ---- | --------- |
-| iPhone SE | 375×667 | Small mobile |
-| iPhone 14/15 | 390×844 | Standard mobile |
-| iPhone 14 Pro Max | 430×932 | Large mobile |
-| Android small | 360×640 | Minimum target |
-| Android large | 412×915 | Large Android |
-
-### Safe Areas
-
-```text
-┌─────────────────────────────────┐
-│ ▓▓▓▓▓▓▓ Status Bar ▓▓▓▓▓▓▓▓▓▓ │ 44-47px
-├─────────────────────────────────┤
-│                                 │
-│      Safe Content Area          │
-│                                 │
-│                                 │
-├─────────────────────────────────┤
-│ ▓▓▓▓▓▓ Home Indicator ▓▓▓▓▓▓▓ │ 34px
-└─────────────────────────────────┘
-
-```
-
-### Touch Targets
-
-- **Minimum:** 44×44pt (iOS) / 48×48dp (Android)
-- **Recommended:** 48×48px for all platforms
-- **Spacing:** Minimum 8px between targets
-
----
-
-## iOS Human Interface Guidelines (HIG)
-
-### Design Philosophy
-
-- **Clarity:** Text is legible, icons precise, adornments subtle
-- **Deference:** UI helps people understand content, never competes
-- **Depth:** Distinct visual layers convey hierarchy
-
-### Navigation Patterns
-
-| Pattern | When to Use |
-| ------- | ----------- |
-| Tab Bar | 3-5 top-level destinations |
-| Navigation Bar | Hierarchical content |
-| Sidebar | iPad, rich content apps |
-| Search | Content discovery |
-
-### Tab Bar Specifications
-
-```text
-┌─────────────────────────────────┐
-│  🏠    🔍    ➕    💬    👤    │
-│ Home  Search Add  Chat  Profile │ 49pt height
-└─────────────────────────────────┘
-
-```
-
-- Max 5 tabs
-- Icons 25×25pt with 10pt labels
-- Active tab uses fill/tint color
-- Inactive tabs use gray
-
-### Navigation Bar
-
-```text
-┌─────────────────────────────────┐
-│ ‹ Back    Page Title    Action │ 44pt minimum
-└─────────────────────────────────┘
-
-```
-
-- Left: Back button or cancel
-- Center: Title
-- Right: Primary action (text or icon)
-
-### Typography (SF Pro)
-
-| Style | Size | Weight |
-| ----- | ---- | ------ |
-| Large Title | 34pt | Bold |
-| Title 1 | 28pt | Bold |
-| Title 2 | 22pt | Bold |
-| Title 3 | 20pt | Semibold |
-| Headline | 17pt | Semibold |
-| Body | 17pt | Regular |
-| Callout | 16pt | Regular |
-| Subhead | 15pt | Regular |
-| Footnote | 13pt | Regular |
-| Caption | 12pt | Regular |
-
-### iOS Colors (System)
-
-| Color | Light | Dark |
-| ----- | ----- | ---- |
-| Label | #000000 | #FFFFFF |
-| Secondary Label | #3C3C43 @ 60% | #EBEBF5 @ 60% |
-| Tertiary Label | #3C3C43 @ 30% | #EBEBF5 @ 30% |
-| System Blue | #007AFF | #0A84FF |
-| System Green | #34C759 | #30D158 |
-| System Red | #FF3B30 | #FF453A |
-| System Orange | #FF9500 | #FF9F0A |
-
-### iOS-Specific Patterns
-
-- **Swipe gestures:** Delete, archive, actions
-- **Pull to refresh:** Standard list refresh
-- **Long press:** Context menus
-- **Haptic feedback:** Confirm actions
-- **Edge swipe:** Back navigation
-
----
-
-## Android Material Design
-
-### Android Design Philosophy
-
-- **Material as metaphor:** Physical properties, elevation
-- **Bold, graphic, intentional:** Deliberate color, typography, space
-- **Motion provides meaning:** Feedback and continuity
-
-### Android Navigation Patterns
-
-| Pattern | When to Use |
-| ------- | ----------- |
-| Bottom Navigation | 3-5 top destinations |
-| Navigation Drawer | 5+ destinations, less frequent |
-| Navigation Rail | Tablet landscape |
-| Tabs | Related content groups |
-
-### Bottom Navigation
-
-```text
-┌─────────────────────────────────┐
-│  🏠    🔍    📷    💬    👤    │
-│ Home  Search Camera Chat Account│ 80dp height
-└─────────────────────────────────┘
-
-```
-
-- 3-5 destinations
-- Icons 24dp with 12sp labels
-- Active: filled icon + primary color
-- Inactive: outlined icon + on-surface
-
-### App Bar
-
-```text
-┌─────────────────────────────────┐
-│ ≡  App Title                🔍 │ 64dp height
-└─────────────────────────────────┘
-
-```
-
-- Left: Navigation icon (menu or back)
-- Center: Title (can be left-aligned)
-- Right: Action icons (max 3)
-
-### Floating Action Button (FAB)
-
-- **Size:** 56dp standard, 40dp mini
-- **Position:** Bottom right, 16dp from edges
-- **Purpose:** Primary action only
-- **Behavior:** Can hide on scroll
-
-### Typography (Roboto)
-
-| Style | Size | Weight | Tracking |
-| ----- | ---- | ------ | -------- |
-| Display Large | 57sp | Regular | -0.25 |
-| Display Medium | 45sp | Regular | 0 |
-| Display Small | 36sp | Regular | 0 |
-| Headline Large | 32sp | Regular | 0 |
-| Headline Medium | 28sp | Regular | 0 |
-| Headline Small | 24sp | Regular | 0 |
-| Title Large | 22sp | Regular | 0 |
-| Title Medium | 16sp | Medium | 0.15 |
-| Title Small | 14sp | Medium | 0.1 |
-| Body Large | 16sp | Regular | 0.5 |
-| Body Medium | 14sp | Regular | 0.25 |
-| Body Small | 12sp | Regular | 0.4 |
-| Label Large | 14sp | Medium | 0.1 |
-| Label Medium | 12sp | Medium | 0.5 |
-| Label Small | 11sp | Medium | 0.5 |
-
-### Material Colors
-
-| Role | Purpose |
-| ---- | ------- |
-| Primary | Main brand color |
-| On Primary | Text/icons on primary |
-| Primary Container | Filled buttons, active states |
-| Secondary | Less prominent components |
-| Tertiary | Contrast, balance |
-| Error | Error states |
-| Surface | Card backgrounds |
-| On Surface | Text on surfaces |
-| Outline | Borders, dividers |
-
-### Elevation (Shadows)
-
-| Level | Elevation | Use Case |
-| ----- | --------- | -------- |
-| 0 | 0dp | Flat surfaces |
-| 1 | 1dp | Cards, raised buttons |
-| 2 | 3dp | Elevated cards |
-| 3 | 6dp | FAB resting |
-| 4 | 8dp | Dialogs, pickers |
-| 5 | 12dp | FAB pressed |
-
-### Android-Specific Patterns
-
-- **Snackbar:** Brief feedback at bottom
-- **Bottom sheet:** Additional content/actions
-- **Chips:** Filter, input, choice, action
-- **Speed dial FAB:** Multiple related actions
-
----
-
-## Responsive Web Design
-
-### Breakpoints
-
-| Name | Width | Typical Device |
-| ---- | ----- | -------------- |
-| xs | <576px | Mobile portrait |
-| sm | 576-767px | Mobile landscape |
-| md | 768-991px | Tablet |
-| lg | 992-1199px | Small desktop |
-| xl | 1200-1399px | Desktop |
-| xxl | ≥1400px | Large desktop |
-
-### Grid System
-
-- **Columns:** 12-column grid standard
-- **Gutters:** 16-24px between columns
-- **Margins:** 16px (mobile) to 64px (desktop)
-- **Max content width:** 1200-1440px
-
-### Responsive Typography
-
-```text
-Mobile (base):
-  Body: 16px
-  H1: 28-32px
-  H2: 22-24px
-
-Tablet:
-  Body: 16px
-  H1: 32-40px
-  H2: 24-28px
-
-Desktop:
-  Body: 16-18px
-  H1: 40-56px
-  H2: 28-36px
-
-```
-
-### Mobile-First Approach
-
-1. Design for smallest screen first
-2. Add complexity for larger screens
-3. Content priority: What's essential?
-4. Performance: Minimize for mobile
-5. Touch-first interactions
-
-### Responsive Patterns
-
-| Pattern | Description |
-| ------- | ----------- |
-| Stack | Columns become rows on mobile |
-| Reflow | Content reorders based on priority |
-| Reveal | More content shown at larger sizes |
-| Off-canvas | Navigation slides in on mobile |
-| Scale | Elements scale proportionally |
-
----
-
-## Desktop Applications
-
-### Window Chrome
-
-```text
-┌─────────────────────────────────────────┐
-│ ● ● ●   App Title              ─ □ ×  │ Title bar
-├────────┬────────────────────────────────┤
-│ Sidebar│ Content Area                   │
-│        │                                │
-│        │                                │
-│        │                                │
-│        ├────────────────────────────────┤
-│        │ Status Bar                     │
-└────────┴────────────────────────────────┘
-
-```
-
-### Keyboard-First Design
-
-- All actions accessible via keyboard
-- Visible keyboard shortcuts
-- Focus management for tab order
-- Search/command palette (Cmd/Ctrl+K)
-
-### Hover States
-
-Desktop has hover (mobile doesn't):
-
-- Show additional info on hover
-- Preview actions before click
-- Tooltips for icon-only buttons
-- Dropdown menus on hover
-
-### Dense Information
-
-Desktop allows for:
-
-- Smaller touch targets (32px min)
-- More visible information
-- Complex tables and data grids
-- Multi-column layouts
-- Side-by-side comparisons
-
----
-
-## Cross-Platform Considerations
-
-### Shared Principles
-
-- Consistent brand identity
-- Same core user flows
-- Synchronized data/state
-- Familiar information architecture
-
-### Platform-Specific Adaptations
-
-| Aspect | iOS | Android | Web |
-| ------ | --- | ------- | --- |
-| Back | Left nav | Left or gesture | Browser back |
-| Primary action | Right nav | FAB | Top right button |
-| Lists | Swipe actions | Long press | Hover actions |
-| Menus | Action sheets | Bottom sheet | Dropdown/context |
-| Alerts | Centered modal | Centered modal | Various positions |
-
-### Design Tokens Across Platforms
-
-Create platform-agnostic tokens:
-
-```text
-// Spacing
-spacing-sm: 8
-spacing-md: 16
-spacing-lg: 24
-
-// These map to platform units
-iOS: points (pt)
-Android: density-independent pixels (dp)
-Web: pixels (px) or rem
-
-```
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/penpot-uiux-design/references/setup-troubleshooting.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/penpot-uiux-design/references/setup-troubleshooting.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/penpot-uiux-design/references/setup-troubleshooting.md
-- **SHA256_FINGERPRINT**: `5bb20480885adbbcf35a1517094fbe6048cbaadfef955726619f54c3d1c57847`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.251575+00:00
----
-
-# Penpot MCP Server Setup & Troubleshooting
-
-Complete guide for installing, configuring, and troubleshooting the Penpot MCP Server.
-
-## Architecture Overview
-
-The Penpot MCP integration requires **three components** working together:
-
-```
-┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│   MCP Client    │────▶│   MCP Server    │◀───▶│  Penpot Plugin  │
-│ (VS Code/Claude)│     │  (port 4401)    │     │ (in browser)    │
-└─────────────────┘     └────────┬────────┘     └────────┬────────┘
-                                 │                       │
-                                 │    WebSocket          │
-                                 │    (port 4402)        │
-                                 └───────────────────────┘
-```
-
-1. **MCP Server** - Exposes tools to your AI client (HTTP on port 4401)
-2. **Plugin Server** - Serves the Penpot plugin files (HTTP on port 4400)
-3. **Penpot MCP Plugin** - Runs inside Penpot browser, executes design commands
-
-## Prerequisites
-
-- **Node.js v22+** - [Download](https://nodejs.org/)
-- **Git** - For cloning the repository
-- **Modern browser** - Chrome, Firefox, or Chromium-based browser
-
-Verify Node.js installation:
-```bash
-node --version  # Should be v22.x or higher
-npm --version
-npx --version
-```
-
-## Installation
-
-### Step 1: Clone and Install
-
-```bash
-# Clone the repository
-git clone https://github.com/penpot/penpot-mcp.git
-cd penpot-mcp
-
-# Install dependencies
-npm install
-```
-
-### Step 2: Build and Start Servers
-
-```bash
-# Build all components and start servers
-npm run bootstrap
-```
-
-This command:
-
-- Installs dependencies for all components
-- Builds the MCP server and plugin
-- Starts both servers (MCP on 4401, Plugin on 4400)
-
-**Expected output:**
-
-```txt
-MCP Server listening on http://localhost:4401
-Plugin server listening on http://localhost:4400
-WebSocket server listening on port 4402
-```
-
-### Step 3: Load Plugin in Penpot
-
-1. Open [Penpot](https://design.penpot.app/) in your browser
-2. Open or create a design file
-3. Go to **Plugins** menu (or press the plugins icon)
-4. Click **Load plugin from URL**
-5. Enter: `http://localhost:4400/manifest.json`
-6. The plugin UI will appear - click **"Connect to MCP server"**
-7. Status should change to **"Connected to MCP server"**
-
-> **Important**: Keep the plugin UI open while using MCP tools. Closing it disconnects the server.
-
-### Step 4: Configure Your MCP Client
-
-#### VS Code with GitHub Copilot
-
-Add to your VS Code `settings.json`:
-
-```json
-{
-  "mcp": {
-    "servers": {
-      "penpot": {
-        "url": "http://localhost:4401/sse"
-      }
-    }
-  }
-}
-```
-
-Or use the HTTP endpoint:
-
-```json
-{
-  "mcp": {
-    "servers": {
-      "penpot": {
-        "url": "http://localhost:4401/mcp"
-      }
-    }
-  }
-}
-```
-
-#### Claude Desktop
-
-Claude Desktop requires the `mcp-remote` proxy (stdio-only transport):
-
-1. Install the proxy:
-
-   ```bash
-   npm install -g mcp-remote
-   ```
-
-2. Edit Claude Desktop config:
-   - **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
-   - **Windows**: `%APPDATA%/Claude/claude_desktop_config.json`
-   - **Linux**: `~/.config/Claude/claude_desktop_config.json`
-
-3. Add the Penpot server:
-
-   ```json
-   {
-     "mcpServers": {
-       "penpot": {
-         "command": "npx",
-         "args": ["-y", "mcp-remote", "http://localhost:4401/sse", "--allow-http"]
-       }
-     }
-   }
-   ```
-
-4. **Fully quit** Claude Desktop (File → Quit, not just close window) and restart
-
-#### Claude Code (CLI)
-
-```bash
-claude mcp add penpot -t http http://localhost:4401/mcp
-```
-
-## Troubleshooting
-
-### Connection Issues
-
-#### "Plugin cannot connect to MCP server"
-
-**Symptoms**: Plugin shows "Not connected" even after clicking Connect
-
-**Solutions**:
-
-1. Verify servers are running:
-   ```bash
-   # Check if ports are in use
-   lsof -i :4401  # MCP server
-   lsof -i :4402  # WebSocket
-   lsof -i :4400  # Plugin server
-   ```
-
-2. Restart the servers:
-
-   ```bash
-   # In the penpot-mcp directory
-   npm run start:all
-   ```
-
-3. Check browser console (F12) for WebSocket errors
-
-#### Browser Blocks Local Connection
-
-**Symptoms**: Browser refuses to connect to localhost from Penpot
-
-**Cause**: Chromium 142+ enforces Private Network Access (PNA) restrictions
-
-**Solutions**:
-
-1. **Chrome/Chromium**: When prompted, allow access to local network
-2. **Brave**: Disable Shield for the Penpot website:
-   - Click the Brave Shield icon in address bar
-   - Toggle Shield off for this site
-3. **Try Firefox**: Firefox doesn't enforce these restrictions as strictly
-
-#### "WebSocket connection failed"
-
-**Solutions**:
-
-1. Check firewall settings - allow ports 4400, 4401, 4402
-2. Disable VPN if active
-3. Check for conflicting applications using the same ports
-
-### MCP Client Issues
-
-#### Tools Not Appearing in VS Code/Claude
-
-1. **Verify endpoint**:
-
-   ```bash
-   # Test the SSE endpoint
-   curl http://localhost:4401/sse
-
-   # Test the MCP endpoint
-   curl http://localhost:4401/mcp
-   ```
-
-2. **Check configuration syntax** - JSON must be valid
-3. **Restart the MCP client** completely
-4. **Check MCP server logs**:
-
-   ```bash
-   # Logs are in mcp-server/logs/
-   tail -f mcp-server/logs/mcp-server.log
-   ```
-
-#### "Tool execution timed out"
-
-**Cause**: Plugin disconnected or operation took too long
-
-**Solutions**:
-
-1. Ensure plugin UI is still open in Penpot
-2. Verify plugin shows "Connected" status
-3. Try reconnecting: click Disconnect then Connect in plugin
-
-### Plugin Issues
-
-#### "Plugin failed to load"
-
-1. Verify plugin server is running on port 4400
-2. Try accessing `http://localhost:4400/manifest.json` directly in browser
-3. Clear browser cache and reload Penpot
-4. Remove and re-add the plugin
-
-#### "Cannot find penpot object"
-
-**Cause**: Plugin not properly initialized or design file not open
-
-**Solutions**:
-
-1. Make sure you have a design file open (not just the dashboard)
-2. Wait a few seconds after opening file before connecting
-3. Refresh Penpot and reload the plugin
-
-### Server Issues
-
-#### Port Already in Use
-
-```bash
-# Find process using the port
-lsof -i :4401
-
-# Kill the process if needed
-kill -9 <PID>
-```
-
-Or configure different ports via environment variables:
-```bash
-PENPOT_MCP_SERVER_PORT=4501 npm run start:all
-```
-
-#### Server Crashes on Startup
-
-1. Check Node.js version (must be v22+)
-2. Delete `node_modules` and reinstall:
-
-   ```bash
-   rm -rf node_modules
-   npm install
-   npm run bootstrap
-   ```
-
-## Configuration Reference
-
-### Environment Variables
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `PENPOT_MCP_SERVER_PORT` | 4401 | HTTP/SSE server port |
-| `PENPOT_MCP_WEBSOCKET_PORT` | 4402 | WebSocket server port |
-| `PENPOT_MCP_SERVER_LISTEN_ADDRESS` | localhost | Server bind address |
-| `PENPOT_MCP_LOG_LEVEL` | info | Log level (trace/debug/info/warn/error) |
-| `PENPOT_MCP_LOG_DIR` | logs | Log file directory |
-| `PENPOT_MCP_REMOTE_MODE` | false | Enable remote mode (disables file system access) |
-
-### Example: Custom Configuration
-
-```bash
-# Run on different ports with debug logging
-PENPOT_MCP_SERVER_PORT=5000 \
-PENPOT_MCP_WEBSOCKET_PORT=5001 \
-PENPOT_MCP_LOG_LEVEL=debug \
-npm run start:all
-```
-
-## Verifying the Setup
-
-Run this checklist to confirm everything works:
-
-1. **Servers Running**:
-   ```bash
-   curl -s http://localhost:4401/sse | head -1
-   # Should return SSE stream headers
-   ```
-
-2. **Plugin Connected**: Plugin UI shows "Connected to MCP server"
-
-3. **Tools Available**: In your MCP client, verify these tools appear:
-   - `mcp__penpot__execute_code`
-   - `mcp__penpot__export_shape`
-   - `mcp__penpot__import_image`
-   - `mcp__penpot__penpot_api_info`
-
-4. **Test Execution**: Ask your AI assistant to run a simple command:
-   > "Use Penpot to get the current page name"
-
-## Getting Help
-
-- **GitHub Issues**: [penpot/penpot-mcp/issues](https://github.com/penpot/penpot-mcp/issues)
-- **GitHub Discussions**: [penpot/penpot-mcp/discussions](https://github.com/penpot/penpot-mcp/discussions)
-- **Penpot Community**: [community.penpot.app](https://community.penpot.app/)
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/performance-review-writer/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/performance-review-writer/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/performance-review-writer/SKILL.md
-- **SHA256_FINGERPRINT**: `c4f0063e4a913953dd161889907a36e0ae7be4a84b87f8b3e1e46cacda3e98c4`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.168363+00:00
----
-
-**description**: Draft performance reviews, self-assessments, peer reviews, and upward feedback in your own voice. Analyzes your contributions, emails, and meeting history via WorkIQ, then produces honest, impact-focused drafts using the STAR format. USE FOR: write my performance review, draft self-assessment, peer review, 360 feedback, annual review, mid-year review, upward feedback, write review for colleague, performance appraisal.
-
-# Performance Review Writer
-
-Draft self-assessments, peer reviews, and upward feedback that sound like you — not corporate boilerplate. Uses WorkIQ to surface your actual contributions and communications, then structures them into honest, impact-focused writing.
-
-## When to Use
-
-- "Write my self-assessment for this review cycle"
-- "Draft a peer review for [colleague]"
-- "Help me write upward feedback for my manager"
-- "I have my annual review due — help me fill it out"
-- "Draft my mid-year check-in"
-- "Write a 360 review for [name]"
-- "I don't know what to say in my performance review"
-
-## Review Types
-
-This skill handles three distinct types:
-
-| Type | Who it's about | Typical tone |
-|---|---|---|
-| **Self-assessment** | Yourself | Confident, evidence-backed, growth-oriented |
-| **Peer review** | A colleague | Specific, constructive, balanced |
-| **Upward feedback** | Your manager | Diplomatic, honest, forward-looking |
-
----
-
-## Workflow
-
-### Step 1 — Gather Context
-
-Ask the user (max 3 clarifying questions if not already provided):
-
-1. **Review type** — self-assessment, peer review, or upward feedback?
-2. **Subject** — who is the review about? (for peer/upward: name and role)
-3. **Review period** — what time range does this cover? (e.g., Jan–Dec 2025, last 6 months)
-
-If format constraints or focus areas are relevant, ask about those during drafting rather than upfront.
-
-If the user provides all of these upfront, proceed directly to Step 2.
-
-### Step 2 — Surface Contributions
-
-Use WorkIQ to gather evidence of real contributions for the review period:
-
-**For self-assessments:**
-- Pull emails and messages where the user delivered results, led initiatives, or solved problems
-- Look for patterns: what projects recur? Who praises them and for what?
-- Identify collaboration breadth (who they worked with across teams)
-- Note any explicit feedback received from others
-
-**For peer reviews:**
-- Pull interactions between the user and the subject (emails, meeting threads, shared projects)
-- Identify specific moments of collaboration, help given, or friction
-- Look for evidence of the subject's impact on shared outcomes
-
-**For upward feedback:**
-- Pull communications from the manager to the user (direction given, support offered, feedback patterns)
-- Identify themes: clarity of expectations, availability, recognition, development support
-
-If WorkIQ is unavailable or returns limited data, ask the user to share 3–5 bullet points of things they remember, then proceed with those.
-
-### Step 3 — Draft the Review
-
-Apply the right structure for the review type (see schemas below). Follow these universal rules:
-
-**Use the STAR format for achievement statements:**
-- **Situation** — what was the context or challenge?
-- **Task** — what were you/they responsible for?
-- **Action** — what specifically was done?
-- **Result** — what was the measurable or observable outcome?
-
-**Tone rules:**
-- Be specific — name projects, outcomes, and people, not vague adjectives
-- Be honest — don't oversell or undersell; reviewers notice both
-- Be forward-looking — end sections with growth or next steps, not just past performance
-- Avoid filler phrases: "goes above and beyond", "team player", "hard worker" — replace with evidence
-- Match the user's natural voice — conversational if they write that way, more formal if not
-
-### Step 4 — Output
-
-1. Present the full draft with a brief note on what evidence was used. Summarize and redact rather than reproduce verbatim content — no raw excerpts, attendee lists, or sensitive personal details
-2. Highlight any sections marked `[NEEDS DETAIL]` where more specifics would strengthen the review
-3. Iterate on edits as the user requests
-4. Save the final draft to `outputs/<year>/<month>/` with a descriptive filename (e.g., `2025-review-self-assessment.md` or `2025-peer-review-alex-chen.md`)
-
----
-
-## Output Schemas
-
-### Self-Assessment Schema
-
-```
-## [Review Period] Self-Assessment — [Your Name]
-
-### Summary
-1–2 sentence overview of your year and primary areas of impact.
-
-### Key Achievements
-For each major contribution (aim for 3–5):
-
-**[Project or Initiative Name]**
-- Context: what was the situation or goal?
-- What I did: specific actions taken
-- Impact: measurable result or observable outcome
-- [NEEDS DETAIL] — flag if evidence is thin
-
-### Collaboration & Influence
-How you worked with others, supported teammates, or contributed beyond your direct role.
-
-### Growth & Development
-What you learned, skills you built, or behaviours you improved this period.
-
-### Areas for Development
-1–2 honest areas where you want to grow next cycle. Frame as goals, not failures.
-
-### Goals for Next Period
-2–3 specific, concrete goals with a rough success measure.
-```
-
----
-
-### Peer Review Schema
-
-```
-## Peer Review — [Colleague Name], [Their Role]
-## Submitted by: [Your Name] | Period: [Review Period]
-
-### Overall Impression
-1–2 sentences on working with this person.
-
-### Strengths (with examples)
-For each strength (aim for 2–3):
-
-**[Strength]**
-- Example: specific situation where this showed up
-- Impact on you / the team / the project
-
-### Areas for Growth
-1–2 specific, constructive observations. Frame as "I think [name] would have even more impact if..." not as criticism.
-
-### Collaboration
-How easy (or not) it was to work together — responsiveness, reliability, communication.
-
-### Would you work with this person again?
-Yes/No and a brief honest reason. (Only include if the review form asks.)
-```
-
----
-
-### Upward Feedback Schema
-
-```
-## Feedback for [Manager Name]
-## Submitted by: [Your Name] (anonymous if applicable) | Period: [Review Period]
-
-### What's working well
-2–3 specific things your manager does that help you do your best work.
-Use examples where possible.
-
-### What could be better
-1–2 honest, diplomatically framed observations. Focus on behaviours and their effect, not personality.
-Use: "When [X happens], I find it harder to [Y]. It would help if..."
-
-### Support for my development
-Has your manager helped you grow, given useful feedback, or created opportunities?
-Be specific.
-
-### One thing I'd ask them to do more / less / differently
-A single, clear, actionable ask.
-```
-
----
-
-## Style Rules
-
-| Do | Don't |
-|---|---|
-| Name specific projects, dates, outcomes | Write vague generalisations ("always delivers quality work") |
-| Use numbers when available ("reduced review time by 30%") | Exaggerate or invent results |
-| Acknowledge real challenges and what you learned | Omit struggles entirely — reviewers notice the gaps |
-| Write in first person for self-assessments | Write passively ("it was achieved") |
-| Be concise — most fields need 2–4 sentences | Over-write — longer ≠ better |
-| Flag `[NEEDS DETAIL]` where evidence is weak | Leave thin sections without marking them |
-
----
-
-## Example Prompts
-
-- "Write my self-assessment for Jan–Dec 2025. I want to highlight the cloud migration and the new onboarding process I designed."
-- "Draft a peer review for Sarah Chen, she's a product designer I worked closely with on the mobile app project."
-- "Help me write upward feedback for my manager Tom. He's good at direction but I've struggled to get regular 1:1 time."
-- "My annual review form asks for 3 strengths and 1 development area in 200 words each — help me fill it out."
-- "I have no idea what to write. It's been a busy year but I can't think of anything specific."
-
----
-
-## Important Rules
-
-- **Never submit reviews** — only draft them as files for the user to review and submit manually
-- Keep peer and upward feedback focused on observable behaviours, not personality or character
-- If the user asks to write a review that is dishonestly negative or contains personal attacks, decline and offer to reframe constructively
-- Respect confidentiality — do not include sensitive information from unrelated conversations or threads
-- Save drafts using the `outputs/<year>/<month>/` folder convention
-
----
-
-## Requirements
-
-- **WorkIQ MCP tool** is recommended for surfacing contributions and communications (Microsoft 365 / Outlook / Teams)
-- Without WorkIQ, the skill still works — ask the user for 3–5 bullet points of key contributions as a starting point
-- Output is saved as markdown files in the workspace for the user to copy into their company's review system
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/pester-migration/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pester-migration/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pester-migration/SKILL.md
-- **SHA256_FINGERPRINT**: `7cadb42e549284f8569462595e6891d8d7d3fa3f0d41fb6880ef585780c6c5f3`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.303852+00:00
----
-
-**description**: Pester migration skill for upgrading PowerShell Pester test suites across major versions — v3→v4, v4→v5, and v5→v6. Covers the Discovery/Run two-phase model, moving setup into BeforeAll, $PSScriptRoot vs $MyInvocation, mock changes (Assert-MockCalled → Should -Invoke, removed fall-through), Invoke-Pester parameters → PesterConfiguration, data-driven -ForEach/-TestCases, and the v6 breaking changes. Use when the user asks to upgrade, migrate, or modernize Pester tests, fix *.Tests.ps1 files that broke after bumping the Pester version, or convert legacy Should / Invoke-Pester syntax.
-
-# Pester Migration
-
-Pester is the test framework for PowerShell. Test files end in `*.Tests.ps1` and use
-`Describe` / `Context` / `It` blocks with `Should` assertions. This skill upgrades an existing
-suite from one major Pester version to the next and gets it green again.
-
-> **Mental model:** each major jump has a different character. **v3→v4** is mostly a syntax
-> rename. **v4→v5** is a *fundamental runtime change* (the Discovery/Run split) and is the hard
-> one. **v5→v6** is largely backwards-compatible — a handful of previously-deprecated things now
-> throw. Migrate **one major at a time**; never skip a version.
-
-Detailed, symptom-driven guides live in `references/` — load the one(s) for the jump you are doing.
-
-## References
-
-| Reference | When to load |
-|---|---|
-| [v3-to-v4.md](references/v3-to-v4.md) | `Should Be` → `Should -Be`, `Contain` → `FileContentMatch`, `Assert-VerifiableMocks` → `Assert-VerifiableMock`, array-assertion edge cases. |
-| [v4-to-v5.md](references/v4-to-v5.md) | The big one. Discovery/Run phases, `BeforeAll` setup, `$PSScriptRoot`, `BeforeDiscovery`, `-ForEach`, mock scoping, `Should -Throw` wildcards, `Invoke-Pester` → `New-PesterConfiguration`. |
-| [v5-to-v6.md](references/v5-to-v6.md) | PowerShell 5.1/7.4+ only, per-file discovery+run, empty `-ForEach` throws, duplicate setup blocks throw, name `<...>` templates evaluate, `Assert-MockCalled` removed, mocks no longer fall through, code-coverage tracer, legacy `Invoke-Pester` params removed. |
-
-Canonical source: the official migration guides at https://pester.dev/docs/migrations/ — this skill
-mirrors them. When in doubt, prefer the website.
-
-## Step 0 — Detect where you are and where you're going
-
-Find the installed version(s) and the version the **tests** were written for. These can differ.
-
-```powershell
-# Installed Pester version(s) on this machine
-Get-Module Pester -ListAvailable | Select-Object Name, Version, Path
-
-# Version currently imported in the session
-(Get-Module Pester).Version
-```
-
-Tell the source version from the **test code** with these heuristics:
-
-| You see in `*.Tests.ps1` / build scripts | Suite was written for |
-|---|---|
-| `Should Be` / `Should Contain` (no dash) | v3 or earlier → start at [v3-to-v4](references/v3-to-v4.md) |
-| `$MyInvocation.MyCommand.Path` + dot-source at the **top** of the file; arbitrary code directly under `Describe` | v4 → [v4-to-v5](references/v4-to-v5.md) |
-| `Assert-MockCalled`, `Assert-VerifiableMock`, `Set-ItResult -Pending` | v4 / early-v5 (these are **removed in v6**) |
-| `Invoke-Pester -Script ... -OutputFile ... -CodeCoverage ...` (legacy params) | v4 invocation → map to config |
-| `BeforeAll { . $PSScriptRoot/... }`, `New-PesterConfiguration`, `Should -Invoke` | already v5-style → [v5-to-v6](references/v5-to-v6.md) |
-
-Install the target version when ready:
-
-```powershell
-# Latest stable v5 — pin the major to avoid installing Pester 6
-Install-Module Pester -MaximumVersion 5.99.99 -Force
-
-# Pester 6
-Install-Module Pester -Force
-```
-
-> On **Windows PowerShell 5.1** the OS ships a Microsoft-signed built-in Pester 3 that PowerShellGet
-> won't overwrite with the differently-signed newer Pester — add `-SkipPublisherCheck` there to
-> install side-by-side. Not needed on PowerShell 7+. See
-> https://pester.dev/docs/introduction/installation.
-
-## Migration workflow
-
-Run this loop for each major jump. **Do not jump two majors at once** — go v4→v5, then v5→v6.
-
-1. **Baseline.** Run the suite on the **current** version first and record pass/fail. You need a
-   known-good (or known) starting point so you can tell migration regressions apart from
-   pre-existing failures.
-   ```powershell
-   # Bare Invoke-Pester works on every major; exact parameters differ
-   # (v3/v4: -Script/-OutputFile; v5+/v6: -Path/-Output).
-   Invoke-Pester
-   ```
-2. **Read the reference** for this jump (table above) so you know the full scope before editing.
-3. **Edit file by file.** Apply the mechanical changes (see per-jump cheat sheets below and in the
-   reference). Keep changes small and reviewable — one file or one concern at a time.
-4. **Switch versions** with `Install-Module` (Step 0), then re-import: `Remove-Module Pester;
-   Import-Module Pester` (or start a fresh session).
-5. **Run and fix.** Re-run with `-Output Detailed`; use `-Output Diagnostic` (v4→v5) or read the
-   explicit v6 error messages to locate problems. Match each failure to the **symptom → fix**
-   tables in the reference.
-6. **Green, diff, commit.** Re-run until the result matches the baseline (or better). Review the
-   diff, then commit. Migrating in small commits makes regressions trivial to bisect.
-
-## What actually changes (scope per jump)
-
-| Jump | Difficulty | Nature |
-|---|---|---|
-| v3 → v4 | Low | Assertion-syntax rename (`Should -Be`). Largely script-automatable. |
-| v4 → v5 | **High** | New two-phase runtime. Test **structure** changes: setup must move into `BeforeAll`, discovery-time code into `BeforeDiscovery`, file location via `$PSScriptRoot`. Not a pure find-replace. |
-| v5 → v6 | Low–Medium | Backwards-compatible runtime; deprecated features now throw. Mostly small, targeted fixes. Your `Should -Be` assertions keep working unchanged. |
-
-## Quick cheat sheets
-
-### v4 → v5 (most common fixes)
-```powershell
-# 1. Move file import into BeforeAll, use $PSScriptRoot (NOT $MyInvocation.MyCommand.Path)
-# BEFORE
-$here = Split-Path -Parent $MyInvocation.MyCommand.Path
-. "$here\Get-Thing.ps1"
-# AFTER
-BeforeAll { . $PSScriptRoot/Get-Thing.ps1 }
-
-# 2. Any code that DISCOVERS/generates tests must be in BeforeDiscovery
-BeforeDiscovery { $cases = Get-Content $PSScriptRoot/cases.json | ConvertFrom-Json }
-
-# 3. Should -Throw matches with -like wildcards, not .Contains
-{ throw 'a long message' } | Should -Throw '*long*'
-
-# 4. Invoke-Pester legacy params → New-PesterConfiguration (see reference for full map)
-```
-Full details, scoping rules, and the parameter→config table: [references/v4-to-v5.md](references/v4-to-v5.md).
-
-### v5 → v6 (most common fixes)
-```powershell
-# 1. Mock assertions: removed verbs — rename (old -> new):
-#    Assert-MockCalled     -> Should -Invoke
-#    Assert-VerifiableMock -> Should -InvokeVerifiable
-Should -Invoke Get-Thing -Times 1 -Exactly
-Should -InvokeVerifiable
-
-# 2. Add a default mock — unmatched calls no longer run the real command
-Mock Get-Thing { 'default' }
-Mock Get-Thing -ParameterFilter { $Name -eq 'a' } -MockWith { 'a' }
-
-# 3. Empty/$null -ForEach now throws; allow it only where empty is expected
-Describe 'Optional' -ForEach $cases -AllowNullOrEmptyForEach { }
-
-# 4. Combine duplicate BeforeAll/BeforeEach/AfterAll/AfterEach in the same block into one
-```
-Full breaking-change list with symptoms and fixes: [references/v5-to-v6.md](references/v5-to-v6.md).
-
-## Safety rules
-
-- **Tests are the spec.** Migration must not change what a test asserts — only how the suite is
-  structured and invoked. If a test starts passing/failing differently for any reason other than a
-  documented breaking change, investigate before accepting it.
-- **Automated migration scripts produce false positives.** The community scripts (linked in the
-  references) help with `Should` syntax and dot-sourcing, but always review the diff and re-run the
-  suite afterward. Never bulk-edit and commit unchecked.
-- **Mind file encoding** when scripting replacements over `*.Tests.ps1` — preserve the original
-  encoding (UTF-8 vs ASCII) so you don't mangle non-ASCII test names.
-- **Work on a branch, commit per file/concern.** Small commits keep `git bisect` useful if a
-  migrated test goes red later.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/pester-migration/references/v3-to-v4.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pester-migration/references/v3-to-v4.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pester-migration/references/v3-to-v4.md
-- **SHA256_FINGERPRINT**: `423d7c2ebc002966dcbb77021c0c984c24b25580121623effc2dc4fb2dea5405`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.471050+00:00
----
-
-# Migrating Pester v3 → v4
-
-This is the smallest jump — mostly an assertion-syntax rename. Many suites need only minor changes,
-some need none. It is largely script-automatable, but always review the diff and re-run the suite.
-
-Official guide: https://pester.dev/docs/migrations/v3-to-v4
-
-> Heads-up: if your goal is a modern Pester (5 or 6), v3→v4 is only the first step. Do it, get
-> green, then continue with [v4-to-v5.md](v4-to-v5.md) and [v5-to-v6.md](v5-to-v6.md).
-
----
-
-## Change 1 — Dashed `Should` assertion syntax
-
-v4 introduced the parameter-style `Should` syntax. The bareword form still ran in v4 but is
-**removed in v5**, so converting now saves a later migration.
-
-```powershell
-# v3 (bareword)
-It 'checks something' { 10 | Should Be 10 }
-
-# v4+ (dashed)
-It 'checks something' { 10 | Should -Be 10 }
-```
-
-The rename applies to every operator: `Be`, `BeExactly`, `Match`, `Throw`, `BeNullOrEmpty`,
-`Contain`, etc. → `-Be`, `-BeExactly`, `-Match`, `-Throw`, `-BeNullOrEmpty`, ...
-
-There is a well-known AST-based converter, `Update-PesterTest` (Chris Dent / Wojciech Sciesinski),
-that inserts the dashes safely by parsing the file rather than regexing it:
-https://gist.github.com/indented-automation/aeb14825e39dd8849beee44f681fbab3 — it's also reproduced
-in the official v3→v4 guide. Review its output, especially for non-UTF-8/ASCII files, where it can
-change encoding.
-
----
-
-## Change 2 — `Contain` → `FileContentMatch`
-
-The `Contain` assertion was renamed to `FileContentMatch` (it tests file **contents**, which the
-old name made ambiguous against collection containment).
-
-```powershell
-# Should Contain      -> Should -FileContentMatch
-# Should Not Contain  -> Should -Not -FileContentMatch
-'app.config' | Should -FileContentMatch 'setting'
-'app.config' | Should -Not -FileContentMatch 'secret'
-```
-
-A simple regex-based migration script from the official guide (verify results — it can produce
-false positives):
-
-```powershell
-$content = Get-Content -Path $file -Encoding $encoding
-$content = $content -replace 'Should\s+\-?Contain',        'Should -FileContentMatch'
-$content = $content -replace 'Should\s+\-?Not\s*-?Contain', 'Should -Not -FileContentMatch'
-$content = $content -replace 'Assert-VerifiableMocks',      'Assert-VerifiableMock'
-$content | Set-Content -Path $file -Encoding $encoding
-```
-
----
-
-## Change 3 — `Assert-VerifiableMocks` → `Assert-VerifiableMock`
-
-The cmdlet was renamed (dropped the trailing `s`). Rename all occurrences.
-
-> In Pester 5 this is *deprecated* and in Pester 6 it is *removed* — when you continue past v4,
-> switch to `Should -InvokeVerifiable`. See [v5-to-v6.md](v5-to-v6.md).
-
----
-
-## Change 4 — Array assertions (watch for edge cases)
-
-`Should` gained array assertions in v4. This is transparent for most tests, but there are edge
-cases where an array test that passed under v3 fails under v4. If an array-related test changes
-result after the rename, inspect it manually rather than forcing it to pass. Background:
-https://github.com/pester/Pester/issues/873.
-
-Mocking also shifted subtly when Pester moved from functions to aliases; there are no required
-changes, but if mocked-command behavior looks off, see
-https://github.com/pester/Pester/issues/810 and https://github.com/pester/Pester/issues/812.
-
----
-
-## v3 → v4 checklist
-
-- [ ] Suite runs on v3 first (baseline).
-- [ ] All `Should <Operator>` converted to `Should -<Operator>` (prefer the AST converter).
-- [ ] `Should Contain` → `Should -FileContentMatch` (and the `-Not` form).
-- [ ] `Assert-VerifiableMocks` → `Assert-VerifiableMock`.
-- [ ] Array-assertion behavior changes reviewed manually.
-- [ ] File encoding preserved by any scripted replacement.
-- [ ] Suite green on v4; diff reviewed; committed.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/pester-migration/references/v4-to-v5.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pester-migration/references/v4-to-v5.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pester-migration/references/v4-to-v5.md
-- **SHA256_FINGERPRINT**: `a0e26b4bda7fd3d64ca2c857df36bdac727400cc5bbc9f864947432e52f3e3ed`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.386261+00:00
----
-
-# Migrating Pester v4 → v5
-
-This is the hard jump. v5 introduced a new runtime that splits a test run into two phases —
-**Discovery** and **Run** — and that changes how you must *structure* tests. It is not a pure
-find-and-replace. Read this whole file before editing a suite.
-
-Official guide: https://pester.dev/docs/migrations/v4-to-v5 ·
-Breaking changes: https://pester.dev/docs/migrations/breaking-changes-in-v5
-
----
-
-## The one concept that explains everything: Discovery and Run
-
-A v5+ run happens in two passes:
-
-- **Discovery** — Pester executes each `*.Tests.ps1` file top to bottom but only to *find* tests.
-  It invokes the `Describe`/`Context` script blocks to collect the tree of `It`s, evaluates `It`
-  `-Name` strings and `-TestCases`/`-ForEach` data, and records `BeforeAll`/`It`/etc. script blocks
-  **without running them**.
-- **Run** — Pester then executes the recorded setups, tests, and teardowns with correct scoping.
-
-**The two rules that make a suite v5-correct:**
-
-1. Put **all** test code inside `It`, `BeforeAll`, `BeforeEach`, `AfterAll`, or `AfterEach`.
-2. Put **no** test code directly in `Describe`/`Context` bodies or at the top of the file —
-   unless it is meant to build tests, in which case it goes in `BeforeDiscovery`.
-
-Code that sits loose in a `Describe` body or at file top-level runs during **Discovery**, and its
-results are usually **not** available during **Run**. This is the root cause of most "it worked in
-v4, it's `$null` in v5" bugs.
-
----
-
-## Fix 1 — Move file setup into `BeforeAll` and use `$PSScriptRoot`
-
-The classic v4 header dot-sources the system-under-test at file scope using
-`$MyInvocation.MyCommand.Path`. Both the placement and that variable break in v5.
-
-```powershell
-# BEFORE (v4)
-$here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$sut  = (Split-Path -Leaf $MyInvocation.MyCommand.Path).Replace('.Tests.', '.')
-. "$here\$sut"
-
-Describe 'Get-Cactus' {
-    It 'Returns 🌵' { Get-Cactus | Should -Be '🌵' }
-}
-```
-
-```powershell
-# AFTER (v5+)
-BeforeAll {
-    # Do NOT use $MyInvocation.MyCommand.Path here.
-    . $PSScriptRoot/Get-Cactus.ps1
-    # or, by convention from the test file name:
-    # . $PSCommandPath.Replace('.Tests.ps1', '.ps1')
-}
-
-Describe 'Get-Cactus' {
-    It 'Returns 🌵' { Get-Cactus | Should -Be '🌵' }
-}
-```
-
-Why `$MyInvocation.MyCommand.Path` fails: it returns the path only when evaluated directly in the
-script body. Inside *any* function or script block (and `BeforeAll` is a script block) `Path` is
-empty. Use `$PSScriptRoot` (the test file's directory) or `$PSCommandPath` (the test file's full
-path) instead. `string.Replace('.Tests.ps1','.ps1')` is case-sensitive — keep the `.Tests.ps1`
-casing exact.
-
-> `$MyInvocation.MyCommand.Path` is fine *inside your module/product code* — the change only
-> affects the test-file header pattern. See
-> https://pester.dev/docs/usage/importing-tested-functions#migrating-from-pester-v4.
-
-There is a community migration script that does the BeforeAll wrap for you (review its output):
-https://gist.github.com/nohwnd/d488bd14ab4572f92ae77e208f476ada
-
----
-
-## Fix 2 — Generate tests with `BeforeDiscovery` + `-ForEach`, not loose `foreach`
-
-A very common v4 pattern builds tests from data with a top-level `foreach`. In v5 the data often
-isn't defined at Discovery time, so no tests get generated, or the per-item variable is missing
-inside `It`.
-
-```powershell
-# BROKEN in v5: $files is set in BeforeAll (Run phase), but the foreach runs in Discovery
-BeforeAll { $files = Get-ChildItem *.ps1 }
-foreach ($file in $files) {
-    Describe "$file is correct" {
-        It 'has empty line at end' { }
-    }
-}
-```
-
-Two things must change: build the data in `BeforeDiscovery` (so it exists during Discovery), and
-pass per-item data into the test with `-ForEach`/`-TestCases` (so `It` can see it during Run):
-
-```powershell
-BeforeDiscovery {
-    $files = Get-ChildItem *.ps1            # runs during Discovery
-}
-
-Describe 'script <_> is correct' -ForEach $files {
-    It 'has an empty line at the end' {
-        # $_ is the current file here
-    }
-}
-```
-
-Prefer `-ForEach` on the block/`It` over a hand-written `foreach`; it both creates the copies and
-makes the current item available. Use `<_>` (or `<Name>` for hashtable items) in the name to
-template per-item titles. Reference: https://pester.dev/docs/usage/data-driven-tests.
-
----
-
-## Fix 3 — `-Skip` and `-TestCases` are evaluated during Discovery
-
-Because filters and data are resolved during Discovery, conditions computed in `BeforeAll` are not
-available yet.
-
-```powershell
-# DOES NOT skip: $isSkipped is set in BeforeAll (Run), but -Skip is read in Discovery
-Describe 'd' {
-    BeforeAll { $isSkipped = Get-IsSkipped }
-    It 'i' -Skip:$isSkipped { }
-}
-```
-
-Move cheap skip logic to file scope (it runs on every Discovery) or, better, base it on a static
-global like `$IsWindows`:
-
-```powershell
-$isSkipped = -not $IsWindows
-Describe 'd' {
-    It 'i' -Skip:$isSkipped { }
-}
-```
-
-Keep Discovery-time code cheap — it runs every time the file is discovered, which can be often.
-
----
-
-## Fix 4 — Variables don't leak from Discovery into the test
-
-Variables defined during Discovery are **not** visible in `BeforeAll/-Each`, `AfterAll/-Each`, or
-`It`. If you compute something while generating tests and need it at run time, attach it to the
-test via `-ForEach`/`-TestCases`. (`TestDrive` is Run-only and likewise can't be used in
-`-ForEach`.)
-
----
-
-## Fix 5 — `Should -Throw` matches with `-like` wildcards
-
-In v5, `Should -Throw <message>` matches the exception message with `-like`, not `.Contains()`. A
-substring that used to match now needs wildcards.
-
-```powershell
-# v4: matched a substring
-{ throw 'connection failed: timeout' } | Should -Throw 'timeout'
-# v5+: use wildcards to match part of the message
-{ throw 'connection failed: timeout' } | Should -Throw '*timeout*'
-```
-
----
-
-## Fix 6 — Mocks: scoping, debugging, and `InModuleScope`
-
-- **Scope follows placement.** In v5, mocks (and their call counts) are scoped to where you put
-  them — the current block/test — not the entire `Describe`/`Context`. Define the `Mock` in the
-  same `BeforeAll`/`It` scope where it applies, and assert counts in that scope.
-- **`Assert-VerifiableMocks` was removed.** Use `Should -InvokeVerifiable`. (`Assert-MockCalled`
-  and `Assert-VerifiableMock` still exist but are *deprecated* in v5 and **removed in v6** — prefer
-  `Should -Invoke` / `Should -InvokeVerifiable` now to save a second migration. See
-  [v5-to-v6.md](v5-to-v6.md).)
-- **Mocks are debuggable.** v5 no longer rewrites your mock script block, so you can set
-  breakpoints inside `-MockWith` and inside `-ParameterFilter`.
-- **Avoid `InModuleScope` around `Describe`/`It`.** It loads the module during Discovery (slowing
-  it down) and lets you test internals instead of the published surface. Prefer `-ModuleName` on
-  `Mock` and on `Should -Invoke`; if you must use `InModuleScope`, keep it inside `It`. See
-  https://pester.dev/docs/usage/mocking.
-
-```powershell
-# Prefer this over wrapping the whole Describe in InModuleScope
-Mock Get-Internal -ModuleName MyModule { 'mocked' }
-Should -Invoke Get-Internal -ModuleName MyModule -Times 1 -Exactly
-```
-
----
-
-## Fix 7 — `Invoke-Pester` parameters → `New-PesterConfiguration`
-
-`Invoke-Pester`'s interface was overhauled. v5 kept a **deprecated** compatibility set so v4 calls
-mostly still run (with a warning), but you should move to either the **Simple** parameters or the
-**Advanced** `-Configuration` object. (v6 removes the legacy set entirely — migrate now.)
-
-**Simple interface** (parameter → config property):
-
-| Simple parameter | Configuration property |
-|---|---|
-| `-Path` | `Run.Path` |
-| `-ExcludePath` | `Run.ExcludePath` |
-| `-Tag` | `Filter.Tag` |
-| `-ExcludeTag` | `Filter.ExcludeTag` |
-| `-FullNameFilter` | `Filter.FullName` |
-| `-Output` | `Output.Verbosity` |
-| `-CI` | `TestResult.Enabled` + `Run.Exit` (both `$true`) |
-| `-PassThru` | `Run.PassThru` |
-
-**Legacy (v4) parameters → config:**
-
-| v4 parameter | Configuration property |
-|---|---|
-| `-Script` | `Run.Path` (paths only — no hashtables) |
-| `-EnableExit` | `Run.Exit` |
-| `-TestName` | replaced by `-FullNameFilter` / `Filter.FullName` |
-| `-CodeCoverage` | `CodeCoverage.Path` (+ `CodeCoverage.Enabled = $true`) |
-| `-CodeCoverageOutputFile` | `CodeCoverage.OutputPath` |
-| `-CodeCoverageOutputFileEncoding` | `CodeCoverage.OutputEncoding` |
-| `-CodeCoverageOutputFileFormat` | `CodeCoverage.OutputFormat` |
-| `-OutputFile` | `TestResult.OutputPath` (+ `TestResult.Enabled = $true`) |
-| `-OutputFormat` | `TestResult.OutputFormat` |
-| `-Show` / `-Output` | `Output.Verbosity` (see mapping below) |
-| `-PesterOption`, `-Strict` | ignored / not available |
-
-`-Show` value → `Output.Verbosity`: `All`/`Default`/`Detailed` → `Detailed`; `Fails`/`Normal` →
-`Normal`; `Diagnostic` → `Diagnostic`; `Minimal` → `Minimal`; `None` → `None`.
-
-```powershell
-# BEFORE (v4 legacy)
-Invoke-Pester -Script ./tests -CodeCoverage ./src/*.ps1 `
-    -OutputFile result.xml -OutputFormat NUnitXml -EnableExit
-
-# AFTER (v5 Advanced)
-$config = New-PesterConfiguration
-$config.Run.Path = './tests'
-$config.Run.Exit = $true
-$config.CodeCoverage.Enabled = $true
-$config.CodeCoverage.Path = './src'
-$config.TestResult.Enabled = $true
-$config.TestResult.OutputPath = 'result.xml'
-$config.TestResult.OutputFormat = 'NUnitXml'
-Invoke-Pester -Configuration $config
-```
-
-`-Output Diagnostic` is your best friend while migrating — it shows Discovery/Skip/Mock decisions.
-
----
-
-## The new result object
-
-The v5 result object is much richer and is what Pester uses internally. To keep a v4-era CI
-pipeline working, convert it with `ConvertTo-Pester4Result`. For NUnit output use
-`ConvertTo-NUnitReport`, or pass `-CI` to enable NUnit output, code coverage, and a failing exit
-code in one switch. Each test's `-TestCases`/`-ForEach` item is available on the test object's
-`Data` property.
-
----
-
-## Other removed / changed things in v5
-
-- **PowerShell 2** is no longer supported.
-- **Legacy `Should Be`** (no dash) is removed — convert to `Should -Be` ([v3-to-v4.md](v3-to-v4.md)).
-- **Gherkin** was removed — stay on Pester v4 if you need it.
-- `-Output`/`-Show` reduced to `None`, `Normal`, `Detailed`, `Diagnostic`.
-- `-TestName` → `-FullNameFilter`; `-Script` → `-Path` (paths only); `-PesterOption` removed.
-
----
-
-## v4 → v5 checklist
-
-- [ ] Suite runs green on v4 first (baseline).
-- [ ] File import moved into `BeforeAll`; `$MyInvocation.MyCommand.Path` replaced with
-      `$PSScriptRoot`/`$PSCommandPath`.
-- [ ] No loose code in `Describe`/`Context` bodies or at file top-level; test-generating code moved
-      to `BeforeDiscovery`.
-- [ ] `foreach`-generated tests converted to `-ForEach`; per-item data passed via `-ForEach`/`-TestCases`.
-- [ ] `-Skip:` conditions don't depend on `BeforeAll` variables.
-- [ ] `Should -Throw` messages use `-like` wildcards (`*...*`).
-- [ ] Mocks defined in the right scope; `Assert-VerifiableMocks` → `Should -InvokeVerifiable`;
-      `InModuleScope` removed from around `Describe`/`It` in favor of `-ModuleName`.
-- [ ] `Invoke-Pester` call converted to Simple params or `New-PesterConfiguration`.
-- [ ] Suite green on v5 with `-Output Detailed`; diff reviewed; committed.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/pester-migration/references/v5-to-v6.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pester-migration/references/v5-to-v6.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pester-migration/references/v5-to-v6.md
-- **SHA256_FINGERPRINT**: `0daa5a96e97112a84cd04dbfec93a5510163b7c3cab45c28fea8fb4c818e7d40`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.488279+00:00
----
-
-# Migrating Pester v5 → v6
-
-Pester 6 builds on v5 and is **largely backwards-compatible** — most v5 suites run on v6 with no
-changes, and your existing `Should -Be` assertions keep working. The work is fixing a handful of
-previously-deprecated behaviors that now throw. This is a low-to-medium effort jump.
-
-Official guide: https://pester.dev/docs/migrations/v5-to-v6
-
----
-
-## Quick upgrade checklist
-
-For most suites this is low risk. Run through these, then read the details for anything that bites:
-
-1. Run on **Windows PowerShell 5.1** or **PowerShell 7.4+** (older PS is dropped).
-2. Check any `-ForEach`/`-TestCases` that can be empty — it now **throws** unless you add
-   `-AllowNullOrEmptyForEach`.
-3. Remove duplicate `BeforeAll`/`BeforeEach`/`AfterAll`/`AfterEach` in the same block.
-4. Replace `Assert-MockCalled` / `Assert-VerifiableMock` with `Should -Invoke` /
-   `Should -InvokeVerifiable`.
-5. Add a default `Mock` where some calls don't match a `-ParameterFilter` — mocks no longer fall
-   through to the real command.
-6. If you call `Invoke-Pester` with v4-style params (`-Script`, `-OutputFile`, ...), switch to
-   `New-PesterConfiguration`.
-
----
-
-## Breaking changes (symptom → fix)
-
-### PowerShell 5.1 and 7.4+ only
-PowerShell 3, 4, 6, and early/unsupported 7 are dropped (all out of support from Microsoft), which
-let Pester move its C# to .NET 8 (net462 for Windows PowerShell 5.1).
-
-- **Symptom:** Pester won't import on an older PowerShell.
-- **Fix:** Update your machines and CI agents to Windows PowerShell 5.1 or PowerShell 7.4+.
-
-### Discovery and Run now happen per file
-In v5 the run had two global phases: discover **every** file, then run every file. In v6 the unit
-of work is a single file — Pester discovers a file and runs it before moving to the next. This is
-what enables the experimental parallel runner, and serial runs follow the same model.
-
-- **Symptom:** a file that relied on *another* file's discovery-time side effect fails — e.g. a
-  module imported at the top of one file, a global variable, a changed working directory, or
-  `-ForEach` data defined in a different file.
-- **Fix:** make each test file self-contained. Do discovery-time setup in `BeforeDiscovery`, and
-  import the modules the file needs in its own `BeforeAll`. For setup every file needs, use
-  `Run.BeforeContainer` (config) or a `Pester.BeforeContainer.ps1` at the repo root.
-
-```powershell
-BeforeDiscovery {
-    $cases = Get-Content "$PSScriptRoot/cases.json" | ConvertFrom-Json
-}
-Describe 'MyModule' {
-    BeforeAll { Import-Module "$PSScriptRoot/MyModule.psm1" }
-    It 'handles <Name>' -ForEach $cases { Invoke-Thing $Name | Should -Be 'ok' }
-}
-```
-
-On-screen output also changes: one `Running tests from N files.` banner, per-file results, then a
-single grand total. The old `Starting discovery in N files.` / `Discovery found X tests` framing is
-gone for a normal run. The parallel runner (`Run.Parallel`) keeps the same result object with a few
-edge cases — see https://pester.dev/docs/usage/result-object#parallel-runner-edge-cases.
-
-### Empty or `$null` `-ForEach` throws
-`-ForEach` (or `-TestCases`) given `$null` or `@()` now throws instead of silently skipping. This
-catches the common bug of pointing `-ForEach` at a variable that wasn't defined in
-`BeforeDiscovery`, or external data that failed to load.
-
-- **Symptom:**
-  ```
-  Value can not be null or empty array. If this is expected, use -AllowNullOrEmptyForEach
-  on this Describe, or set the Run.FailOnNullOrEmptyForEach configuration option to $false ...
-  ```
-- **Fix:** when the data can legitimately be empty, allow it on that specific block/test:
-  ```powershell
-  Describe 'Optional cases' -ForEach $cases -AllowNullOrEmptyForEach {
-      It 'runs only when there is data' { }
-  }
-  ```
-  You *can* disable the check for the whole run with `Run.FailOnNullOrEmptyForEach = $false`, but
-  that brings back the silent skipping it's meant to catch — prefer fixing the data or using
-  `-AllowNullOrEmptyForEach` where empty is genuinely expected.
-
-### Duplicate setup/teardown blocks throw
-A block may have only one of each `BeforeAll`/`BeforeEach`/`AfterAll`/`AfterEach`. Two of the same
-(a common copy-paste bug) was silently allowed in v5; v6 throws.
-
-- **Symptom:** `BeforeAll is already defined in this block. Each block can only have one BeforeAll.`
-- **Fix:** combine them into one block:
-  ```powershell
-  Describe 'd' {
-      BeforeAll {
-          $a = 1
-          $b = 2   # was a second BeforeAll
-      }
-  }
-  ```
-
-### Test names evaluate `<...>` templates as expressions
-In v6 the content of every `<...>` token in a `Describe`/`Context`/`It` name is evaluated as a
-PowerShell expression in the test's run scope (current `-ForEach` item and its properties, in-scope
-variables, arithmetic, method calls). Everything outside `<...>` is kept literal. In v5 only simple
-data/variable/property references were substituted.
-
-- **Symptom:** a name containing expression-like content inside `<...>` that used to render
-  literally now evaluates.
-  ```powershell
-  # v5 renders literally: "adds up to <($a + $b)>"; v6 evaluates: "adds up to 3"
-  It 'adds up to <($a + $b)>' -ForEach @(@{ a = 1; b = 2 }) { }
-  ```
-- **Fix (to keep the literal text):** escape the leading `<` with a backtick:
-  ```powershell
-  It 'adds up to `<($a + $b)`>' -ForEach @(@{ a = 1; b = 2 }) { }
-  ```
-
-### `Assert-MockCalled` and `Assert-VerifiableMock` removed
-Deprecated in v5, removed in v6.
-
-- **Symptom:** `The term 'Assert-MockCalled' is not recognized ...`
-- **Fix:**
-  ```powershell
-  # Assert-MockCalled     -> Should -Invoke
-  # Assert-VerifiableMock -> Should -InvokeVerifiable
-  Should -Invoke Get-Thing -Times 1 -Exactly
-  Should -InvokeVerifiable
-  ```
-
-### Mocks no longer fall through to the real command
-In v5, a call to a mocked command that matched none of your `-ParameterFilter` mocks quietly ran
-the **real** command. v6 removes that implicit fall-through.
-
-- **Symptom:**
-  ```
-  No mock for command 'Get-Thing' matched the call: none of the parameter filters matched,
-  and there is no default mock to fall back to. Add a default mock ...
-  ```
-- **Fix:** add a default mock (no `-ParameterFilter`) for the unfiltered calls, or widen a filter:
-  ```powershell
-  Mock Get-Thing -MockWith { 'default' }                                # everything else
-  Mock Get-Thing -ParameterFilter { $Name -eq 'a' } -MockWith { 'a' }   # special case
-  ```
-
-### `Set-ItResult -Pending` removed
-`Pending` was never fully implemented in v5 and is gone.
-
-- **Symptom:** `Parameter set cannot be resolved using the specified named parameters.`
-- **Fix:** use `-Inconclusive` or `-Skipped`, or mark the test with `It ... -Skip`:
-  ```powershell
-  Set-ItResult -Inconclusive -Because 'not implemented yet'
-  ```
-
-### Code coverage uses the Profiler tracer by default
-Coverage no longer sets a breakpoint on every command; it uses the Profiler's tracer, which is much
-faster on large code bases. `CodeCoverage.UseBreakpoints` is no longer experimental and defaults to
-`$false`.
-
-- **Symptom:** coverage numbers differ from v5 and you want the old behavior.
-- **Fix:** `$config.CodeCoverage.UseBreakpoints = $true`.
-
-### `CodeCoverage.OutputFormat = 'CoverageGutters'` removed
-All coverage output is now relative to the repo root (`Run.RepoRoot`, found from the `.git`
-directory), so plain `JaCoCo` already works with the Coverage Gutters extension.
-
-- **Symptom:** setting `OutputFormat` to `'CoverageGutters'` throws an invalid-value error.
-- **Fix:** use `JaCoCo` (default) or `Cobertura`.
-
-### `Invoke-Pester` legacy (v4) parameters removed
-Only the **Simple** set (`-Path`, `-Output`, `-Container`, `-Tag`, ...) and the **Advanced** set
-(`-Configuration`) remain. The v4-style parameter set is gone.
-
-- **Symptom:** calls like `Invoke-Pester -Script ... -OutputFile ... -OutputFormat ... -EnableExit
-  -CodeCoverage ...` fail with a parameter-binding error.
-- **Fix:** use a configuration object (the full parameter→config map is in the
-  "`Invoke-Pester` parameters → `New-PesterConfiguration`" section of [v4-to-v5.md](v4-to-v5.md)):
-  ```powershell
-  $config = New-PesterConfiguration
-  $config.Run.Path = './tests'
-  $config.Run.Exit = $true
-  $config.TestResult.Enabled  = $true
-  $config.TestResult.OutputPath = 'result.xml'
-  $config.TestResult.OutputFormat = 'NUnitXml'
-  $config.CodeCoverage.Enabled = $true
-  $config.CodeCoverage.Path = './src'
-  Invoke-Pester -Configuration $config
-  ```
-
-> Config convenience in v6: setting **any** non-default option in the `TestResult` or
-> `CodeCoverage` section auto-enables that section, so you no longer have to set `.Enabled = $true`
-> separately for a report to be written.
-
----
-
-## New `Should-*` assertions — optional, NOT part of upgrading
-
-v6 adds a new family of assertions — `Should-Be`, `Should-Throw`, `Should-Invoke`, and ~40 more
-(note the hyphen: `Should-Be`, a distinct command, vs. the classic `Should -Be`) — with clearer
-failure messages. **You do not need to touch your existing `Should -Be` assertions to upgrade**;
-they keep working. Treat any `Should -Be` → `Should-Be` rewrite as a separate, later effort, not
-part of this migration. Reference: https://pester.dev/docs/commands/Should-Be.
-
-If you do try them: the new assertions take the actual value from the pipeline or `-Actual`. The
-pipeline unwraps input (so `@(1)` becomes `1`, `@()` becomes `$null`, and a collection is
-re-collected as `[object[]]`, losing types like `[int[]]`). Use `-Actual` when you need the exact
-value or concrete collection type.
-
----
-
-## v5 → v6 checklist
-
-- [ ] Suite runs green on v5 first (baseline).
-- [ ] Running on Windows PowerShell 5.1 or PowerShell 7.4+.
-- [ ] `-ForEach`/`-TestCases` that can be empty marked `-AllowNullOrEmptyForEach` (or data fixed).
-- [ ] Duplicate `Before*`/`After*` blocks combined.
-- [ ] `Assert-MockCalled` → `Should -Invoke`; `Assert-VerifiableMock` → `Should -InvokeVerifiable`.
-- [ ] Default `Mock` added wherever calls can miss every `-ParameterFilter`.
-- [ ] `Set-ItResult -Pending` → `-Inconclusive`/`-Skipped`.
-- [ ] `<...>` test-name templates that should stay literal are backtick-escaped.
-- [ ] Each test file is self-contained (no reliance on another file's discovery-time state).
-- [ ] `Invoke-Pester` legacy params → `New-PesterConfiguration`.
-- [ ] Coverage `OutputFormat` is `JaCoCo`/`Cobertura`; `UseBreakpoints` set only if old numbers needed.
-- [ ] Suite green on v6; diff reviewed; committed.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/pester-should-migration/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pester-should-migration/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pester-should-migration/SKILL.md
-- **SHA256_FINGERPRINT**: `bc925762d3c73479de12f222c0d57d23fe0b55c66026a86d7beb658f08e73a34`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.451801+00:00
----
-
-**description**: Experimental (preview) Pester skill for migrating classic Should -Be (v5) assertion syntax to the new Should-* (v6) assertions (note the hyphen, no space), e.g. `Should -Be` -> `Should-Be`, `Should -Not -Be` -> `Should-NotBe`. Tracks Pester 6, which is still a release candidate, so this guidance may change; verified against Pester 6.0.0-rc2. Use when converting Pester v5 assertions to Pester v6 Should-* operators, modernizing a Pester test suite, or when a user asks to migrate, convert, or rewrite `Should -...` calls in .Tests.ps1 / PowerShell files.
-
-# Pester `Should -*` → `Should-*` Migration
-
-Convert classic Pester v5 assertions (`Should -Be`, space then parameter) to the
-new Pester v6 `Should-*` assertions (`Should-Be`, hyphen, no space).
-
-> **Status: experimental / preview.** Verified against Pester 6.0.0-rc2. The classic
-> `Should -Be` style still works in v6, so migrate incrementally and keep the suite green.
-
-> **Companion skill.** This skill covers the *optional* move to the new `Should-*` operators.
-> To upgrade a suite across major Pester versions (v3→v4→v5→v6 — the runtime, mocks, and config),
-> use the separate **pester-migration** skill. In v6 the classic `Should -Be` keeps working, so
-> adopting `Should-*` is independent of any version bump.
-
-## When to Use
-
-- Modernizing a Pester suite to the v6 `Should-*` assertions.
-- A user asks to migrate / convert / rewrite `Should -...` calls.
-- You want clearer, type-aware failure messages from the new assertions.
-
-## Know This First
-
-- **Both syntaxes work side by side in Pester v6.** Migration is optional and can
-  be done one test (or one file) at a time. Nothing breaks if you leave some classic.
-- **Requires Pester v6+.** The `Should-*` commands do not exist in v5.
-- **Negation is a separate command**, not a `-Not` switch: `Should -Not -Be` →
-  `Should-NotBe`. There is no `-Not` parameter on the new assertions.
-- **The actual value still comes from the pipeline** (`$x | Should-Be 1`) or from
-  `-Actual` (`Should-Be -Actual $x -Expected 1`). `-Because` carries over unchanged.
-- **Most renames are mechanical**, but several have behavior changes you must check
-  by hand — see [Gotchas](#step-3--check-the-behavioral-gotchas-do-not-skip).
-
-## Procedure
-
-### Step 1 — Find the classic assertions
-
-Search the target for the classic space-separated syntax (the tell is `Should -`,
-or `Should` followed by `-Not`):
-
-```
-Should -          # any classic operator
-Should -Not -     # negated classic operator
-Assert-MockCalled # also removed in v6 -> Should-Invoke
-```
-
-Limit the scope to PowerShell test files (`*.Tests.ps1`, `*.ps1`).
-
-### Step 2 — Apply the mapping
-
-Most-used conversions (full list in [references/assertion-map.md](references/assertion-map.md)):
-
-| Classic (v5) | New (v6) |
-|---|---|
-| `$x \| Should -Be 1` | `$x \| Should-Be 1` |
-| `$x \| Should -Not -Be 1` | `$x \| Should-NotBe 1` |
-| `$x \| Should -BeExactly 'A'` | `$x \| Should-BeString 'A' -CaseSensitive` |
-| `$x \| Should -BeGreaterOrEqual 2` | `$x \| Should-BeGreaterThanOrEqual 2` |
-| `$x \| Should -BeLessOrEqual 2` | `$x \| Should-BeLessThanOrEqual 2` |
-| `$x \| Should -BeLike 'a*'` | `$x \| Should-BeLikeString 'a*'` |
-| `$x \| Should -Match 're'` | `$x \| Should-MatchString 're'` |
-| `$x \| Should -BeOfType [int]` | `$x \| Should-HaveType ([int])` |
-| `$x \| Should -BeNullOrEmpty` | depends — see gotchas (no single equivalent) |
-| `$c \| Should -HaveCount 3` | `$c \| Should-BeCollection -Count 3` |
-| `$c \| Should -Contain 2` | `$c \| Should-ContainCollection 2` |
-| `{ ... } \| Should -Throw 'msg'` | `{ ... } \| Should-Throw -ExceptionMessage 'msg'` |
-| `Should -Invoke Get-Thing` | `Should-Invoke Get-Thing` |
-| `Should -InvokeVerifiable` | `Should-Invoke -Verifiable` |
-
-### Step 3 — Check the behavioral gotchas (do NOT skip)
-
-These do **not** translate by a plain rename. Read each before converting:
-
-1. **Case sensitivity.** Classic `Should -Be` is case-insensitive on strings; so is
-   `Should-Be`. But classic `Should -BeExactly` (case-sensitive) has **no** plain
-   equivalent — use `Should-BeString -CaseSensitive`. (`Should-Be` is never
-   case-sensitive.) Same pattern for `BeLikeExactly` → `Should-BeLikeString -CaseSensitive`
-   and `MatchExactly` → `Should-MatchString -CaseSensitive`.
-2. **Truthy vs. true.** Classic `Should -BeTrue` / `-BeFalse` accept any *truthy* /
-   *falsy* value (`1`, `'x'`, `0`, `''`, `$null`, `@()`). The new `Should-BeTrue` /
-   `Should-BeFalse` are **strict** (exactly `$true` / `$false`). To preserve the old
-   loose behavior use `Should-BeTruthy` / `Should-BeFalsy`. Only use the strict ones
-   when the value really is a boolean.
-3. **`BeNullOrEmpty` has no single equivalent.** Pick by intent: `$null` →
-   `Should-BeNull`; empty string → `Should-BeEmptyString`; empty collection →
-   `Should-BeCollection -Count 0`; broad "falsy" → `Should-BeFalsy`. The negation
-   `Should -Not -BeNullOrEmpty` similarly splits into `Should-NotBeNull` /
-   `Should-NotBeEmptyString` / `Should-NotBeWhiteSpaceString`.
-4. **Collections.** Classic `Should -Be` also compares arrays; the new `Should-Be` is
-   a *value* assertion and **errors** if `-Expected` is a collection ("You provided a
-   collection to the -Expected parameter"). Use `Should-BeCollection` to compare arrays.
-   `Should -Contain` (single-item membership) → `Should-ContainCollection`. The new
-   command also takes a **collection** of expected items and checks they are all present,
-   in the right order (`1, 2, 3 | Should-ContainCollection @(1, 2)`). For exact,
-   whole-collection equality use `Should-BeCollection` instead.
-5. **Pipeline unwrapping.** The pipeline unwraps input: a value assertion sees `@(1)`
-   as `1` and `@()` as `$null`, and a typed collection (`[int[]]`) is re-collected as
-   `[object[]]`. When the exact value or concrete collection type matters (e.g.
-   `Should-HaveType`), pass it with `-Actual` instead of piping.
-6. **No `Should-*` equivalent.** `Should -Exist` and the `Should -FileContentMatch*`
-   family have no new counterpart. Either keep the classic assertion, or rewrite with
-   PowerShell: `Test-Path $p | Should-BeTrue`, `(Get-Content $p -Raw) | Should-MatchString 're'`.
-7. **`Should -BeIn` direction.** No `Should-BeIn`. Reverse the operands:
-   `$value | Should -BeIn $collection` → `$collection | Should-ContainCollection $value`
-   (note the actual/expected swap), or keep the classic form.
-
-### Step 4 — Verify
-
-Run the suite and confirm it's still green — the new messages differ, but passes
-must stay passes:
-
-```powershell
-Invoke-Pester -Path ./tests
-```
-
-If a converted assertion newly fails, re-check the gotchas above (most often #2
-truthy/falsy, #3 null-or-empty, or #4 collections).
-
-### Step 5 — (Optional) Enforce the new style
-
-Once a suite is fully migrated, switch off the classic syntax so it can't creep back:
-
-```powershell
-$config = New-PesterConfiguration
-$config.Should.DisableV5 = $true
-```
-
-With this set, any remaining `Should -Be` throws and points at the `Should-Be` form.
-
-## Output
-
-Summarize what changed: files touched, count of assertions converted, any classic
-assertions intentionally left (e.g. `Should -Exist`), and any conversions that need
-a human decision (truthy/falsy, null-or-empty, collection semantics).
-
-## Reference
-
-- [references/assertion-map.md](references/assertion-map.md) — full operator-by-operator
-  table with before/after examples and workarounds.
-- Live command reference: `https://pester.dev/docs/commands/Should-Be` (swap in any
-  `Should-*` name) for exact parameters and examples.
-- Concepts: `https://pester.dev/docs/assertions/should-command` (value vs. collection
-  assertions, pipeline vs. `-Actual`).
-- v5→v6 upgrade guide: `https://pester.dev/docs/migrations/v5-to-v6`.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/pester-should-migration/references/assertion-map.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pester-should-migration/references/assertion-map.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pester-should-migration/references/assertion-map.md
-- **SHA256_FINGERPRINT**: `5e2a82c979802a35ce3fff274f8c98ed20f6ffc902d2ae4f8510f9c7f6a2d46e`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.374722+00:00
----
-
-# Pester `Should -*` → `Should-*` full assertion map
-
-Complete operator-by-operator mapping from classic Pester v5 assertions to the
-Pester v6 `Should-*` assertions. Every signature here was taken from the Pester v6
-command reference. For the authoritative, always-current parameters and examples,
-open `https://pester.dev/docs/commands/<Name>` (e.g. `.../Should-Be`).
-
-Conventions used below:
-- `$x` = the actual value (piped, or passed with `-Actual`).
-- A plain rename means: change `Should -Operator` to `Should-Operator` and keep the
-  pipeline/arguments. Anything else is called out.
-
----
-
-## Equality / comparison
-
-| Classic v5 | Pester v6 | Notes |
-|---|---|---|
-| `$x \| Should -Be 1` | `$x \| Should-Be 1` | Case-insensitive on strings in both (`-eq` semantics). |
-| `$x \| Should -Not -Be 1` | `$x \| Should-NotBe 1` | Negation is its own command. |
-| `$x \| Should -BeExactly 'A'` | `$x \| Should-BeString 'A' -CaseSensitive` | `Should-Be` is **not** case-sensitive; use `Should-BeString -CaseSensitive`. |
-| `$x \| Should -Not -BeExactly 'A'` | `$x \| Should-NotBeString 'A' -CaseSensitive` | |
-| `$x \| Should -BeGreaterThan 1` | `$x \| Should-BeGreaterThan 1` | Plain rename. |
-| `$x \| Should -BeGreaterOrEqual 1` | `$x \| Should-BeGreaterThanOrEqual 1` | **Renamed** (`...ThanOrEqual`). |
-| `$x \| Should -BeLessThan 1` | `$x \| Should-BeLessThan 1` | Plain rename. |
-| `$x \| Should -BeLessOrEqual 1` | `$x \| Should-BeLessThanOrEqual 1` | **Renamed** (`...ThanOrEqual`). |
-
-There is no negated comparison command (e.g. no `Should-NotBeGreaterThan`). Invert
-the logic with the opposite operator (`Should-BeLessThanOrEqual`) when needed.
-
----
-
-## Strings (pattern / regex / whitespace)
-
-| Classic v5 | Pester v6 | Notes |
-|---|---|---|
-| `$x \| Should -BeLike 'a*'` | `$x \| Should-BeLikeString 'a*'` | Wildcard match, case-insensitive default. |
-| `$x \| Should -BeLikeExactly 'a*'` | `$x \| Should-BeLikeString 'a*' -CaseSensitive` | |
-| `$x \| Should -Not -BeLike 'a*'` | `$x \| Should-NotBeLikeString 'a*'` | |
-| `$x \| Should -Match 're'` | `$x \| Should-MatchString 're'` | Regex match, case-insensitive default. |
-| `$x \| Should -MatchExactly 're'` | `$x \| Should-MatchString 're' -CaseSensitive` | |
-| `$x \| Should -Not -Match 're'` | `$x \| Should-NotMatchString 're'` | |
-
-`Should-BeString` also offers `-IgnoreWhitespace` and `-TrimWhitespace`, plus the
-dedicated `Should-BeEmptyString`, `Should-NotBeEmptyString`, and
-`Should-NotBeWhiteSpaceString` for empty/whitespace checks (no v5 equivalents — they
-replace `BeNullOrEmpty`-style checks on strings).
-
----
-
-## Boolean / truthiness
-
-Classic `BeTrue`/`BeFalse` are **truthy/falsy** checks. The new same-named commands
-are **strict** (`$true`/`$false` only). Choose deliberately:
-
-| Classic v5 | Pester v6 (preserve behavior) | Pester v6 (strict bool) |
-|---|---|---|
-| `$x \| Should -BeTrue` | `$x \| Should-BeTruthy` | `$x \| Should-BeTrue` |
-| `$x \| Should -BeFalse` | `$x \| Should-BeFalsy` | `$x \| Should-BeFalse` |
-
-`Should-BeFalsy` passes for `$false`, `0`, `''`, `$null`, `@()`. If the value under
-test is genuinely a boolean, prefer the strict `Should-BeTrue` / `Should-BeFalse`.
-
----
-
-## Null / empty
-
-`Should -BeNullOrEmpty` collapses several checks into one; v6 splits them. Pick by
-what the value actually is:
-
-| Intent | Classic v5 | Pester v6 |
-|---|---|---|
-| value is `$null` | `$x \| Should -BeNullOrEmpty` | `$x \| Should-BeNull` |
-| empty string | `'' \| Should -BeNullOrEmpty` | `'' \| Should-BeEmptyString` |
-| empty collection | `@() \| Should -BeNullOrEmpty` | `@() \| Should-BeCollection -Count 0` |
-| any falsy value | `$x \| Should -BeNullOrEmpty` | `$x \| Should-BeFalsy` |
-| not null | `$x \| Should -Not -BeNullOrEmpty` | `$x \| Should-NotBeNull` |
-| not empty string | `$x \| Should -Not -BeNullOrEmpty` | `$x \| Should-NotBeEmptyString` |
-| not null/empty/whitespace | `$x \| Should -Not -BeNullOrEmpty` | `$x \| Should-NotBeWhiteSpaceString` |
-
-When in doubt and the type is mixed, `Should-BeFalsy` / `Should-NotBeNull` are the
-closest broad equivalents — but a type-specific assertion gives a better message.
-
----
-
-## Type
-
-| Classic v5 | Pester v6 | Notes |
-|---|---|---|
-| `$x \| Should -BeOfType [int]` | `$x \| Should-HaveType ([int])` | |
-| `$x \| Should -BeOfType 'System.Int32'` | `$x \| Should-HaveType ([System.Int32])` | New form needs a **type literal**, not a string type name. |
-| `$x \| Should -Not -BeOfType [int]` | `$x \| Should-NotHaveType ([int])` | |
-
-For a typed collection, pipe-unwrapping turns `[int[]]` into `[object[]]`. Use
-`-Actual` to keep the real type: `Should-HaveType -Actual ([int[]](1,2)) -Expected ([int[]])`.
-
----
-
-## Collections
-
-| Classic v5 | Pester v6 | Notes |
-|---|---|---|
-| `$c \| Should -Be @(1,2,3)` | `$c \| Should-BeCollection @(1,2,3)` | `Should-Be` errors on a collection `-Expected`; use `Should-BeCollection` for arrays. |
-| `$c \| Should -HaveCount 3` | `$c \| Should-BeCollection -Count 3` | |
-| `$c \| Should -Contain 2` | `$c \| Should-ContainCollection 2` | Membership. Pass one item, or a collection (`@(1, 2)`) to require several present, in order. |
-| `$c \| Should -Not -Contain 2` | `$c \| Should-NotContainCollection 2` | |
-| `$v \| Should -BeIn $c` | `$c \| Should-ContainCollection $v` | No `Should-BeIn`; operands swap (actual becomes the collection). |
-
-`Should-ContainCollection` checks that the expected item(s) are present in the actual
-collection, in the right order. Pass a single item (`$c | Should-ContainCollection 2`)
-or a collection to require several at once (`1, 2, 3 | Should-ContainCollection @(1, 2)`).
-For exact, whole-collection equality use `Should-BeCollection`.
-
-New combinator assertions have no v5 equivalent but are handy in migrations:
-`$c | Should-All { $_ | Should-BeGreaterThan 0 }` and `$c | Should-Any { ... }`.
-
----
-
-## Exceptions
-
-| Classic v5 | Pester v6 | Notes |
-|---|---|---|
-| `{ ... } \| Should -Throw` | `{ ... } \| Should-Throw` | Plain rename. |
-| `{ ... } \| Should -Throw 'msg'` | `{ ... } \| Should-Throw -ExceptionMessage 'msg'` | Param **renamed** from `-ExpectedMessage`. `-like` wildcards supported. |
-| `{ ... } \| Should -Throw -ErrorId 'X'` | `{ ... } \| Should-Throw -FullyQualifiedErrorId 'X'` | Param **renamed**. |
-| `{ ... } \| Should -Throw -ExceptionType ([T])` | `{ ... } \| Should-Throw -ExceptionType ([T])` | Same. |
-| `{ ... } \| Should -Not -Throw` | `& { ... }; <no throw assertion needed>` | There is no `Should-NotThrow`; a script block that must not throw simply runs. Assert on its result instead, or keep the classic `Should -Not -Throw`. |
-
-`Should-Throw` adds `-AllowNonTerminatingError` and returns the error record for
-further assertions: `$err = { throw 'boom' } | Should-Throw; $err.Exception.Message | Should-BeString '*boom*'`.
-
----
-
-## Mocks
-
-| Classic v5 | Pester v6 | Notes |
-|---|---|---|
-| `Should -Invoke Get-Thing` | `Should-Invoke Get-Thing` | Plain rename. |
-| `Should -Invoke Get-Thing -Times 2 -Exactly` | `Should-Invoke Get-Thing -Times 2 -Exactly` | Same parameters. |
-| `Should -Invoke Get-Thing -ParameterFilter { ... }` | `Should-Invoke Get-Thing -ParameterFilter { ... }` | Same. |
-| `Should -Not -Invoke Get-Thing` | `Should-NotInvoke Get-Thing` | Separate command. |
-| `Should -InvokeVerifiable` | `Should-Invoke -Verifiable` | Folded into a `-Verifiable` parameter set. |
-
-`Assert-MockCalled` / `Assert-VerifiableMock` were removed in v6 entirely — map them
-to `Should-Invoke` / `Should-Invoke -Verifiable` as well.
-
----
-
-## Command metadata
-
-| Classic v5 | Pester v6 | Notes |
-|---|---|---|
-| `Get-Command f \| Should -HaveParameter X -Mandatory` | `Get-Command f \| Should-HaveParameter X -Mandatory` | Plain rename. |
-| `... \| Should -HaveParameter X -Type String` | `... \| Should-HaveParameter X -Type ([String])` | Prefer a type literal. |
-| `... \| Should -HaveParameter X -DefaultValue 8` | `... \| Should-HaveParameter X -DefaultValue 8` | Same. |
-| `... \| Should -Not -HaveParameter X` | `... \| Should-NotHaveParameter X` | Separate command. |
-
----
-
-## No `Should-*` equivalent (keep classic or rewrite)
-
-These v5 operators have **no** new assertion. Leave them as classic `Should -...`
-(both syntaxes coexist), or rewrite with PowerShell + a new assertion:
-
-| Classic v5 | Workaround in v6 |
-|---|---|
-| `$p \| Should -Exist` | `Test-Path $p \| Should-BeTrue` |
-| `$p \| Should -FileContentMatch 're'` | `(Get-Content $p -Raw) \| Should-MatchString 're'` |
-| `$p \| Should -FileContentMatchExactly 're'` | `(Get-Content $p -Raw) \| Should-MatchString 're' -CaseSensitive` |
-| `$p \| Should -FileContentMatchMultiline 're'` | `(Get-Content $p -Raw) \| Should-MatchString 're'` |
-| `$p \| Should -FileContentMatchMultilineExactly 're'` | `(Get-Content $p -Raw) \| Should-MatchString 're' -CaseSensitive` |
-
-(With `Get-Content -Raw`, `^` and `$` in the regex match the start/end of the whole
-file, matching the multiline operators' behavior.)
-
----
-
-## New v6 assertions with no v5 counterpart
-
-Worth reaching for when migrating; they often replace awkward classic combinations:
-
-- `Should-BeSame` / `Should-NotBeSame` — reference equality (same instance).
-- `Should-BeEquivalent` — recursive, property-by-property object comparison.
-- `Should-BeHashtable` — assert hashtable/ordered dict shape, keys, and count.
-- `Should-BeBefore` / `Should-BeAfter` — `[datetime]` ordering.
-- `Should-BeFasterThan` / `Should-BeSlowerThan` — `[timespan]` / `[scriptblock]` timing.
-- `Should-All` / `Should-Any` — run a filter or nested `Should-*` over every item.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/phoenix-cli/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/phoenix-cli/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/phoenix-cli/SKILL.md
-- **SHA256_FINGERPRINT**: `d1e73dab8c2396fe1f6db7fe06c9171f08f623bbdf1e1b6b4c1594f454ca8ea6`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.364510+00:00
----
-
-**description**: Debug LLM applications using the Phoenix CLI. Fetch traces, analyze errors, structure trace review with open coding and axial coding, inspect datasets, review experiments, query annotation configs, and use the GraphQL API. Use whenever the user is analyzing traces or spans, investigating LLM/agent failures, deciding what to do after instrumenting an app, building failure taxonomies, choosing what evals to write, or asking "what's going wrong", "what kinds of mistakes", or "where do I focus" — even without naming a technique.
-
-# Phoenix CLI
-
-## Invocation
-
-```bash
-px <resource> <action>                          # if installed globally
-npx @arizeai/phoenix-cli <resource> <action>    # no install required
-```
-
-The CLI uses singular resource commands with subcommands like `list` and `get`:
-
-```bash
-px trace list
-px trace get <trace-id>
-px trace annotate <trace-id>
-px trace add-note <trace-id>
-px trace-annotations delete
-px span list
-px span annotate <span-id>
-px span add-note <span-id>
-px span-annotations delete
-px session list
-px session get <session-id>
-px session annotate <session-id>
-px session add-note <session-id>
-px session-annotations delete
-px dataset list
-px dataset get <name>
-px project list
-px project get <name>
-px annotation-config list
-px auth status
-px profile list
-px profile show [name]
-px profile create <name>
-px profile use <name>
-px profile edit <name>
-px profile delete <name>
-```
-
-## Setup
-
-```bash
-export PHOENIX_HOST=http://localhost:6006
-export PHOENIX_PROJECT=my-project
-export PHOENIX_API_KEY=your-api-key  # if auth is enabled
-```
-
-Always use `--format raw --no-progress` when piping to `jq`.
-
-## Quick Reference
-
-| Task | Files |
-| ---- | ----- |
-| Look at sampled traces, spans, or sessions and write specific notes about what went wrong (no taxonomy yet) | [references/open-coding](references/open-coding.md) |
-| Group those notes into a structured failure taxonomy and quantify what matters | [references/axial-coding](references/axial-coding.md) |
-
-Both stages tag every artifact with one shared **coding annotation identifier** (descriptive shape, e.g. `coding-run:chatbot-context-loss-2026-05-06`) so the run is queryable, reversible, and viewable as a unit. Pass `--identifier <value>` explicitly on every `px` call — shell inheritance is unreliable across agent harnesses. Open coding writes notes via `px ... add-note` and records a small local JSONL sidecar at `.px/coding/<sanitized-identifier>.jsonl`; axial coding reads that sidecar as the deterministic handoff and records labels in `.px/coding/<sanitized-identifier>-axial.jsonl`. Pick the identifier once per run (see [references/open-coding.md](references/open-coding.md#coding-annotation-identifier-pick-this-first)), then share the Phoenix UI link from the wrap-up section. Revert is opt-in and runs three identifier-bound DELETEs only after explicit user confirmation.
-
-> **Workflow term vs. server annotation name.** The skill prose calls this value the **coding annotation identifier** (shell-variable hint: `CODING_ANNOTATION_IDENTIFIER`). The server-side annotation NAME used for the UI filter is unchanged — `coding_session_id` — for data compatibility with rows already written by previous runs. Don't try to rename the server-side annotation; treat the asymmetry as load-bearing.
-
-## Workflows
-
-**"What do I do after instrumenting?" / "Where do I focus?" / "What's going wrong?"**
-[open-coding](references/open-coding.md) → [axial-coding](references/axial-coding.md) → build evals for the top categories.
-
-## Reference Categories
-
-| Prefix | Description |
-| ------ | ----------- |
-| `references/open-coding` | Free-form notes against sampled traces, spans, or sessions — reach for it whenever the user wants to make sense of LLM traffic but has no failure categories yet. Includes a unit-of-analysis diagnostic so the workflow runs at the level the failure modes actually live at (trace for stateless single-shot calls, session for multi-turn agents, span for mechanical/in-isolation failures). |
-| `references/axial-coding` | Inductive grouping of notes into a MECE taxonomy with counts — reach for it whenever the user has observations and needs categories or eval targets |
-
-## Auth
-
-```bash
-px auth status                                # check connection and authentication
-px auth status --endpoint http://other:6006   # check a specific endpoint
-px auth status --profile staging              # check a named profile's connection
-```
-
-## Profiles
-
-Named profiles let you switch between multiple Phoenix instances (local, staging, cloud) without juggling environment variables. Profiles are stored in `~/.px/settings.json` (or `$XDG_CONFIG_HOME/px/settings.json`).
-
-Configuration priority (highest to lowest): CLI flags > env vars > active profile > built-in defaults.
-
-```bash
-px profile list                              # list all profiles (shows active profile)
-px profile show                              # show the active profile's settings
-px profile show staging                      # show a named profile's settings
-px profile create prod --endpoint https://app.phoenix.arize.com --api-key <key> --activate
-px profile create local --endpoint http://localhost:6006 --project my-app
-px profile use prod                          # switch the active profile
-px profile edit prod                         # open profile JSON in $EDITOR (validates on save)
-px profile delete prod --yes                 # delete a profile (--yes skips confirmation)
-```
-
-Use `--profile <name>` on any command to target a specific profile without changing the active one:
-
-```bash
-px trace list --profile staging --limit 10 --format raw --no-progress | jq .
-px auth status --profile prod
-```
-
-`px profile create` options: `--endpoint <url>`, `--project <name>`, `--api-key <key>`, `--header <key=value>` (repeatable), `--activate`.
-
-## Projects
-
-```bash
-px project list                                            # list all projects (table view)
-px project list --format raw --no-progress | jq '.[].name' # project names as JSON
-px project get my-project --format raw --no-progress       # single record by exact name
-px project get my-project --format raw --no-progress | jq -r '.id'  # extract project id
-```
-
-`project get` exits with `ExitCode.FAILURE` (1) on a name miss and writes a `StructuredError` `{error, code: "FAILURE", hint}` to stderr in `--format json|raw`.
-
-## Traces
-
-```bash
-px trace list --limit 20 --format raw --no-progress | jq .
-px trace list --last-n-minutes 60 --limit 20 --format raw --no-progress | jq '.[] | select(.status == "ERROR")'
-px trace list --since 2025-01-15T00:00:00Z --limit 50 --format raw --no-progress | jq .
-px trace list --format raw --no-progress | jq 'sort_by(-.duration) | .[0:5]'
-px trace list --include-notes --format raw --no-progress | jq '.[].notes'
-px trace get <trace-id> --format raw | jq .
-px trace get <trace-id> --format raw | jq '.spans[] | select(.status_code != "OK")'
-px trace get <trace-id> --include-notes --format raw | jq '.notes'
-px trace annotate <trace-id> --name reviewer --label pass
-px trace annotate <trace-id> --name reviewer --score 0.9 --format raw --no-progress
-px trace annotate <trace-id> --name reviewer --label pass --identifier "<coding-annotation-id>"  # tag with a coding annotation identifier
-px trace add-note <trace-id> --text "needs follow-up"
-px trace add-note <trace-id> --text "needs follow-up" --identifier "<coding-annotation-id>"  # tag + upsert on identifier
-px trace-annotations delete --identifier "<coding-annotation-id>" --all -y            # nuke every annotation tied to this coding annotation identifier
-```
-
-`px <entity>-annotations delete` requires `--all` or both `--start-time` and `--end-time` and emits `{deleted: true, target, filter}` on success.
-
-### Trace JSON shape
-
-```
-Trace
-  traceId, status ("OK"|"ERROR"), duration (ms), startTime, endTime
-  annotations[] (with --include-annotations, excludes note)
-    name, result { score, label, explanation }
-  notes[] (with --include-notes)
-    name="note", result { explanation }
-  rootSpan  — top-level span (parent_id: null)
-  spans[]
-    name, span_kind ("LLM"|"CHAIN"|"TOOL"|"RETRIEVER"|"EMBEDDING"|"AGENT"|"RERANKER"|"GUARDRAIL"|"EVALUATOR"|"UNKNOWN")
-    status_code ("OK"|"ERROR"|"UNSET"), parent_id, context.span_id
-    notes[] (with --include-notes)
-      name="note", result { explanation }
-    attributes
-      input.value, output.value          — raw input/output
-      llm.model_name, llm.provider
-      llm.token_count.prompt/completion/total
-      llm.token_count.prompt_details.cache_read
-      llm.token_count.completion_details.reasoning
-      llm.input_messages.{N}.message.role/content
-      llm.output_messages.{N}.message.role/content
-      llm.invocation_parameters          — JSON string (temperature, etc.)
-      exception.message                  — set if span errored
-```
-
-## Spans
-
-```bash
-px span list --limit 20                                    # recent spans (table view)
-px span list --last-n-minutes 60 --limit 50                # spans from last hour
-px span list --since 2025-01-15T00:00:00Z --limit 50       # spans since a timestamp
-px span list --span-kind LLM --limit 10                    # only LLM spans
-px span list --status-code ERROR --limit 20                # only errored spans
-px span list --name chat_completion --limit 10             # filter by span name
-px span list --trace-id <id> --format raw --no-progress | jq .   # all spans for a trace
-px span list --parent-id null --limit 10                   # only root spans
-px span list --parent-id <span-id> --limit 10              # only children of a span
-px span list --include-annotations --limit 10              # include annotation scores
-px span list --include-notes --limit 10                    # include span notes
-px span list --attribute llm.model_name:gpt-4 --limit 10  # filter by string attribute
-px span list --attribute llm.token_count.total:500 --limit 10  # filter by numeric attribute
-px span list --attribute 'user.id:"12345"' --limit 10     # force string match for numeric-looking value
-px span list --attribute session.id:sess:abc:123 --limit 20  # colon in value OK (split on first colon only)
-px span list --attribute llm.model_name:gpt-4 --attribute session.id:abc --limit 10  # AND multiple filters
-px span list output.json --limit 100                       # save to JSON file
-px span list --format raw --no-progress | jq '.[] | select(.status_code == "ERROR")'
-px span annotate <span-id> --name reviewer --label pass
-px span annotate <span-id> --name checker --score 1 --annotator-kind CODE
-px span annotate <span-id> --name reviewer --label pass --identifier "<coding-annotation-id>"  # tag with a coding annotation identifier
-px span add-note <span-id> --text "verified by agent"
-px span add-note <span-id> --text "verified by agent" --identifier "<coding-annotation-id>"  # tag + upsert on identifier
-px span-annotations delete --identifier "<coding-annotation-id>" --all -y           # nuke every annotation tied to this coding annotation identifier
-```
-
-### Span JSON shape
-
-```
-Span
-  name, span_kind ("LLM"|"CHAIN"|"TOOL"|"RETRIEVER"|"EMBEDDING"|"AGENT"|"RERANKER"|"GUARDRAIL"|"EVALUATOR"|"UNKNOWN")
-  status_code ("OK"|"ERROR"|"UNSET"), status_message
-  context.span_id, context.trace_id, parent_id
-  start_time, end_time
-  attributes
-    input.value, output.value          — raw input/output
-    llm.model_name, llm.provider
-    llm.token_count.prompt/completion/total
-    llm.input_messages.{N}.message.role/content
-    llm.output_messages.{N}.message.role/content
-    llm.invocation_parameters          — JSON string (temperature, etc.)
-    exception.message                  — set if span errored
-  annotations[] (with --include-annotations, excludes note)
-    name, result { score, label, explanation }
-  notes[] (with --include-notes)
-    name="note", result { explanation }
-```
-
-## Sessions
-
-```bash
-px session list --limit 10 --format raw --no-progress | jq .
-px session list --order asc --format raw --no-progress | jq '.[].session_id'
-px session list --include-annotations --include-notes --format raw --no-progress | jq '.[].notes'
-px session get <session-id> --format raw | jq .
-px session get <session-id> --include-annotations --format raw | jq '.session.annotations'
-px session get <session-id> --include-notes --format raw | jq '.session.notes'
-px session annotate <session-id> --name reviewer --label pass
-px session annotate <session-id> --name reviewer --score 0.9 --format raw --no-progress
-px session annotate <session-id> --name reviewer --label pass --identifier "<coding-annotation-id>"  # tag with a coding annotation identifier
-px session add-note <session-id> --text "verified by agent"
-px session add-note <session-id> --text "verified by agent" --identifier "<coding-annotation-id>"  # tag + upsert on identifier
-px session-annotations delete --identifier "<coding-annotation-id>" --all -y              # nuke every annotation tied to this coding annotation identifier
-```
-
-### Session JSON shape
-
-```
-SessionData
-  id, session_id, project_id
-  start_time, end_time
-  token_count_prompt, token_count_completion, token_count_total  — cumulative across all LLM spans in the session (int, default 0)
-  annotations[] (with --include-annotations, excludes note)
-    name, result { score, label, explanation }
-  notes[] (with --include-notes)
-    name="note", result { explanation }
-  traces[]
-    id, trace_id, start_time, end_time
-```
-
-## Datasets / Experiments / Prompts
-
-```bash
-px dataset list --format raw --no-progress | jq '.[].name'
-px dataset get <name> --format raw | jq '.examples[] | {input, output: .expected_output}'
-px dataset get <name> --split train --format raw | jq .    # filter by split
-px dataset get <name> --version <version-id> --format raw | jq .
-px experiment list --dataset <name> --format raw --no-progress | jq '.[] | {id, name, failed_run_count}'
-px experiment get <id> --format raw --no-progress | jq '.[] | select(.error != null) | {input, error}'
-px prompt list --format raw --no-progress | jq '.[].name'
-px prompt get <name> --format text --no-progress   # plain text, ideal for piping to AI
-```
-
-## Annotation Configs
-
-```bash
-px annotation-config list                                           # list all configs (table view)
-px annotation-config list --format raw --no-progress | jq '.[].name' # config names as JSON
-```
-
-## GraphQL
-
-For ad-hoc queries not covered by the commands above. Output is `{"data": {...}}`.
-
-```bash
-px api graphql '{ projectCount datasetCount promptCount evaluatorCount }'
-px api graphql '{ projects { edges { node { name traceCount tokenCountTotal } } } }' | jq '.data.projects.edges[].node'
-px api graphql '{ datasets { edges { node { name exampleCount experimentCount } } } }' | jq '.data.datasets.edges[].node'
-px api graphql '{ evaluators { edges { node { name kind } } } }' | jq '.data.evaluators.edges[].node'
-
-# Introspect any type
-px api graphql '{ __type(name: "Project") { fields { name type { name } } } }' | jq '.data.__type.fields[]'
-```
-
-Key root fields: `projects`, `datasets`, `prompts`, `evaluators`, `projectCount`, `datasetCount`, `promptCount`, `evaluatorCount`, `viewer`.
-
-## Docs
-
-Download Phoenix documentation markdown for local use by coding agents.
-
-```bash
-px docs fetch                                # fetch default workflow docs to .px/docs
-px docs fetch --workflow tracing             # fetch only tracing docs
-px docs fetch --workflow tracing --workflow evaluation
-px docs fetch --dry-run                      # preview what would be downloaded
-px docs fetch --refresh                      # clear .px/docs and re-download
-px docs fetch --output-dir ./my-docs         # custom output directory
-```
-
-Key options: `--workflow` (repeatable, values: `tracing`, `evaluation`, `datasets`, `prompts`, `integrations`, `sdk`, `self-hosting`, `all`), `--dry-run`, `--refresh`, `--output-dir` (default `.px/docs`), `--workers` (default 10).

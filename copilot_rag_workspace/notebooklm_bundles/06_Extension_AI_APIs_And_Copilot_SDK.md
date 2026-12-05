@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 06_Extension_AI_APIs_And_Copilot_SDK
-- **Generado (UTC)**: 2026-12-02T10:26:58.361212+00:00
-- **Total Palabras**: 125,841 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-05T06:51:59.370490+00:00
+- **Total Palabras**: 125,522 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -25224,8 +25224,8 @@ declare module 'vscode' {
 # DOCUMENT_SOURCE: microsoft_vscode::src/vscode-dts/vscode.proposed.mcpServerDefinitions.d.ts
 - **CANONICAL_URL**: https://github.com/microsoft/vscode/blob/main/src/vscode-dts/vscode.proposed.mcpServerDefinitions.d.ts
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode/main/src/vscode-dts/vscode.proposed.mcpServerDefinitions.d.ts
-- **SHA256_FINGERPRINT**: `0baa019ee3b39a785fa07e453eda08dfa1c58b64001fb88bf36d2e9a8f72d214`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:44:58.049836+00:00
+- **SHA256_FINGERPRINT**: `87b1be72511e98c1894f2c28321545ea067e31df797aaaec56fc52c8e851e3fa`
+- **LAST_VERIFIED_UTC**: 2026-12-05T06:51:55.123006+00:00
 ---
 
 # VS Code Proposed AI API Definition: `src/vscode-dts/vscode.proposed.mcpServerDefinitions.d.ts`
@@ -25239,41 +25239,6 @@ declare module 'vscode' {
 declare module 'vscode' {
 
 	// https://github.com/microsoft/vscode/issues/288777 @DonJayamanne
-
-	/**
-	 * Represents a single MCP server exposed by the gateway via its own HTTP endpoint.
-	 */
-	export interface McpGatewayServer {
-		/**
-		 * The human-readable label of the MCP server.
-		 */
-		readonly label: string;
-
-		/**
-		 * The address of the HTTP MCP server endpoint.
-		 * External processes can connect to this URI to interact with this MCP server.
-		 */
-		readonly address: Uri;
-	}
-
-	/**
-	 * Represents an MCP gateway that exposes MCP servers via HTTP.
-	 * Each known MCP server gets its own HTTP endpoint. The gateway
-	 * dynamically tracks server additions and removals.
-	 */
-	export interface McpGateway extends Disposable {
-		/**
-		 * The MCP servers currently exposed by the gateway.
-		 * Each server has its own HTTP endpoint address.
-		 */
-		readonly servers: readonly McpGatewayServer[];
-
-		/**
-		 * Event that fires when the set of gateway servers changes.
-		 * This can be due to MCP servers being added, removed, or restarted.
-		 */
-		readonly onDidChangeServers: Event<readonly McpGatewayServer[]>;
-	}
 
 	/**
 	 * Namespace for language model related functionality.
@@ -25295,26 +25260,6 @@ declare module 'vscode' {
 		 * definitions from any source.
 		 */
 		export const onDidChangeMcpServerDefinitions: Event<void>;
-
-		/**
-		 * Starts an MCP gateway that exposes MCP servers via HTTP endpoints.
-		 *
-		 * The gateway creates a localhost HTTP server where each MCP server known
-		 * to the editor gets its own endpoint. External processes (such as CLI-based
-		 * agent loops) can connect to these endpoints to interact with individual
-		 * MCP servers.
-		 *
-		 * The HTTP server is shared among all gateways and is automatically torn down
-		 * when the last gateway is disposed. The gateway dynamically tracks server
-		 * additions and removals via {@link McpGateway.onDidChangeServers}.
-		 *
-		 * @param chatSessionResource Optional chat session resource URI to associate with this
-		 * gateway. When provided, MCP tool calls made through this gateway will be associated
-		 * with the chat session, enabling inline elicitation UI in the chat response.
-		 * @returns A promise that resolves to an {@link McpGateway} if successful,
-		 * or `undefined` if no Node process is available (e.g., in serverless web environments).
-		 */
-		export function startMcpGateway(chatSessionResource?: Uri): Thenable<McpGateway | undefined>;
 	}
 }
 ```
