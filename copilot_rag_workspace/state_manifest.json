@@ -1,6 +1,6 @@
 {
   "schema_version": "2.1",
-  "last_sync_utc": "2026-12-05T06:51:59.379735+00:00",
+  "last_sync_utc": "2026-12-05T20:06:08.945026+00:00",
   "total_documents": 2155,
   "documents": {
     "anthropics_skills::README.md": {
@@ -21558,9 +21558,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-js",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "94f4bc348872a96b3dde1ecd5e0981e90b115400ebc555931b7ebd0319981ba6",
+      "content_sha256": "4e2b710256c959c4d7a7a0e55728f11f6c633bdf5dd6ce2cfde90531a85673cc",
       "word_count": 15638,
-      "last_updated_utc": "2026-12-05T06:51:58.554012+00:00",
+      "last_updated_utc": "2026-12-05T20:06:08.025237+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-js.md"
     },
     "langgraph::changelog-py": {
@@ -21569,9 +21569,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-py",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "94f4bc348872a96b3dde1ecd5e0981e90b115400ebc555931b7ebd0319981ba6",
+      "content_sha256": "4e2b710256c959c4d7a7a0e55728f11f6c633bdf5dd6ce2cfde90531a85673cc",
       "word_count": 15638,
-      "last_updated_utc": "2026-12-05T06:51:58.530153+00:00",
+      "last_updated_utc": "2026-12-05T20:06:07.970195+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-py.md"
     },
     "langgraph::checkpointers": {
@@ -23163,10 +23163,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/chat/common/plugins/AGENTS_PLUGINS.md",
       "canonical_web_url": "https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/chat/common/plugins/AGENTS_PLUGINS.md",
       "bundle_name": "01_Architecture_And_Agent_Harnesses",
-      "git_blob_sha": "a90cc97460ed8f8f435152e666af87fe73862f4f",
-      "content_sha256": "0510411157b5d5bb51aa8f4be2796653af1cfabef919c8cbae7bdd0df91cf4b1",
+      "git_blob_sha": "84a244bcd6516f7b834973e8b051627339046de5",
+      "content_sha256": "07d5786c18bb1ed62bb1136a92881066aa074d1d2f7e379ef9ec705a12348e77",
       "word_count": 2874,
-      "last_updated_utc": "2026-12-02T10:26:53.113989+00:00",
+      "last_updated_utc": "2026-12-05T20:06:04.680384+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode__src_vs_workbench_contrib_chat_common_plugins_AGENTS_PLUGINS.md"
     },
     "microsoft_vscode::src/vscode-dts/vscode.proposed.agentEditorComments.d.ts": {
