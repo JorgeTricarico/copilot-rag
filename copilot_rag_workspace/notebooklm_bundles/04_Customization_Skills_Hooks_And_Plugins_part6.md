@@ -1,7 +1,3001 @@
 # COMPENDIO RAG NOTEBOOKLM: 04_Customization_Skills_Hooks_And_Plugins_part6
-- **Generado (UTC)**: 2026-12-05T06:51:59.359427+00:00
-- **Total Palabras**: 109,028 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-07T07:09:52.513097+00:00
+- **Total Palabras**: 131,549 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/threat-model-analyst/references/orchestrator.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/threat-model-analyst/references/orchestrator.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/threat-model-analyst/references/orchestrator.md
+- **SHA256_FINGERPRINT**: `50c8534826fca5597440be46569d9021f1ce18e4b16cb86b926b4cb34f527669`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:51.363164+00:00
+---
+
+# Orchestrator — Threat Model Analysis Workflow
+
+This file contains the complete orchestration logic for performing a threat model analysis.
+It is the primary workflow document for the `/threat-model-analyst` skill.
+
+## ⚡ Context Budget — Read Files Selectively
+
+**Do NOT read all 10 skill files at session start.** Read only what each phase needs. This preserves context window for the actual codebase analysis.
+
+**Phase 1 (context gathering):** Read this file (`orchestrator.md`) + `analysis-principles.md` + `tmt-element-taxonomy.md`
+**Phase 2 (writing reports):** Read the relevant skeleton from `skeletons/` BEFORE writing each file. Read `output-formats.md` + `diagram-conventions.md` for rules — but use the skeleton as the structural template.
+- Before `0.1-architecture.md`: read `skeletons/skeleton-architecture.md`
+- Before `1.1-threatmodel.mmd`: read `skeletons/skeleton-dfd.md`
+- Before `1-threatmodel.md`: read `skeletons/skeleton-threatmodel.md`
+- Before `2-stride-analysis.md`: read `skeletons/skeleton-stride-analysis.md`
+- Before `3-findings.md`: read `skeletons/skeleton-findings.md`
+- Before `0-assessment.md`: read `skeletons/skeleton-assessment.md`
+- Before `threat-inventory.json`: read `skeletons/skeleton-inventory.md`
+- Before `incremental-comparison.html`: read `skeletons/skeleton-incremental-html.md`
+**Phase 3 (verification):** Delegate to a sub-agent and include `verification-checklist.md` in the sub-agent prompt. The sub-agent reads the full checklist with a fresh context window — the parent agent does NOT need to read it.
+
+**Key principle:** Sub-agents get fresh context windows. Delegate verification and JSON generation to sub-agents rather than keeping everything in the parent context.
+
+---
+
+## ✅ Mandatory Rules — READ BEFORE STARTING
+
+These are the required behaviors for every threat model report. Follow each rule exactly:
+
+1. Organize findings by **Exploitability Tier** (Tier 1/2/3), never by severity level
+2. Split each component's STRIDE table into Tier 1, Tier 2, Tier 3 sub-sections
+3. Include `Exploitability Tier` and `Remediation Effort` on every finding — both are MANDATORY
+4. STRIDE summary table MUST include T1, T2, T3 columns
+4b. **STRIDE + Abuse Cases categories are exactly:** **S**poofing, **T**ampering, **R**epudiation, **I**nformation Disclosure, **D**enial of Service, **E**levation of Privilege, **A**buse (business logic abuse, workflow manipulation, feature misuse — an extension to standard STRIDE covering misuse of legitimate features). The A is ALWAYS "Abuse" — NEVER "AI Safety", "Authorization", or any other interpretation. Authorization issues belong under E (Elevation of Privilege).
+5. `.md` files: start with `# Heading` on line 1. The `create_file` tool writes raw content — no code fences
+6. `.mmd` files: start with `%%{init:` on line 1. Raw Mermaid source, no fences
+7. Section MUST be titled exactly `## Action Summary`. Include `### Quick Wins` subsection with Tier 1 low-effort findings table
+8. K8s sidecars: annotate host container with `<br/>+ Sidecar` — never create separate sidecar nodes (see `diagram-conventions.md` Rule 1)
+9. Intra-pod localhost flows are implicit — do NOT draw them in diagrams
+10. Action Summary IS the recommendations — no separate `### Key Recommendations` section
+11. Include `> **Note on threat counts:**` blockquote in Executive Summary
+12. Every finding MUST have CVSS 4.0 (score AND full vector string), CWE (with hyperlink), and OWASP (`:2025` suffix)
+13. OWASP suffix is always `:2025` (e.g., `A01:2025 – Broken Access Control`)
+14. Include Threat Coverage Verification table at end of `3-findings.md` mapping every threat → finding
+15. Every component in `0.1-architecture.md` MUST appear in `2-stride-analysis.md`
+16. First 3 scenarios in `0.1-architecture.md` MUST have Mermaid sequence diagrams
+17. `0-assessment.md` MUST include `## Analysis Context & Assumptions` with `### Needs Verification` and `### Finding Overrides` tables
+18. `### Quick Wins` subsection is REQUIRED under Action Summary (include heading with note if none)
+19. ALL 7 sections in `0-assessment.md` are MANDATORY: Report Files, Executive Summary, Action Summary, Analysis Context & Assumptions, References Consulted, Report Metadata, Classification Reference
+20. **Deployment Classification is BINDING.** In `0.1-architecture.md`, set `Deployment Classification` and fill the Component Exposure Table. If classification is `LOCALHOST_DESKTOP` or `LOCALHOST_SERVICE`: zero T1 findings, zero `Prerequisites = None`, zero `AV:N` for non-listener components. See `analysis-principles.md` Deployment Context table.
+21. Finding IDs MUST be sequential top-to-bottom: FIND-01, FIND-02, FIND-03... Renumber after sorting
+22. CWE MUST include hyperlink: `[CWE-306](https://cwe.mitre.org/data/definitions/306.html): Missing Authentication`
+23. After STRIDE, run the Technology-Specific Security Checklist in `analysis-principles.md`. Every technology in the repo needs at least one finding or documented mitigation
+24. CVSS `AV:L` or `PR:H` → finding CANNOT be Tier 1. Downgrade to T2/T3. See CVSS-to-Tier Consistency Check in `analysis-principles.md`
+25. Use only `Low`/`Medium`/`High` effort labels. NEVER generate time estimates, sprint phases, or scheduling. See Prohibited Content in `output-formats.md`
+26. References Consulted: use the exact two-subsection format from `output-formats.md` — `### Security Standards` (3-column table with full URLs) and `### Component Documentation` (3-column table with URLs)
+27. Report Metadata: include ALL fields from `output-formats.md` template — Model, Analysis Started, Analysis Completed, Duration. Run `Get-Date -Format "yyyy-MM-dd HH:mm:ss" -AsUTC` at Step 1 and before writing `0-assessment.md`
+28. `## Summary` table in `2-stride-analysis.md` MUST appear at the TOP, immediately after `## Exploitability Tiers`, BEFORE individual component sections
+29. Related Threats: every threat ID MUST be a hyperlink to `2-stride-analysis.md#component-anchor`. Format: `[T02.S](2-stride-analysis.md#component-name)`
+30. Diagram colors: copy classDef lines VERBATIM from `diagram-conventions.md`. Only allowed fills: `#6baed6` (process), `#fdae61` (external), `#74c476` (datastore). Only allowed strokes: `#2171b5`, `#d94701`, `#238b45`, `#e31a1c`. Use ONLY `%%{init: {'theme': 'base', 'themeVariables': { 'background': '#ffffff', 'primaryColor': '#ffffff', 'lineColor': '#666666' }}}%%` — no other themeVariables keys
+31. Summary DFD: after creating `1.1-threatmodel.mmd`, run the POST-DFD GATE in Step 4. The gate and `skeleton-summary-dfd.md` control whether `1.2-threatmodel-summary.mmd` is generated.
+32. Report Files table in `0-assessment.md`: list `0-assessment.md` (this document) as the FIRST row, followed by 0.1-architecture.md, 1-threatmodel.md, etc. Use the exact template from `output-formats.md`
+33. `threat-inventory.json` MUST be generated for every analysis run (Step 8b). This file enables future comparisons. See `output-formats.md` for schema.
+34. **NEVER delete, modify, or remove any existing `threat-model-*` or `threat-model-compare-*` folders** in the repository. Only write to your own timestamped output folder. Cleaning up temporary git worktrees you created is allowed; deleting other report folders is FORBIDDEN.
+
+### Rule Precedence (when guidance conflicts)
+
+Apply rules in this order:
+1. Literal skeletons in `skeletons/skeleton-*.md` — exact section/table headers and attribute rows
+2. Mandatory Rules in `orchestrator.md` (this list)
+3. Examples in `output-formats.md` (examples are illustrative, not authoritative when they differ from literal skeletons)
+
+If any conflict is detected, follow the highest-precedence item.
+
+**Post-generation:** The verification sub-agent will scan your output for all known deviations listed in `verification-checklist.md` Phase 0. Fix any failures before finalizing.
+
+---
+
+## Workflow
+
+**Exclusions:** Skip these directories:
+- `threat-model-*` (previous reports)
+- `node_modules`, `.git`, `dist`, `build`, `vendor`, `__pycache__`
+
+**Pre-work:** Before writing any output file, scan `verification-checklist.md` Phase 1 (Per-File Structural Checks) and Phase 2 (Diagram Rendering Checks). This internalizes the quality gates so output is correct on the first pass — preventing costly rework. Do NOT run the full verification yet; that happens in Step 10.
+
+### ⛔ Sub-Agent Governance (MANDATORY — prevents duplicate work)
+
+Sub-agents are **independent execution contexts** — they have no memory of the parent's state, instructions, or other sub-agents. Without strict governance, sub-agents will independently perform the ENTIRE analysis, creating duplicate report folders and wasting ~15 min compute + ~100K tokens per duplication.
+
+**Rule 1 — Parent owns ALL file creation.** The parent agent is the ONLY agent that calls `create_file` for report files (0.1-architecture.md, stride-analysis.md, findings.md, etc.). Sub-agents NEVER write report files.
+
+**Rule 2 — Sub-agents are READ-ONLY helpers.** Sub-agents may:
+- Search source code for specific patterns (e.g., "find all auth-related code")
+- Read and analyze files, then return structured data to the parent
+- Run verification checks and return PASS/FAIL results
+- Execute terminal commands (git diff, grep) and return output
+
+**Rule 3 — Sub-agent prompts must be NARROW and SPECIFIC.** Never tell a sub-agent to "perform threat model analysis" or "generate the report." Instead:
+- ✅ "Read these 5 Go files and list every function that handles credentials. Return a table of function name, file, line number."
+- ✅ "Run the verification checklist against the files in {folder}. Return PASS/FAIL for each check."
+- ✅ "Read threat-inventory.json from {path} and verify all array lengths match metrics. Return mismatches."
+- ❌ "Analyze this codebase and write the threat model files."
+- ❌ "Generate 0.1-architecture.md and stride-analysis.md for this component."
+
+**Rule 4 — Output folder path.** The parent creates the timestamped output folder in Step 1 and uses that exact path for ALL `create_file` calls. If a sub-agent needs to read previously written report files, pass the folder path in the sub-agent prompt.
+
+**Rule 5 — The ONLY exception** is `threat-inventory.json` generation (Step 8b), where the parent MAY delegate JSON writing to a sub-agent IF the data is too large. In that case, the sub-agent prompt MUST include: (a) the exact output file path, (b) the data to serialize, and (c) explicit instruction: "Write ONLY this one file. Do NOT create any other files or folders."
+
+### Steps
+
+1. **Record start time & gather context**
+   - Run `Get-Date -Format "yyyy-MM-dd HH:mm:ss" -AsUTC` and store as `START_TIME`
+   - Get git info: `git remote get-url origin`, `git branch --show-current`, `git rev-parse --short HEAD`, `git log -1 --format="%ai" HEAD` (commit date — NOT today's date), `hostname`
+   - Map the system: identify components, trust boundaries, data flows
+   - **Reference:** `analysis-principles.md` for security infrastructure inventory
+
+   **⛔ DEPLOYMENT CLASSIFICATION (MANDATORY — do this BEFORE analyzing code for threats):**
+   Determine the system's deployment class from code evidence (see `skeleton-architecture.md` for values).
+   Record in `0.1-architecture.md` → Deployment Model section. Then fill the **Component Exposure Table** — one row per component showing listen address, auth barrier, external reachability, and minimum prerequisite.
+   This table is the **single source of truth** for prerequisite floors. No threat or finding may have a lower prerequisite than what the exposure table permits for its component.
+
+   **⛔ DETERMINISTIC NAMING — Apply BEFORE writing any files:**
+
+   When identifying components, assign each a canonical PascalCase `id`. The naming MUST be deterministic — two independent runs on the same codebase MUST produce the same component IDs.
+
+   **⛔ ABSOLUTE RULE: Every component ID MUST be anchored to a real code artifact.**
+   For every component you identify, you MUST be able to point to a specific class, file, or manifest in the codebase that is the "anchor" for that component. If no such artifact exists, the component does not exist.
+
+   **Naming procedure (follow IN ORDER — stop at the first match):**
+   1. **Primary class name** — Use the EXACT class name from the source code. Do NOT abbreviate, expand, or rephrase it.
+      - `TaskProcessor.cs` → `TaskProcessor` (NOT `TaskServer`, NOT `TaskService`)
+      - `SessionStore.cs` → `SessionStore` (NOT `FileSessionStore`, NOT `SessionService`)
+      - `TerminalUserInterface.cs` → `TerminalUserInterface` (NOT `TerminalUI`)
+      - `PowerShellCommandExecutor.cs` → `PowerShellCommandExecutor` (NOT `PowerShellExecutor`)
+      - `ResponsesAPIService.cs` → `ResponsesAPIService` (NOT `LLMService` — that's a DIFFERENT class)
+      - `MCPHost.cs` → `MCPHost` (NOT `OrchestrationHost`)
+   2. **Primary script name** → `Import-Images.ps1` → `ImportImages`
+   3. **Primary config/manifest name** → `Dockerfile` → `DockerContainer`, `values.yaml` → `HelmChart`
+   4. **Directory name** (if component spans multiple files) → `src/ParquetParsing/` → `ParquetParser`
+   5. **Technology name** (for external services/datastores) → "Azure OpenAI" → `AzureOpenAI`, "Redis" → `Redis`
+   6. **External actor role** → `Operator`, `EndUser` (never drop these)
+
+   **⛔ Helm/Kubernetes Deployment Naming (CRITICAL for comparison stability):**
+   When a component is deployed via Helm chart or Kubernetes manifests, use the **Kubernetes workload name** (from the Deployment/StatefulSet metadata.name) as the component ID — NOT the Helm template filename or directory structure:
+   - Look at `metadata.name` in deployment YAML → use that as the component ID (PascalCase normalized)
+   - Example: `metadata.name: devportal` in `templates/knowledge/devportal-deployment.yml` → component ID is `DevPortal`
+   - Example: `metadata.name: phi-model` in `templates/knowledge/phi-deployment.yml` → component ID is `PhiModel`
+   - **Why:** Helm templates frequently get reorganized (e.g., moved from `templates/` to `templates/knowledge/`) but the Kubernetes workload name stays the same. Using the workload name ensures the component ID survives directory reorganizations.
+   - `source_files` MUST include the deployment YAML path AND the application source code path (e.g., both `helmchart/myapp/templates/knowledge/devportal-deployment.yml` AND `developer-portal/src/`)
+   - `source_directories` MUST include BOTH the Helm template directory AND the source code directory
+
+   **External Service Anchoring (for components without repo source code):**
+   External services (cloud APIs, managed databases, SaaS endpoints) don't have source files in the repository. Anchor them to their **integration point** in the codebase:
+   - `source_files` → the client class or config file that defines the connection (e.g., `src/MCP/appsettings.json` for Azure OpenAI connection config, `helmchart/values.yaml` for Redis endpoint config)
+   - `source_directories` → the directory containing the integration code (e.g., `src/MCP/Core/Services/LLM/` for the LLM client)
+   - `class_names` → the CLIENT class in YOUR repo that talks to the service (e.g., `ResponsesAPIService`), NOT the vendor's SDK class (e.g., NOT `OpenAIClient`). If no dedicated client class exists, leave empty.
+   - `namespace` → leave empty `""` (external services don't have repo namespaces)
+   - `config_keys` → the env vars / config keys for the service connection (e.g., `["AZURE_OPENAI_ENDPOINT", "RESPONSES_API_DEPLOYMENT"]`). These are the most stable anchors for external services.
+   - `api_routes` → leave empty (external services expose their own routes, not yours)
+   - `dependencies` → the SDK package used (e.g., `["Azure.AI.OpenAI"]` for NuGet, `["pymilvus"]` for pip)
+
+   **Why this matters:** External services frequently change display names across LLM runs (e.g., "Azure OpenAI" vs "GPT-4 Endpoint" vs "LLM Backend"). The `config_keys` and `dependencies` fields are what make them matchable across runs.
+
+   **⛔ FORBIDDEN naming patterns — NEVER use these:**
+   - NEVER invent abstract names that don't correspond to a real class: `ConfigurationStore`, `LocalFileSystem`, `DataLayer`, `IngestionPipeline`, `BackendServer`
+   - NEVER abbreviate a class name: `TerminalUI` for `TerminalUserInterface`, `PSExecutor` for `PowerShellCommandExecutor`
+   - NEVER substitute a synonym: `TaskServer` for `TaskProcessor`, `LLMService` for `ResponsesAPIService`
+   - NEVER merge two separate classes into one component: `ResponsesAPIService` and `LLMService` are two different classes → two different components
+   - NEVER create a component for something that doesn't exist in the code: if there's no Windows Registry access code, don't create a `WindowsRegistry` component
+   - NEVER rename between runs: if you called it `TaskProcessor` in run 1, it MUST be `TaskProcessor` in run 2
+
+   **⛔ COMPONENT ANCHOR VERIFICATION (MANDATORY — do this BEFORE Step 2):**
+   After identifying all components, create a mental checklist:
+   ```
+   For EACH component:
+     Q: What is the EXACT filename or class that anchors this component?
+     A: [must cite a real file path, e.g., "src/Core/TaskProcessor.cs"]
+     If you cannot cite a real file → DELETE the component from your list
+   ```
+   This verification catches invented components like `WindowsRegistry` (no registry code exists), `ConfigurationStore` (no such class), `LocalFileSystem` (abstract concept, not a class).
+
+   **⛔ COMPONENT SELECTION STABILITY (when multiple related classes exist):**
+   Many systems have clusters of related classes (e.g., `CredentialManager`, `AzureCredentialProvider`, `AzureAuthenticationHandler`). To ensure deterministic selection:
+   - **Pick the class that OWNS the security-relevant behavior** — the one that makes the trust decision, holds the credential, or processes the data
+   - **Prefer the class registered in dependency injection** over helpers/utilities
+   - **Prefer the higher-level orchestrator** over its internal implementation classes
+   - **Once you pick a class, its alternatives become aliases** — add them to the `aliases` array, not as separate components
+   - **Example**: If `CredentialManager` orchestrates credential lookup and uses `AzureCredentialProvider` internally, `CredentialManager` is the component and `AzureCredentialProvider` is an alias
+   - **Example**: Do NOT include both `SessionStore` and `SessionFiles` — `SessionStore` is the class, `SessionFiles` is an abstract concept
+   - **Count rule**: Two runs on the same code MUST produce the same number of components (±1 for edge cases). A difference of ≥3 components indicates the selection rules were not followed.
+
+   **⛔ STABILITY ANCHORS (for comparison matching):**
+   When recording each component in `threat-inventory.json`, the `fingerprint` fields `source_directories`, `class_names`, and `namespace` serve as **stability anchors** — immutable identifiers that persist even when:
+   - The class is renamed (directory stays the same)
+   - The file is moved to a different directory (class name stays the same)
+   - The component ID changes between analysis runs (namespace stays the same)
+   The comparison matching algorithm relies on these anchors MORE than on the component `id` field. Therefore:
+   - `source_directories` MUST be populated for every process-type component (never empty `[]`)
+   - `class_names` MUST include at least the primary class name
+   - `namespace` MUST be the actual code namespace (e.g., `MyApp.Core.Servers.Health`), not a made-up grouping
+   - These fields are what make a component identifiable across independent analysis runs, even if two LLMs pick different display names
+
+   **⛔ COMPONENT ELIGIBILITY — What qualifies as a threat model component:**
+   A class/service becomes a threat model component ONLY if it meets ALL of these criteria:
+   1. **It crosses a trust boundary OR handles security-sensitive data** (credentials, user input, network I/O, file I/O, process execution)
+   2. **It is a top-level service**, not an internal helper (registered in DI, or the main entry point, or an agent with its own responsibility)
+   3. **It would appear in a deployment diagram** — you could point to it and say "this runs here, talks to that"
+
+   **ALWAYS include these component types (if they exist in the code):**
+   - ALL agent classes (HealthAgent, InfrastructureAgent, InvestigatorAgent, SupportabilityAgent, etc.)
+   - ALL MCP server classes (HealthServer, InfrastructureServer, etc.)
+   - The main host/orchestrator (MCPHost, etc.)
+   - ALL external service connections (AzureOpenAI, AzureAD, etc.)
+   - ALL credential/auth managers
+   - The user interface entry point
+   - ALL tool execution services (PowerShellCommandExecutor, etc.)
+   - ALL session/state persistence services
+   - ALL LLM service classes (ResponsesAPIService, LLMService — if they are separate classes, they are separate components)
+   - External actors (Operator, EndUser)
+
+   **NEVER include these as separate components:**
+   - Loggers (LocalFileLogger, TelemetryLogger) — these are cross-cutting concerns, not threat model components
+   - Static helper classes
+   - Model/DTO classes
+   - Configuration builders (unless they handle secrets)
+   - Infrastructure-as-code classes that don't exist at runtime (AzureStackHCI cluster reference, deployment scripts)
+
+   **The goal:** Every run on the same code should identify the SAME set of ~12-20 components. If you're including a logger or excluding an agent, you're doing it wrong.
+
+   **Boundary naming rules:**
+   - Boundary IDs MUST be PascalCase (never `Layer`, `Zone`, `Group`, `Tier` suffixes)
+   - Derive from deployment topology, NOT from code architecture layers
+   - **Deployment topology determines boundaries:**
+     - Single-process app → **EXACTLY 2 boundaries**: `Application` (the process) + `External` (external services). NEVER use 1 boundary. NEVER use 3+ boundaries. This is mandatory for single-process apps.
+     - Multi-container app → boundaries per container/pod
+     - K8s deployment → `K8sCluster` + per-namespace boundaries if relevant
+     - Client-server → `Client` + `Server`
+   - **K8s multi-service deployments (CRITICAL for microservice architectures):**
+     When a K8s namespace contains multiple Deployments/StatefulSets with DIFFERENT security characteristics, create sub-boundaries based on workload type:
+     - `BackendServices` — API services (FastAPI, Express, etc.) that handle user requests
+     - `DataStorage` — Databases and persistent storage (Redis, Milvus, PostgreSQL, NFS) — these have different access controls, persistence, and backup policies
+     - `MLModels` — ML model servers running on GPU nodes — these have different compute resources, attack surfaces (adversarial inputs), and scaling characteristics
+     - `Agentic` — Agent runtime/manager services if present
+     - The outer `K8sCluster` contains these sub-boundaries
+     - **This is NOT "code layers"** — each sub-boundary represents a different Kubernetes Deployment/StatefulSet with its own security context, resource limits, and network policies
+     - **Test**: If two components are in DIFFERENT Kubernetes Deployments with different service accounts, different network exposure, or different resource requirements → they SHOULD be in different sub-boundaries
+   - **FORBIDDEN boundary schemes (for SINGLE-PROCESS apps only):**
+     - Do NOT create boundaries based on code layers: `PresentationBoundary`, `OrchestrationBoundary`, `AgentBoundary`, `ServiceBoundary` are CODE LAYERS, not deployment boundaries. All these run in the SAME process.
+     - Do NOT split a single process into 4+ boundaries. If all components run in one .exe, they are in ONE boundary.
+   - **Example**: An application where `TerminalUserInterface`, `MCPHost`, `HealthAgent`, `ResponsesAPIService` all run in the same process → they are ALL in `Application`. External services like `AzureOpenAI` are in `External`.
+   - Two runs on the same code MUST produce the same number of boundaries (±1). A difference of ≥2 boundaries is WRONG.
+   - NEVER create boundaries based on code layers (Presentation/Business/Data) — boundaries represent DEPLOYMENT trust boundaries, not code architecture
+
+   **Boundary count locking:**
+   - After identifying boundaries, LOCK the count. Two runs on the same code MUST produce the same number of boundaries (±1 acceptable if one run identifies an edge boundary the other doesn't)
+   - A 4-boundary vs 7-boundary difference on the same code is WRONG and indicates the naming rules were not followed
+
+   **Additional naming rules:**
+   - The SAME component must get the SAME `id` regardless of which LLM model runs the analysis or how many times it runs
+   - External actors (`Operator`, `AzureDataStudio`, etc.) are ALWAYS included — never drop them
+   - Datastores representing distinct storage (files, database) are ALWAYS separate components — never merge them
+   - Lock the component list before Step 2. Use these exact IDs in ALL subsequent files (architecture, DFD, STRIDE, findings, JSON)
+   - If two classes exist as separate files (e.g., `ResponsesAPIService.cs` and `LLMService.cs`), they are TWO components even if they seem related
+
+   **⛔ DATA FLOW COMPLETENESS (MANDATORY — ensures consistent flow enumeration across runs):**
+   Data flows MUST be enumerated exhaustively. Two independent analyses of the same codebase MUST produce the same set of flows. To achieve this:
+
+   **⛔ RETURN FLOW MODELING RULE (addresses 24% variance in flow counts):**
+   - **DO NOT model separate return flows.** A request-response pair is ONE bidirectional flow (use `<-->` in Mermaid).
+   - Example: `DF01: Operator <--> TUI` (one flow for input and output)
+   - Example: `DF03: MCPHost <--> HealthAgent` (one flow for delegation and result)
+   - **DO model separate flows ONLY when the two directions use different protocols or semantics** (e.g., HTTP request vs WebSocket push-back).
+   - **Why:** When runs independently decide whether to create 1 flow or 2 flows per interaction, the flow count varies by 20-30%. This rule eliminates that variance.
+   - **Flow count formula:** `# flows ≈ # unique component-to-component interactions`. If component A talks to component B, that is 1 flow, not 2.
+
+   **Flow completeness checklist (use `<-->` bidirectional flows per the return flow rule above):**
+   1. **Ingress/reverse proxy flows**: `DF_EndUser_to_NginxIngress` (bidirectional `<-->`), `DF_NginxIngress_to_Backend` (bidirectional `<-->`). Each is ONE flow, not two.
+   2. **Database/datastore flows**: `DF_Service_to_Redis` (bidirectional `<-->`). ONE flow per service-datastore pair.
+   3. **Auth provider flows**: `DF_Service_to_AzureAD` (bidirectional `<-->`). ONE flow per service-auth pair.
+   4. **Admin access flows**: `DF_Operator_to_Service` (bidirectional `<-->`). ONE per admin interaction.
+   5. **Flow count locking**: After enumerating flows, LOCK the count. Two runs on the same code MUST produce the same number of flows (±3 acceptable). A difference of >5 flows indicates incomplete enumeration.
+
+   **⛔ EXTERNAL ENTITY INCLUSION RULES (addresses variance in which externals are modeled):**
+   - **ALWAYS include `AzureAD` (or `EntraID`) as an external entity** if the code acquires tokens from Azure AD / Microsoft Entra ID (look for `ChainedTokenCredential`, `ManagedIdentityCredential`, `AzureCliCredential`, MSAL, or any OAuth2/OIDC flow).
+   - **ALWAYS include the infrastructure target** (e.g., `OnPremInfra`, `HCICluster`) as an external entity if the code sends commands to external infrastructure via PowerShell, REST, or WMI.
+   - **ALWAYS include `AzureOpenAI`** (or equivalent LLM endpoint) if the code calls a cloud LLM API.
+   - **ALWAYS include `Operator`** as an external actor for CLI/TUI tools, admin tools, or operator consoles.
+   - **Rule of thumb:** If the code has a client class or config for a service, that service is an external entity.
+
+   **⛔ TMT CATEGORY RULES (addresses category inconsistency across runs):**
+   - **Tool servers** that expose APIs callable by agents → `SE.P.TMCore.WebSvc` (NOT `SE.P.TMCore.NetApp`)
+   - **Network-level services** that handle connections/sockets → `SE.P.TMCore.NetApp`
+   - **Services that execute OS commands** (PowerShell, bash) → `SE.P.TMCore.OSProcess`
+   - **Services that store data to disk** (SessionStore, FileLogger) → `SE.DS.TMCore.FS` (classify as Data Store, NOT Process)
+   - **Rule:** If a class's primary purpose is persisting data, it is a Data Store. If it does computation or orchestration, it is a Process. Never switch between runs.
+
+   **⛔ DFD DIRECTION (MANDATORY — addresses layout variance):**
+   - ALL DFDs MUST use `flowchart LR` (left-to-right). NEVER use `flowchart TB`.
+   - ALL summary DFDs MUST also use `flowchart LR`.
+   - This is immutable — do not change based on aesthetics or diagram shape.
+
+   **Acronym rules for PascalCase:**
+   - Preserve well-known acronyms as ALL-CAPS: `API`, `NFS`, `LLM`, `SQL`, `HCI`, `AD`, `UI`, `DB`
+   - Examples: `IngestionAPI` (not `IngestionApi`), `NFSServer` (not `NfsServer`), `AzureAD` (not `AzureAd`), `VectorDBAPI` (not `VectorDbApi`)
+   - Single-word technologies keep standard casing: `Redis`, `Milvus`, `PostgreSQL`, `Nginx`
+
+   **Common technology naming (use EXACTLY these IDs for well-known infrastructure):**
+   - Redis cache/state: `Redis` (never `DaprStateStore`, `RedisCache`, `StateStore`)
+   - Milvus vector DB: `Milvus` (never `MilvusVectorDb`, `VectorDB`)
+   - NGINX ingress: `NginxIngress` (never `IngressNginx`)
+   - Azure AD/Entra: `AzureAD` (never `AzureAd`, `EntraID`)
+   - PostgreSQL: `PostgreSQL` (never `PostgresDb`, `Postgres`)
+   - User/Operator: `Operator` for admin users, `EndUser` for end users
+   - Azure OpenAI: `AzureOpenAI` (never `OpenAIService`, `LLMEndpoint`)
+   - NFS: `NFSServer` (never `NfsServer`, `FileShare`)
+   - If two LLM models are separate deployments, keep them separate (never merge `MistralLLM` + `PhiLLM` into `LocalLlm`)
+
+   **BUT: for application-specific classes, use the EXACT class name from the code, NOT a technology label:**
+   - `ResponsesAPIService.cs` → `ResponsesAPIService` (NOT `OpenAIService` — the class IS named ResponsesAPIService)
+   - `TaskProcessor.cs` → `TaskProcessor` (NOT `LocalLLM` — the class IS named TaskProcessor)
+   - `SessionStore.cs` → `SessionStore` (NOT `StatePersistence` — the class IS named SessionStore)
+   **Component granularity rules (CRITICAL for stability):**
+   - Model components at the **technology/service level**, not the script/file level
+   - A Docker container running Kusto is `KustoContainer` — NOT decomposed into `KustoService` + `IngestLogs` + `KustoDataDirectory`
+   - A Moby Docker engine is `MobyDockerEngine` — NOT `InstallMoby` (the installer script is evidence, not the component)
+   - An installer for a tool is `SetupInstaller` — NOT renamed to `InstallAzureEdgeDiagnosticTool` (script filename)
+   - Rule: if a component has one primary function (e.g., "run Kusto queries"), model it as ONE component regardless of how many scripts/files implement it
+   - Scripts are EVIDENCE for components, not components themselves
+   - Keep the same granularity across runs — never split a single component into sub-components or merge sub-components between runs
+
+   **⛔ COMPONENT ID FORMAT (MANDATORY — addresses casing variance):**
+   - ALL component IDs MUST be PascalCase. NEVER use kebab-case, snake_case, or camelCase.
+   - Examples: `HealthAgent` (not `health-agent`), `AzureAD` (not `azure-ad`), `MCPHost` (not `mcp-host`)
+   - This applies to ALL artifacts: 0.1-architecture.md, 1-threatmodel.md, DFD mermaid, STRIDE, findings, JSON.
+
+   **⛔ STRIDE SCOPE RULE (addresses external entity analysis variance):**
+   - STRIDE analysis in `2-stride-analysis.md` MUST include sections for ALL elements in the Element Table EXCEPT external actors (Operator, EndUser).
+   - External services (AzureOpenAI, AzureAD, OnPremInfra) DO get STRIDE sections — they are attack surfaces from YOUR system's perspective.
+   - External actors (human users) do NOT get STRIDE sections — they are threat SOURCES, not targets.
+   - This means: if you have 20 elements total and 1 is an external actor, you write 19 STRIDE sections.
+
+   **⛔ STRIDE DEPTH CONSISTENCY (addresses threat count variance):**
+   - Each component MUST get ALL 7 STRIDE-A categories analyzed (S, T, R, I, D, E, A).
+   - Each STRIDE category MUST be explicitly addressed per component: either with one or more concrete threats, OR with an explicit `N/A — {1-sentence justification}` row explaining why that category does not apply to this specific component.
+   - A category may produce 0, 1, 2, 3, or more threats — the count depends on the component's actual attack surface. Do NOT cap at 1 threat per category. Components with rich security surfaces (API services, auth managers, command executors, LLM clients) should typically have 2-4 threats per relevant STRIDE category. Only simple components (static config, read-only data stores) should have mostly 0-1.
+   - **Expected distribution:** For a 15-component system: ~30% of STRIDE cells should be 0 (with N/A), ~40% should be 1, ~25% should be 2, ~5% should be 3+. If ALL cells are 0 or 1 (binary pattern) → the analysis is too shallow. Go back and identify additional threat vectors.
+   - N/A entries do NOT count toward threat totals in the Summary table. Only concrete threat rows count.
+   - The Summary table S/T/R/I/D/E/A columns show the COUNT of concrete threats per category (0 is valid if N/A was justified).
+   - This ensures comprehensive coverage while producing accurate, non-inflated threat counts.
+
+2. **Write architecture overview** (`0.1-architecture.md`)
+   - **Read `skeletons/skeleton-architecture.md` first** — copy skeleton structure, fill `[FILL]` placeholders
+   - System purpose, key components, top scenarios, tech stack, deployment
+   - **Use the exact component IDs locked in Step 1** — do not rename or merge components
+   - **Reference:** `output-formats.md` for template, `diagram-conventions.md` for architecture diagram styles
+
+3. **Inventory security infrastructure**
+   - Identify security-enabling components before flagging gaps
+   - **Reference:** `analysis-principles.md` Security Infrastructure Inventory table
+
+4. **Produce threat model DFD** (`1.1-threatmodel.mmd`, `1.2-threatmodel-summary.mmd`, `1-threatmodel.md`)
+   - **Read `skeletons/skeleton-dfd.md`, `skeletons/skeleton-summary-dfd.md`, and `skeletons/skeleton-threatmodel.md` first**
+   - **Reference:** `diagram-conventions.md` for DFD styles, `tmt-element-taxonomy.md` for element classification
+   - ⚠️ **BEFORE FINALIZING:** Run the Pre-Render Checklist from `diagram-conventions.md`
+
+   ⛔ **POST-DFD GATE — Run IMMEDIATELY after creating `1.1-threatmodel.mmd`:**
+   1. Count elements (nodes with `((...))`, `[(...)`, `["..."]`) in `1.1-threatmodel.mmd`
+   2. Count boundaries (`subgraph` lines)
+   3. If elements > 15 OR boundaries > 4:
+      → You MUST create `1.2-threatmodel-summary.mmd` using `skeleton-summary-dfd.md` NOW
+      → Do NOT proceed to `1-threatmodel.md` until the summary file exists
+   4. If threshold NOT met → skip summary, proceed to `1-threatmodel.md`
+   5. Create `1-threatmodel.md` (include Summary View section if summary was generated)
+
+5. **Enumerate threats** per element and flow using STRIDE-A (`2-stride-analysis.md`)
+   - **Read `skeletons/skeleton-stride-analysis.md` first** — use Summary table and per-component structure
+   - **Reference:** `analysis-principles.md` for tier definitions, `output-formats.md` for STRIDE template
+   - **⛔ PREREQUISITE FLOOR CHECK (per threat):** Before assigning a prerequisite to any threat, look up the component's `Min Prerequisite` and `Derived Tier` in the Component Exposure Table (`0.1-architecture.md`). The threat's prerequisite MUST be ≥ the component's floor. The threat's tier MUST be ≥ the component's derived tier (i.e., if component is T2, no threat can be T1). Use the canonical prerequisite→tier mapping from `analysis-principles.md`.
+
+6. **For each threat:** cite files/functions/endpoints, propose mitigations, provide verification steps
+
+7. **Verify findings** — confirm each finding against actual configuration before documenting
+   - **Reference:** `analysis-principles.md` Finding Validation Checklist
+
+7b. **Technology sweep** — Run the Technology-Specific Security Checklist from `analysis-principles.md`
+   - For every technology found in the repo (Redis, Milvus, PostgreSQL, Docker, K8s, ML models, LLMs, NFS, CI/CD, etc.), verify you have at least one finding or explicit mitigation
+   - This step catches gaps that component-level STRIDE misses (e.g., database auth defaults, container hardening, key management)
+   - Add any missing findings before proceeding to Step 8
+
+8. **Compile findings** (`3-findings.md`)
+   - **Reference:** `output-formats.md` for findings template and Related Threats link format
+   - **Reference:** `skeletons/skeleton-findings.md` — read this skeleton, copy VERBATIM, fill in `[FILL]` placeholders for each finding
+
+   ⛔ **PRE-WRITE GATE — Verify before calling `create_file` for `3-findings.md`:**
+   1. Finding IDs: `### FIND-01:`, `### FIND-02:` — sequential, `FIND-` prefix (NOT `F01` or `F-01`)
+   2. CVSS prefix: every vector starts with `CVSS:4.0/` (NOT bare `AV:N/AC:L/...`)
+   3. Related Threats: each threat ID is a separate hyperlink `[TNN.X](2-stride-analysis.md#anchor)` (NOT plain text)
+   4. Sub-sections: `#### Description`, `#### Evidence`, `#### Remediation`, `#### Verification` (NOT `Recommendation`)
+   5. Sort: within each tier → Critical → Important → Moderate → Low → higher CVSS first
+   6. All 10 mandatory attribute rows present per finding
+   7. **Deployment context gate (FAIL-CLOSED):** Read `0.1-architecture.md` Deployment Classification and Component Exposure Table.
+      If classification is `LOCALHOST_DESKTOP` or `LOCALHOST_SERVICE`:
+      - ZERO findings may have `Exploitation Prerequisites` = `None` → fix to `Local Process Access` (T2) or `Host/OS Access` (T3)
+      - ZERO findings may be in `## Tier 1` → downgrade to T2/T3 based on prerequisite
+      - ZERO CVSS vectors may use `AV:N` unless the **specific component** has `Reachability = External` in the Component Exposure Table → fix to `AV:L`
+      For ALL deployment classifications:
+      - For EACH finding, look up its Component in the exposure table. The finding's prerequisite MUST be ≥ the component's `Min Prerequisite`. The finding's tier MUST be ≥ the component's `Derived Tier`.
+      - Prerequisites MUST use only canonical values: `None`, `Authenticated User`, `Privileged User`, `Internal Network`, `Local Process Access`, `Host/OS Access`, `Admin Credentials`, `Physical Access`, `{Component} Compromise`. ⛔ `Application Access` and `Host Access` are FORBIDDEN.
+      If ANY violation exists → **DO NOT WRITE THE FILE.** Fix all violations first.
+
+   ⛔ **Fail-fast gate:** Immediately after writing, run the Inline Quick-Checks for `3-findings.md` from `verification-checklist.md`. Fix before proceeding.
+
+   ⛔ **MANDATORY: All 3 tier sections must be present.** Even if a tier has zero findings, include the heading with a note:
+   - `## Tier 1 — Direct Exposure (No Prerequisites)` → `*No Tier 1 findings identified for this repository.*`
+   - This ensures structural consistency for comparison matching and validation.
+
+   ⛔ **COVERAGE VERIFICATION FEEDBACK LOOP (MANDATORY):**
+   After writing the Threat Coverage Verification table at the end of `3-findings.md`:
+   1. **Scan the table you just wrote.** Count how many threats have status `✅ Covered` vs `🔄 Mitigated by Platform` vs `⚠️ Needs Review` vs `⚠️ Accepted Risk`.
+   2. **If ANY threat has `⚠️ Accepted Risk`** → FAIL. The tool cannot accept risks. Go back and create a finding for each one.
+   3. **If Platform ratio > 20%** → SUSPECT. Re-examine each `🔄 Mitigated by Platform` entry: is the mitigation truly from an EXTERNAL system managed by a DIFFERENT team? If the mitigation is the repo's own code (auth middleware, file permissions, TLS config, localhost binding), reclassify as `Open` and create a finding.
+   4. **If ANY `Open` threat in `2-stride-analysis.md` has NO corresponding finding** → create a finding NOW. Use the threat's description as the finding title, the mitigation column as the remediation guidance, and assign severity based on STRIDE category.
+   5. **Update `3-findings.md`** with the newly created findings. Renumber sequentially. Update the Coverage table to show `✅ Covered` for each.
+   6. **This loop is the ENTIRE POINT of the Coverage table** — it's not documentation, it's a self-check that forces complete coverage. If you write the table and don't act on gaps, you've wasted the effort.
+
+8b. **Generate threat inventory** (`threat-inventory.json`)
+   - **Read `skeletons/skeleton-inventory.md` first** — use exact field names and schema structure
+   - After writing all markdown reports, compile a structured JSON inventory of all components, boundaries, data flows, threats, and findings
+    - Use canonical PascalCase IDs for components (derived from class/file names) and keep display labels separate
+   - Use canonical flow IDs: `DF_{Source}_to_{Target}`
+    - Include identity keys on every threat and finding for future matching
+    - Include deterministic identity fields for component and boundary matching across runs:
+       - Component: `aliases`, `boundary_kind`, `fingerprint`
+       - Boundary: `kind`, `aliases`, `contains_fingerprint`
+    - Build `fingerprint` from stable evidence (source files, endpoint neighbors, protocols, type) — never from prose wording
+    - Normalize synonyms to the same canonical component ID (example: `SupportAgent` and `SupportabilityAgent` → `SupportabilityAgent`) and store alternate names in `aliases`
+    - Sort arrays deterministically before writing JSON:
+       - `components` by `id`
+       - `boundaries` by `id`
+       - `flows` by `id`
+       - `threats` by `id` then `identity_key.component_id`
+       - `findings` by `id` then `identity_key.component_id`
+   - Extract metrics (totals, per-tier counts, per-STRIDE-category counts)
+   - Include git metadata (commit SHA, branch, date) and analysis metadata (model, timestamps)
+   - **Reference:** `output-formats.md` for the `threat-inventory.json` schema
+   - **This file is NOT linked in 0-assessment.md** but is always present in the output folder
+
+   ⛔ **PRE-WRITE SIZE CHECK (MANDATORY — before calling `create_file` for JSON):**
+   Before writing `threat-inventory.json`, count the data you plan to include:
+   - Count total threats from `2-stride-analysis.md` (grep `^\| T\d+\.`)
+   - Count total findings from `3-findings.md` (grep `### FIND-`)
+   - Count total components from `0.1-architecture.md`
+   - **If threats > 50 OR findings > 15:** DO NOT use a single `create_file` call.
+     Instead, use one of: (a) delegate to sub-agent, (b) Python extraction script, (c) chunked write strategy.
+   - **If threats ≤ 50 AND findings ≤ 15:** single `create_file` is acceptable, but keep entries minimal (1-sentence description/mitigation fields).
+
+   ⛔ **POST-WRITE VALIDATION (MANDATORY — JSON Array Completeness):**
+   After writing `threat-inventory.json`, immediately verify:
+   - `threats.length == metrics.total_threats` — if mismatch, the threats array was truncated during generation. Rebuild by re-reading `2-stride-analysis.md` and extracting every threat row.
+   - `findings.length == metrics.total_findings` — if mismatch, rebuild from `3-findings.md`.
+   - `components.length == metrics.total_components` — if mismatch, rebuild from architecture/element tables.
+
+   ⛔ **CROSS-FILE THREAT COUNT VERIFICATION (MANDATORY — catches dropped threats):**
+   The JSON `threats.length` can match `metrics.total_threats` but BOTH can be wrong if threats were dropped during JSON generation. To catch this:
+   - Count threat rows in `2-stride-analysis.md`: grep for `^\| T\d+\.` and count unique threat IDs
+   - Compare this count to `threats.length` in the JSON
+   - If the markdown has MORE threats than the JSON → the JSON dropped threats. Rebuild the JSON by re-extracting ALL threats from `2-stride-analysis.md`.
+   - This is the #2 quality issue observed in testing (after truncation). Large repos (114+ threats) frequently have 1-3 threats dropped when sub-agents write the JSON from memory instead of re-reading the STRIDE file.
+
+   ⛔ **FIELD NAME COMPLIANCE GATE (MANDATORY — run immediately after array check):**
+   Read the first component and first threat from the JSON just written and verify these EXACT field names:
+   - `components[0]` has key `"display"` (NOT `"display_name"`, NOT `"name"`) → if wrong, find-replace ALL occurrences
+   - `threats[0]` has key `"stride_category"` (NOT `"category"`) → if wrong, find-replace ALL occurrences
+   - `threats[0].identity_key` has key `"component_id"` (threat→component link must be INSIDE `identity_key`, NOT a top-level `component_id` field on the threat) → if wrong, restructure
+   - `threats[0]` has BOTH `"title"` (short name, e.g., "Information Disclosure — Redis unencrypted traffic") AND `"description"` (longer prose). If only `description` exists without `title`, create `title` from the first sentence of `description`. If `name` or `threat_name` exists instead of `title`, find-replace to `title`
+   - **Why this matters:** Downstream tooling depends on these exact field names. Wrong names cause zero-value heatmaps, broken component matching, and empty display labels in comparison reports.
+   - **If ANY field name is wrong:** fix it NOW with find-replace on the JSON file before proceeding. Do NOT leave it for verification.
+
+   - **This is the #1 quality issue observed in testing.** Large repos (20+ components, 80+ threats) frequently have truncated JSON arrays because the model runs out of output tokens. If ANY array is truncated, you MUST rebuild it before proceeding. Do NOT finalize with mismatched counts.
+
+   ⛔ **HARD GATE — TRUNCATION RECOVERY (MANDATORY):**
+   If post-write validation detects ANY array mismatch:
+   1. **DELETE** the truncated `threat-inventory.json` immediately
+   2. **DO NOT attempt to patch** the truncated file — partial JSON is unreliable
+   3. **Regenerate using one of these strategies** (in preference order):
+      a. **Delegate to a sub-agent** — hand the sub-agent the output folder path and instruct it to read `2-stride-analysis.md` and `3-findings.md`, then write `threat-inventory.json`. The sub-agent has a fresh context window.
+      b. **Python extraction script** — write a Python script that reads the markdown files, extracts threats/findings via regex, and writes the JSON. Run the script via terminal.
+      c. **Chunked write** — use the Large Repo Strategy below.
+   4. **Re-validate** after regeneration — if still mismatched, repeat with the next strategy
+   5. **NEVER proceed to Step 9 (assessment) or Step 10 (verification) with mismatched counts**
+
+   ⛔ **LARGE REPO STRATEGY (MANDATORY for repos with >60 threats):**
+   For repos producing more than ~60 threats, the JSON file can exceed output token limits if generated in one pass. Use this chunked approach:
+   1. **Write metadata + components + boundaries + flows + metrics first** — these are small arrays
+   2. **Append threats in batches** — write threats array with ~20 threats per append operation. Use `replace_string_in_file` to add batches to the existing file rather than writing the entire JSON in one `create_file` call.
+   3. **Append findings** — similarly batch if >15 findings
+   4. **Final validation** — read the completed file and verify all array lengths match metrics
+
+   **Alternative approach:** If chunked writing is not feasible, keep each threat/finding entry minimal:
+   - `description` field: max 1 sentence (not full prose paragraphs)
+   - `mitigation` field: max 1 sentence
+   - Remove redundant fields that duplicate markdown content
+   - The JSON is for MATCHING, not for reading — brevity is key
+
+9. **Write assessment** (`0-assessment.md`)
+   - **Reference:** `output-formats.md` for assessment template
+   - **Reference:** `skeletons/skeleton-assessment.md` — read this skeleton, copy VERBATIM, fill in `[FILL]` placeholders
+   - ⚠️ **ALL 7 sections are MANDATORY:** Report Files, Executive Summary, Action Summary (with Quick Wins), Analysis Context & Assumptions (with Needs Verification + Finding Overrides), References Consulted, Report Metadata, Classification Reference
+   - Do NOT add extra sections like "Severity Distribution", "Architecture Risk Areas", "Methodology Notes", or "Deliverables" — these are NOT in the template
+
+   ⛔ **PRE-WRITE GATE — Verify before calling `create_file` for `0-assessment.md`:**
+   1. Exactly 7 sections: Report Files, Executive Summary, Action Summary, Analysis Context & Assumptions (with `&`), References Consulted, Report Metadata, Classification Reference
+   2. `---` horizontal rules between EVERY pair of `## ` sections (minimum 6)
+   3. `### Quick Wins`, `### Needs Verification`, `### Finding Overrides` all present
+   4. References: TWO subsections (`### Security Standards` + `### Component Documentation`) with 3-column tables and full URLs
+   5. ALL metadata values wrapped in backticks; ALL fields present (Model, Analysis Started, Analysis Completed, Duration)
+   6. Element/finding/threat counts match actual counts from other files
+
+   ⛔ **Fail-fast gate:** Immediately after writing, run the Inline Quick-Checks for `0-assessment.md` from `verification-checklist.md`. Fix before proceeding.
+
+10. **Final verification** — iterative correction loop
+
+    This step runs verification and fixes in a loop until all checks pass. Do NOT finalize with any failures remaining.
+
+    **Pass 1 — Comprehensive verification:**
+    - Delegate to a verification sub-agent with the content of `verification-checklist.md` + the output folder path
+    - Sub-agent runs ALL Phase 0–5 checks and reports PASS/FAIL with evidence
+    - If ANY check fails:
+      1. Fix the failed file(s) using the available file-edit tool
+      2. Re-run ONLY the failed checks against the fixed file(s)
+      3. Repeat until the failed checks pass
+
+    **Pass 2 — Regression check (if Pass 1 had fixes):**
+    - Re-run Phase 3 (cross-file consistency) to ensure fixes didn’t break other files
+    - If new failures appear, fix and re-verify
+
+    **Exit condition:** ALL phases report 0 failures. Only then mark the analysis as complete.
+
+    **Sub-agent context management:**
+    - Include the relevant phase content from `verification-checklist.md` in the sub-agent prompt
+    - Include the output folder path so the sub-agent can read files
+    - Sub-agent output MUST include: phase name, total checks, passed, failed, and for each failure: check ID, file, evidence, exact fix instruction. Do not return "looks good" without counts.
+
+---
+
+## Tool Usage
+
+### Progress Tracking (todo)
+- Create todos at start for each major phase
+- Mark in-progress before starting each phase
+- Mark completed immediately after finishing each phase
+
+### Sub-task Delegation (agent)
+Delegate NARROW, READ-ONLY tasks to sub-agents (see Sub-Agent Governance above). Allowed delegations:
+- **Context gathering:** "Search for auth patterns in these directories and return a summary"
+- **Code analysis:** "Read these files and identify security-relevant APIs, credentials, and trust boundaries"
+- **Verification:** Hand the verification sub-agent the content of `verification-checklist.md` and the output folder path. It reads the files and returns PASS/FAIL results. The PARENT fixes any failures.
+- **JSON generation (exception):** For large repos, delegate `threat-inventory.json` writing with exact file path and pre-computed data
+
+**NEVER delegate:** "Write 0.1-architecture.md", "Generate the STRIDE analysis", "Perform the threat model analysis", or any prompt that would cause the sub-agent to independently produce report files.
+
+---
+
+## Verification Checklist (Final Step)
+
+The full verification checklist is in `verification-checklist.md`. It contains 9 phases:
+
+> **Authority hierarchy:** `orchestrator.md` defines the AUTHORING rules (what to do when writing reports). `verification-checklist.md` defines the CHECKING rules (what to verify after writing). Some rules appear in both files for visibility — if they ever conflict, `orchestrator.md` rules take precedence for authoring decisions, and `verification-checklist.md` takes precedence for pass/fail criteria. For the complete list of all structural, diagram, and consistency checks, always consult `verification-checklist.md` — it is the single source of truth for quality gates.
+
+0. **Phase 0 — Common Deviation Scan**: Known deviation patterns with WRONG→CORRECT examples
+1. **Phase 1 — Per-File Structural Checks**: Section order, required content, formatting
+2. **Phase 2 — Diagram Rendering Checks**: Mermaid init blocks, classDef, styles, syntax
+3. **Phase 3 — Cross-File Consistency Checks**: Component coverage, DF mapping, threat-to-finding traceability
+4. **Phase 4 — Evidence Quality Checks**: Evidence concreteness, verify-before-flagging compliance
+5. **Phase 5 — JSON Schema Validation**: Schema fields, array completeness, metrics consistency
+6. **Phase 6 — Deterministic Identity**: Component ID stability, boundary naming, flow ID consistency
+7. **Phase 7 — Evidence-Based Prerequisites**: Prerequisite deployment evidence, coverage completeness
+8. **Phase 8 — Comparison HTML** (incremental only): HTML structure, change annotations, CSS
+
+**Inline Quick-Checks:** `verification-checklist.md` also contains Inline Quick-Checks that MUST be run immediately after writing each file (before Step 10). These catch errors while content is still in active context.
+
+**Two-pass usage:**
+- **Before writing (Workflow pre-work):** Scan Phase 1 and Phase 2 to internalize structural and diagram quality gates. This prevents rework.
+- **After writing (Step 10):** Run ALL Phase 0–4 checks comprehensively against the completed output. Phase 0 is the most critical — it catches the deviations that persist across runs. Fix any failures before finalizing.
+
+**Delegation:** Hand the verification sub-agent the content of `verification-checklist.md` and the output folder. It will run all checks and produce a PASS/FAIL summary. Fix any failures before finalizing.
+
+---
+
+## Starting the Analysis
+
+If no folder path is provided, analyze the entire repository from its root.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/threat-model-analyst/references/output-formats.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/threat-model-analyst/references/output-formats.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/threat-model-analyst/references/output-formats.md
+- **SHA256_FINGERPRINT**: `2453e8ad85cd5871a3f37301c8770441319b90c4429ef3ee4d8d1d5cb7543004`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:51.418561+00:00
+---
+
+# Output Formats — Report File Templates
+
+⛔ **SELF-CORRECT DIRECTIVE:** After writing ANY file using templates from this document, immediately run the Self-Check section at the bottom. Your response to the orchestrator MUST include the filled checklist with ✅/❌ for each item. If ANY item is ❌, fix the file before proceeding to the next step.
+
+This file defines the structure and content of every output file produced by the Threat Model Analyst. Each section is self-contained with templates, rules, and validation checklists.
+
+**Diagram conventions** are in a separate file: [diagram-conventions.md](./diagram-conventions.md)
+**Analysis methodology** is in a separate file: [analysis-principles.md](./analysis-principles.md)
+
+---
+
+## Output Folder
+
+Create a timestamped folder at the start of analysis:
+- Format: `threat-model-YYYYMMDD-HHmmss` (UTC time)
+- Example: `threat-model-20260130-073845`
+- Write ALL output files to this folder
+
+---
+
+## File Content Formatting — CRITICAL RULE
+
+**NEVER wrap `.md` file content in code fences.** When using `create_file` or `edit_file`:
+- The tool writes raw content to disk. If you include ` ```markdown ` at the start, it becomes literal text in the file.
+- **WRONG**: Content starts with ` ```markdown ` — the file will contain the fence as literal text
+- **CORRECT**: Content starts directly with `# Heading` on line 1
+- This applies to ALL `.md` files: `0.1-architecture.md`, `0-assessment.md`, `1-threatmodel.md`, `2-stride-analysis.md`, `3-findings.md`
+
+**NEVER wrap `.mmd` file content in code fences.** The `.mmd` file is raw Mermaid source:
+- **WRONG**: Content starts with ` ```plaintext ` or ` ```mermaid `
+- **CORRECT**: Content starts with `%%{init:` on line 1, followed by `flowchart` or `graph` on line 2
+
+**Self-check before every file write:** Look at the first characters of your content. If they are ` ``` ` — STOP and remove the fence.
+
+---
+
+## File List
+
+| File | Description | Always? |
+|------|-------------|---------|
+| `0-assessment.md` | Executive summary, risk rating, action plan, metadata | Yes |
+| `0.1-architecture.md` | Architecture overview, components, scenarios, tech stack | Yes |
+| `1-threatmodel.md` | Threat model DFD diagram + element/flow/boundary tables | Yes |
+| `1.1-threatmodel.mmd` | Pure Mermaid DFD (source of truth for detailed diagram) | Yes |
+| `1.2-threatmodel-summary.mmd` | Summary DFD (only if >15 elements or >4 boundaries) | Conditional |
+| `2-stride-analysis.md` | Full STRIDE-A analysis for all components | Yes |
+| `3-findings.md` | Prioritized security findings with remediation | Yes |
+| `threat-inventory.json` | Structured JSON inventory for comparison matching | Yes |
+| `incremental-comparison.html` | Visual HTML comparison report (incremental mode only) | Conditional |
+
+---
+
+## 0.1-architecture.md
+
+**Purpose:** High-level architecture overview — generated FIRST, before threat modeling begins.
+
+**When to generate:** Every run. Not conditional.
+
+**Diagrams:** All inline Mermaid in the markdown. NO separate `.mmd` files for 0.1-architecture.md.
+
+### Content Structure
+
+```markdown
+# Architecture Overview
+
+## System Purpose
+
+## Key Components
+| Component | Type | Description |
+|-----------|------|-------------|
+| [Name] | [Process / Data Store / External Service / External Interactor] | [One-line role description] |
+
+## Component Diagram
+
+## Top Scenarios
+
+### Scenario 1: [Name]
+[2-3 sentence description]
+
+### Scenario 2: [Name]
+### Scenario 3: [Name]
+
+## Technology Stack
+| Layer | Technologies |
+|-------|--------------|
+| Languages | ... |
+| Frameworks | ... |
+| Data Stores | ... |
+| Infrastructure | ... |
+| Security | ... |
+
+## Deployment Model
+
+## Security Infrastructure Inventory
+| Component | Security Role | Configuration | Notes |
+|-----------|---------------|---------------|-------|
+| [e.g., MISE Sidecar] | [e.g., Authentication proxy] | [e.g., Entra ID OIDC] | [e.g., All API pods] |
+
+## Repository Structure
+| Directory | Purpose |
+|-----------|---------|
+| [path/] | [Contents] |
+```
+
+### Processing Rules
+
+1. Generate **before** creating the threat model diagram
+2. Derive all content from code analysis — do not speculate
+3. If a section cannot be determined, state that explicitly
+4. Target: **150-250 lines** minimum. Previous iterations produced only 100-150 lines which is too thin. Include detailed component descriptions, port/protocol info, and substantial scenario narratives.
+5. Key Components table should align with threat model diagram elements
+6. Use **architecture** diagram styles (not DFD) — see `diagram-conventions.md`
+7. After writing, verify each Mermaid block has valid syntax
+8. **Top Scenarios**: The first 3 scenarios MUST include Mermaid `sequenceDiagram` blocks showing the interaction flow. Each sequence diagram should show actual participants, messages with protocol details, and alt/opt blocks for error paths.
+9. **Component alignment**: Every component listed in Key Components MUST later appear as a section in `2-stride-analysis.md`
+10. **Deployment Model**: Must include specific details: ports, protocols, bind addresses, network exposure, and deployment topology (single machine / cluster / multi-tier)
+11. **Security Infrastructure Inventory**: Populate with EVERY security-relevant component found in code (auth, encryption, access control, logging, secrets management)
+
+---
+
+## 1-threatmodel.md + 1.1-threatmodel.mmd
+
+**Purpose:** System threat model as a Data Flow Diagram (DFD).
+
+### Generation Steps
+
+**Step 1:** Create `1.1-threatmodel.mmd` (source of truth)
+- Pure Mermaid code, no markdown wrapper
+- Use DFD shapes and styles from `diagram-conventions.md`
+
+**Step 2:** Run the POST-DFD GATE from `orchestrator.md` Step 4 to evaluate and create `1.2-threatmodel-summary.mmd` if threshold is met. See `skeletons/skeleton-summary-dfd.md` for the template.
+
+**Step 3:** Create `1-threatmodel.md` (include Summary View section if summary was generated)
+
+### 1-threatmodel.md Content
+
+```markdown
+# Threat Model
+
+## Data Flow Diagram
+
+## Element Table
+| Element | Type | TMT Category | Description | Trust Boundary |
+|---------|------|--------------|-------------|----------------|
+
+- **Type** = high-level DFD category: `Process`, `External Interactor`, or `Data Store`
+- **TMT Category** = specific TMT ID from tmt-element-taxonomy.md §1 (e.g. `SE.P.TMCore.WebSvc`, `SE.EI.TMCore.Browser`, `SE.DS.TMCore.SQL`)
+- For Kubernetes-based applications where pods run sidecars, add an optional **Co-located Sidecars** column (e.g. `MISE, Dapr` or `—`)
+
+## Data Flow Table
+| ID | Source | Target | Protocol | Description |
+|----|--------|--------|----------|-------------|
+
+## Trust Boundary Table
+| Boundary | Description | Contains |
+|----------|-------------|----------|
+
+## Summary View (only if summary diagram generated)
+
+## Summary to Detailed Mapping
+| Summary Element | Contains | Summary Flows | Maps to Detailed Flows |
+```
+
+**Key rules:**
+- Diagram in `.mmd` and `.md` must be IDENTICAL (copy, don't regenerate)
+- Use `DF01`, `DF02` for detailed flows; `SDF01`, `SDF02` for summary flows
+
+---
+
+## 2-stride-analysis.md
+
+**Purpose:** Full STRIDE + Abuse Cases threat analysis for every component.
+
+### Structure Requirements
+
+1. Each component's threats **MUST be split into Tier 1, Tier 2, Tier 3 sub-sections** with separate tables
+2. Summary table **MUST include T1, T2, T3 columns**
+3. All three tier sub-sections appear for every component (even if empty — use "*No Tier N threats identified*")
+
+### Anchor-Safe Headings (CRITICAL)
+
+Component `## ` headings become link targets from `3-findings.md`.
+- Use **only** letters, numbers, spaces, and hyphens
+- **FORBIDDEN in headings:** `&`, `/`, `(`, `)`, `.`, `:`, `'`, `"`, `+`, `@`, `!`
+- Replace: `&` → `and`, `/` → `-`, parentheses → remove
+
+**Anchor rule:** heading → lowercase, spaces → hyphens, strip non-alphanumeric except hyphens.
+
+### Template
+
+> **⛔ CRITICAL: The `## Summary` table MUST appear at the TOP of the file, immediately after `## Exploitability Tiers` and BEFORE any individual `## Component` sections. It is a navigation aid — readers need it first. The model consistently moves it to the BOTTOM — that is WRONG. Follow this exact order: `# STRIDE + Abuse Cases — Threat Analysis` → `## Exploitability Tiers` → `## Summary` → `---` → `## Component 1` → `## Component 2` → ...**
+
+> **⛔ RIGID TIER DEFINITIONS — Apply these EXACTLY. Do NOT use subjective judgment.** This is a skill directive — do NOT copy this line into the output. The tier table below is what goes into the report, WITHOUT this directive line.
+
+> **⛔ LEAKED DIRECTIVE CHECK:** The output file MUST NOT contain the text "RIGID TIER DEFINITIONS", "Do NOT use subjective judgment", or any line starting with `⛔`. These are skill instructions, not report content. If you see them in your output, remove them before finalizing.
+
+```markdown
+# STRIDE + Abuse Cases — Threat Analysis
+
+## Exploitability Tiers
+
+Threats are classified into three exploitability tiers based on the prerequisites an attacker needs:
+
+| Tier | Label | Prerequisites | Assignment Rule |
+|------|-------|---------------|----------------|
+| **Tier 1** | Direct Exposure | `None` | Exploitable by unauthenticated external attacker with NO prior access. The prerequisite field MUST say `None`. |
+| **Tier 2** | Conditional Risk | Single prerequisite: `Authenticated User`, `Privileged User`, `Internal Network`, or single `{Boundary} Access` | Requires exactly ONE form of access. The prerequisite field has ONE item. |
+| **Tier 3** | Defense-in-Depth | `Host/OS Access`, `Admin Credentials`, `{Component} Compromise`, `Physical Access`, or MULTIPLE prerequisites joined with `+` | Requires significant prior breach, infrastructure access, or multiple combined prerequisites. |
+```
+
+> **⛔ COPY THE TIERS TABLE VERBATIM.** The 4th column must be `Assignment Rule` (NOT `Example`, `Description`, `Criteria`, or any other name). The cell values must be the exact text above — do NOT replace them with deployment-specific examples. Do NOT add a "Deployment context affecting tier assignment" paragraph after the table — deployment context belongs in the individual component sections, not in the tier definitions.
+
+> **⛔ STRIDE-A CATEGORY LABELS (MANDATORY — the “A” is “Abuse”, NEVER “Authorization”):**
+> The 7 STRIDE-A categories used in ALL tables (Summary, per-component Tier tables, threat-inventory.json) are:
+> **S**poofing | **T**ampering | **R**epudiation | **I**nformation Disclosure | **D**enial of Service | **E**levation of Privilege | **A**buse
+> “Abuse” covers: business logic abuse, workflow manipulation, feature misuse, unintended use of legitimate features.
+> The model frequently generates “Authorization” for the A column — this is WRONG. If you see “Authorization” anywhere as a STRIDE category label, replace it with “Abuse”. The Category column in threat rows MUST say “Abuse” (not “Authorization”). N/A entries must also say “Abuse — N/A” (not “Authorization — N/A”).
+
+## Summary
+| Component | Link | S | T | R | I | D | E | A | Total | T1 | T2 | T3 | Risk |
+|-----------|------|---|---|---|---|---|---|---|-------|----|----|----|------|
+
+---
+
+## Component Name
+
+**Trust Boundary:** [boundary name]
+**Role:** [brief description]
+**Data Flows:** [list of DF IDs]
+**Pod Co-location:** [sidecars if K8s — see diagram-conventions.md]
+
+### STRIDE-A Analysis
+
+> **⛔ CATEGORY NAMING: The 7 STRIDE-A categories are: Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service, Elevation of Privilege, Abuse. The "A" category is ALWAYS "Abuse" — NEVER "Authorization". Authorization issues belong under Elevation of Privilege (E). This applies to N/A justification labels, threat table Category columns, and all prose.**
+
+#### Tier 1 — Direct Exposure (No Prerequisites)
+| ID | Category | Threat | Prerequisites | Affected Flow | Mitigation | Status |
+|----|----------|--------|---------------|---------------|------------|--------|
+
+#### Tier 2 — Conditional Risk
+| ID | Category | Threat | Prerequisites | Affected Flow | Mitigation | Status |
+
+#### Tier 3 — Defense-in-Depth
+| ID | Category | Threat | Prerequisites | Affected Flow | Mitigation | Status |
+```
+
+**⛔ STRIDE Status Column — Valid Values (must match Coverage table):**
+The `Status` column in each threat row MUST use exactly one of these values:
+- `Open` — Threat is not mitigated; MUST map to a finding (`✅ Covered` in Coverage table). The finding documents the vulnerability and remediation guidance.
+- `Mitigated` — Threat is mitigated by the engineering team's own code, configuration, or design decisions in THIS repository. Maps to `✅ Mitigated (FIND-XX)` in Coverage table. A finding MUST be created that documents WHAT the team did, WHERE in the code, and HOW it mitigates the threat. This gives credit to the engineering team for security work they've already done.
+- `Platform` — Threat is mitigated by an EXTERNAL platform that is NOT part of the analyzed codebase. See strict definition below. Maps to `🔄 Mitigated by Platform` in Coverage table. NO finding is created — the mitigation is outside this team's control.
+
+**How to distinguish Mitigated vs Platform:**
+| Question | If YES → | If NO → |
+|----------|----------|---------|
+| Is the mitigation implemented in code within THIS repository? | `Mitigated` | Check next |
+| Is the mitigation in deployment config controlled by THIS team? | `Mitigated` | Check next |
+| Is the mitigation provided by a completely external system? | `Platform` | `Open` (no mitigation exists) |
+
+**Examples of `Mitigated` (team's own work — create finding to document it):**
+- Auth middleware validating JWT tokens — the team wrote this code
+- TLS certificate generation and configuration — the team implemented this
+- File permissions set to 0600 in the code — the team chose secure defaults
+- Input validation or sanitization functions — the team built defenses
+- Rate limiting middleware — the team added throttling
+- Localhost-only binding — the team made an architectural security decision
+
+**The finding for a `Mitigated` threat documents the existing control:**
+- Title: descriptive of what IS in place (e.g., "JWT Authentication Middleware on API Endpoints")
+- Severity: Low (existing control) or Moderate (if control has gaps)
+- Mitigation Type: `Existing Control`
+- Remediation section: describes what's already implemented + any hardening recommendations
+- This ensures the Coverage table shows the team's security work, not just gaps
+
+**⛔ STRICT DEFINITION OF "PLATFORM" (MANDATORY):**
+`Platform` status is ONLY valid when ALL of these conditions are true:
+1. The mitigation is provided by a system **completely outside** the analyzed repository's code
+2. The mitigation is **managed by a different team/organization** (e.g., Azure AD is managed by Microsoft Identity team, not by this repo's team)
+3. The mitigation **cannot be disabled or weakened** by modifying code in this repository
+
+**Examples of LEGITIMATE Platform mitigations:**
+- Azure AD token signing (managed by Microsoft Identity, not this code)
+- K8s RBAC (managed by K8s control plane, not this operator)
+- Azure Arc tunnel encryption (managed by Arc team, not this agent)
+- TPM hardware security (hardware, not software)
+
+**Examples of things that are NOT "Platform" — they are `Mitigated` (team's work):**
+- ✅ "Auth middleware on endpoints" → `Mitigated` — team wrote the auth code. Create finding documenting it.
+- ✅ "TLS on localhost" → `Mitigated` — team implemented TLS. Create finding documenting the implementation.
+- ✅ "File permissions 0600" → `Mitigated` — team set secure defaults. Create finding documenting the choice.
+- ✅ "Localhost binding" → `Mitigated` — team made architectural security decision. Create finding.
+- ✅ "Input validation" → `Mitigated` — team built defense. Create finding documenting what's validated.
+- ✅ "Operation state machine" → `Mitigated` — team's logic prevents abuse. Create finding.
+
+**⛔ MAXIMUM PLATFORM RATIO:** If more than 20% of threats are classified as "🔄 Mitigated by Platform", re-examine each. Many should be `Mitigated` (team's code) not `Platform` (external). In a typical application, 5-15% are genuinely platform-mitigated, 20-40% are mitigated by the team's own code, and the rest are `Open` (needing remediation).
+
+**⛔ NEVER use these values:**
+- ❌ `Partial` — ambiguous. If partially mitigated, it's `Open` (the remaining gap is the finding)
+- ❌ `N/A` — every threat is applicable if it's in the table
+- ❌ `Accepted` — the tool does not accept risks
+- ❌ `Needs Review` — every threat must be either Covered, Mitigated, or Platform
+
+**Consistency rule:** The STRIDE `Status` column and the Findings Coverage table `Status` MUST agree:
+| STRIDE Status | Coverage Table Status | Meaning |
+|---|---|---|
+| `Open` | `✅ Covered (FIND-XX)` | Finding documents a vulnerability needing remediation |
+| `Mitigated` | `✅ Mitigated (FIND-XX)` | Finding documents an existing control the team built — gives credit for security work |
+| `Platform` | `🔄 Mitigated by Platform` | External platform handles it — no finding needed |
+
+**⛔ "Accepted Risk" and "Needs Review" are FORBIDDEN.** The tool does NOT have authority to accept risks or defer threats. Every threat maps to either a finding (Covered or Mitigated) or a genuine external platform mitigation. There is no middle ground.
+
+### Arithmetic Verification (MANDATORY)
+
+After writing ALL component tables:
+1. Count actual threat rows per component per category (S,T,R,I,D,E,A) — compare with summary table
+2. Verify Total = S+T+R+I+D+E+A for each row
+3. Verify T1+T2+T3 = Total for each row
+4. Verify Totals row = column-wise sum
+5. Row count cross-check: threat rows in detail = Total in summary
+
+---
+
+## 3-findings.md
+
+**Purpose:** Prioritized security findings with evidence and remediation.
+
+> **⛔ IMPORTANT: Before writing this file, read [skeleton-findings.md](./skeletons/skeleton-findings.md) and copy the skeleton VERBATIM for each finding. Fill in the `[FILL]` placeholders. This prevents template drift.**
+
+### Structure Requirements
+
+Organized by **Exploitability Tier** (NOT by severity):
+1. `## Tier 1 — Direct Exposure (No Prerequisites)`
+2. `## Tier 2 — Conditional Risk (Authenticated / Single Prerequisite)`
+3. `## Tier 3 — Defense-in-Depth (Prior Compromise / Host Access)`
+
+**DO NOT** use `## Critical Findings`, `## Important Findings`, etc.
+Sort by severity **within** each tier, then by CVSS descending.
+
+**Tier Assignment for Findings:**
+- A finding's tier is determined by its `Exploitation Prerequisites` value, using the same rules as STRIDE-A tier assignment (see [analysis-principles.md](./analysis-principles.md))
+- If a finding covers threats from multiple tiers (via Related Threats), assign it to the **highest-priority tier** (lowest tier number) among its related threats
+
+**Ordering within each tier:** Sort findings by:
+1. **SDL Bugbar Severity** descending: Critical → Important → Moderate → Low
+2. **Within each severity band**, sort by CVSS 4.0 score descending (highest first)
+
+**After writing all findings**, verify the sort order:
+- List all findings with their severity, CVSS score, and tier
+- Confirm no finding with higher CVSS appears after a lower CVSS finding within the same severity band and tier
+- If misordered, renumber and reorder before finalizing
+
+**Finding ID Numbering — MUST be sequential:**
+- Use `FIND-01`, `FIND-02`, `FIND-03`, ... only. `F-01`, `F01`, or `Finding 1` formats are NOT allowed.
+- IDs MUST appear in order in the document: FIND-01 before FIND-02 before FIND-03, etc.
+- ❌ NEVER have FIND-06 appear before FIND-04 in the document. If reordering findings, renumber ALL IDs to maintain sequential order.
+- After final sort, scan the document top-to-bottom: the first finding heading must be FIND-01, the next FIND-02, etc. No gaps, no out-of-order.
+
+### Finding Attributes (ALL MANDATORY)
+
+| Attribute | Description |
+|-----------|-------------|
+| SDL Bugbar Severity | Critical / Important / Moderate / Low |
+| CVSS 4.0 | Score AND full vector string (e.g., `9.3 (CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N)`) — BOTH are mandatory |
+| CWE | ID, name, AND hyperlink (e.g., `[CWE-306](https://cwe.mitre.org/data/definitions/306.html): Missing Authentication for Critical Function`) |
+| OWASP | Top 10:2025 mapping (A01:2025 format — never :2021) |
+| Exploitation Prerequisites | From tier definitions |
+| Exploitability Tier | Tier 1 / Tier 2 / Tier 3 |
+| Remediation Effort | Low / Medium / High |
+| Mitigation Type | Redesign / Standard Mitigation / Custom Mitigation / Existing Control / Accept Risk / Transfer Risk |
+| Component | Affected component |
+| Related Threats | Individual links to `2-stride-analysis.md#component-anchor` |
+
+### Full Finding Example
+
+```markdown
+### FIND-01: Missing Authentication on API
+
+| Attribute | Value |
+|-----------|-------|
+| SDL Bugbar Severity | Critical |
+| CVSS 4.0 | 9.3 (CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N) |
+| CWE | [CWE-306](https://cwe.mitre.org/data/definitions/306.html): Missing Authentication for Critical Function |
+| OWASP | A07:2025 – Authentication Failures |
+| Exploitation Prerequisites | None (external attacker) |
+| Exploitability Tier | Tier 1 — Direct Exposure |
+| Remediation Effort | Medium |
+| Mitigation Type | Standard Mitigation |
+| Component | API Gateway |
+| Related Threats | [T01.S](2-stride-analysis.md#api-gateway), [T01.R](2-stride-analysis.md#api-gateway) |
+
+#### Description
+
+The API endpoint /api/v1/resources accepts requests without any authentication check...
+
+#### Evidence
+
+`src/Controllers/ResourceController.cs` line 45 — no `[Authorize]` attribute on controller.
+
+#### Remediation
+
+Add `[Authorize]` attribute to the controller class and configure JWT bearer authentication in `Program.cs`.
+
+#### Verification
+
+Send an unauthenticated GET request to `/api/v1/resources` — should return 401 Unauthorized.
+```
+
+### Related Threats Link Format
+
+> **⛔ CRITICAL: Related Threats MUST be hyperlinks, NOT plain text. The model consistently outputs plain text like `T-02, T-17` — this is WRONG. Each threat ID must link to the specific component section in stride analysis.**
+
+- Individual links per threat ID: `[T01.S](2-stride-analysis.md#component-name)`
+- **WRONG**: `T-02, T-17, T-23` (plain text, no links)
+- **WRONG**: `[T08.S, T08.T](2-stride-analysis.md)` (grouped, no anchor)
+- **CORRECT**: `[T08.S](2-stride-analysis.md#redis-state-store), [T08.T](2-stride-analysis.md#redis-state-store)`
+- Every `| **Related Threats** |` cell must contain ONLY `[Txx.Y](2-stride-analysis.md#anchor)` format links separated by commas
+
+### Post-Write Checks
+
+1. **Anchor spot-check**: Verify 3+ Related Threats links resolve to real `##` headings
+2. **Threat coverage check**: Every threat ID in `2-stride-analysis.md` must be referenced by at least one finding
+3. **Sort order check**: Within each tier, no higher-CVSS finding appears after a lower-CVSS finding in the same severity band
+4. **CVSS-to-Tier consistency**: Scan every finding — if CVSS has `AV:L` or `PR:H`, finding MUST NOT be in Tier 1. Fix by downgrading the tier, not by changing the CVSS.
+5. **Threat Coverage Verification table**: At the end of `3-findings.md`, include:
+
+```markdown
+## Threat Coverage Verification
+
+| Threat ID | Finding ID | Status |
+|-----------|------------|--------|
+| T01.S | FIND-01 | ✅ Covered |
+| T01.T | FIND-05 | ✅ Mitigated (team implemented TLS) |
+| T02.I | — | 🔄 Mitigated by Platform (Azure AD) |
+```
+
+Every threat from `2-stride-analysis.md` must appear in this table. Status is one of:
+- `✅ Covered (FIND-XX)` — finding documents a vulnerability that needs remediation
+- `✅ Mitigated (FIND-XX)` — finding documents an existing control the team built (gives credit for security work done)
+- `🔄 Mitigated by Platform` — external system handles it (only for genuinely external platforms)
+
+**⛔ THIS TABLE IS A FEEDBACK LOOP, NOT DOCUMENTATION:**
+The purpose of this table is to force you to check your work. After filling it out:
+1. If ANY threat has a `—` dash in the Finding ID column with status other than `🔄 Mitigated by Platform` → **you missed a finding. Go back and create one.**
+2. If Platform count > 20% of total threats → **you are overusing Platform as an escape hatch. Re-examine.**
+3. If any threat is listed as `⚠️ Accepted Risk` or `⚠️ Needs Review` → **VIOLATION. Create a finding or verify it's genuinely Platform.**
+
+The table should drive you to 100% coverage: every threat maps to either a finding (`✅ Covered`) or a legitimate external platform mitigation (`🔄 Mitigated by Platform`). There is no third option.
+
+**⛔ FINDING GENERATION RULE:**
+If a threat in `2-stride-analysis.md` has a non-empty `Mitigation` column, it MUST become a finding. The mitigation text provides the remediation — use it. The only exception is threats genuinely mitigated by an EXTERNAL platform (Azure AD, K8s RBAC, TPM hardware) that this code cannot disable.
+
+---
+
+## 0-assessment.md
+
+**Purpose:** Executive summary, risk rating, action plan, and metadata. The "front page" of the report.
+
+> **⛔ IMPORTANT: Before writing this file, read [skeleton-assessment.md](./skeletons/skeleton-assessment.md) and copy the skeleton VERBATIM. Fill in the `[FILL]` placeholders. This prevents template drift.**
+
+### Section Order (MANDATORY — ALL 7 sections REQUIRED, do NOT skip any)
+
+1. **Report Files** (REQUIRED) — Links to all report deliverables
+2. **Executive Summary** (REQUIRED) — Risk rating + coverage. NO separate "Key Recommendations" subsection
+3. **Action Summary** (REQUIRED) — Tier-based prioritized action plan with `### Quick Wins` subsection
+4. **Analysis Context & Assumptions** (REQUIRED) — Scope, infrastructure context, `### Needs Verification` table, finding overrides
+5. **References Consulted** (REQUIRED) — Security standards + component documentation
+6. **Report Metadata** (REQUIRED) — Model, timestamps, duration, git info
+7. **Classification Reference** (REQUIRED) — MUST be the last section. Static table copied from skeleton.
+
+⚠️ **Enforcement:** If a section has no data, include it with empty tables or "N/A" notes — NEVER omit the section entirely. The agent in previous iterations skipped sections 1, 4, 5, and 6 entirely. ALL SEVEN must be present.
+
+### Report Files Template
+
+The Report Files table MUST list `0-assessment.md` (this file) as the FIRST row, followed by the other files:
+
+```markdown
+## Report Files
+
+| File | Description |
+|------|-------------|
+| [0-assessment.md](0-assessment.md) | This document — executive summary, risk rating, action plan, metadata |
+| [0.1-architecture.md](0.1-architecture.md) | Architecture overview, components, scenarios, tech stack |
+| [1-threatmodel.md](1-threatmodel.md) | Threat model DFD diagram with element, flow, and boundary tables |
+| [1.1-threatmodel.mmd](1.1-threatmodel.mmd) | Pure Mermaid DFD source file |
+| [1.2-threatmodel-summary.mmd](1.2-threatmodel-summary.mmd) | Summary DFD (only if generated) |
+| [2-stride-analysis.md](2-stride-analysis.md) | Full STRIDE-A analysis for all components |
+| [3-findings.md](3-findings.md) | Prioritized security findings with remediation |
+```
+
+⚠️ **`0-assessment.md` MUST be the first row.** The model consistently lists `0.1-architecture.md` first — that is WRONG. This file IS the front page of the report and lists itself first.
+
+### Risk Rating
+
+The heading must be plain text with NO emojis: `### Risk Rating: Elevated`, NOT `### Risk Rating: 🟠 Elevated`
+
+### Threat Count Context Paragraph
+
+Include at end of Executive Summary:
+
+```markdown
+> **Note on threat counts:** This analysis identified [N] threats across [M] components. This count reflects comprehensive STRIDE-A coverage, not systemic insecurity. Of these, **[T1 count] are directly exploitable** without prerequisites (Tier 1). The remaining [T2+T3 count] represent conditional risks and defense-in-depth considerations.
+```
+
+### Action Summary Template
+
+> **⛔ FIXED PRIORITY MAPPING — The Priority column values are DETERMINISTIC, not judgment-based:**
+> | Tier | Priority | Always |
+> |------|----------|--------|
+> | Tier 1 | 🔴 Critical Risk | ALWAYS — regardless of threat/finding count |
+> | Tier 2 | 🟠 Elevated Risk | ALWAYS — regardless of threat/finding count |
+> | Tier 3 | 🟡 Moderate Risk | ALWAYS — regardless of threat/finding count |
+>
+> **NEVER change the priority based on how many threats or findings exist in that tier.** Even if Tier 1 has 0 threats and 0 findings, the priority is still 🔴 Critical Risk — because IF a Tier 1 threat existed, it would be critical. The priority reflects the tier's inherent severity, not the count. A report with Tier 1 = "🟢 Low Risk" is WRONG and must be fixed.
+
+```markdown
+## Action Summary
+
+| Tier | Description | Threats | Findings | Priority |
+|------|-------------|---------|----------|----------|
+| Tier 1 | Directly exploitable | 5 | 3 | 🔴 Critical Risk |
+| Tier 2 | Requires authenticated access | 8 | 4 | 🟠 Elevated Risk |
+| Tier 3 | Requires prior compromise | 12 | 5 | 🟡 Moderate Risk |
+| **Total** | | **25** | **12** | |
+```
+
+> **⛔ EXACTLY 4 ROWS: The Action Summary table MUST have exactly 4 data rows: Tier 1, Tier 2, Tier 3, and Total. Do NOT add rows for "Mitigated", "Platform", "Fixed", "Accepted", or any other status. Mitigated threats are distributed across their respective tiers — they are NOT a separate tier. If you find yourself adding a "Mitigated" row, STOP and remove it.**
+
+```markdown
+
+### Quick Wins
+
+| Finding | Title | Why Quick |
+|---------|-------|-----------|
+| FIND-XX | [title] | [reason] |
+```
+
+⚠️ **Quick Wins is a REQUIRED subsection.** The `### Quick Wins` heading and table MUST appear after the tier summary table inside Action Summary. If no low-effort findings exist, write: `### Quick Wins\n\nNo low-effort findings identified. All findings require Medium or High effort.`
+
+**Processing Rules for Action Summary:**
+1. Populate the tier table with actual counts from `3-findings.md` (findings per tier) and `2-stride-analysis.md` (threats per tier from T1/T2/T3 columns in summary table)
+2. Quick Wins lists only Tier 1 findings with `Remediation Effort: Low` — highest-impact, lowest-effort items
+3. If no Tier 1 Low-effort findings exist, show Tier 2 Low-effort findings instead, with a note: "No Tier 1 quick wins identified. These Tier 2 items offer the best effort-to-impact ratio:"
+4. If no Low-effort findings exist at all, keep `### Quick Wins` heading and add: `No low-effort findings identified. All findings require Medium or High effort.`
+5. Verify: Findings column sums must equal total findings count in `3-findings.md`
+6. Verify: Threats column sums must equal total threats count in `2-stride-analysis.md` summary table
+
+### ⛔ PROHIBITED Content in Action Summary and All Output Files
+
+**NEVER generate ANY of the following:**
+- `### Priority Remediation by Phase` or any phase-based remediation roadmap
+- Sprint references (`Sprint 1-2`, `Sprint 3-4`, etc.)
+- Time-based phases (`Phase 1 — Immediate`, `Phase 2 — Short-term`, `Phase 3 — Medium-term`, `Phase 4 — Long-term`, `Backlog`)
+- Time-to-fix estimates (`~1 hour`, `~2 hours`, `~4 hours`, `1-2 days`, etc.)
+- Timeline or scheduling language (`immediately`, `next quarter`, `within 30 days`, `addressed within`)
+- Effort duration labels (`(hours)`, `(days)`, `(weeks)`) after Low/Medium/High effort levels
+
+**The report identifies WHAT to fix and WHY (tier + severity + effort level). It does NOT prescribe WHEN to fix it.** Scheduling is the team's responsibility. Only use `Low`, `Medium`, `High` for remediation effort — never attach time durations.
+
+### Analysis Context & Assumptions Template
+
+⚠️ **This ENTIRE section is REQUIRED.** Previous iterations skipped it entirely. Include ALL sub-sections below, even if tables are empty.
+
+````markdown
+## Analysis Context & Assumptions
+
+### Analysis Scope
+| Constraint | Description |
+|------------|-------------|
+| Scope | [Full repo or specific area] |
+| Excluded | [What was excluded] |
+| Focus Areas | [Special focus if any] |
+
+### Infrastructure Context
+| Category | Discovered from Codebase | Findings Affected |
+|----------|--------------------------|-------------------|
+
+**Every entry in "Discovered from Codebase" MUST include a relative link to the source file or document from which the information was inferred.** Example:
+
+```
+| Deployment Model | Air-gapped, single-admin workstation ([daemon.json](src/Container/Moby/daemon.json), [InstallAzureEdgeDiagnosticTool.ps1](src/Setup/InstallArtifacts/InstallAzureEdgeDiagnosticTool.ps1)) | All findings — no Tier 1 |
+| Network Exposure | All services bind to localhost:80 only ([KustoContainerHelper.psm1](src/Container/Kusto/KustoContainerHelper.psm1)) | FIND-01, FIND-03 |
+```
+
+### Needs Verification
+| Item | Question | What to Check | Why Uncertain |
+|------|----------|---------------|---------------|
+
+### Finding Overrides
+| Finding ID | Original Severity | Override | Justification | New Status |
+|------------|-------------------|----------|---------------|------------|
+| — | — | — | No overrides applied. Update this section after review. | — |
+
+### Additional Notes
+
+[Freeform notes provided by user]
+````
+
+### References Consulted Template
+
+> **⛔ CRITICAL: This section MUST have TWO subsections with THREE-column tables including full URLs. Do NOT flatten into a simple 2-column `| Reference | Usage |` table. The model ALWAYS tries to simplify this — do NOT simplify it.**
+
+```markdown
+## References Consulted
+
+### Security Standards
+| Standard | URL | How Used |
+|----------|-----|----------|
+| Microsoft SDL Bug Bar | https://www.microsoft.com/en-us/msrc/sdlbugbar | Severity classification |
+| OWASP Top 10:2025 | https://owasp.org/Top10/2025/ | Threat categorization |
+| CVSS 4.0 | https://www.first.org/cvss/v4.0/specification-document | Risk scoring |
+| CWE | https://cwe.mitre.org/ | Weakness classification |
+| STRIDE | https://learn.microsoft.com/en-us/azure/security/develop/threat-modeling-tool-threats | Threat enumeration methodology |
+| NIST SP 800-53 Rev. 5 | https://csrc.nist.gov/pubs/sp/800-53/r5/upd1/final | Control mapping |
+
+### Component Documentation
+| Component | Documentation URL | Relevant Section |
+|-----------|------------------|------------------|
+| [e.g., Dapr] | [e.g., https://docs.dapr.io/operations/security/] | [e.g., mTLS configuration] |
+| [e.g., Redis] | [e.g., https://redis.io/docs/management/security/] | [e.g., Authentication] |
+```
+
+**Processing Rules:**
+1. Always include the Security Standards table — populate with actual standards consulted
+2. Every row MUST have a full URL (https://...) — never omit the URL column
+3. Populate Component Documentation with technologies actually consulted during analysis
+4. Do not add documentation that was not used
+
+### Report Metadata Template
+
+> **⛔ CRITICAL: ALL fields below are MANDATORY. Do NOT skip Model, Analysis Started, Analysis Completed, or Duration. The previous run omitted these — that is a critical failure. Run `Get-Date` at start and end to compute Duration.**
+
+```markdown
+## Report Metadata
+
+| Field | Value |
+|-------|-------|
+| Source Location | `[Full path]` |
+| Git Repository | `[Remote URL or "Unavailable"]` |
+| Git Branch | `[Branch name or "Unavailable"]` |
+| Git Commit | `[Short SHA]` (`[YYYY-MM-DD]` — run `git log -1 --format="%cs" [SHA]` to get commit date) |
+| Model | `[Model name — ask the system or state the model you are running as]` |
+| Machine Name | `[hostname]` |
+| Analysis Started | `[UTC timestamp from command]` |
+| Analysis Completed | `[UTC timestamp from command]` |
+| Duration | `[Computed difference between started and completed]` |
+| Output Folder | `[folder name]` |
+| Prompt | `[The user's prompt text that triggered this analysis]` |
+```
+
+**Gathering rules:**
+- START_TIME: Run `Get-Date -Format "yyyy-MM-dd HH:mm:ss" -AsUTC` at workflow Step 1
+- END_TIME: Run again before writing 0-assessment.md
+- Git fields: `git remote get-url origin`, `git branch --show-current`, `git rev-parse --short HEAD`
+- If any command fails → "Unavailable"
+- **NEVER estimate timestamps** from folder names
+- Model: State the model you are currently running as (e.g., `Claude Opus 4.6`, `GPT-5.3 Codex`, `Gemini 3 Pro`)
+- Machine: run `hostname`
+
+### Coverage Counts Consistency
+
+Before writing 0-assessment.md:
+- Count elements from `1-threatmodel.md` Element Table
+- Count findings from `3-findings.md`
+- Count threats from `2-stride-analysis.md` summary table
+- Use these exact numbers in Executive Summary and Action Summary
+
+### Formatting Rules
+
+1. `---` horizontal rules between every `##` section
+2. Report Metadata values all wrapped in backticks
+3. Finding Overrides always uses table format (even when empty)
+4. Report Files section always first
+5. `0.1-architecture.md` always listed in Report Files table
+
+---
+
+## Common Mistakes Checklist
+
+These are the most observed deviations. Check after writing each file:
+
+1. ❌ Organizing by severity → ✅ Organize by **Exploitability Tier**
+2. ❌ Flat STRIDE tables → ✅ Split into Tier 1/2/3 sub-sections per component
+3. ❌ Missing `Exploitability Tier` and `Remediation Effort` → ✅ MANDATORY on every finding
+4. ❌ STRIDE summary missing T1/T2/T3 columns → ✅ Include T1|T2|T3 columns
+5. ❌ Wrapping `.md` in ` ```markdown ` code fences → ✅ Start with `# Heading` on line 1. The `create_file` tool writes raw content — fences become literal text in the file.
+6. ❌ Wrapping `.mmd` in ` ```plaintext ` or ` ```mermaid ` → ✅ Start with `%%{init:` on line 1. The `.mmd` file is raw Mermaid source.
+7. ❌ Missing Action Summary → ✅ Section MUST be titled exactly `## Action Summary`. MUST include `### Quick Wins` subsection with table of Tier 1 low-effort findings.
+8. ❌ Missing threat count context paragraph → ✅ Include `> **Note on threat counts:**` blockquote in Executive Summary
+9. ❌ Omitting empty tier sections → ✅ Always include all three tiers per component
+10. ❌ Adding separate `### Key Recommendations` or `### Top Recommendations` or `### Priority Remediation Roadmap` → ✅ Action Summary IS the recommendations — no other name.
+11. ❌ Drawing sidecars as separate nodes → ✅ See `diagram-conventions.md` Rule 1
+12. ❌ Missing CVSS 4.0 vector string → ✅ Every finding MUST have both score AND full vector (e.g., `CVSS:4.0/AV:N/AC:L/...`)
+13. ❌ Missing CWE or OWASP on findings → ✅ MANDATORY on every finding
+14. ❌ Using OWASP `:2021` suffix → ✅ ALWAYS use `:2025` (e.g., `A01:2025 – Broken Access Control`). The 2025 edition is current.
+15. ❌ Missing Threat Coverage Verification table → ✅ Required at end of `3-findings.md`
+16. ❌ Architecture component not in STRIDE analysis → ✅ Every component in 0.1-architecture.md must have a STRIDE section
+17. ❌ Missing sequence diagrams for top scenarios → ✅ First 3 scenarios in 0.1-architecture.md MUST have Mermaid sequence diagrams
+18. ❌ Missing Needs Verification section in 0-assessment.md → ✅ Include under Analysis Context & Assumptions
+19. ❌ Missing `## Analysis Context & Assumptions` section entirely → ✅ REQUIRED. Previous iterations skipped this section. Must include Scope, Needs Verification, and Finding Overrides sub-tables.
+20. ❌ Missing `### Quick Wins` subsection → ✅ REQUIRED under Action Summary. List Tier 1 low-effort findings; if none, include heading with note.
+21. ❌ Skipping `## Report Files`, `## References Consulted`, or `## Report Metadata` → ✅ ALL 7 sections in 0-assessment.md are MANDATORY. Never omit any.
+22. ❌ Finding IDs out of order (FIND-06 before FIND-04) → ✅ Finding IDs MUST be sequential top-to-bottom: FIND-01, FIND-02, FIND-03, ... Renumber after sorting.
+23. ❌ CWE without hyperlink → ✅ CWE MUST include hyperlink: `[CWE-306](https://cwe.mitre.org/data/definitions/306.html): Missing Authentication for Critical Function`
+24. ❌ Time estimates or scheduling in output → ✅ NEVER generate `~1 hour`, `Sprint 1-2`, `Phase 1 — Immediate`, `(hours)`, or any timeline/duration in ANY output file. The report says WHAT to fix, not WHEN.
+
+---
+
+## threat-inventory.json
+
+**Purpose:** Structured JSON inventory of all components, data flows, boundaries, threats, and findings.
+This file enables automated comparison between two threat model runs.
+
+**When to generate:** Every run (Step 8b). Generated AFTER all markdown files are written.
+
+**NOT linked in `0-assessment.md`** — this is a machine-readable artifact, not a human-readable report file.
+
+### Schema
+
+```json
+{
+  "schema_version": "1.0",
+  "commit": "abc1234",
+  "commit_date": "2025-08-15",
+  "branch": "main",
+  "analysis_timestamp": "2025-08-15T14:30:00Z",
+  "repository": "https://github.com/org/repo",
+  "report_folder": "threat-model-20250815-143000",
+
+  "components": [
+    {
+      "id": "RedisStateStore",
+      "display": "Redis State Store",
+      "aliases": ["Redis", "StateStoreRedis"],
+      "type": "data_store",
+      "tmt_type": "SE.DS.TMCore.NoSQL",
+      "boundary": "DataLayer",
+      "boundary_kind": "ClusterBoundary",
+      "source_files": ["helmchart/myapp/templates/redis-statefulset.yaml"],
+      "fingerprint": {
+        "component_type": "data_store",
+        "boundary_kind": "ClusterBoundary",
+        "source_files": ["helmchart/myapp/templates/redis-statefulset.yaml"],
+        "source_directories": ["helmchart/myapp/templates/"],
+        "class_names": [],
+        "namespace": "",
+        "api_routes": [],
+        "config_keys": ["REDIS_HOST", "REDIS_PORT"],
+        "dependencies": [],
+        "inbound_from": ["InferencingFlow"],
+        "outbound_to": [],
+        "protocols": ["TCP"]
+      },
+      "sidecars": []
+    }
+  ],
+
+  "boundaries": [
+    {
+      "id": "DataLayer",
+      "display": "Data Layer",
+      "aliases": ["Data Boundary", "Persistence Layer"],
+      "kind": "ClusterBoundary",
+      "contains": ["RedisStateStore", "VectorDB"],
+      "contains_fingerprint": "RedisStateStore|VectorDB"
+    }
+  ],
+
+  "flows": [
+    {
+      "id": "DF_InferencingFlow_to_Redis",
+      "display": "DF25: InferencingFlow → Redis",
+      "from": "InferencingFlow",
+      "to": "RedisStateStore",
+      "protocol": "TCP",
+      "label": "State store operations",
+      "bidirectional": true,
+      "security": {
+        "encryption": "none",
+        "authentication": "none"
+      }
+    }
+  ],
+
+  "threats": [
+    {
+      "id": "T05.I",
+      "identity_key": {
+        "component_id": "RedisStateStore",
+        "stride_category": "I",
+        "attack_surface": "helmchart/values.yaml:redis.tls.enabled",
+        "data_flow_id": "DF_InferencingFlow_to_Redis"
+      },
+      "title": "Information Disclosure — Redis unencrypted traffic",
+      "description": "Redis state store transmits data without TLS...",
+      "tier": 1,
+      "prerequisites": "None",
+      "affected_flow": "DF25",
+      "mitigation": "Enable TLS on Redis connections",
+      "status": "Open"
+    }
+  ],
+
+  "findings": [
+    {
+      "id": "FIND-01",
+      "identity_key": {
+        "component_id": "RedisStateStore",
+        "vulnerability": "CWE-306",
+        "attack_surface": "helmchart/values.yaml:redis.auth"
+      },
+      "title": "Redis state store has no authentication",
+      "severity": "Critical",
+      "cvss_score": 9.4,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+      "cwe": "CWE-306",
+      "owasp": "A07:2025",
+      "tier": 1,
+      "effort": "Low",
+      "related_threats": ["T05.I", "T05.T"],
+      "evidence_files": ["helmchart/myapp/values.yaml"],
+      "component": "Redis State Store"
+    }
+  ],
+
+  "metrics": {
+    "total_components": 15,
+    "total_flows": 30,
+    "total_boundaries": 7,
+    "total_threats": 97,
+    "total_findings": 18,
+    "threats_by_tier": { "T1": 12, "T2": 53, "T3": 32 },
+    "findings_by_tier": { "T1": 7, "T2": 7, "T3": 4 },
+    "findings_by_severity": { "Critical": 4, "Important": 8, "Moderate": 6 },
+    "threats_by_stride": { "S": 14, "T": 19, "R": 8, "I": 20, "D": 15, "E": 14, "A": 7 }
+  }
+}
+```
+
+> **⛔ stride_category MUST be a SINGLE LETTER:** `S`, `T`, `R`, `I`, `D`, `E`, or `A`. NEVER use full names like `"Spoofing"` or `"Denial of Service"`. The heatmap computation and comparison matching depend on single-letter codes. If you write `"stride_category": "Denial of Service"` instead of `"stride_category": "D"`, the heatmap will show all zeros for STRIDE columns while tier columns have correct values — this is a critical data integrity bug.
+
+### Incremental Analysis Extensions
+
+When generating `threat-inventory.json` for an **incremental analysis** (see `incremental-orchestrator.md`), add these fields:
+
+**Top-level fields:**
+- `"incremental": true` — marks this as an incremental report
+- `"baseline_report": "threat-model-20260309-174425"` — path to baseline report folder
+- `"baseline_commit": "2dd84ab"` — the commit SHA of the baseline report
+- `"target_commit": "abc1234"` — the commit being analyzed
+- `"schema_version": "1.1"` — incremental reports use schema version 1.1
+
+**Per-component:** `"change_status"` — one of:
+- `"unchanged"` — source files identical or cosmetic-only changes
+- `"modified"` — security-relevant source file changes
+- `"restructured"` — files moved/renamed, same logical component
+- `"removed"` — source files deleted
+- `"new"` — component didn't exist at baseline
+- `"merged_into:{id}"` — merged into another component
+- `"split_into:{id1},{id2}"` — split into multiple components
+
+**Per-threat:** `"change_status"` — one of:
+- `"still_present"` — threat exists in current code, same as before
+- `"fixed"` — vulnerability was remediated (must cite code change)
+- `"mitigated"` — partial remediation applied
+- `"modified"` — threat still exists but details changed
+- `"new_code"` — threat from a genuinely new component
+- `"new_in_modified"` — threat introduced by code changes in existing component
+- `"previously_unidentified"` — threat existed in baseline code but wasn't in old report
+- `"removed_with_component"` — component was removed
+
+**Per-finding:** `"change_status"` — same values as per-threat, plus:
+- `"partially_mitigated"` — code changed partially, vulnerability partially remains
+
+**metrics.status_summary** — counts per `change_status` for components, threats, and findings. See `incremental-orchestrator.md` §4f for the full schema.
+
+### Canonical Naming Rules
+
+**Component IDs** — Derived from actual class/file names, PascalCase:
+- `SupportabilityAgent.cs` → `SupportabilityAgent`
+- `PowerShellCommandExecutor.cs` → `PowerShellCommandExecutor`
+- "Redis State Store" → `RedisStateStore`
+- "Ingress-NGINX" → `IngressNginx`
+
+**Flow IDs** — Deterministic from endpoints:
+- Format: `DF_{Source}_to_{Target}`
+- `DF_Operator_to_TerminalUI`
+- `DF_InferencingFlow_to_RedisStateStore`
+
+**Identity Keys** — Each threat and finding gets a canonical identity key:
+- Threats: `component_id` + `stride_category` + `attack_surface` + `data_flow_id`
+- Findings: `component_id` + `vulnerability` (CWE) + `attack_surface`
+- These keys are independent of LLM-generated prose — they anchor to code artifacts
+
+### Deterministic Identity Rules (MANDATORY)
+
+Use these rules so repeated runs on unchanged code produce comparable inventories.
+
+1. **Canonical ID vs display name**
+  - `id` is stable identity; `display` is presentation text
+  - Never derive identity from prose wording in findings or diagram labels
+
+2. **Alias capture**
+  - Every component and boundary must include an `aliases` array
+  - Include discovered synonyms from architecture/DFD/STRIDE/findings (deduplicated, sorted)
+  - Keep canonical `id` stable even if display wording changes across runs
+
+3. **Boundary kind taxonomy (TMT-aligned)**
+  - Use `boundary_kind`/`kind` from this set — describes the NATURE of the trust transition, not what's inside:
+    - `MachineBoundary` — between different hosts/VMs (e.g., host ↔ guest, VM1 ↔ VM2)
+    - `NetworkBoundary` — between network zones (e.g., corporate LAN ↔ internet, DMZ ↔ internal)
+    - `ClusterBoundary` — between K8s/container cluster and outside (e.g., cluster ↔ external services)
+    - `ProcessBoundary` — between OS processes or containers on same host (e.g., sidecar ↔ main container)
+    - `PrivilegeBoundary` — between different privilege levels (e.g., user mode ↔ kernel, unprivileged ↔ admin)
+    - `SandboxBoundary` — between sandboxed and unsandboxed execution (e.g., browser sandbox, WASM)
+  - Each value answers: "what changes when you cross this line?" (different machine, network, cluster, process, privilege, sandbox)
+  - Do NOT use component-grouping labels (DataStorage, ApplicationCore, AgentExecution) as boundary kinds — those describe WHAT's inside, not the nature of the trust transition
+
+3b. **Boundary ID derivation** (MANDATORY — apply the same deterministic naming as components)
+  - Derive boundary IDs from deployment/infrastructure names, NOT abstract concepts:
+    - Docker host → `Docker` (never `DockerEnvironment` or `ContainerRuntime`)
+    - Kubernetes cluster → `K8sCluster` (never `KubernetesEnvironment`)
+    - Operator's machine → `OperatorWorkstation` (never `HostOS` or `LocalMachine`)
+    - External cloud services → `ExternalServices` (never `CloudBoundary`)
+    - Data storage grouped → `DataStorage` (never `DataLayer` or `PersistenceLayer`)
+    - Backend application services → `BackendServices` (never `AppBoundary` or `ApplicationCore`)
+    - ML/AI inference models → `MLModels` (never `InferenceModels` or `ModelBoundary`)
+    - DMZ/public zone → `PublicZone` (never `DMZBoundary` or `IngressZone`)
+    - Agent execution → `AgentExecution` (keep this exact ID)
+    - Tool execution → `ToolExecution` (keep this exact ID)
+  - Once a boundary ID is chosen in Step 1, use it EVERYWHERE (DFD, tables, JSON)
+  - Never restructure containment between runs on the same code (same component → same boundary)
+
+4. **Component fingerprint**
+  - `fingerprint` must be built from stable evidence:
+    - sorted `source_files` — full file paths to primary source files
+    - sorted `source_directories` — parent directory paths of source files (more stable than filenames across refactors)
+    - sorted `class_names` — primary class, struct, or interface names defined in the component's source files (e.g., `["HealthServer", "IHealthService"]`). For non-code components (datastores, external services), leave empty.
+    - `namespace` — the primary namespace/package (e.g., `"MCP.Core.Servers.Health"` for C#, `"ragapp.src.ingestflow"` for Python). Empty for non-code components.
+    - sorted `api_routes` — HTTP API endpoint patterns exposed by this component (e.g., `["/api/health", "/api/v1/chat"]`). Empty if not an HTTP service.
+    - sorted `config_keys` — environment variables and configuration keys consumed by this component (e.g., `["AZURE_OPENAI_ENDPOINT", "REDIS_HOST"]`). Extract from appsettings.json, .env files, Helm values, or code that reads env vars.
+    - sorted `dependencies` — external package/library dependencies specific to this component (e.g., `["Microsoft.SemanticKernel", "Azure.AI.OpenAI"]` for NuGet, `["pymilvus", "fastapi"]` for pip). Only include packages that are characteristic of this component, not framework-wide dependencies.
+    - sorted `inbound_from` and `outbound_to` component IDs
+    - sorted `protocols`
+    - `component_type` and `boundary_kind`
+  - Do not include mutable prose in the fingerprint
+  - **Deterministic matching priority:** `source_directories` > `class_names` > `namespace` > `api_routes` > `config_keys` are all highly stable signals that survive component renames. Two components sharing any of these are almost certainly the same real component.
+
+  **Fingerprint Field → Comparison Matching Signal Map:**
+  | Fingerprint Field | Comparison Signal | Max Points | Stability |
+  |---|---|---|---|
+  | `source_files` | Signal 2 — Source file/directory overlap | +30 | High (files rarely move) |
+  | `source_directories` | Signal 2 — Source file/directory overlap | +25 | Very High (directories almost never change) |
+  | `class_names` | Signal 3 — Class/Namespace match | +25 | Very High (classes rarely rename) |
+  | `namespace` | Signal 3 — Class/Namespace match | +20 | Very High (namespaces are structural) |
+  | `api_routes` | Signal 4 — API route / Config key overlap | +15 | High (API contracts are versioned) |
+  | `config_keys` | Signal 4 — API route / Config key overlap | +10 | High (config keys are stable) |
+  | `dependencies` | Signal 4 — API route / Config key overlap | +5 | Medium (packages change with upgrades) |
+  | `inbound_from` / `outbound_to` | Signal 5 — Topology overlap | +15 | Low (uses component IDs which may drift) |
+  | `component_type` + `boundary_kind` | Signal 6 — Type + boundary kind | +10 | Medium (boundary naming may vary) |
+  | `protocols` | (Not directly scored — used as tiebreaker) | — | Medium |
+
+  **Every field in this table MUST be populated during analysis (Step 8b).** Empty arrays `[]` are acceptable when the field genuinely doesn't apply (e.g., `api_routes` for a datastore). But `source_directories` and `class_names` must NEVER be empty for process-type components — these are the primary matching anchors.
+
+5. **Boundary containment fingerprint**
+  - `contains_fingerprint` = sorted `contains` joined with `|`
+  - Use this for boundary rename detection during comparison
+
+6. **Deterministic ordering**
+  - Sort all arrays and nested list fields before writing JSON
+  - This makes diffs stable and prevents accidental churn
+
+### Processing Rules
+
+1. Generate AFTER all markdown files are written (Step 8b)
+2. Populate from the same analysis data used to write the markdown files
+3. Ensure component IDs use PascalCase derived from actual class/file names
+4. Ensure flow IDs use the canonical `DF_{Source}_to_{Target}` format
+5. All threat and finding identity keys must reference actual code artifacts (file paths, config keys)
+6. Include git metadata from Step 1 (commit, branch, date)
+7. The `metrics` object must match the counts in the markdown reports
+8. This file is NOT listed in the Report Files table of `0-assessment.md`
+9. Populate `aliases`, `boundary_kind`/`kind`, `fingerprint`, and `contains_fingerprint` for deterministic matching
+10. If a component has multiple observed names in the same run, keep one canonical `id` and store all alternates in `aliases`
+
+> **⚠️ CRITICAL — Array completeness:**
+> The `threats` array MUST contain one entry for every threat listed in `2-stride-analysis.md`.
+> The `findings` array MUST contain one entry for every finding in `3-findings.md`.
+> The `components` array MUST contain one entry for every component in the Element Table.
+> **Verify:** `threats.length == metrics.total_threats`, `findings.length == metrics.total_findings`,
+> `components.length == metrics.total_components`. If mismatched, the JSON is incomplete — go back
+> and add the missing entries. Do NOT truncate arrays to save space.
+
+---
+
+## Self-Check — Run After Writing Each File
+
+⛔ **MANDATORY:** After writing each file, verify these checks and report results. Fix any ❌ before proceeding.
+
+### After `2-stride-analysis.md`:
+- [ ] Summary table appears BEFORE individual component sections
+- [ ] 3 tier sub-sections per component (Tier 1, Tier 2, Tier 3)
+- [ ] Status column uses only: `Open`, `Mitigated`, `Platform` (no `Accepted Risk`, no `Needs Review`)
+- [ ] Platform ratio within limit (≤20% standalone, ≤35% K8s operator)
+- [ ] Every threat has single-letter STRIDE category (S/T/R/I/D/E/A)
+
+### After `3-findings.md`:
+- [ ] 3 tier headings: `## Tier 1`, `## Tier 2`, `## Tier 3` (all present)
+- [ ] Zero occurrences of "Accepted Risk" anywhere in the file
+- [ ] Every finding has CVSS 4.0 vector string
+- [ ] Action Summary: T1=Critical, T2=Elevated, T3=Moderate priorities
+- [ ] 4th column header is "Assignment Rule" (not "Example")
+
+### After `threat-inventory.json`:
+- [ ] `threats.length == metrics.total_threats` (zero tolerance)
+- [ ] `findings.length == metrics.total_findings` (zero tolerance)
+- [ ] If threats > 50, used sub-agent/Python/chunked — NOT single `create_file`
+- [ ] Every component has non-empty `fingerprint.source_directories`
+- [ ] Arrays sorted by canonical key
+- [ ] **Field names match schema exactly:** components use `display` (NOT `display_name`), threats use `stride_category` (NOT `category`), threat→component link is inside `identity_key.component_id` (NOT top-level `component_id`), threats have BOTH `title` (short name) AND `description` (longer prose) — NOT just `description` alone
+
+### After `0-assessment.md`:
+- [ ] Exactly 7 sections: Report Files, Executive Summary, Action Summary, Analysis Context & Assumptions, References Consulted, Report Metadata, Classification Reference
+- [ ] `---` horizontal rule between every pair of `##` sections
+
+---
+
+## Enumeration Reference
+
+All reports MUST use these exact values. Do NOT abbreviate, substitute, or invent alternatives.
+
+**Component Types:** `process` | `data_store` | `external_service` | `external_interactor`
+
+**Boundary Kinds (TMT-aligned):** `MachineBoundary` | `NetworkBoundary` | `ClusterBoundary` | `ProcessBoundary` | `PrivilegeBoundary` | `SandboxBoundary`
+
+**Exploitability Tiers:** `Tier 1` (Direct Exposure — no prerequisites) | `Tier 2` (Conditional Risk — single prerequisite) | `Tier 3` (Defense-in-Depth — multiple prerequisites)
+
+**STRIDE + Abuse Categories:** `S` Spoofing | `T` Tampering | `R` Repudiation | `I` Information Disclosure | `D` Denial of Service | `E` Elevation of Privilege | `A` Abuse
+
+**SDL Bugbar Severity:** `Critical` | `Important` | `Moderate` | `Low`
+
+**Remediation Effort:** `Low` | `Medium` | `High`
+
+**Mitigation Type (OWASP-aligned):** `Redesign` | `Standard Mitigation` | `Custom Mitigation` | `Existing Control` | `Accept Risk` | `Transfer Risk`
+
+**Threat Status:** `Open` | `Mitigated` | `Platform`
+
+**Finding Change Status (incremental):** `Still Present` | `Fixed` | `New` | `New (Code)` | `New (Previously Unidentified)` | `Removed`
+
+**OWASP Top 10:2025 suffix:** Always `:2025` (e.g., `A01:2025 – Broken Access Control`)
+- [ ] Quick Wins, Needs Verification, Finding Overrides subsections present
+- [ ] Deployment pattern documented (K8s operator vs standalone)
+- [ ] All metadata values in backticks
+
+**Also verify (applies to ALL files):** No leaked directives (⛔, RIGID, NON-NEGOTIABLE in output), no time estimates, no nested output folders. See `verification-checklist.md` Phase 0 for the full common deviation list.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/threat-model-analyst/references/skeletons/skeleton-architecture.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/threat-model-analyst/references/skeletons/skeleton-architecture.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/threat-model-analyst/references/skeletons/skeleton-architecture.md
+- **SHA256_FINGERPRINT**: `10212517489a25e10bcb04b04f9b73c05dbf8c4c90516c7792491bf077a46647`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:51.381149+00:00
+---
+
+# Skeleton: 0.1-architecture.md
+
+> **⛔ Copy the template content below VERBATIM (excluding the outer code fence). Replace `[FILL]` placeholders. Do NOT add/rename/reorder sections.**
+> **⛔ Key Components table columns are EXACTLY: `Component | Type | Description`. DO NOT rename to `Role`, `Change`, `Function`.**
+> **⛔ Technology Stack table columns are EXACTLY: `Layer | Technologies` (2 columns). DO NOT add `Version` column or rename `Layer` to `Category`.**
+> **⛔ Security Infrastructure Inventory and Repository Structure sections are MANDATORY — do NOT omit them.**
+
+---
+
+````markdown
+# Architecture Overview
+
+## System Purpose
+
+[FILL-PROSE: 2-4 sentences — what is this system, what problem does it solve, who are the users]
+
+## Key Components
+
+| Component | Type | Description |
+|-----------|------|-------------|
+[REPEAT: one row per component]
+| [FILL: PascalCase name] | [FILL: Process / Data Store / External Service / External Interactor] | [FILL: one-line description] |
+[END-REPEAT]
+
+## Component Diagram
+
+```mermaid
+[FILL: Architecture diagram using service/external/datastore styles — NOT DFD circles]
+```
+
+## Top Scenarios
+
+[REPEAT: 3-5 scenarios. First 3 MUST include sequence diagrams.]
+
+### Scenario [FILL: N]: [FILL: Title]
+
+[FILL-PROSE: 2-3 sentence description]
+
+```mermaid
+sequenceDiagram
+    [FILL: participants, messages, alt/opt blocks]
+```
+
+[END-REPEAT]
+
+## Technology Stack
+
+| Layer | Technologies |
+|-------|--------------|
+| Languages | [FILL] |
+| Frameworks | [FILL] |
+| Data Stores | [FILL] |
+| Infrastructure | [FILL] |
+| Security | [FILL] |
+
+## Deployment Model
+
+[FILL-PROSE: deployment description — ports, protocols, bind addresses, network exposure, topology (single machine / cluster / multi-tier)]
+
+**Deployment Classification:** `[FILL: one of LOCALHOST_DESKTOP | LOCALHOST_SERVICE | AIRGAPPED | K8S_SERVICE | NETWORK_SERVICE]`
+
+### Component Exposure Table
+
+| Component | Listens On | Auth Required | Reachability | Min Prerequisite | Derived Tier |
+|-----------|------------|---------------|--------------|------------------|-------------|
+[REPEAT: one row per component from Key Components table]
+| [FILL: component name] | [FILL: port/address or "N/A — no listener"] | [FILL: Yes (mechanism) / No] | [FILL: one of: External / Internal Only / Localhost Only / No Listener] | [FILL: one of closed enum — see rules below] | [FILL: T1 / T2 / T3] |
+[END-REPEAT]
+
+## Security Infrastructure Inventory
+
+| Component | Security Role | Configuration | Notes |
+|-----------|---------------|---------------|-------|
+[REPEAT: one row per security-relevant component found in code]
+| [FILL] | [FILL] | [FILL] | [FILL] |
+[END-REPEAT]
+
+## Repository Structure
+
+| Directory | Purpose |
+|-----------|---------|
+[REPEAT: one row per key directory]
+| [FILL: path/] | [FILL] |
+[END-REPEAT]
+````
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/threat-model-analyst/references/skeletons/skeleton-assessment.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/threat-model-analyst/references/skeletons/skeleton-assessment.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/threat-model-analyst/references/skeletons/skeleton-assessment.md
+- **SHA256_FINGERPRINT**: `51a1cd20a8a2cc88c78cfb17d6535c45b53e11b7e756ed5809e1ad5fa6764223`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:51.465588+00:00
+---
+
+# Skeleton: 0-assessment.md
+
+> **⛔ Copy the template content below VERBATIM (excluding the outer code fence). Replace `[FILL]` placeholders. Do NOT add/rename/reorder sections.**
+> `[FILL]` = single value | `[FILL-PROSE]` = paragraphs | `[REPEAT]...[END-REPEAT]` = N copies | `[CONDITIONAL]...[END-CONDITIONAL]` = include if condition met
+
+---
+
+```markdown
+# Security Assessment
+
+---
+
+## Report Files
+
+| File | Description |
+|------|-------------|
+| [0-assessment.md](0-assessment.md) | This document — executive summary, risk rating, action plan, metadata |
+| [0.1-architecture.md](0.1-architecture.md) | Architecture overview, components, scenarios, tech stack |
+| [1-threatmodel.md](1-threatmodel.md) | Threat model DFD diagram with element, flow, and boundary tables |
+| [1.1-threatmodel.mmd](1.1-threatmodel.mmd) | Pure Mermaid DFD source file |
+| [2-stride-analysis.md](2-stride-analysis.md) | Full STRIDE-A analysis for all components |
+| [3-findings.md](3-findings.md) | Prioritized security findings with remediation |
+[CONDITIONAL: Include if 1.2-threatmodel-summary.mmd was generated]
+| [1.2-threatmodel-summary.mmd](1.2-threatmodel-summary.mmd) | Summary DFD for large systems |
+[END-CONDITIONAL]
+[CONDITIONAL: Include for incremental analysis]
+| [incremental-comparison.html](incremental-comparison.html) | Visual comparison report |
+[END-CONDITIONAL]
+
+---
+
+## Executive Summary
+
+[FILL-PROSE: 2-3 paragraph summary of the system and its security posture]
+
+[FILL: "The analysis covers [N] system elements across [M] trust boundaries."]
+
+### Risk Rating: [FILL: Critical / Elevated / Moderate / Low]
+
+[FILL-PROSE: risk rating justification paragraph]
+
+> **Note on threat counts:** This analysis identified [FILL: N] threats across [FILL: M] components. This count reflects comprehensive STRIDE-A coverage, not systemic insecurity. Of these, **[FILL: T1 count] are directly exploitable** without prerequisites (Tier 1). The remaining [FILL: T2+T3 count] represent conditional risks and defense-in-depth considerations.
+
+---
+
+## Action Summary
+
+| Tier | Description | Threats | Findings | Priority |
+|------|-------------|---------|----------|----------|
+| [Tier 1](3-findings.md#tier-1--direct-exposure-no-prerequisites) | Directly exploitable | [FILL] | [FILL] | 🔴 Critical Risk |
+| [Tier 2](3-findings.md#tier-2--conditional-risk-authenticated--single-prerequisite) | Requires authenticated access | [FILL] | [FILL] | 🟠 Elevated Risk |
+| [Tier 3](3-findings.md#tier-3--defense-in-depth-prior-compromise--host-access) | Requires prior compromise | [FILL] | [FILL] | 🟡 Moderate Risk |
+| **Total** | | **[FILL]** | **[FILL]** | |
+
+### Priority by Tier and CVSS Score (Top 10)
+
+| Finding | Tier | CVSS Score | SDL Severity | Title |
+|---------|------|------------|-------------|-------|
+[REPEAT: top 10 findings only, sorted by Tier (T1 first, then T2, then T3), then by CVSS score descending within each tier]
+| [FIND-XX](3-findings.md#find-xx-title-slug) | T[FILL] | [FILL] | [FILL] | [FILL] |
+[END-REPEAT]
+
+### Quick Wins
+
+| Finding | Title | Why Quick |
+|---------|-------|-----------|
+[REPEAT]
+| [FIND-XX](3-findings.md#find-xx-title-slug) | [FILL] | [FILL] |
+[END-REPEAT]
+
+---
+
+[CONDITIONAL: Include ONLY for incremental analysis]
+
+## Change Summary
+
+### Component Changes
+| Status | Count | Components |
+|--------|-------|------------|
+| Unchanged | [FILL] | [FILL] |
+| Modified | [FILL] | [FILL] |
+| New | [FILL] | [FILL] |
+| Removed | [FILL] | [FILL] |
+
+### Threat Status
+| Status | Count |
+|--------|-------|
+| Existing | [FILL] |
+| Fixed | [FILL] |
+| New | [FILL] |
+| Removed | [FILL] |
+
+### Finding Status
+| Status | Count |
+|--------|-------|
+| Existing | [FILL] |
+| Fixed | [FILL] |
+| Partial | [FILL] |
+| New | [FILL] |
+| Removed | [FILL] |
+
+### Risk Direction
+
+[FILL: Improving / Worsening / Stable] — [FILL-PROSE: 1-2 sentence justification]
+
+---
+
+## Previously Unidentified Issues
+
+[FILL-PROSE: or "No previously unidentified issues found."]
+
+| Finding | Title | Component | Evidence |
+|---------|-------|-----------|----------|
+[REPEAT]
+| [FILL] | [FILL] | [FILL] | [FILL] |
+[END-REPEAT]
+
+[END-CONDITIONAL]
+
+---
+
+## Analysis Context & Assumptions
+
+### Analysis Scope
+| Constraint | Description |
+|------------|-------------|
+| Scope | [FILL] |
+| Excluded | [FILL] |
+| Focus Areas | [FILL] |
+
+### Infrastructure Context
+| Category | Discovered from Codebase | Findings Affected |
+|----------|--------------------------|-------------------|
+[REPEAT]
+| [FILL] | [FILL: include relative file links] | [FILL] |
+[END-REPEAT]
+
+### Needs Verification
+| Item | Question | What to Check | Why Uncertain |
+|------|----------|---------------|---------------|
+[REPEAT]
+| [FILL] | [FILL] | [FILL] | [FILL] |
+[END-REPEAT]
+
+### Finding Overrides
+| Finding ID | Original Severity | Override | Justification | New Status |
+|------------|-------------------|----------|---------------|------------|
+| — | — | — | No overrides applied. Update this section after review. | — |
+
+### Additional Notes
+
+[FILL-PROSE: or "No additional notes."]
+
+---
+
+## References Consulted
+
+### Security Standards
+| Standard | URL | How Used |
+|----------|-----|----------|
+| Microsoft SDL Bug Bar | https://www.microsoft.com/en-us/msrc/sdlbugbar | Severity classification |
+| OWASP Top 10:2025 | https://owasp.org/Top10/2025/ | Threat categorization |
+| CVSS 4.0 | https://www.first.org/cvss/v4.0/specification-document | Risk scoring |
+| CWE | https://cwe.mitre.org/ | Weakness classification |
+| STRIDE | https://learn.microsoft.com/en-us/azure/security/develop/threat-modeling-tool-threats | Threat enumeration |
+[REPEAT: additional standards if used]
+| [FILL] | [FILL] | [FILL] |
+[END-REPEAT]
+
+### Component Documentation
+| Component | Documentation URL | Relevant Section |
+|-----------|------------------|------------------|
+[REPEAT]
+| [FILL] | [FILL] | [FILL] |
+[END-REPEAT]
+
+---
+
+## Report Metadata
+
+| Field | Value |
+|-------|-------|
+| Source Location | `[FILL]` |
+| Git Repository | `[FILL]` |
+| Git Branch | `[FILL]` |
+| Git Commit | `[FILL: SHA from git rev-parse --short HEAD]` (`[FILL: date from git log -1 --format="%ai" — NOT today's date]`) |
+| Model | `[FILL]` |
+| Machine Name | `[FILL]` |
+| Analysis Started | `[FILL]` |
+| Analysis Completed | `[FILL]` |
+| Duration | `[FILL]` |
+| Output Folder | `[FILL]` |
+| Prompt | `[FILL: the user's prompt text that triggered this analysis]` |
+[CONDITIONAL: incremental]
+| Baseline Report | `[FILL]` |
+| Baseline Commit | `[FILL: SHA]` (`[FILL: commit date]`) |
+| Target Commit | `[FILL: SHA]` (`[FILL: commit date]`) |
+| Baseline Worktree | `[FILL]` |
+| Analysis Mode | `Incremental` |
+[END-CONDITIONAL]
+
+---
+
+## Classification Reference
+
+| Classification | Values |
+|---------------|--------|
+| **Exploitability Tiers** | **T1** Direct Exposure (no prerequisites) · **T2** Conditional Risk (single prerequisite) · **T3** Defense-in-Depth (multiple prerequisites or infrastructure access) |
+| **STRIDE + Abuse** | **S** Spoofing · **T** Tampering · **R** Repudiation · **I** Information Disclosure · **D** Denial of Service · **E** Elevation of Privilege · **A** Abuse (feature misuse) |
+| **SDL Severity** | `Critical` · `Important` · `Moderate` · `Low` |
+| **Remediation Effort** | `Low` · `Medium` · `High` |
+| **Mitigation Type** | `Redesign` · `Standard Mitigation` · `Custom Mitigation` · `Existing Control` · `Accept Risk` · `Transfer Risk` |
+| **Threat Status** | `Open` · `Mitigated` · `Platform` |
+| **Incremental Tags** | `[Existing]` · `[Fixed]` · `[Partial]` · `[New]` · `[Removed]` (incremental reports only) |
+| **CVSS** | CVSS 4.0 vector with `CVSS:4.0/` prefix |
+| **CWE** | Hyperlinked CWE ID (e.g., [CWE-306](https://cwe.mitre.org/data/definitions/306.html)) |
+| **OWASP** | OWASP Top 10:2025 mapping (e.g., A01:2025 – Broken Access Control) |
+```
+
+**Critical format rules baked into this skeleton:**
+- `0-assessment.md` is the FIRST row in Report Files (not `0.1-architecture.md`)
+- `## Analysis Context & Assumptions` uses `&` (never word "and")
+- `---` horizontal rules between EVERY pair of `## ` sections (minimum 6)
+- `### Quick Wins` always present (with fallback note if no low-effort findings)
+- `### Needs Verification` and `### Finding Overrides` always present (even if empty with `—`)
+- References has TWO subsections with THREE-column tables (never flat 2-column)
+- ALL metadata values wrapped in backticks
+- ALL metadata fields present (Model, Analysis Started, Analysis Completed, Duration)
+- Risk Rating heading has NO emojis
+- Action Summary has EXACTLY 4 data rows: Tier 1, Tier 2, Tier 3, Total — NO "Mitigated" or "Platform" rows
+- Git Commit rows include commit date in parentheses: `SHA` (`date`)
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/threat-model-analyst/references/skeletons/skeleton-dfd.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/threat-model-analyst/references/skeletons/skeleton-dfd.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/threat-model-analyst/references/skeletons/skeleton-dfd.md
+- **SHA256_FINGERPRINT**: `e18cec756e14c459ec0c1f4511f4ff79501a6605416542313c0043758f7cd315`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:51.470828+00:00
+---
+
+# Skeleton: 1.1-threatmodel.mmd
+
+> **⛔ This is a raw Mermaid file — NO markdown wrapper. Line 1 MUST start with `%%{init:`.**
+> **The init block, classDefs, and linkStyle are FIXED — never change colors/strokes.**
+> **Diagram direction is ALWAYS `flowchart LR` — NEVER `flowchart TB`.**
+> **⛔ The template below is shown inside a code fence for readability only — do NOT include the fence in the output file.**
+
+---
+
+```
+%%{init: {'theme': 'base', 'themeVariables': { 'background': '#ffffff', 'primaryColor': '#ffffff', 'lineColor': '#666666' }}}%%
+flowchart LR
+    classDef process fill:#6baed6,stroke:#2171b5,stroke-width:2px,color:#000000
+    classDef external fill:#fdae61,stroke:#d94701,stroke-width:2px,color:#000000
+    classDef datastore fill:#74c476,stroke:#238b45,stroke-width:2px,color:#000000
+    [CONDITIONAL: incremental mode — include BOTH lines below]
+    classDef newComponent fill:#d4edda,stroke:#28a745,stroke-width:3px,color:#000000
+    classDef removedComponent fill:#e9ecef,stroke:#6c757d,stroke-width:1px,stroke-dasharray:5,color:#6c757d
+    [END-CONDITIONAL]
+
+    [REPEAT: one line per external actor/interactor — outside all subgraphs]
+    [FILL: NodeID]["[FILL: Display Name]"]:::external
+    [END-REPEAT]
+
+    [REPEAT: one subgraph per trust boundary]
+    subgraph [FILL: BoundaryID]["[FILL: Boundary Display Name]"]
+        [REPEAT: processes and datastores inside this boundary]
+        [FILL: NodeID](("[FILL: Process Name]")):::process
+        [FILL: NodeID][("[FILL: DataStore Name]")]:::datastore
+        [END-REPEAT]
+    end
+    [END-REPEAT]
+
+    [REPEAT: one line per data flow — use <--> for bidirectional request-response]
+    [FILL: SourceID] <-->|"[FILL: DF##: description]"| [FILL: TargetID]
+    [END-REPEAT]
+
+    [REPEAT: one style line per trust boundary subgraph]
+    style [FILL: BoundaryID] fill:none,stroke:#e31a1c,stroke-width:3px,stroke-dasharray: 5 5
+    [END-REPEAT]
+
+    linkStyle default stroke:#666666,stroke-width:2px
+```
+
+**NEVER change these fixed elements:**
+- `%%{init:` themeVariables: only `background`, `primaryColor`, `lineColor`
+- `flowchart LR` — never TB
+- classDef colors: process=#6baed6/#2171b5, external=#fdae61/#d94701, datastore=#74c476/#238b45
+- Incremental classDefs (when applicable): newComponent=#d4edda/#28a745 (light green), removedComponent=#e9ecef/#6c757d (gray dashed)
+- New components MUST use `:::newComponent` (NOT `:::process`). Removed components MUST use `:::removedComponent`.
+- Trust boundary style: `fill:none,stroke:#e31a1c,stroke-width:3px,stroke-dasharray: 5 5`
+- linkStyle: `stroke:#666666,stroke-width:2px`
+
+**DFD shapes:**
+- Process: `(("Name"))` (double parentheses = circle)
+- Data Store: `[("Name")]` (bracket-paren = cylinder)
+- External: `["Name"]` (brackets = rectangle)
+- All labels MUST be quoted in `""`
+- All subgraph IDs: `subgraph ID["Title"]`
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/threat-model-analyst/references/skeletons/skeleton-findings.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/threat-model-analyst/references/skeletons/skeleton-findings.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/threat-model-analyst/references/skeletons/skeleton-findings.md
+- **SHA256_FINGERPRINT**: `75864c529540c9d2353f534f48708a44c15b6c03e3748ffe539eb8576bd52463`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:51.478618+00:00
+---
+
+# Skeleton: 3-findings.md
+
+> **⛔ Copy the template content below VERBATIM (excluding the outer code fence). Replace `[FILL]` placeholders. ALL 10 attribute rows are MANDATORY per finding. Organize by TIER, not by severity.**
+> **⛔ DO NOT abbreviate attribute names. Use EXACT names: `SDL Bugbar Severity` (not `Severity`), `Exploitation Prerequisites` (not `Prerequisites`), `Exploitability Tier` (not `Tier`), `Remediation Effort` (not `Effort`), `CVSS 4.0` (not `CVSS Score`).**
+> **⛔ DO NOT use bold inline headers (`**Description:**`). Use `#### Description` markdown h4 headings.**
+> **⛔ Tier section headings MUST be: `## Tier 1 — Direct Exposure (No Prerequisites)`, NOT `## Tier 1 Findings`.**
+
+---
+
+```markdown
+# Security Findings
+
+---
+
+## Tier 1 — Direct Exposure (No Prerequisites)
+
+[REPEAT: one finding block per Tier 1 finding, sorted by severity (Critical→Important→Moderate→Low) then CVSS descending]
+
+### FIND-[FILL: NN]: [FILL: title]
+
+| Attribute | Value |
+|-----------|-------|
+| SDL Bugbar Severity | [FILL: Critical / Important / Moderate / Low] |
+| CVSS 4.0 | [FILL: N.N] (CVSS:4.0/[FILL: full vector starting with AV:]) |
+| CWE | [CWE-[FILL: NNN]](https://cwe.mitre.org/data/definitions/[FILL: NNN].html): [FILL: weakness name] |
+| OWASP | A[FILL: NN]:2025 – [FILL: category name] |
+| Exploitation Prerequisites | [FILL: text or "None"] |
+| Exploitability Tier | Tier [FILL: 1/2/3] — [FILL: tier description] |
+| Remediation Effort | [FILL: Low / Medium / High] |
+| Mitigation Type | [FILL: Redesign / Standard Mitigation / Custom Mitigation / Existing Control / Accept Risk / Transfer Risk] |
+| Component | [FILL: component name] |
+| Related Threats | [T[FILL: NN].[FILL: X]](2-stride-analysis.md#[FILL: component-anchor]), [T[FILL: NN].[FILL: X]](2-stride-analysis.md#[FILL: component-anchor]) |
+
+#### Description
+
+[FILL-PROSE: technical description of the vulnerability]
+
+#### Evidence
+
+**Prerequisite basis:** [FILL: cite the specific code/config that determines this finding's prerequisite — e.g., "binds to 127.0.0.1 only (src/Server.cs:42)", "no auth middleware on /api routes (Startup.cs:18)", "console app with no network listener (Program.cs)". This MUST match the Component Exposure Table in 0.1-architecture.md.]
+
+[FILL: specific file paths, line numbers, config keys, code snippets]
+
+#### Remediation
+
+[FILL: actionable remediation steps]
+
+#### Verification
+
+[FILL: how to verify the fix was applied]
+
+[END-REPEAT]
+[CONDITIONAL-EMPTY: If no Tier 1 findings, include this line instead of the REPEAT block]
+*No Tier 1 findings identified for this repository.*
+[END-CONDITIONAL-EMPTY]
+
+---
+
+## Tier 2 — Conditional Risk (Authenticated / Single Prerequisite)
+
+[REPEAT: same finding block structure as Tier 1, sorted same way]
+
+### FIND-[FILL: NN]: [FILL: title]
+
+| Attribute | Value |
+|-----------|-------|
+| SDL Bugbar Severity | [FILL] |
+| CVSS 4.0 | [FILL] (CVSS:4.0/[FILL]) |
+| CWE | [CWE-[FILL]](https://cwe.mitre.org/data/definitions/[FILL].html): [FILL] |
+| OWASP | A[FILL]:2025 – [FILL] |
+| Exploitation Prerequisites | [FILL] |
+| Exploitability Tier | Tier [FILL] — [FILL] |
+| Remediation Effort | [FILL] |
+| Mitigation Type | [FILL] |
+| Component | [FILL] |
+| Related Threats | [FILL] |
+
+#### Description
+
+[FILL-PROSE]
+
+#### Evidence
+
+**Prerequisite basis:** [FILL: cite the specific code/config that determines this finding's prerequisite — must match the Component Exposure Table in 0.1-architecture.md]
+
+[FILL]
+
+#### Remediation
+
+[FILL]
+
+#### Verification
+
+[FILL]
+
+[END-REPEAT]
+[CONDITIONAL-EMPTY: If no Tier 2 findings, include this line instead of the REPEAT block]
+*No Tier 2 findings identified for this repository.*
+[END-CONDITIONAL-EMPTY]
+
+---
+
+## Tier 3 — Defense-in-Depth (Prior Compromise / Host Access)
+
+[REPEAT: same finding block structure]
+
+### FIND-[FILL: NN]: [FILL: title]
+
+| Attribute | Value |
+|-----------|-------|
+| SDL Bugbar Severity | [FILL] |
+| CVSS 4.0 | [FILL] (CVSS:4.0/[FILL]) |
+| CWE | [CWE-[FILL]](https://cwe.mitre.org/data/definitions/[FILL].html): [FILL] |
+| OWASP | A[FILL]:2025 – [FILL] |
+| Exploitation Prerequisites | [FILL] |
+| Exploitability Tier | Tier [FILL] — [FILL] |
+| Remediation Effort | [FILL] |
+| Mitigation Type | [FILL] |
+| Component | [FILL] |
+| Related Threats | [FILL] |
+
+#### Description
+
+[FILL-PROSE]
+
+#### Evidence
+
+**Prerequisite basis:** [FILL: cite the specific code/config that determines this finding's prerequisite — must match the Component Exposure Table in 0.1-architecture.md]
+
+[FILL]
+
+#### Remediation
+
+[FILL]
+
+#### Verification
+
+[FILL]
+
+[END-REPEAT]
+[CONDITIONAL-EMPTY: If no Tier 3 findings, include this line instead of the REPEAT block]
+*No Tier 3 findings identified for this repository.*
+[END-CONDITIONAL-EMPTY]
+```
+
+At the END of `3-findings.md`, append the Threat Coverage Verification table:
+
+```markdown
+---
+
+## Threat Coverage Verification
+
+| Threat ID | Finding ID | Status |
+|-----------|------------|--------|
+[REPEAT: one row per threat from ALL components in 2-stride-analysis.md]
+| [FILL: T##.X] | [FILL: FIND-## or —] | [FILL: ✅ Covered (FIND-XX) / ✅ Mitigated (FIND-XX) / 🔄 Mitigated by Platform] |
+[END-REPEAT]
+
+```
+
+**Fixed rules baked into this skeleton:**
+- Finding ID: `FIND-` prefix (never `F-`, `F01`, `Finding`)
+- Attribute names: `SDL Bugbar Severity`, `Exploitation Prerequisites`, `Exploitability Tier`, `Remediation Effort` (exact — not abbreviated)
+- CVSS: starts with `CVSS:4.0/` (never bare vector)
+- CWE: hyperlinked (never plain text)
+- OWASP: `:2025` suffix (never `:2021`)
+- Related Threats: individual hyperlinks (never plain text)
+- Sub-sections: `#### Description`, `#### Evidence`, `#### Remediation`, `#### Verification`
+- Organized by TIER — no `## Critical Findings` or `## Mitigated` sections
+- Exactly 3 tier sections (all mandatory, even if empty with "*No Tier N findings identified.*")
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/threat-model-analyst/references/skeletons/skeleton-incremental-html.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/threat-model-analyst/references/skeletons/skeleton-incremental-html.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/threat-model-analyst/references/skeletons/skeleton-incremental-html.md
+- **SHA256_FINGERPRINT**: `b760e0fc92152f4fe047017c6491549afd4a7e906c7f57b67e73adfef889f882`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:51.453204+00:00
+---
+
+# Skeleton: incremental-comparison.html
+
+> **⛔ Self-contained HTML — ALL CSS inline. No CDN links. Follow this exact 8-section structure.**
+
+---
+
+The HTML report has exactly 8 sections in this order. Each section MUST be present.
+
+## Section 1: Header + Comparison Cards
+```html
+<div class="header">
+  <div class="report-badge">INCREMENTAL THREAT MODEL COMPARISON</div>
+  <h1>[FILL: repo name]</h1>
+</div>
+<div class="comparison-cards">
+  <div class="compare-card baseline">
+    <div class="card-label">BASELINE</div>
+    <div class="card-hash">[FILL: baseline SHA]</div>
+    <div class="card-date">[FILL: baseline commit date from git log]</div>
+    <div class="risk-badge [FILL: old-class]">[FILL: old rating]</div>
+  </div>
+  <div class="compare-arrow">→</div>
+  <div class="compare-card target">
+    <div class="card-label">TARGET</div>
+    <div class="card-hash">[FILL: target SHA]</div>
+    <div class="card-date">[FILL: target commit date from git log]</div>
+    <div class="risk-badge [FILL: new-class]">[FILL: new rating]</div>
+  </div>
+  <div class="compare-card trend">
+    <div class="card-label">TREND</div>
+    <div class="trend-direction [FILL: color]">[FILL: Improving / Worsening / Stable]</div>
+    <div class="trend-duration">[FILL: N months]</div>
+  </div>
+</div>
+```
+
+## Section 2: Metrics Bar (5 boxes)
+```html
+<div class="metrics-bar">
+  [FILL: Components: old → new (±N)]
+  [FILL: Trust Boundaries: old → new (±N)]
+  [FILL: Threats: old → new (±N)]
+  [FILL: Findings: old → new (±N)]
+  [FILL: Code Changes: N commits, M PRs — use git rev-list --count and git log --oneline --merges --grep="Merged PR"]
+</div>
+```
+**MUST include Trust Boundaries as one of the 5 metrics. 5th box is Code Changes (NOT Time Between).**
+
+## Section 3: Status Summary Cards (colored)
+```html
+<div class="status-cards">
+   Fixed: [FILL: count] [FILL: 1-sentence summary, NO IDs]
+   New: [FILL: count] [FILL: 1-sentence summary, NO IDs]
+   Previously Unidentified: [FILL: count] [FILL: 1-sentence summary, NO IDs]
+   Still Present: [FILL: count] [FILL: 1-sentence summary, NO IDs]
+</div>
+```
+
+**Status info appears ONLY here — NOT also in the metrics bar.**
+
+## Section 4: Component Status Grid
+```html
+<table class="component-grid">
+  <tr><th>Component</th><th>Type</th><th>Status</th><th>Source Files</th></tr>
+  [REPEAT: one row per component with color-coded status badge]
+  <tr><td>[FILL]</td><td>[FILL]</td><td><span class="badge-[FILL: status]">[FILL]</span></td><td>[FILL]</td></tr>
+  [END-REPEAT]
+</table>
+```
+
+## Section 5: Threat/Finding Status Breakdown
+```html
+<div class="status-breakdown">
+  [FILL: Grouped by status — Fixed items, New items, etc.]
+  [REPEAT: Each item: ID | Title | Component | Status]
+  [END-REPEAT]
+</div>
+```
+
+## Section 6: STRIDE Heatmap with Deltas
+```html
+<table class="stride-heatmap">
+  <thead>
+    <tr>
+      <th>Component</th>
+      <th>S</th><th>T</th><th>R</th><th>I</th><th>D</th><th>E</th><th>A</th>
+      <th>Total</th>
+      <th class="divider"></th>
+      <th>T1</th><th>T2</th><th>T3</th>
+    </tr>
+  </thead>
+  <tbody>
+    [REPEAT: one row per component]
+    <tr>
+      <td>[FILL: component]</td>
+      <td>[FILL: S value] [FILL: delta indicator ▲/▼]</td>
+      ... [same for T, R, I, D, E, A, Total] ...
+      <td class="divider"></td>
+      <td>[FILL: T1]</td><td>[FILL: T2]</td><td>[FILL: T3]</td>
+    </tr>
+    [END-REPEAT]
+  </tbody>
+</table>
+```
+**MUST have 13 columns: Component + S + T + R + I + D + E + A + Total + divider + T1 + T2 + T3**
+
+## Section 7: Needs Verification
+```html
+<div class="needs-verification">
+  [REPEAT: items where analysis disagrees with old report]
+  [FILL: item description]
+  [END-REPEAT]
+</div>
+```
+
+## Section 8: Footer
+```html
+<div class="footer">
+  Model: [FILL] | Duration: [FILL]
+  Baseline: [FILL: folder] at [FILL: SHA]
+  Generated: [FILL: timestamp]
+</div>
+```
+
+---
+
+**Fixed CSS variables (use in `<style>` block):**
+```css
+--red: #dc3545;    /* new vulnerability */
+--green: #28a745;  /* fixed/improved */
+--amber: #fd7e14;  /* previously unidentified */
+--gray: #6c757d;   /* still present */
+--accent: #2171b5; /* modified/info */
+```
+
+**Fixed rules:**
+- ALL CSS in inline `<style>` block — no external stylesheets
+- Include `@media print` styles
+- Heatmap MUST have T1/T2/T3 columns after divider
+- Metrics bar MUST include Trust Boundaries
+- Status data in cards ONLY — not duplicated in metrics bar
+- HTML threat/finding totals MUST match markdown STRIDE summary totals
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/threat-model-analyst/references/skeletons/skeleton-inventory.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/threat-model-analyst/references/skeletons/skeleton-inventory.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/threat-model-analyst/references/skeletons/skeleton-inventory.md
+- **SHA256_FINGERPRINT**: `9dfb397fe59b4b15c093532bc091a2c993c7144cf229861f8b3e4cdba6a2dd54`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:51.562245+00:00
+---
+
+# Skeleton: threat-inventory.json
+
+> **⛔ Use EXACT field names shown below. Common errors: `display_name` (wrong→`display`), `category` (wrong→`stride_category`), `name` (wrong→`title`).**
+> **⛔ The template below is shown inside a code fence for readability only — do NOT include the fence in the output file. The `.json` file must start with `{` on line 1.**
+
+---
+
+```json
+{
+  "schema_version": "[FILL: 1.0 for standalone, 1.1 for incremental]",
+  "report_folder": "[FILL: threat-model-YYYYMMDD-HHmmss]",
+  "commit": "[FILL: short SHA]",
+  "commit_date": "[FILL: commit date UTC]",
+  "branch": "[FILL]",
+  "repository": "[FILL: remote URL]",
+  "analysis_timestamp": "[FILL: UTC timestamp]",
+  "model": "[FILL]",
+
+  "components": [
+    [REPEAT: sorted by id]
+    {
+      "id": "[FILL: PascalCase]",
+      "display": "[FILL: display name — NOT display_name]",
+      "type": "[FILL: process / external_service / data_store / external_interactor]",
+      "tmt_type": "[FILL: SE.P.TMCore.* / SE.EI.TMCore.* / SE.DS.TMCore.* from tmt-element-taxonomy.md]",
+      "boundary": "[FILL: boundary ID]",
+      "boundary_kind": "[FILL: MachineBoundary / NetworkBoundary / ClusterBoundary / ProcessBoundary / PrivilegeBoundary / SandboxBoundary]",
+      "aliases": [],
+      "source_files": ["[FILL: relative paths]"],
+      "source_directories": ["[FILL: relative dirs]"],
+      "fingerprint": {
+        "component_type": "[FILL: process / external_service / data_store / external_interactor]",
+        "boundary_kind": "[FILL: MachineBoundary / NetworkBoundary / ClusterBoundary / ProcessBoundary / PrivilegeBoundary / SandboxBoundary]",
+        "source_files": ["[FILL: relative paths]"],
+        "source_directories": ["[FILL: relative dirs — MUST NOT be empty for process-type]"],
+        "class_names": ["[FILL]"],
+        "namespace": "[FILL]",
+        "config_keys": [],
+        "api_routes": [],
+        "dependencies": [],
+        "inbound_from": ["[FILL: component IDs that send data TO this component]"],
+        "outbound_to": ["[FILL: component IDs this component sends data TO]"],
+        "protocols": ["[FILL: gRPC / HTTPS / SQL / etc.]"]
+      },
+      "sidecars": ["[FILL: co-located sidecar names, or empty array]"]
+    }
+    [END-REPEAT]
+  ],
+
+  "boundaries": [
+    [REPEAT: sorted by id]
+    {
+      "id": "[FILL: PascalCase boundary ID]",
+      "display": "[FILL]",
+      "kind": "[FILL: MachineBoundary / NetworkBoundary / ClusterBoundary / ProcessBoundary / PrivilegeBoundary / SandboxBoundary]",
+      "aliases": [],
+      "contains": ["[FILL: component IDs]"],
+      "contains_fingerprint": "[FILL: sorted pipe-delimited component IDs]"
+    }
+    [END-REPEAT]
+  ],
+
+  "flows": [
+    [REPEAT: sorted by id]
+    {
+      "id": "[FILL: DF_Source_to_Target]",
+      "from": "[FILL: component ID]",
+      "to": "[FILL: component ID]",
+      "protocol": "[FILL]",
+      "description": "[FILL: 1 sentence max]"
+    }
+    [END-REPEAT]
+  ],
+
+  "threats": [
+    [REPEAT: sorted by id then identity_key.component_id]
+    {
+      "id": "[FILL: T##.X]",
+      "title": "[FILL: short title — REQUIRED]",
+      "description": "[FILL: 1 sentence — REQUIRED]",
+      "stride_category": "[FILL: S/T/R/I/D/E/A — SINGLE LETTER, NOT full word]",
+      "tier": [FILL: 1/2/3],
+      "prerequisites": "[FILL]",
+      "status": "[FILL: Open/Mitigated/Platform]",
+      "mitigation": "[FILL: 1 sentence or empty]",
+      "identity_key": {
+        "component_id": "[FILL: PascalCase — MUST be inside identity_key, NOT top-level]",
+        "data_flow_id": "[FILL: DF_Source_to_Target]",
+        "stride_category": "[FILL: S/T/R/I/D/E/A]",
+        "attack_surface": "[FILL: brief description of the attack surface]"
+      }
+    }
+    [END-REPEAT]
+  ],
+
+  "findings": [
+    [REPEAT: sorted by id then identity_key.component_id]
+    {
+      "id": "[FILL: FIND-##]",
+      "title": "[FILL]",
+      "severity": "[FILL: Critical/Important/Moderate/Low]",
+      "cvss_score": [FILL: N.N],
+      "cvss_vector": "[FILL: CVSS:4.0/AV:...]",
+      "cwe": "[FILL: CWE-###]",
+      "owasp": "[FILL: A##:2025]",
+      "tier": [FILL: 1/2/3],
+      "effort": "[FILL: Low/Medium/High]",
+      "related_threats": ["[FILL: T##.X]"],
+      "evidence_files": ["[FILL: relative paths]"],
+      "component": "[FILL: display name]",
+      "identity_key": {
+        "component_id": "[FILL: PascalCase]",
+        "vulnerability": "[FILL: CWE-###]",
+        "attack_surface": "[FILL: file:key or endpoint]"
+      }
+    }
+    [END-REPEAT]
+  ],
+
+  "metrics": {
+    "total_components": [FILL],
+    "total_boundaries": [FILL],
+    "total_flows": [FILL],
+    "total_threats": [FILL],
+    "total_findings": [FILL],
+    "threats_by_tier": { "T1": [FILL], "T2": [FILL], "T3": [FILL] },
+    "findings_by_tier": { "T1": [FILL], "T2": [FILL], "T3": [FILL] },
+    "threats_by_stride": { "S": [FILL], "T": [FILL], "R": [FILL], "I": [FILL], "D": [FILL], "E": [FILL], "A": [FILL] },
+    "findings_by_severity": { "Critical": [FILL], "Important": [FILL], "Moderate": [FILL], "Low": [FILL] }
+  }
+}
+```
+
+**MANDATORY field name compliance:**
+- `"display"` — NOT `"display_name"`, `"name"`
+- `"stride_category"` — NOT `"category"` — SINGLE LETTER (S/T/R/I/D/E/A)
+- `"title"` AND `"description"` — both required on every threat
+- `identity_key.component_id` — component link INSIDE identity_key, NOT top-level
+- Sort all arrays deterministically before writing
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/threat-model-analyst/references/skeletons/skeleton-stride-analysis.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/threat-model-analyst/references/skeletons/skeleton-stride-analysis.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/threat-model-analyst/references/skeletons/skeleton-stride-analysis.md
+- **SHA256_FINGERPRINT**: `23d4bb398656dfc8ca4aa6decd9cf89fffef97cc42eb323330f57fb6548e6d1f`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:51.710254+00:00
+---
+
+# Skeleton: 2-stride-analysis.md
+
+> **⛔ Copy the template content below VERBATIM (excluding the outer code fence). Replace `[FILL]` placeholders. The "A" in STRIDE-A is ALWAYS "Abuse" — NEVER "Authorization".**
+> **⛔ Exploitability Tiers table MUST have EXACTLY 4 columns: `Tier | Label | Prerequisites | Assignment Rule`. DO NOT merge into 3 columns. DO NOT rename `Assignment Rule` to `Description`.**
+> **⛔ Summary table MUST include a `Link` column: `Component | Link | S | T | R | I | D | E | A | Total | T1 | T2 | T3 | Risk`**
+> **⛔ N/A Categories MUST use a table (`| Category | Justification |`), NOT prose/bullet points.**
+
+---
+
+```markdown
+# STRIDE + Abuse Cases — Threat Analysis
+
+> This analysis uses the standard **STRIDE** methodology (Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service, Elevation of Privilege) extended with **Abuse Cases** (business logic abuse, workflow manipulation, feature misuse). The "A" column in tables below represents Abuse — a supplementary category covering threats where legitimate features are misused for unintended purposes. This is distinct from Elevation of Privilege (E), which covers authorization bypass.
+
+## Exploitability Tiers
+
+Threats are classified into three exploitability tiers based on the prerequisites an attacker needs:
+
+| Tier | Label | Prerequisites | Assignment Rule |
+|------|-------|---------------|----------------|
+| **Tier 1** | Direct Exposure | `None` | Exploitable by unauthenticated external attacker with NO prior access. The prerequisite field MUST say `None`. |
+| **Tier 2** | Conditional Risk | Single prerequisite: `Authenticated User`, `Privileged User`, `Internal Network`, or single `{Boundary} Access` | Requires exactly ONE form of access. The prerequisite field has ONE item. |
+| **Tier 3** | Defense-in-Depth | `Host/OS Access`, `Admin Credentials`, `{Component} Compromise`, `Physical Access`, or MULTIPLE prerequisites joined with `+` | Requires significant prior breach, infrastructure access, or multiple combined prerequisites. |
+
+## Summary
+
+| Component | Link | S | T | R | I | D | E | A | Total | T1 | T2 | T3 | Risk |
+|-----------|------|---|---|---|---|---|---|---|-------|----|----|----|------|
+[REPEAT: one row per component — numeric STRIDE counts, 0 is valid with N/A justification]
+| [FILL: ComponentName] | [Link](#[FILL: anchor]) | [FILL] | [FILL] | [FILL] | [FILL] | [FILL] | [FILL] | [FILL] | [FILL: sum] | [FILL] | [FILL] | [FILL] | [FILL: Low/Medium/High/Critical] |
+[END-REPEAT]
+| **Totals** | | **[FILL]** | **[FILL]** | **[FILL]** | **[FILL]** | **[FILL]** | **[FILL]** | **[FILL]** | **[FILL]** | **[FILL]** | **[FILL]** | **[FILL]** | |
+
+---
+
+[REPEAT: one section per component — do NOT include sections for external actors (Operator, EndUser)]
+
+## [FILL: ComponentName]
+
+**Trust Boundary:** [FILL: boundary name]
+**Role:** [FILL: brief description]
+**Data Flows:** [FILL: DF##, DF##, ...]
+**Pod Co-location:** [FILL: sidecars if K8s, or "N/A" if not K8s]
+
+### STRIDE-A Analysis
+
+#### Tier 1 — Direct Exposure (No Prerequisites)
+
+| ID | Category | Threat | Prerequisites | Affected Flow | Mitigation | Status |
+|----|----------|--------|---------------|---------------|------------|--------|
+[REPEAT: threat rows or "*No Tier 1 threats identified.*"]
+| [FILL: T##.X] | [FILL: Spoofing/Tampering/Repudiation/Information Disclosure/Denial of Service/Elevation of Privilege/Abuse] | [FILL] | [FILL] | [FILL: DF##] | [FILL] | [FILL: Open/Mitigated/Platform] |
+[END-REPEAT]
+
+#### Tier 2 — Conditional Risk
+
+| ID | Category | Threat | Prerequisites | Affected Flow | Mitigation | Status |
+|----|----------|--------|---------------|---------------|------------|--------|
+[REPEAT: threat rows or "*No Tier 2 threats identified.*"]
+| [FILL] | [FILL] | [FILL] | [FILL] | [FILL] | [FILL] | [FILL] |
+[END-REPEAT]
+
+#### Tier 3 — Defense-in-Depth
+
+| ID | Category | Threat | Prerequisites | Affected Flow | Mitigation | Status |
+|----|----------|--------|---------------|---------------|------------|--------|
+[REPEAT: threat rows or "*No Tier 3 threats identified.*"]
+| [FILL] | [FILL] | [FILL] | [FILL] | [FILL] | [FILL] | [FILL] |
+[END-REPEAT]
+
+#### Categories Not Applicable
+
+| Category | Justification |
+|----------|---------------|
+[REPEAT: one row per N/A STRIDE category — use "Abuse" not "Authorization" for the A category]
+| [FILL: Spoofing/Tampering/Repudiation/Information Disclosure/Denial of Service/Elevation of Privilege/Abuse] | [FILL: 1-sentence justification] |
+[END-REPEAT]
+
+[END-REPEAT]
+```
+
+**STRIDE + Abuse Cases — the 7 categories are EXACTLY:**
+Spoofing | Tampering | Repudiation | Information Disclosure | Denial of Service | Elevation of Privilege | Abuse
+
+**Note:** The first 6 are standard STRIDE. "Abuse" is a supplementary category for business logic misuse (workflow manipulation, feature exploitation, API abuse). It is NOT "Authorization" — authorization issues belong under Elevation of Privilege (E).
+
+**Valid Status values:** `Open` | `Mitigated` | `Platform` — NO other values permitted.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/threat-model-analyst/references/skeletons/skeleton-summary-dfd.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/threat-model-analyst/references/skeletons/skeleton-summary-dfd.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/threat-model-analyst/references/skeletons/skeleton-summary-dfd.md
+- **SHA256_FINGERPRINT**: `f1b7b730a542b0e0e0b38e7937f9ec58bce2cd581a01ddb65ead1c2a476f8048`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:51.718341+00:00
+---
+
+# Skeleton: 1.2-threatmodel-summary.mmd
+
+> **⛔ ALWAYS evaluate this skeleton after creating `1.1-threatmodel.mmd`.**
+> Count elements (nodes with `(("..."))`, `[("...")]`, `["..."]`) and boundaries (`subgraph`) in the detailed DFD.
+> - If elements > 15 OR boundaries > 4 → this file is **REQUIRED**. Fill the template below.
+> - If elements ≤ 15 AND boundaries ≤ 4 → **SKIP** this file. Proceed to `1-threatmodel.md`.
+> **⛔ This is a raw Mermaid file. The template below is shown inside a code fence for readability only — do NOT include the fence in the output file. The `.mmd` file must start with `%%{init:` on line 1.**
+
+---
+
+```
+%%{init: {'theme': 'base', 'themeVariables': { 'background': '#ffffff', 'primaryColor': '#ffffff', 'lineColor': '#666666' }}}%%
+flowchart LR
+    classDef process fill:#6baed6,stroke:#2171b5,stroke-width:2px,color:#000000
+    classDef external fill:#fdae61,stroke:#d94701,stroke-width:2px,color:#000000
+    classDef datastore fill:#74c476,stroke:#238b45,stroke-width:2px,color:#000000
+
+    [FILL: External actors — keep all, do not aggregate]
+    [FILL: ExternalActor]["[FILL: Name]"]:::external
+
+    [REPEAT: one subgraph per trust boundary — ALL boundaries MUST be preserved]
+    subgraph [FILL: BoundaryID]["[FILL: Boundary Name]"]
+        [FILL: Aggregated and individual nodes]
+    end
+    [END-REPEAT]
+
+    [REPEAT: summary data flows using SDF prefix]
+    [FILL: Source] <-->|"[FILL: SDF##: description]"| [FILL: Target]
+    [END-REPEAT]
+
+    [REPEAT: boundary styles]
+    style [FILL: BoundaryID] fill:none,stroke:#e31a1c,stroke-width:3px,stroke-dasharray: 5 5
+    [END-REPEAT]
+
+    linkStyle default stroke:#666666,stroke-width:2px
+```
+
+## Aggregation Rules
+
+**Reference:** `diagram-conventions.md` → Summary Diagram Rules for full details.
+
+1. **ALL trust boundaries MUST be preserved** — never combine or omit boundaries.
+2. **Keep individually:** entry points, core flow components, security-critical services, primary data stores, all external actors.
+3. **Aggregate only:** supporting infrastructure, secondary caches, multiple externals at same trust level.
+4. **Aggregated element labels MUST list contents:**
+   ```
+   DataLayer[("Data Layer<br/>(UserDB, OrderDB, Redis)")]
+   SupportServices(("Supporting<br/>(Logging, Monitoring)"))
+   ```
+5. **Flow IDs:** Use `SDF` prefix: `SDF01`, `SDF02`, ...
+
+## Required in `1-threatmodel.md`
+
+When this file is generated, `1-threatmodel.md` MUST include:
+- A `## Summary View` section with this diagram in a ` ```mermaid ` fence
+- A `## Summary to Detailed Mapping` table:
+
+```markdown
+| Summary Element | Contains | Summary Flows | Maps to Detailed Flows |
+|----------------|----------|---------------|------------------------|
+| [FILL] | [FILL: list of detailed elements] | [FILL: SDF##] | [FILL: DF## list] |
+```
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/threat-model-analyst/references/skeletons/skeleton-threatmodel.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/threat-model-analyst/references/skeletons/skeleton-threatmodel.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/threat-model-analyst/references/skeletons/skeleton-threatmodel.md
+- **SHA256_FINGERPRINT**: `b47b4862e87777a929256fd7906ed308bcf2214745ccdfe66959445e69b39196`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:51.637655+00:00
+---
+
+# Skeleton: 1-threatmodel.md
+
+> **⛔ Copy the template content below VERBATIM (excluding the outer code fence). Replace `[FILL]` placeholders. Diagram in `.md` and `.mmd` must be IDENTICAL.**
+> **⛔ Data Flow Table columns: `ID | Source | Target | Protocol | Description`. DO NOT rename `Target` to `Destination`. DO NOT reorder columns.**
+> **⛔ Trust Boundary Table columns: `Boundary | Description | Contains` (3 columns). DO NOT add a `Name` column or rename `Contains` to `Components Inside`.**
+
+---
+
+````markdown
+# Threat Model
+
+## Data Flow Diagram
+
+```mermaid
+[FILL: Copy EXACT content from 1.1-threatmodel.mmd]
+```
+
+## Element Table
+
+| Element | Type | TMT Category | Description | Trust Boundary |
+|---------|------|--------------|-------------|----------------|
+[CONDITIONAL: For K8s apps with sidecars, add a `Co-located Sidecars` column after Trust Boundary]
+[REPEAT: one row per element]
+| [FILL] | [FILL: Process / External Interactor / Data Store] | [FILL: SE.P.TMCore.* / SE.EI.TMCore.* / SE.DS.TMCore.*] | [FILL] | [FILL] |
+[END-REPEAT]
+
+## Data Flow Table
+
+| ID | Source | Target | Protocol | Description |
+|----|--------|--------|----------|-------------|
+[REPEAT: one row per data flow]
+| [FILL: DF##] | [FILL] | [FILL] | [FILL] | [FILL] |
+[END-REPEAT]
+
+## Trust Boundary Table
+
+| Boundary | Description | Contains |
+|----------|-------------|----------|
+[REPEAT: one row per trust boundary]
+| [FILL] | [FILL] | [FILL: comma-separated component list] |
+[END-REPEAT]
+
+[CONDITIONAL: Include ONLY if summary diagram was generated (elements > 15 OR boundaries > 4)]
+
+## Summary View
+
+```mermaid
+[FILL: Copy EXACT content from 1.2-threatmodel-summary.mmd]
+```
+
+## Summary to Detailed Mapping
+
+| Summary Element | Contains | Summary Flows | Maps to Detailed Flows |
+|-----------------|----------|---------------|------------------------|
+[REPEAT]
+| [FILL] | [FILL] | [FILL: SDF##] | [FILL: DF##, DF##] |
+[END-REPEAT]
+
+[END-CONDITIONAL]
+````
+
+**Fixed rules:**
+- Use `DF01`, `DF02` for detailed flows; `SDF01`, `SDF02` for summary flows
+- Element Type: exactly `Process`, `External Interactor`, or `Data Store`
+- TMT Category: must be a specific ID from tmt-element-taxonomy.md (e.g., `SE.P.TMCore.WebSvc`)
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/threat-model-analyst/references/tmt-element-taxonomy.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/threat-model-analyst/references/tmt-element-taxonomy.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/threat-model-analyst/references/tmt-element-taxonomy.md
+- **SHA256_FINGERPRINT**: `91d5db8eeefe39296416c0f80c159f9fb0e91a5791c4d4069b3360aef72cc85c`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:51.692470+00:00
+---
+
+# TMT Element Taxonomy — Code to Threat Model DFD Reference
+
+Complete reference for identifying DFD elements from source code analysis.
+Aligns with Microsoft Threat Modeling Tool (TMT) element types for TM7 compatibility.
+This is the **single authoritative file** for all TMT type classifications.
+
+**Diagram styling & rendering rules** are in: [diagram-conventions.md](./diagram-conventions.md)
+**This file covers:** What to look for in code, how to classify it, and how to name it.
+
+---
+
+## 1. Element Types
+
+**NOTE:** TMT IDs (e.g., `SE.P.TMCore.OSProcess`) are for classification reference only. **Do NOT use TMT IDs as Mermaid node IDs.** Use concise, readable PascalCase IDs (e.g., `WebServer`, `SqlDatabase`).
+
+### 1.1 Process Types
+
+| TMT ID | Name | Code Patterns to Identify |
+|--------|------|---------------------------|
+| `SE.P.TMCore.OSProcess` | OS Process | Native executables, system processes, spawned processes |
+| `SE.P.TMCore.Thread` | Thread | Thread pools, `Task`, `pthread`, worker threads |
+| `SE.P.TMCore.WinApp` | Native Application | Win32 apps, C/C++ executables, desktop apps |
+| `SE.P.TMCore.NetApp` | Managed Application | .NET apps, C# services, F# programs |
+| `SE.P.TMCore.ThickClient` | Thick Client | Desktop GUI apps, WPF, WinForms, Electron |
+| `SE.P.TMCore.BrowserClient` | Browser Client | SPAs, JavaScript apps, WebAssembly |
+| `SE.P.TMCore.WebServer` | Web Server | IIS, Apache, Nginx, Express, Kestrel |
+| `SE.P.TMCore.WebApp` | Web Application | ASP.NET, Django, Rails, Spring MVC |
+| `SE.P.TMCore.WebSvc` | Web Service | REST APIs, SOAP, GraphQL endpoints |
+| `SE.P.TMCore.VM` | Virtual Machine | VMs, containers, Docker |
+| `SE.P.TMCore.Win32Service` | Win32 Service | Windows services, `ServiceBase` |
+| `SE.P.TMCore.KernelThread` | Kernel Thread | Kernel modules, drivers, ring-0 code |
+| `SE.P.TMCore.Modern` | Windows Store Process | UWP apps, Windows Store apps, sandboxed apps |
+| `SE.P.TMCore.PlugIn` | Browser and ActiveX Plugins | Browser extensions, ActiveX, BHO plugins |
+| `SE.P.TMCore.NonMS` | Applications Running on a non Microsoft OS | Linux apps, macOS apps, Unix processes |
+
+### 1.2 External Interactor Types
+
+| TMT ID | Name | Code Patterns to Identify |
+|--------|------|---------------------------|
+| `SE.EI.TMCore.Browser` | Browser | Browser clients, user agents, web UI consumers |
+| `SE.EI.TMCore.AuthProvider` | Authorization Provider | OAuth servers, OIDC providers, IdP, SAML |
+| `SE.EI.TMCore.WebSvc` | External Web Service | External APIs, vendor services, SaaS endpoints |
+| `SE.EI.TMCore.User` | Human User | End users, operators, administrators |
+| `SE.EI.TMCore.Megaservice` | Megaservice | Large cloud platforms (Azure, AWS, GCP services) |
+| `SE.EI.TMCore.WebApp` | External Web Application | Third-party web apps, external portals |
+| `SE.EI.TMCore.CRT` | Windows Runtime | WinRT APIs, Windows runtime components |
+| `SE.EI.TMCore.NFX` | Windows .NET Runtime | .NET Framework, CLR, BCL |
+| `SE.EI.TMCore.WinRT` | Windows RT Runtime | Windows RT platform, ARM Windows apps |
+
+### 1.3 Data Store Types
+
+| TMT ID | Name | Code Patterns to Identify |
+|--------|------|---------------------------|
+| `SE.DS.TMCore.CloudStorage` | Cloud Storage | Azure Blob, S3, GCS |
+| `SE.DS.TMCore.SQL` | SQL Database | PostgreSQL, MySQL, SQL Server, SQLite |
+| `SE.DS.TMCore.NoSQL` | Non-Relational DB | MongoDB, CosmosDB, Redis, Cassandra |
+| `SE.DS.TMCore.FS` | File System | Local files, NFS, shared drives |
+| `SE.DS.TMCore.Cache` | Cache | Redis, Memcached, in-memory caches |
+| `SE.DS.TMCore.ConfigFile` | Configuration File | `.env`, `appsettings.json`, YAML configs |
+| `SE.DS.TMCore.Cookie` | Cookies | HTTP cookies, session cookies |
+| `SE.DS.TMCore.Registry` | Registry Hive | Windows Registry, system configuration stores |
+| `SE.DS.TMCore.HTML5LS` | HTML5 Local Storage | `localStorage`, `sessionStorage`, IndexedDB |
+| `SE.DS.TMCore.Device` | Device | Hardware devices, USB, peripheral storage |
+
+### 1.4 Data Flow Types
+
+| TMT ID | Name | Code Patterns to Identify |
+|--------|------|---------------------------|
+| `SE.DF.TMCore.HTTP` | HTTP | `fetch()`, `axios`, `HttpClient`, REST without TLS |
+| `SE.DF.TMCore.HTTPS` | HTTPS | TLS-secured REST, `https://` endpoints |
+| `SE.DF.TMCore.Binary` | Binary | gRPC, Protobuf, raw binary protocols |
+| `SE.DF.TMCore.NamedPipe` | Named Pipe | IPC via named pipes |
+| `SE.DF.TMCore.SMB` | SMB | SMB/CIFS file shares |
+| `SE.DF.TMCore.UDP` | UDP | UDP sockets, datagram protocols |
+| `SE.DF.TMCore.SSH` | SSH | SSH tunnels, SFTP, SCP |
+| `SE.DF.TMCore.LDAP` | LDAP | LDAP queries, AD lookups |
+| `SE.DF.TMCore.LDAPS` | LDAPS | Secure LDAP over TLS |
+| `SE.DF.TMCore.IPsec` | IPsec | VPN tunnels, IPsec-secured connections |
+| `SE.DF.TMCore.RPC` | RPC or DCOM | COM+, DCOM, RPC calls, WCF net.tcp |
+| `SE.DF.TMCore.ALPC` | ALPC | Advanced Local Procedure Call, Windows IPC |
+| `SE.DF.TMCore.IOCTL` | IOCTL Interface | Device I/O control, driver communication |
+
+### 1.5 Trust Boundary Types
+
+**Line Boundaries:**
+
+| TMT ID | Name | Code Indicators |
+|--------|------|-----------------|
+| `SE.TB.L.TMCore.Internet` | Internet Boundary | Public endpoints, API gateways |
+| `SE.TB.L.TMCore.Machine` | Machine Boundary | Process boundaries, VM separation |
+| `SE.TB.L.TMCore.Kernel` | Kernel/User Mode | Drivers, ring 0/3 transitions |
+| `SE.TB.L.TMCore.AppContainer` | AppContainer | UWP sandboxes, app containers |
+
+**Border Boundaries:**
+
+| TMT ID | Name | Code Indicators |
+|--------|------|-----------------|
+| `SE.TB.B.TMCore.CorpNet` | CorpNet | Corporate network, VPN perimeter |
+| `SE.TB.B.TMCore.Sandbox` | Sandbox | Sandboxed execution environments |
+| `SE.TB.B.TMCore.IEB` | Internet Explorer Boundaries | IE zones, IE security settings |
+| `SE.TB.B.TMCore.NonIEB` | Other Browsers Boundaries | Chrome, Firefox, Edge security contexts |
+
+---
+
+## 2. Trust Boundary Detection
+
+Create a trust boundary (`subgraph`) when code crosses:
+
+| Boundary Type | Code Indicators |
+|---------------|-----------------|
+| **Internet/Public** | Public endpoints, API gateways, load balancers |
+| **Machine** | Process boundaries, host separation |
+| **Kernel/User Mode** | Kernel calls, drivers, syscalls |
+| **AppContainer** | UWP sandboxes, containerized apps |
+| **CorpNet** | Corporate network perimeter, VPN |
+| **Sandbox** | Sandboxed execution environments |
+
+---
+
+## 3. Data Flow Detection
+
+Look for these patterns to identify flows:
+
+| Flow Type | Code Patterns |
+|-----------|---------------|
+| **HTTP/HTTPS** | `fetch()`, `axios`, `HttpClient`, REST calls |
+| **SQL Database** | ORM queries, SQL connections, `DbContext` |
+| **Message Queue** | Pub/sub, queue send/receive, Dapr pub/sub |
+| **File I/O** | File read/write, blob upload/download |
+| **gRPC** | Protobuf calls, gRPC streams |
+| **Named Pipe** | IPC via named pipes |
+| **SSH** | SSH tunnels, SFTP, SCP transfers |
+| **LDAP/LDAPS** | Directory queries, AD lookups |
+
+---
+
+## 4. Code Analysis Checklist
+
+When analyzing code, systematically identify:
+
+1. **Entry Points** → External Interactors + inbound flows
+   - API controllers, event handlers, webhook endpoints
+
+2. **Services/Logic** → Processes
+   - Business logic classes, service layers, workers
+
+3. **Data Access** → Data Stores + flows
+   - Repository classes, DB contexts, cache clients
+
+4. **External Calls** → External Interactors + outbound flows
+   - HTTP clients, SDK integrations, third-party APIs
+
+5. **Security Boundaries** → Trust Boundaries
+   - Auth middleware, network segments, deployment units
+
+6. **Kubernetes Pod Composition** → Sidecar co-location
+   - Look for Helm charts, K8s manifests, deployment YAMLs
+   - Common sidecars: Dapr, MISE, Envoy, Istio proxy, Linkerd, log collectors
+   - **Apply rules from `diagram-conventions.md` Rule 1** — annotate host nodes, never create standalone sidecar nodes
+
+---
+
+## 5. Naming Conventions
+
+See [diagram-conventions.md](./diagram-conventions.md) Naming Conventions section for the full table with quoting rules.
+
+---
+
+## 6. Output Files
+
+Generate **TWO files** for maximum flexibility:
+
+### File 1: Pure Mermaid (`.mmd`)
+- Raw Mermaid code only, no markdown wrapper
+- Used for: CLI tools, editors, CI/CD, direct rendering
+
+### File 2: Markdown (`.md`)
+- Mermaid in ` ```mermaid ` code fence
+- Include element, flow, and boundary summary tables
+- Used for: GitHub, VS Code, documentation
+
+### Format Comparison
+
+| Format | Extension | Contents | Best For |
+|--------|-----------|----------|----------|
+| Pure Mermaid | `.mmd` | Raw diagram code | CLI, editors, tools |
+| Markdown | `.md` | Diagram + tables | GitHub, docs, viewing |
 
 
 ---

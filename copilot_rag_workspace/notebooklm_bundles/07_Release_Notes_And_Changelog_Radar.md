@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 07_Release_Notes_And_Changelog_Radar
-- **Generado (UTC)**: 2026-12-05T06:51:59.373742+00:00
-- **Total Palabras**: 19,710 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-07T07:09:52.519520+00:00
+- **Total Palabras**: 19,706 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -1590,8 +1590,8 @@ We really appreciate people trying our new features as soon as they are ready, s
 # DOCUMENT_SOURCE: vscode_insiders::endgame-plan_351793
 - **CANONICAL_URL**: https://github.com/microsoft/vscode/issues/351793
 - **RAW_SOURCE_URL**: https://github.com/microsoft/vscode/issues/351793
-- **SHA256_FINGERPRINT**: `cf32c7e26e0ac6948f1619dbd3e185fb911c64f9bbe3b5517b6b2c1a3484f55c`
-- **LAST_VERIFIED_UTC**: 2026-12-04T13:14:18.543953+00:00
+- **SHA256_FINGERPRINT**: `8d20c2420098b2d2297d3f0dc94df74df2e1c4e4c409e6eadeb2aba08f6b11d9`
+- **LAST_VERIFIED_UTC**: 2026-12-07T07:09:52.236823+00:00
 ---
 
 # VS Code Insiders Roadmap: 1.150.0 Endgame
@@ -1614,10 +1614,10 @@ We really appreciate people trying our new features as soon as they are ready, s
 # Monday morning  (Zurich)
 
 `@endgame-champ`:
-- [ ] Unpin the previous endgame plan from the [VS Code issue tracker](https://github.com/microsoft/vscode/issues)
-- [ ] Pin this endgame plan in the [VS Code issue tracker](https://github.com/microsoft/vscode/issues)
-- [ ] Assign TPIs
-  - [ ] Create TPI's for all verification needed bugs. Visit `Testing and Verification` on tools site, and generate groupings, then create TPIs. The TPI section below  will update with all of the generated items.
+- [x] Unpin the previous endgame plan from the [VS Code issue tracker](https://github.com/microsoft/vscode/issues)
+- [x] Pin this endgame plan in the [VS Code issue tracker](https://github.com/microsoft/vscode/issues)
+- [x] Assign TPIs
+  - [x] Create TPI's for all verification needed bugs. Visit `Testing and Verification` on tools site, and generate groupings, then create TPIs. The TPI section below  will update with all of the generated items.
 - [ ] Pause automatic releases (this also ensures chat-pre-release isn't released) after 10am. ([Pipeline Link](https://dev.azure.com/monacotools/Monaco/_build?definitionId=383))
 - [ ] Run the [Start Endgame](https://dev.azure.com/monacotools/Monaco/_build?definitionId=730) pipeline. It replaces the workflow below, which can no longer sign in to Azure. It pushes the version bump and endgame notebook branches but doesn't open their PRs: open them from the links it adds under this task, enable auto-merge, and get them approved.
 - [ ] ~~Run the [Start Endgame](https://github.com/microsoft/vscode-engineering/actions/workflows/start-endgame.yml) workflow~~

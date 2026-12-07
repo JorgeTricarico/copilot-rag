@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 04_Customization_Skills_Hooks_And_Plugins_part3
-- **Generado (UTC)**: 2026-12-05T06:51:59.287247+00:00
-- **Total Palabras**: 449,725 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-07T07:09:52.324731+00:00
+- **Total Palabras**: 448,583 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -7474,6 +7474,102 @@ JSON policies can disable, override, and set thresholds — but **cannot add new
 
 
 ---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/activity-log/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/activity-log/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/activity-log/SKILL.md
+- **SHA256_FINGERPRINT**: `e261ca6677b488f11566fc6b84b2081d461f092d5bdef6e39456b181429e5b0e`
+- **LAST_VERIFIED_UTC**: 2026-12-07T07:09:49.779175+00:00
+---
+
+**description**: Append structured events to a local append-only JSONL activity log (~/.copilot/activity-log.jsonl). Use after creating a pull request, committing or pushing code, triggering CI workflows, or when the user asks to log meaningful work, decisions, or findings.
+
+# Activity Log
+
+Keep a lightweight, append-only local timeline of git activity, pull requests, CI runs, and notable engineering decisions across sessions.
+
+## Log location
+
+Default path: `~/.copilot/activity-log.jsonl` (override with `ACTIVITY_LOG_PATH`).
+
+- One JSON object per line (JSONL).
+- Append to the end only; never rewrite or reorder existing lines.
+- Newest entries are at the bottom.
+- Create missing parent directories; keep the file private to you (`0600`).
+
+## Line schema
+
+```json
+{"ts":"2026-12-02T10:45:00+01:00","area":"git","type":"git.push","repo":"owner/repo","pr":123,"branch":"fix-retry","sha":"abc1234","summary":"Fix retry loop backoff"}
+```
+
+| Field | Required | Value |
+|---|---|---|
+| `ts` | yes | ISO 8601 local timestamp with timezone offset (e.g. `2026-12-02T10:45:00+01:00`) |
+| `area` | yes | `git`, `pr`, `ci`, or `work` |
+| `type` | yes | `git.commit`, `git.push`, `pr.create`, `pr.check`, `ci.run`, `work.decision`, `work.finding`, or `work.milestone` |
+| `summary` | yes | One short sentence describing what was done, decided, or found |
+| `repo` | optional | Repository in `owner/repo` format |
+| `pr` | optional | Pull request number (integer) |
+| `branch` | optional | Git branch name |
+| `sha` | optional | Short commit SHA |
+| `status` | optional | For `pr.check`: `needs_me`, `waiting`, `ready`, `merged`, `closed`, or `unknown` |
+| `title` | optional | Pull request or work item title |
+| `url` | optional | Related pull request, workflow run, or document URL |
+| `workflow` | optional | CI workflow name or file |
+| `topic` | optional | Short slug grouping related work (e.g. `auth-migration`, `checkout-latency`) |
+| `tags` | optional | Array of short lowercase tags (e.g. `["ci","flaky"]`) |
+
+Omit unknown optional fields — never write `null`.
+
+## Event types
+
+### Git and PR events
+
+- `git.commit`: local commit created. `summary` describes what changed.
+- `git.push`: commits pushed to a remote branch. If one command both commits and pushes, log only `git.push`.
+- `pr.create`: pull request opened. `summary` states the PR's purpose.
+- `pr.check`: pull request status checked. Include `status`, `title`, and `url`; `summary` lists current blockers or state.
+
+### CI events
+
+- `ci.run`: workflow triggered manually or tracked. Include `repo`, `workflow`, and `url` when known.
+
+### Work events
+
+Log meaningful non-code outcomes when they happen (or when asked):
+
+- `work.decision`: key design, architecture, or scope decision.
+- `work.finding`: root cause, benchmark result, or investigation takeaway.
+- `work.milestone`: notable progress or handoff point without a PR.
+
+Before finishing a turn, logging is **optional** — skip logging if nothing meaningful happened. Do bookkeeping within the current turn without announcing it, reporting skipped checks, or adding logging-only replies. The paired hook supplies post-tool context, not a blocking stop hook or a separate background agent.
+
+## Appending entries
+
+Append one valid, single-line JSON object matching the schema above to the end of the log file. Omit optional fields you do not have.
+
+## Reading and filtering the log
+
+```bash
+LOG="${ACTIVITY_LOG_PATH:-$HOME/.copilot/activity-log.jsonl}"
+LOG="${LOG/#\~/$HOME}"
+
+# Latest 20 entries
+tail -n 20 "$LOG"
+
+# Filter by type
+jq -c 'select(.type == "pr.create")' "$LOG" | tail -n 20
+
+# Filter by area with jq
+jq -c 'select(.area == "work")' "$LOG" | tail -n 20
+
+# Filter by repo or topic
+jq -c 'select(.repo == "owner/repo")' "$LOG" | tail -n 20
+jq -c 'select(.topic == "auth-migration")' "$LOG" | tail -n 20
+```
+
+
+---
 # DOCUMENT_SOURCE: github_awesome-copilot::skills/ad-campaign-analyzer/SKILL.md
 - **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/ad-campaign-analyzer/SKILL.md
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/ad-campaign-analyzer/SKILL.md
@@ -7968,6 +8064,1650 @@ Interpret `Line Numer = no` as `Line Number Referencing = no` and adjust behavio
 - Confirm all educational comments follow the configuration and the **Educational Commenting Rules**.
 - Provide clarifying suggestions only when they aid learning.
 - When a file has been processed before, refine existing comments instead of expanding line count.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/adobe-after-effects-integrations/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/adobe-after-effects-integrations/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/adobe-after-effects-integrations/SKILL.md
+- **SHA256_FINGERPRINT**: `dfdfd92e58308f14ad22c30f570e6f539bb47312e4d2c76125c1357a1c226b30`
+- **LAST_VERIFIED_UTC**: 2026-12-07T07:09:49.776766+00:00
+---
+
+**description**: Build, package, install and debug components that run beside or inside Adobe After Effects, and choose between them. Covers CEP extension panels (CSXS/manifest.xml, CSInterface.evalScript, Node.js in a panel, .debug files, PlayerDebugMode, ZXP signing and UPIA installs, and CEP''s retirement schedule), UXP plugins (After Effects beta from 27.0), C++ effect, AEGP and AEIO plugins on the After Effects SDK (PiPL, entry points, Multi-Frame Rendering, SmartFX, GPU, AEGP_ExecuteScript, idle hooks), and MCP servers or other bridges that let an AI agent, a pipeline or another application drive After Effects (command-line scripts, file mailboxes polled with app.scheduleTask, loopback servers in a CEP panel, AEGP sockets). Use when deciding how an outside program reaches After Effects, or when building, installing or fixing one of these components. For the ExtendScript or expressions such a component runs inside After Effects, use adobe-after-effects-scripting.
+
+# Adobe After Effects Integrations
+
+Build the things that run beside or inside After Effects: panels, native
+plugins, and the bridges an outside program uses to drive it.
+
+## Scope
+
+| This skill | adobe-after-effects-scripting |
+| --- | --- |
+| CEP and UXP panels: manifests, packaging, debugging, installing | The ExtendScript a panel sends with `evalScript` |
+| C++ effect, AEGP and AEIO plugins on the After Effects SDK | Scripts run by hand, from the Scripts folders, or with `AfterFX.exe -r` |
+| MCP servers and other bridges, and how they reach After Effects | The object model those bridges' scripts use |
+| Choosing which kind of component a job needs | Expressions, ScriptUI panels, `aerender` |
+
+A bridge's process, protocol and security belong here. Every line of
+ExtendScript it runs inside After Effects belongs to the scripting skill.
+
+## Choose the component
+
+| The job | Build |
+| --- | --- |
+| Run one automation from a terminal, scheduler or CI | No integration: a script with `AfterFX.exe -r`, or `aerender` to render. See the scripting skill. |
+| A panel of buttons and fields, ExtendScript only | A ScriptUI panel. See the scripting skill. |
+| A panel with HTML, CSS and Node.js | A CEP extension today; a UXP plugin once After Effects' UXP support leaves beta. See [CEP and UXP](#cep-and-uxp). |
+| A new effect that processes pixels or audio | A C++ effect plugin. See [The C++ SDK](#the-c-sdk). |
+| Menu commands, idle-time work, deep hooks, or running scripts from native code | An AEGP. |
+| Import or export a file format After Effects lacks | An AEIO. |
+| An AI agent, pipeline or web application driving After Effects | A bridge, often behind an MCP server. See [Bridges and MCP servers](#bridges-and-mcp-servers). |
+
+## Versions
+
+After Effects 2025 is 25.x, 2026 is 26.x, and 2027 is 27.0. Read the version
+from the installed `Support Files\AfterFX.exe` on Windows, or `app.version`
+from a script, before choosing an API: CEP 12 arrived in 25.0, and UXP support
+starts at 27.0.
+
+## CEP and UXP
+
+### CEP
+
+A CEP extension is an HTML page in a Chromium panel that calls After Effects
+through ExtendScript.
+
+- **Layout:** a folder holding `CSXS/manifest.xml`, the panel's HTML and
+  JavaScript, Adobe's `CSInterface.js` for the matching CEP version, and the
+  ExtendScript file the manifest names.
+- **Host:** After Effects' host ID is `AEFT`. After Effects 25.0 ships CEP 12,
+  and 26.0 still does: its `Support Files\CEPHtmlEngine\CEPHtmlEngine.exe` is
+  version 12.0.1, though no Adobe document lists 26.x. Read that file's
+  version to check an installation.
+- **Calling After Effects:** `csInterface.evalScript(script, callback)` runs
+  ExtendScript on After Effects' main thread and hands the callback a string,
+  or `"EvalScript error."` when it fails. Serialize results yourself,
+  because ExtendScript has no `JSON`. Keep every call short: the main thread
+  is the user interface.
+- **Node.js:** `--enable-nodejs` and `--mixed-context` in the manifest's
+  `<CEFCommandLine>`. CEP 12 bundles Node.js 17.7.1 and Chromium 99, so native
+  modules must be built for that Node.js.
+- **Development:** unsigned extensions load only with **PlayerDebugMode** set
+  for the CEP version (`CSXS.12` for CEP 12). A `.debug` file in the
+  extension root maps the extension to a port for Chrome DevTools, and must
+  name `AEFT` itself.
+- **Distribution:** sign with `ZXPSignCmd` into a `.zxp`, with a timestamp,
+  on the platform it will run on, and install with Adobe's Unified Plugin
+  Installer Agent (UPIA). `ExManCmd` no longer works with Creative Cloud 2022
+  apps and later.
+- **Limits:** After Effects does not support resizing a panel from code.
+- **Scaffolding:** Hyper Brew's Bolt CEP builds CEP extensions with Vite,
+  TypeScript and React, Svelte or Vue, compiles modern ExtendScript down to
+  ES3, and packages ZXPs.
+
+Manifest, folders, debug settings and signing commands are in
+[references/cep.md](references/cep.md).
+
+### CEP's retirement
+
+Adobe's announcement, published September 2026: After Effects, Illustrator
+and Media Encoder **stop accepting new CEP submissions and turn CEP off by
+default in December 2028**, users can turn it back on, and **CEP is removed
+from these apps at the end of 2029**. Every flagship app gets at least two
+years from its UXP public beta before CEP goes. **ExtendScript scripts are not
+affected.** A new panel meant to last past 2028 needs a UXP plan.
+
+### UXP
+
+- After Effects added UXP plugin support in the **27.0 beta**, first as a
+  private beta that used a special build of the UXP Developer Tool, with a
+  public beta announced for November 2026. Check the current status before
+  building on it.
+- Documentation: <https://developer.adobe.com/after-effects/uxp/>, where every
+  API lists 27.0 as its minimum version. The host module is
+  `require("aftereffects")`.
+- The manifest's `host.app` value for After Effects is not yet in the general
+  UXP manifest documentation; take it from the After Effects UXP pages.
+- Bolt UXP lists After Effects only for private-beta participants, and its
+  hybrid C++ plugins do not support After Effects.
+
+## The C++ SDK
+
+- **Get it** from the Adobe Developer Console, linked as "Get the SDKs" from
+  <https://developer.adobe.com/after-effects/>. Releases follow After Effects
+  (25.2, 25.6, 26.5, then a 27.0 update for the beta). The guide is at
+  <https://ae-plugins.docsforadobe.dev/>.
+- **Plugin types:** effects, AEGPs (After Effects General Plugins), AEIOs
+  (input and output), Artisans (3D renderers) and BlitHooks.
+- **Entry points:** the samples use `EffectMain()` for effects, a
+  `PF_Cmd`-dispatching function, and `EntryPointFunc()` for AEGPs. The real
+  name is whatever the PiPL resource declares.
+- **PiPL:** every plugin carries a PiPL resource. On Windows the sample
+  projects' custom build steps turn the cross-platform `.r` file into an `.rc`
+  file; on macOS, Rez compiles it. The out flags in the PiPL must match those
+  set in `GlobalSetup`.
+- **Files:** a DLL with the `.aex` extension on Windows, a `.plugin` bundle on
+  macOS.
+- **Install:** installers read
+  `HKLM\SOFTWARE\Adobe\After Effects\<version>\CommonPluginInstallPath` on
+  Windows; on macOS the shared folder is
+  `/Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore/` (7.0 for
+  every Creative Cloud version). After Effects ignores folders whose names
+  end in a closing parenthesis or start with `~` (Windows) or `¬` (macOS).
+- **Multi-Frame Rendering:** set `PF_OutFlag2_SUPPORTS_THREADED_RENDERING`
+  only once the effect is thread-safe.
+- **SmartFX and GPU:** `PF_OutFlag2_SUPPORTS_SMART_RENDER` brings
+  `PF_Cmd_SMART_PRE_RENDER` and `PF_Cmd_SMART_RENDER`;
+  `PF_OutFlag2_SUPPORTS_GPU_RENDER_F32` (16.0 and later) with
+  `PF_Cmd_GPU_DEVICE_SETUP` and `PF_Cmd_SMART_RENDER_GPU` for GPU rendering.
+- **Running ExtendScript from C++:** `AEGP_ExecuteScript` in
+  `AEGP_UtilitySuite6` returns the value of the script's last line.
+- **AEGP threading:** none. Every AEGP call happens on the main thread, in a
+  callback or the idle hook (`AEGP_RegisterIdleHook`), except
+  `AEGP_CauseIdleRoutinesToBeCalled()`, which a worker thread calls through a
+  function pointer saved on the main thread to wake the idle hook.
+- **macOS 15 and later** refuse to load unsigned plugins.
+
+Signatures, the thread-safety rules and build requirements are in
+[references/cpp-sdk.md](references/cpp-sdk.md).
+
+## Bridges and MCP servers
+
+After Effects has no network API. An outside program reaches it in one of four
+ways:
+
+| Bridge | How it works | Strengths | Costs |
+| --- | --- | --- | --- |
+| Command line | `AfterFX.exe -r` or `-s` on Windows, AppleScript `DoScriptFile` on macOS, runs a script in the running instance | Nothing to install inside After Effects | No return channel; results go through a file. macOS needs Automation permission. |
+| File mailbox | A ScriptUI panel or `Startup` script polls a folder with `app.scheduleTask` and writes results beside the commands | Pure ExtendScript, no ports | Latency of the polling interval; needs the file-access preference |
+| CEP panel server | Node.js in a CEP panel listens on loopback and calls `evalScript` per request | Immediate replies, rich panel | A listening socket to secure; tied to CEP's retirement |
+| AEGP | A native plugin accepts connections and runs work from its idle hook with `AEGP_ExecuteScript` | Fast, no panel needed | C++, per-platform builds, main-thread-only rules |
+
+An MCP server sits in front of one of these. The rules that keep it safe and
+reliable:
+
+- **Use stdio** unless something requires HTTP. A stdio server has no
+  listener at all, and writes nothing to stdout except protocol messages; log
+  to stderr. Over HTTP, bind to `127.0.0.1`, validate the `Origin` header,
+  and require a token.
+- **Use the official SDK** and read the specification revision it targets.
+  The 2026-07-28 revision changed sessions and transports, so examples
+  written for older revisions may no longer apply.
+- **Expose specific tools** (create a composition, add a layer, set a
+  property, queue a render, describe the project) rather than one tool that
+  runs any script. A run-anything tool is arbitrary code execution inside an
+  application allowed to write files and reach the network. If one exists,
+  keep it off by default and say so in its description.
+- **Never build ExtendScript by pasting strings together.** Send arguments as
+  data, serialized once and parsed inside After Effects, or escape every
+  string with a single, tested function.
+- **Run one command at a time.** All of it lands on After Effects' main
+  thread. Queue requests, time them out, and report "After Effects is busy"
+  when a render or a modal dialog holds it, rather than hanging. A request
+  that timed out can still run later, so never resend it automatically.
+- **Wrap each tool call in an undo group**, so the person at the keyboard can
+  undo what an agent did, and return structured results with the error
+  message and line when a script fails.
+
+Patterns, open-source examples and the security detail are in
+[references/bridges-and-mcp.md](references/bridges-and-mcp.md).
+
+## Sources
+
+- CEP resources and cookbook: <https://github.com/Adobe-CEP/CEP-Resources>
+- CEP retirement and UXP announcement:
+  <https://blog.developer.adobe.com/en/publish/2026/09/investing-in-the-future-of-creative-cloud-extensibility-uxp-comes-to-our-flagship-applications>
+- After Effects UXP: <https://developer.adobe.com/after-effects/uxp/>
+- After Effects C++ SDK Guide: <https://ae-plugins.docsforadobe.dev/>
+- Model Context Protocol: <https://modelcontextprotocol.io/>
+- UPIA: <https://blog.developer.adobe.com/en/publish/2021/06/new-command-line-tool-for-plugin-installation-replaces-exmancmd>
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/adobe-after-effects-integrations/references/bridges-and-mcp.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/adobe-after-effects-integrations/references/bridges-and-mcp.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/adobe-after-effects-integrations/references/bridges-and-mcp.md
+- **SHA256_FINGERPRINT**: `04fb17a353db0039f8ac8a3393223987497f1952db00fbe5f09f6054bf84eba1`
+- **LAST_VERIFIED_UTC**: 2026-12-07T07:09:49.768171+00:00
+---
+
+# Bridges and MCP Servers for After Effects
+
+How a process outside After Effects gets work done inside it, and how to put
+an MCP server in front of that safely. The ExtendScript each bridge runs is
+covered by the adobe-after-effects-scripting skill.
+
+## The four bridges
+
+### 1. Command line
+
+- Windows: `AfterFX.exe -r <file>` runs a script "in the existing instance";
+  `-s "<code>"` runs a string.
+- macOS: AppleScript `DoScriptFile` or `DoScript`, which needs the calling
+  app to have Automation permission for After Effects.
+- Nothing comes back on stdout. `app.exitCode` is returned on the command
+  line on Windows and as the `DoScript` result on macOS; anything richer goes
+  through a file. The SDK guide notes `AfterFX.com` as the way to get console
+  feedback on Windows.
+- Third-party tools report that instances started with `-m` do not receive
+  `-r` scripts, and that a modal dialog blocks every script until it closes.
+
+Good for a pipeline step that runs a known script. Poor for a conversation of
+many small calls, because each one starts a process.
+
+### 2. File mailbox
+
+A ScriptUI panel or a `Startup` script polls a folder:
+
+```jsx
+/* Inside After Effects. ES3; JSON comes from json2.js. */
+var acmeMailbox = new Folder(Folder.temp.fsName + "/acme-ae-bridge");
+/* Scripts share one global namespace, and a ScriptUI panel's script runs again
+   each time the panel opens: keep an earlier run's reply, and replace its task. */
+var acmeUnsent;                   /* a reply the client has not collected yet */
+var acmeTaskId;
+if (acmeTaskId) { app.cancelTask(acmeTaskId); }
+acmeTaskId = 0;
+if (app.preferences.getPrefAsLong("Main Pref Section", "Pref_SCRIPTING_FILE_NETWORK_SECURITY") === 1) {
+    acmeTaskId = app.scheduleTask("acmeCheckMailbox()", 1000, true);
+} else {
+    writeLn("Acme bridge not started: turn on Allow Scripts To Write Files And Access Network.");
+}
+
+function acmeCheckMailbox() {
+    try {
+        /* One request at a time: no new command until the last reply is out. */
+        if (acmeUnsent) {
+            if (!acmePublish(acmeUnsent)) { return; }
+            acmeUnsent = null;
+        }
+        /* Claim the command by renaming it before reading it. The rename and the
+           client's delete cannot both succeed, so a withdrawn command never runs,
+           and a newer command.json is never touched. */
+        var command = new File(acmeMailbox.fsName + "/command.json");
+        var claimName = "working-" + new Date().getTime() + ".json";
+        if (!command.exists || !command.rename(claimName)) { return; }
+        var claimed = new File(acmeMailbox.fsName + "/" + claimName);
+        claimed.encoding = "UTF-8";
+        var request = null, problem = "Could not read it.", reply;
+        if (claimed.open("r")) {
+            var text = claimed.read();
+            claimed.close();
+            try { request = JSON.parse(text); } catch (parseErr) { problem = parseErr.toString(); }
+        }
+        if (!request) {
+            reply = { ok: false, error: "The command was not run. " + problem };
+        } else {
+            try {
+                reply = acmeRun(request);     /* a known command, inside an undo group */
+            } catch (err) {
+                reply = { ok: false, error: err.toString(), line: err.line };
+            }
+        }
+        /* Kept through the run, so a crash leaves a record of the command. Only
+           this bridge uses the name, so a file that will not go is harmless. */
+        claimed.remove();
+        reply.id = request ? request.id : null;
+        acmeUnsent = JSON.stringify(reply);
+        if (acmePublish(acmeUnsent)) { acmeUnsent = null; }
+    } catch (fileErr) {
+        /* Most often a file call: the preference was turned off, or the folder
+           is not writable. Stop, rather than throw again on every poll. */
+        app.cancelTask(acmeTaskId);
+        writeLn("Acme bridge stopped: " + fileErr.toString());
+    }
+}
+
+/* Write result.json.tmp, then rename it to result.json. Returns false, to try
+   again on the next poll, while the client has not yet collected (deleted) the
+   last result.json, or when a step fails. */
+function acmePublish(text) {
+    var target = new File(acmeMailbox.fsName + "/result.json");
+    if (target.exists) { return false; }
+    var temp = new File(acmeMailbox.fsName + "/result.json.tmp");
+    temp.encoding = "UTF-8";
+    var written = temp.open("w") && temp.write(text);
+    var closed = temp.close();
+    return written && closed && temp.rename(target.name);
+}
+```
+
+`acmeRun` is the bridge's own lookup from command name to function, and
+returns a reply object.
+
+- Pure ExtendScript, no listening port. Needs **Allow Scripts To Write Files
+  And Access Network**: without it `remove`, `write` and `rename` throw rather
+  than return `false`, so check the preference before polling starts.
+- Write every file under a temporary name and rename it into place, on both
+  sides, so neither reads half a file. `File` calls report most failures by
+  returning `false`; check every one.
+- **Claim, then read.** After Effects renames `command.json` to a name only it
+  uses before reading it, so it never deletes a file by a name the client can
+  reuse. On a timeout, the client deletes `command.json`: if that succeeds,
+  the command never runs. If the file is already gone, or the delete fails,
+  After Effects may have claimed it: report After Effects as busy until the
+  reply with that ID arrives.
+- **The client collects each reply** by reading `result.json` and then
+  deleting it, including one left from an earlier session. After Effects
+  never replaces or deletes it, so it never touches a file the client is
+  reading: a new reply waits until the last one is collected, and no new
+  command is claimed meanwhile.
+- Answer a request that fails to parse or run with an error reply. Nothing
+  may escape the scheduled task: an exception there leaves the client without
+  a reply.
+- Give each request an ID and echo it in every reply, errors included, so a
+  slow reply is never mistaken for the answer to a newer request.
+- If After Effects quits while it runs a command, that reply never comes. The
+  `working-*.json` left in the folder names the command, which may have run in
+  part: check the project before sending it again.
+- Latency is the polling interval; `app.cancelTask(acmeTaskId)` stops it.
+- Dispatch only to known commands. A mailbox that evaluates whatever it is
+  handed lets any process able to write the folder run code in After
+  Effects.
+
+### 3. Server in a CEP panel
+
+Node.js in a CEP panel listens on loopback and answers each request with
+`evalScript`:
+
+- Bind to `127.0.0.1`, never `0.0.0.0`.
+- Require a long random token, generated per session and handed to the
+  client out of band.
+- Refuse requests that carry an `Origin` or `Referer` header, so a web page in
+  a browser cannot reach the server through the user's machine.
+- Serialize arguments as JSON and parse them in the host script, which
+  dispatches to a known function. Never `evalScript` text taken from a
+  request.
+- CEP is scheduled to be off by default in After Effects from December 2028
+  and removed at the end of 2029, so plan a UXP or native successor.
+
+### 4. AEGP
+
+A C++ plugin runs a socket on its own thread and hands each request to the
+main thread, where all of its After Effects work happens. Fastest and needs
+no panel, at the cost of native builds per platform.
+
+- **Threads.** "AEGP supports no threading at all": the one call safe from
+  another thread is `AEGP_CauseIdleRoutinesToBeCalled()`. Suite lookups are
+  not thread-safe either, so acquire `AEGP_UtilitySuite6` on the main thread
+  and save that function pointer for the socket thread.
+- **Queues.** The socket thread pushes each request onto a mutex-guarded queue
+  and calls `AEGP_CauseIdleRoutinesToBeCalled()`. The idle hook pops one
+  request, releases the mutex, and only then runs it with
+  `AEGP_ExecuteScript`, so a long script never stalls the socket thread; it
+  calls `AEGP_CauseIdleRoutinesToBeCalled()` again while requests remain.
+  Replies go back through a second mutex-guarded queue for the socket thread
+  to send, so the main thread never blocks on the network. On a timeout, the
+  socket thread takes the request back out of the queue under the mutex; if
+  the idle hook has already popped it, it runs, so wait for its reply.
+- **Commands.** Map each request to a known command. `AEGP_ExecuteScript`
+  takes only script text, so build it from a fixed call, such as
+  `acmeRun(JSON.parse("..."))`, with the arguments as one JSON string escaped
+  by a single, tested function. ExtendScript has no native `JSON`, so load
+  `json2.js` and the command functions once at startup, for example with one
+  `AEGP_ExecuteScript` call that runs `$.evalFile`. A socket that runs any
+  script it receives lets whoever can reach it run code in After Effects.
+- **Socket.** Secure it like the CEP panel server: `127.0.0.1` only, a
+  per-session token, and, over HTTP, no requests that carry an `Origin` or
+  `Referer` header.
+- **Shutdown.** Close the socket and join the thread in a death hook
+  (`AEGP_RegisterDeathHook`), which After Effects calls when it quits.
+
+## An MCP server in front
+
+### Protocol
+
+- Servers expose **tools** (model-controlled), **resources**
+  (application-controlled) and **prompts** (user-controlled).
+- Transports are **stdio** and **Streamable HTTP**. A stdio server writes
+  nothing to stdout except valid MCP messages; logs go to stderr.
+- The specification's current revision is **2026-07-28**. It changed sessions
+  and the HTTP transport, so examples written for 2025-11-25 and earlier may
+  be legacy. Let the SDK handle the protocol, and check which revision it
+  implements.
+- SDKs: TypeScript (v2 packages `@modelcontextprotocol/server` and
+  `@modelcontextprotocol/client`; v1's `@modelcontextprotocol/sdk` receives
+  fixes for at least six months after v2's July 2026 release) and Python
+  (`mcp` on PyPI).
+
+### Security
+
+From the specification and its security best practices:
+
+- Prefer **stdio** for a local server: only the client that started it can
+  talk to it.
+- Over HTTP, "Servers MUST validate the Origin header on all incoming
+  connections to prevent DNS rebinding attacks", should bind only to
+  `127.0.0.1`, and should authenticate every connection, with a token or a
+  local IPC channel.
+
+For After Effects in particular:
+
+- **Specific tools over a run-anything tool.** `create_composition`,
+  `add_layer`, `set_property`, `queue_render` and `describe_project` each
+  check their arguments. A tool that runs arbitrary ExtendScript is code
+  execution in an application that may be allowed to write files and reach
+  the network; if it exists, keep it off unless the user turns it on, and say
+  so in its description.
+- **No string building.** Send arguments as data, parse them inside After
+  Effects, and never splice model output into a script.
+- **One request at a time.** All work lands on After Effects' main thread.
+  Queue, time out, and return "After Effects is busy" when a render or a
+  dialog holds it. A request that timed out can still run later, so never
+  resend it automatically: withdraw it if the bridge allows that, and
+  otherwise wait for its reply.
+- **Undo groups per tool call**, named after the tool, so a person can undo
+  an agent's change.
+- **Structured errors.** Return the ExtendScript error message and line, not
+  just "failed".
+- **Paths:** resolve any path a tool receives against an allowed folder, and
+  refuse anything outside it.
+
+## Open-source servers, for reference
+
+These are what their READMEs described as of November 2026. Read the current
+code before reusing any of it.
+
+| Project | How it reaches After Effects |
+| --- | --- |
+| `Dakkshin/after-effects-mcp` | Installs a ScriptUI panel (`Window > mcp-bridge-auto.jsx`) that polls a command file with `app.scheduleTask` and writes a result file: the file mailbox. |
+| `solomondivyananth/aftereffects-mcp` | stdio to a Node.js server, HTTP on a loopback port to a CEP panel, then `evalScript`. Loopback only, a 256-bit token, and requests with an `Origin` or `Referer` refused. |
+| `JUNKDOGE-JOE/after-effects-mcp` | The MCP server runs in the CEP panel's Node.js host on a loopback HTTP port, with a stdio connector for clients. |
+| `kumoproductions/mcp-aftereffects` | No panel by default: runs scripts with `-r` launches (Automation permission on macOS), with an optional `Startup` script that polls a mailbox in the temp folder. |
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/adobe-after-effects-integrations/references/cep.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/adobe-after-effects-integrations/references/cep.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/adobe-after-effects-integrations/references/cep.md
+- **SHA256_FINGERPRINT**: `c2c6af1bfd87e5ef494293c0c2403f1a5ef2e20513b2ee4d23e4fe1a61fa702f`
+- **LAST_VERIFIED_UTC**: 2026-12-07T07:09:49.769269+00:00
+---
+
+# CEP Extensions for After Effects
+
+From Adobe's CEP 12 HTML Extension Cookbook and the CEP-Resources repository
+(<https://github.com/Adobe-CEP/CEP-Resources>). Use the `CEP_12.x` folder for
+After Effects 25.x and 26.x.
+
+## Versions
+
+| After Effects | CEP |
+| --- | --- |
+| 16 and 17 | 9 |
+| 17.1.4 | 10 |
+| 18.4 | 11 |
+| 25.0 | 12 |
+| 26.0 | 12 (`CEPHtmlEngine.exe` 12.0.1 in the installation; no Adobe table lists it) |
+
+CEP 12 bundles Node.js 17.7.1, Chromium 99 and Node-WebKit 0.62.1. The CSXS
+key number in the debug settings below follows the CEP major version.
+
+## Layout
+
+```text
+com.acme.demo-panel/
+ ├ CSXS/
+ │  └ manifest.xml
+ ├ index.html
+ ├ js/
+ │  ├ CSInterface.js       copied from CEP-Resources for the CEP version
+ │  └ main.js
+ ├ jsx/
+ │  └ host.jsx            ExtendScript the panel calls
+ └ .debug                 development only
+```
+
+The manifest declares the extension bundle and ID, the host (`AEFT` with a
+version range), the CSXS version it requires, the main path, the script path,
+the panel's geometry, and any `<CEFCommandLine>` parameters. This minimal
+manifest loaded in After Effects 26.0: the panel opened from Window >
+Extensions > Acme Demo, and an `evalScript` round trip returned. Take anything
+more, such as `<CEFCommandLine>` or a minimum size, from the cookbook's sample.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<ExtensionManifest xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   ExtensionBundleId="com.acme.demo-panel"
+                   ExtensionBundleVersion="1.0.0"
+                   Version="12.0">
+  <ExtensionList>
+    <Extension Id="com.acme.demo-panel.main" Version="1.0.0"/>
+  </ExtensionList>
+  <ExecutionEnvironment>
+    <HostList>
+      <Host Name="AEFT" Version="[25.0,99.9]"/>
+    </HostList>
+    <LocaleList>
+      <Locale Code="All"/>
+    </LocaleList>
+    <RequiredRuntimeList>
+      <RequiredRuntime Name="CSXS" Version="12.0"/>
+    </RequiredRuntimeList>
+  </ExecutionEnvironment>
+  <DispatchInfoList>
+    <Extension Id="com.acme.demo-panel.main">
+      <DispatchInfo>
+        <Resources>
+          <MainPath>./index.html</MainPath>
+          <ScriptPath>./jsx/host.jsx</ScriptPath>
+        </Resources>
+        <Lifecycle>
+          <AutoVisible>true</AutoVisible>
+        </Lifecycle>
+        <UI>
+          <Type>Panel</Type>
+          <Menu>Acme Demo</Menu>
+          <Geometry>
+            <Size><Height>300</Height><Width>320</Width></Size>
+          </Geometry>
+        </UI>
+      </DispatchInfo>
+    </Extension>
+  </DispatchInfoList>
+</ExtensionManifest>
+```
+
+- `Version="[25.0,99.9]"` covers 25.x and later; the brackets are inclusive.
+- `<Menu>` is the entry under Window > Extensions. A script can open the panel,
+  for example in a test: `app.executeCommand(app.findMenuCommandId("Acme Demo"))`
+  worked in 26.0.
+
+## Calling After Effects
+
+```js
+var csInterface = new CSInterface();
+csInterface.evalScript("acmeDescribeProject()", function (result) {
+    if (result === "EvalScript error.") {
+        showError("After Effects could not run the script.");
+        return;
+    }
+    var data = JSON.parse(result);   /* the panel side has JSON; ExtendScript does not */
+    render(data);
+});
+```
+
+- `evalScript(script, callback)` runs in After Effects' ExtendScript engine
+  on its main thread. The callback is optional and receives a string; a
+  failure arrives as `"EvalScript error."`.
+- The host script returns a string. Build JSON there with `json2.js`, since
+  ExtendScript has no native `JSON`.
+- Pass arguments as data. Serialize them in the panel and parse them in the
+  host script; never paste user text into the script string.
+
+## Node.js in the panel
+
+```xml
+<Resources>
+  <MainPath>./index.html</MainPath>
+  <ScriptPath>./jsx/host.jsx</ScriptPath>
+  <CEFCommandLine>
+    <Parameter>--enable-nodejs</Parameter>
+    <Parameter>--mixed-context</Parameter>
+  </CEFCommandLine>
+</Resources>
+```
+
+`--enable-nodejs` has been supported since CEP 6.1 and `--mixed-context` since
+CEP 7.0. `--remote-debugging-port` in `<CEFCommandLine>` is filtered out; use
+a `.debug` file instead.
+
+## Install folders
+
+| Scope | Windows | macOS |
+| --- | --- | --- |
+| Per user | `C:\Users\<user>\AppData\Roaming\Adobe\CEP\extensions` | `~/Library/Application Support/Adobe/CEP/extensions` |
+| All users | `C:\Program Files (x86)\Common Files\Adobe\CEP\extensions` and, since CEP 6.1, `C:\Program Files\Common Files\Adobe\CEP\extensions` | `/Library/Application Support/Adobe/CEP/extensions` |
+
+CEP looks in the application's own folder, then the all-users folder, then
+the per-user folder. With two copies of one bundle ID, the higher version
+wins. A `#` anywhere in the path stops an extension from loading.
+
+## Development settings
+
+Unsigned extensions load only in debug mode, set per CEP version:
+
+```bat
+reg add "HKCU\Software\Adobe\CSXS.12" /v PlayerDebugMode /t REG_SZ /d 1 /f
+```
+
+```bash
+defaults write com.adobe.CSXS.12 PlayerDebugMode 1
+killall cfprefsd   # macOS caches the plist until this, or a log out
+```
+
+A `.debug` file in the extension root opens Chrome DevTools on a port between
+1024 and 65534:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<ExtensionList>
+  <Extension Id="com.acme.demo-panel.main">
+    <HostList>
+      <Host Name="AEFT" Port="8088"/>
+    </HostList>
+  </Extension>
+</ExtensionList>
+```
+
+The `Extension Id` is the extension's ID from the manifest, not the bundle ID.
+Then open `http://localhost:8088/` in Chrome. The cookbook's sample `.debug`
+has no `AEFT` entry; add it.
+
+## Signing and installing
+
+```bat
+ZXPSignCmd -selfSignedCert US CA "Acme Corp" "Acme Corp" <password> acme-cert.p12
+ZXPSignCmd -sign com.acme.demo-panel com.acme.demo-panel.zxp acme-cert.p12 <password> -tsa <timestamp-url>
+ZXPSignCmd -verify com.acme.demo-panel.zxp -certinfo
+```
+
+- Always timestamp, and sign on the platform the extension will run on.
+- A symlink inside the extension breaks the signature check after
+  installation.
+- Install with the Unified Plugin Installer Agent, which ships with the
+  Creative Cloud desktop app:
+  - Windows: `"C:\Program Files\Common Files\Adobe\Adobe Desktop Common\RemoteComponents\UPI\UnifiedPluginInstallerAgent\UnifiedPluginInstallerAgent.exe" /install com.acme.demo-panel.zxp`
+  - macOS: `"/Library/Application Support/Adobe/Adobe Desktop Common/RemoteComponents/UPI/UnifiedPluginInstallerAgent/UnifiedPluginInstallerAgent.app/Contents/MacOS/UnifiedPluginInstallerAgent" --install com.acme.demo-panel.zxp`
+- `ExManCmd` is not supported by Creative Cloud 2022 apps and later, even
+  though older guides still show it.
+- aescripts' ZXP Installer is a front end that uses UPIA.
+
+## After Effects specifics
+
+- Panel size cannot be changed from code in After Effects.
+- `evalScript` blocks After Effects while the script runs. Break long work
+  into steps, or move it to a render queue.
+- The panel shares After Effects' ExtendScript global namespace with every
+  other script; prefix the host script's globals.
+- Keep the host script inside the extension folder: name it in `<ScriptPath>`,
+  or `$.evalFile` a path below the extension folder. A path that climbs out with
+  `..` from `getSystemPath('extension')` is collapsed before a junction is
+  followed, so a development install linked into the CEP extensions folder
+  looks for the file there. In 26.0 the panel's `evalScript` call then came
+  back as an empty string, not `EvalScript error.`
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/adobe-after-effects-integrations/references/cpp-sdk.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/adobe-after-effects-integrations/references/cpp-sdk.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/adobe-after-effects-integrations/references/cpp-sdk.md
+- **SHA256_FINGERPRINT**: `c2a39a916fd1f32e77c4823cc01bc9afca5cd006a74315d1d2407f6aac4e982b`
+- **LAST_VERIFIED_UTC**: 2026-12-07T07:09:49.760684+00:00
+---
+
+# The After Effects C++ SDK
+
+From the After Effects SDK Guide (<https://ae-plugins.docsforadobe.dev/>). The
+guide still links the SDK at adobe.io; the current download is on the Adobe
+Developer Console, linked from <https://developer.adobe.com/after-effects/>.
+
+## Releases
+
+| SDK | Date | Note |
+| --- | --- | --- |
+| 25.2 | February 2025 | |
+| 25.6 | September 2025 | Windows on Arm |
+| 26.5 | September 2026 | |
+| 27.0 update | October 2026 | For the After Effects beta only |
+
+## Plugin types
+
+| Type | For |
+| --- | --- |
+| Effect | Processing pixels (and audio) as an effect in the Effects menu |
+| AEGP (After Effects General Plugin) | Menu commands, hooks, idle-time work, scripting from native code |
+| AEIO | Importing and exporting file formats |
+| Artisan | 3D rendering |
+| BlitHook | Output to external hardware |
+
+## Entry points
+
+Effect, as the guide gives it; the name can be anything the PiPL declares, and
+the samples use `EffectMain`:
+
+```cpp
+PF_Err EffectMain(
+    PF_Cmd       cmd,
+    PF_InData   *in_data,
+    PF_OutData  *out_data,
+    PF_ParamDef *params[],
+    PF_LayerDef *output,
+    void        *extra);
+```
+
+It switches on `cmd`: `PF_Cmd_ABOUT`, `PF_Cmd_GLOBAL_SETUP`,
+`PF_Cmd_PARAMS_SETUP`, `PF_Cmd_RENDER`, and the SmartFX and GPU selectors
+below.
+
+AEGP, declared in the PiPL and named `EntryPointFunc` in the samples:
+
+```cpp
+A_Err EntryPointFunc(
+    struct SPBasicSuite *pica_basicP,
+    A_long               major_versionL,
+    A_long               minor_versionL,
+    AEGP_PluginID        aegp_plugin_id,
+    AEGP_GlobalRefcon   *global_refconP);
+```
+
+## PiPL resources
+
+- Every plugin carries a PiPL describing it. The out flags in the PiPL
+  (`AE_Effect_Global_OutFlags`) must match the ones `PF_Cmd_GLOBAL_SETUP`
+  sets.
+- Windows: the sample projects' custom build steps process the
+  cross-platform `.r` file into an `.rc` file. The guide names both
+  `pipltool.exe` and `cnvtpipl.exe` for this; follow the sample's build step.
+- macOS: Rez compiles the `.r` file.
+
+## Files and install locations
+
+- Windows: a DLL with the `.aex` extension. macOS: a `.plugin` bundle.
+- Installers:
+  - Windows: read `HKLM\SOFTWARE\Adobe\After Effects\<version>\CommonPluginInstallPath`
+    for the shared folder, or `PluginInstallPath` for After Effects only.
+  - macOS: `/Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore/`
+    (7.0 for every Creative Cloud version), or
+    `/Applications/Adobe After Effects <year>/Plug-ins/` for After Effects
+    only.
+- Development: `C:\Program Files\Adobe\Common\Plug-ins\7.0\MediaCore\` on
+  Windows, which the guide recommends for development only, and
+  `~/Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore/` on
+  macOS.
+- After Effects scans 10 folder levels deep and skips folders whose names end
+  in a closing parenthesis or start with `~` (Windows) or `¬` (macOS).
+- macOS 15 and later refuse unsigned plugins. For local development an ad hoc
+  signature works: `codesign --force --deep --sign - <plugin>`.
+- Native ARM builds of After Effects, on Windows on Arm and Apple Silicon,
+  load only plugins compiled natively for ARM.
+
+## Multi-Frame Rendering
+
+`PF_OutFlag2_SUPPORTS_THREADED_RENDERING`: "Effects must be thread-safe before
+this flag is set." Thread-safe means:
+
+- no static or global state that two renders could race on;
+- no writes to `in_data->global_data` at render time (write it only in
+  `PF_Cmd_GLOBAL_SETUP` and `PF_Cmd_GLOBAL_SETDOWN`);
+- no writes to sequence data at render time or during
+  `PF_Cmd_UPDATE_PARAMS_UI`; read it through `PF_EffectSequenceDataSuite1`.
+  When render-time state is unavoidable, the guide prefers the Compute Cache
+  to `PF_OutFlag2_MUTABLE_RENDER_SEQUENCE_DATA_SLOWER`, which gives each
+  render thread its own copy;
+- no mutex or other blocking lock held while calling back into the host,
+  which "will very likely result in deadlocks".
+
+Sequence setup, resetup and setdown, smart pre-render, render and smart
+render may arrive on several threads at once, while the user interface
+selectors are being handled; global setup and setdown arrive only on the
+main thread. Effects compiled with the June 2020 SDK must be recompiled with
+the March 2021 SDK or later to support Multi-Frame Rendering, and an effect
+setting `PF_OutFlag2_SEQUENCE_DATA_NEEDS_FLATTENING` must also set
+`PF_OutFlag2_SUPPORTS_GET_FLATTENED_SEQUENCE_DATA`.
+
+## SmartFX and GPU
+
+- `PF_OutFlag2_SUPPORTS_SMART_RENDER` brings `PF_Cmd_SMART_PRE_RENDER` and
+  `PF_Cmd_SMART_RENDER`, where the effect asks for only the input region it
+  needs.
+- GPU: `PF_Cmd_GPU_DEVICE_SETUP` sets one or both of the
+  `PF_OutFlag2_SUPPORTS_GPU_RENDER_Fxx` flags (the guide documents
+  `PF_OutFlag2_SUPPORTS_GPU_RENDER_F32`, new in 16.0); rendering arrives as
+  `PF_Cmd_SMART_RENDER_GPU`, and `PF_Cmd_GPU_DEVICE_SETDOWN` releases the
+  device. DirectX rendering also needs
+  `PF_OutFlag2_SUPPORTS_DIRECTX_RENDERING`.
+
+## AEGP suites a bridge uses
+
+```cpp
+/* AEGP_UtilitySuite6 */
+A_Err AEGP_ExecuteScript(
+    AEGP_PluginID   inPlugin_id,
+    const A_char   *inScriptZ,
+    const A_Boolean platform_encodingB,
+    AEGP_MemHandle *outResultPH0,
+    AEGP_MemHandle *outErrStringPH0);
+
+/* AEGP_RegisterSuite5 */
+A_Err AEGP_RegisterIdleHook(
+    AEGP_PluginID aegp_plugin_id,
+    AEGP_IdleHook idle_hook_func,
+    AEGP_IdleRefcon refconP);
+```
+
+- The script may be UTF-8, or the application encoding when
+  `platform_encodingB` is true. The value of the script's last line comes back
+  in `outResultPH0`. Both out handles are optional. The guide does not say who
+  frees them here; free them with `AEGP_FreeMemHandle` (`AEGP_MemorySuite1`),
+  as it says for the suite's other returned handles.
+- "AEGP supports no threading at all." Everything happens on the main thread,
+  in a callback or the idle hook, which After Effects calls "sporadically".
+  The one call safe from another thread is
+  `AEGP_CauseIdleRoutinesToBeCalled()`, so a socket thread queues the work and
+  calls it to wake the idle hook. `SPBasicSuite` is not thread-safe, so the
+  guide says to save that function pointer on the main thread for the child
+  thread to use. Never hold the queue's lock while the idle hook runs a script.
+
+## Build tools
+
+The guide's only explicit statement (Visual Studio 2019, Xcode 11 and 12) is
+out of date. Requirements stated elsewhere in it:
+
+- Universal macOS binaries need Xcode 12.2 or later.
+- Windows on Arm builds need Visual Studio 17.4 or later.
+- The GPU sample needs Boost, CUDA and DXC; the 27.0 sample uses CUDA 12.8 on
+  x64 and CUDA 13.4 on ARM64.
+
+Open the sample projects from the SDK release you build against, and match
+their toolchain.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/adobe-after-effects-scripting/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/adobe-after-effects-scripting/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/adobe-after-effects-scripting/SKILL.md
+- **SHA256_FINGERPRINT**: `4ed56039a0b45c6ced767d88864f66527c942d5e76c29f0c36d17824aab6e272`
+- **LAST_VERIFIED_UTC**: 2026-12-07T07:09:49.823472+00:00
+---
+
+**description**: Automate Adobe After Effects and write, edit, debug or review its scripts and expressions. Covers ExtendScript (.jsx, .jsxbin) and its ECMAScript 3 limits, the object model (app, project, items, folders, compositions, layers, properties, keyframes, effects, text), undo groups, the render queue and the hand-off to Adobe Media Encoder, ScriptUI panels, the Scripts, ScriptUI Panels, Startup and Shutdown folders, running a script from outside with AfterFX.exe -r and -s or AppleScript DoScriptFile, rendering with aerender, and expressions on both expression engines. Use for any code that After Effects itself runs. For CEP or UXP panels, C++ SDK plugins, or an MCP server or other bridge that drives After Effects from another process, use adobe-after-effects-integrations instead; the ExtendScript such a component sends into After Effects is still this skill.
+
+# Adobe After Effects Scripting
+
+Write the scripts After Effects runs, and the expressions it evaluates, so they
+work the first time on the version that is installed.
+
+## Scope
+
+| This skill | adobe-after-effects-integrations |
+| --- | --- |
+| ExtendScript `.jsx` and `.jsxbin` that After Effects runs | CEP and UXP panels, and how they call into After Effects |
+| The object model: project, items, layers, properties, render queue | C++ effect, AEGP and AEIO plugins built on the SDK |
+| ScriptUI panels in the `ScriptUI Panels` folder | MCP servers and other bridges that drive After Effects from another process |
+| `AfterFX.exe -r` and `-s`, AppleScript `DoScriptFile`, `aerender` | Packaging, signing and installing extensions and plugins |
+| Expressions, and scripts that write them | |
+
+An MCP server's tools belong to the integrations skill. The ExtendScript those
+tools send into After Effects belongs here.
+
+## Before writing a script
+
+1. **Know the version.** `app.version` is a string, so compare it with
+   `parseFloat(app.version)`. Since After Effects 2022 the major version
+   matches the year: 2026 is 26.x. Every attribute in the scripting guide
+   lists the version that added it; check before using anything recent.
+2. **Know how it will run.** By hand from `File > Scripts > Run Script File`,
+   as a docked panel, at startup, or unattended from the command line. An
+   unattended script must never open a dialog: a modal dialog blocks every
+   script after it.
+3. **Know what it touches.** Writing, renaming or removing files, creating
+   folders, and using `Socket` need the preference **Allow Scripts To Write
+   Files And Access Network** (see [Running scripts](#running-scripts));
+   reading a file does not. Without it those calls throw, but `open("w")`
+   still empties the file: [check it first](references/object-model.md#file-and-folder).
+4. **Write ES3**, or compile down to it (see [The language](#the-language)).
+
+## The language
+
+ExtendScript implements ECMAScript 3 plus E4X. It is not the JavaScript engine
+expressions use.
+
+- **Not available:** `let`, `const`, arrow functions, template literals,
+  classes, default parameters, destructuring, `Array.prototype.forEach`,
+  `map`, `filter` and `indexOf`, `Object.keys`, `String.prototype.trim`.
+  Write `var` and plain `for` loops.
+- **No `JSON` object.** ExtendScript has never had one natively. A `JSON` you
+  happen to find was polyfilled by something else (the Libraries panel does
+  this) and can vanish. Bring `json2.js` with `#include` or `$.evalFile`, or
+  use `extendscript-es5-shim`.
+- **One global namespace** is shared by every script for the whole session.
+  Wrap each script in a function, and give any global you mean to keep a
+  name nothing else will use.
+- **Files** are UTF-8 `.jsx`. `#include "lib.jsxinc"` (or `//@include`) and
+  `#includepath` pull in other files; a missing include is a run-time error.
+  `$.evalFile(path[, timeout])` runs another file. `.jsxbin` is a compiled
+  form that "may not be usable with all of the scripting integration
+  features".
+- `$.os` names the operating system; `system.osName` is blank on Windows.
+- Use `generateRandomNumber()` rather than `Math.random()` for values a
+  script sets.
+
+## The object model
+
+```text
+app
+ └ project                       always present; project.file is null until saved
+    ├ item(i), numItems          1-based: CompItem, FootageItem, FolderItem
+    ├ activeItem                 the item selected in the Project panel, or null
+    ├ rootFolder
+    └ renderQueue                item(i) → RenderQueueItem → outputModule(i)
+CompItem
+ ├ layer(i), numLayers           1-based; layer(1) is the top of the stack
+ └ width, height, duration, frameRate, frameDuration, workAreaStart, workAreaDuration
+Layer, AVLayer, TextLayer, ...
+ └ property(matchName)           PropertyGroup → ... → Property
+```
+
+- **Collections start at 1.** `RenderQueue.item` is documented as
+  `[0..numItems]`; treat it as 1-based like every other collection. Remove
+  items while counting down, not up.
+- **`instanceof` matches only the most specific class.** A text layer is
+  `instanceof TextLayer` but not `instanceof AVLayer`. `item instanceof
+  CompItem` is the usual test before treating `activeItem` as a comp.
+- **Reach properties by match name**, never by display name, which changes
+  with the language After Effects runs in:
+  `layer.property("ADBE Transform Group").property("ADBE Position")`.
+- **Time is in seconds.** A frame is `frame * comp.frameDuration`.
+- **Units:** Position and Anchor Point in pixels, `[x, y]` on a 2D layer and
+  `[x, y, z]` on a 3D one; Scale in percent per axis; Rotation in degrees;
+  Opacity 0 to 100; colours from 0 to 1.
+- **Colours:** a colour property (`PropertyValueType.COLOR`: shape fills and
+  strokes, Color Control, effect colours) holds `[r, g, b, a]`. `setValue`
+  also accepts `[r, g, b]` there (alpha becomes 1), but an expression on it
+  must return four values ("expression result must be of dimension 4, not
+  3"). `addSolid` and `TextDocument.fillColor` take `[r, g, b]`.
+- **`setValue` throws on a property that has keyframes.** Use
+  `setValueAtTime` or `setValuesAtTimes` there.
+- **Adding to an indexed group invalidates references into it.** After
+  `addProperty` on `"ADBE Effect Parade"`, every effect or parameter you
+  already held is stale. Keep `propertyIndex` values and fetch again.
+
+Signatures, ranges and match names are in
+[references/object-model.md](references/object-model.md).
+
+## Patterns
+
+All examples are ES3 and use placeholder names.
+
+### Undo group and errors
+
+```jsx
+(function acmeBuildDemo() {
+    app.beginUndoGroup("Acme: Build Demo");
+    try {
+        buildDemo();
+    } catch (err) {
+        alert("Build Demo failed on line " + err.line + ": " + err.message);
+    } finally {
+        app.endUndoGroup();
+    }
+})();
+```
+
+`endUndoGroup()` without a matching `beginUndoGroup()` is an error, so keep
+the pair in `try` and `finally`. An unattended script logs instead of calling
+`alert`.
+
+### Find or create
+
+```jsx
+function findItem(name, type) {
+    for (var i = 1; i <= app.project.numItems; i++) {
+        var item = app.project.item(i);
+        if (item.name === name && (!type || item instanceof type)) {
+            return item;
+        }
+    }
+    return null;
+}
+
+function findOrCreateFolder(name) {
+    return findItem(name, FolderItem) || app.project.items.addFolder(name);
+}
+```
+
+### Build a composition from footage
+
+```jsx
+function buildDemo() {
+    var file = new File("~/Desktop/sample-clip.mov");
+    if (!file.exists) {
+        throw new Error("Footage not found: " + file.fsName);
+    }
+    var footage = app.project.importFile(new ImportOptions(file));
+    footage.parentFolder = findOrCreateFolder("Source Footage");
+
+    /* name, width, height, pixel aspect, duration (s), frame rate */
+    var comp = app.project.items.addComp("Demo Comp", 1080, 1080, 1, 10, 30);
+    var layer = comp.layers.add(footage);
+    centerLayer(comp, layer);
+    return comp;
+}
+```
+
+### Center or align a layer
+
+```jsx
+/* Set x and y on the pre-expression value at `time`, so a 3D layer keeps its z. */
+function setXY(prop, x, y, time) {
+    var value = prop.valueAtTime(time, true);
+    value[0] = x;
+    value[1] = y;
+    prop.setValue(value);
+}
+
+/* setValue throws on a keyframed property, and on Position once its
+   dimensions are separated; a parented layer's Position is in its parent's
+   space, and an enabled expression overrides the value set. The helpers
+   leave all of these layers alone. */
+function canSetTransform(layer) {
+    var transform = layer.property("ADBE Transform Group");
+    var position = transform.property("ADBE Position");
+    return !layer.parent && transform.property("ADBE Anchor Point").numKeys === 0 &&
+        !transform.property("ADBE Anchor Point").expressionEnabled &&
+        position.numKeys === 0 && !position.expressionEnabled && !position.dimensionsSeparated;
+}
+
+/* Centers the anchor on the layer's bounds at `time` and returns those bounds. */
+function centerAnchor(layer, time) {
+    var rect = layer.sourceRectAtTime(time, false);
+    setXY(layer.property("ADBE Transform Group").property("ADBE Anchor Point"),
+        rect.left + rect.width / 2, rect.top + rect.height / 2, time);
+    return rect;
+}
+
+/* Centers at comp.time. Returns false, changing nothing, if canSetTransform fails. */
+function centerLayer(comp, layer) {
+    if (!canSetTransform(layer)) { return false; }
+    centerAnchor(layer, comp.time);
+    setXY(layer.property("ADBE Transform Group").property("ADBE Position"),
+        comp.width / 2, comp.height / 2, comp.time);
+    return true;
+}
+
+/* Top-right corner, `margin` pixels in, at the layer's size and scale at the
+   playhead. Math.abs keeps a flipped (negative-scale) layer inside the margin.
+   It declines 3D layers (away from z 0 the camera's perspective moves them off
+   the margin) and rotated layers (their corners stick out). */
+function alignTopRight(comp, layer, margin) {
+    if (!canSetTransform(layer) || layer.threeDLayer) { return false; }
+    var transform = layer.property("ADBE Transform Group");
+    if (transform.property("ADBE Rotate Z").value !== 0) { return false; }
+    var rect = centerAnchor(layer, comp.time);
+    var scale = transform.property("ADBE Scale").value;
+    var w = rect.width * Math.abs(scale[0]) / 100;
+    var h = rect.height * Math.abs(scale[1]) / 100;
+    setXY(transform.property("ADBE Position"),
+        comp.width - margin - w / 2, margin + h / 2, comp.time);
+    return true;
+}
+```
+
+A two-value `setValue` on a 3D layer's Anchor Point or Position sets z to 0
+(checked in 26.0), so `setXY` changes only x and y. To move a keyframed layer,
+write a keyframe at the current time with `setValueAtTime(comp.time, value)`;
+these helpers skip it instead of changing an animation.
+
+### Fit footage to a length
+
+`stretch` is a percentage of the layer's duration, not its speed: 100 is
+unchanged, 200 lasts twice as long and plays at half speed.
+
+```jsx
+/* Fits the trimmed length (in point to out point, not the whole source) to
+   `seconds`, or leaves it at full length, then sets the work area to the layer. */
+function fitToLength(comp, layer, seconds) {
+    var sign = layer.stretch < 0 ? -1 : 1;        /* a reversed layer stays reversed */
+    var natural = (layer.outPoint - layer.inPoint) * 100 / Math.abs(layer.stretch);
+    layer.stretch = sign * (natural > seconds ? seconds / natural * 100 : 100);
+    var start = Math.max(0, layer.inPoint);
+    var end = Math.min(layer.outPoint, comp.duration);
+    if (end <= start) { return; }
+    comp.workAreaStart = start;
+    comp.workAreaDuration = end - start;
+}
+```
+
+### Keyframes and expressions
+
+```jsx
+var transform = layer.property("ADBE Transform Group");
+transform.property("ADBE Opacity").setValuesAtTimes([0, 1], [0, 100]);
+
+var rotation = transform.property("ADBE Rotate Z");
+if (rotation.canSetExpression) {
+    rotation.expression = "time * 90";
+    if (rotation.expressionError !== "") {
+        /* 26.0 does not throw for an invalid expression, and expressionEnabled
+           stays true; expressionError holds the message. */
+        $.writeln("Expression rejected: " + rotation.expressionError);
+    }
+}
+```
+
+### Effects
+
+```jsx
+var parade = layer.property("ADBE Effect Parade");
+var blurMatchName = "ADBE Gaussian Blur 2";
+if (parade.canAddProperty(blurMatchName)) {
+    var blur = parade.addProperty(blurMatchName);
+    blur.property(1).setValue(12);
+} else {
+    $.writeln("Effect unavailable: " + blurMatchName);
+}
+```
+
+`app.effects` is an ordinary 0-based array of `{ displayName, category,
+matchName, version }`. Apply effects by `matchName`, which does not change
+between versions or languages. Never look an effect up by `displayName` in a
+script: display names follow the user interface language, so the lookup finds
+nothing on a localized installation. To find a match name while writing the
+script, apply the effect once and read it back
+(`layer.property("ADBE Effect Parade").property(1).matchName`).
+
+### Text
+
+```jsx
+var text = comp.layers.addText("Hello, World");
+var sourceText = text.property("ADBE Text Properties").property("ADBE Text Document");
+var doc = sourceText.value;
+doc.fontSize = 72;
+sourceText.setValue(doc);
+```
+
+### Render
+
+```jsx
+var rqItem = app.project.renderQueue.items.add(comp);
+var om = rqItem.outputModule(1);
+om.applyTemplate("High Quality");      /* must be one of om.templates */
+om = rqItem.outputModule(1);           /* fetch again after any settings change */
+om.file = new File("~/Desktop/demo-comp.mov");
+
+app.project.renderQueue.render();      /* blocks until the render finishes */
+```
+
+- `om.templates` lists the output module templates this installation has,
+  and `rqItem.templates` the render settings templates;
+  names differ between versions and languages, so check before applying one.
+- `RenderQueueItem.applyTemplate()` applies a **render settings** template;
+  `OutputModule.applyTemplate()` applies an **output module** template.
+- The output module object can go stale after its settings change. Fetch it
+  again with `outputModule(i)` before the next use.
+- The output folder must exist: `render()` throws "Directory does not exist"
+  otherwise, so create it first with `new Folder(path).create()`.
+- Nothing about a render queue item can change while a render runs or is
+  paused.
+- `layer.audioEnabled = false` silences one layer; whether a file gets an
+  audio track at all is the output module's setting.
+
+**Adobe Media Encoder** instead of the internal renderer: `queueInAME(false)`
+sends the queued items, and Media Encoder applies **its most recently used
+encoding preset**, not the output module template. See
+[references/command-line.md](references/command-line.md#adobe-media-encoder).
+
+### Save and close
+
+```jsx
+app.project.save(new File("~/Desktop/demo-project.aep"));
+app.project.close(CloseOptions.DO_NOT_SAVE_CHANGES);   /* before app.newProject() */
+```
+
+`app.newProject()` prompts to save a changed project unless it is closed
+first.
+
+## Running scripts
+
+- **By hand:** `File > Scripts > Run Script File`. A script copied into the
+  Scripts folder appears under `File > Scripts` after After Effects restarts.
+- **Folders.** Windows: `C:\Program Files\Adobe\Adobe After Effects <year>\Support Files\Scripts\`.
+  macOS: `/Applications/Adobe After Effects <year>/Scripts/`. Inside it:
+  - `ScriptUI Panels\`: scripts listed at the bottom of the Window menu, which
+    can dock.
+  - `Startup\` and `Shutdown\`: run in alphabetical order when After Effects
+    starts and quits.
+- **File and network access:** **Allow Scripts To Write Files And Access
+  Network**. Windows: `Edit > Preferences > Scripting & Expressions`. macOS:
+  `After Effects > Settings > Scripting & Expressions`. It moved there from
+  General in 16.1. After Effects 26.0 regrouped the Preferences dialog, so
+  search for the label if the pane is not where you expect.
+- **From outside After Effects:** `AfterFX.exe -r <file>` runs a script in
+  the instance that is already running, `-s "<code>"` runs a string, and
+  macOS uses AppleScript `DoScriptFile` or `DoScript`. Scripts take no
+  arguments and print nothing to the caller. Pass values by setting globals
+  with `-s` and then `$.evalFile`, and hand results back in a file. Details
+  are in [references/command-line.md](references/command-line.md).
+- **Unattended runs:** no `alert`, `confirm` or `prompt`. Bracket the work
+  with `app.beginSuppressDialogs()` and `app.endSuppressDialogs(false)` to
+  hold back script error dialogs, and write a log into `Folder.temp`.
+- **Rendering without the user interface:** `aerender`, also in
+  [references/command-line.md](references/command-line.md).
+
+## ScriptUI panels
+
+The guide's dockable panel pattern, which works both from the ScriptUI Panels
+folder and from `Run Script File`:
+
+```jsx
+(function acmeToolsPanel(thisObj) {
+    function buildUI(host) {
+        var panel = (host instanceof Panel)
+            ? host
+            : new Window("palette", "Acme Tools", undefined, { resizeable: true });
+        var button = panel.add("button", undefined, "Center Selected Layers");
+        button.onClick = function () {
+            var comp = app.project.activeItem;
+            if (!(comp instanceof CompItem)) { return; }
+            app.beginUndoGroup("Acme: Center Layers");
+            try {
+                var skipped = 0;
+                for (var i = 0; i < comp.selectedLayers.length; i++) {
+                    var layer = comp.selectedLayers[i];
+                    /* Cameras and lights have no sourceRectAtTime; text and shape
+                       layers are not instanceof AVLayer, so name all three. */
+                    var supported = layer instanceof AVLayer || layer instanceof TextLayer ||
+                        layer instanceof ShapeLayer;
+                    if (!supported || !centerLayer(comp, layer)) {
+                        skipped++;
+                    }
+                }
+                if (skipped) {
+                    writeLn("Acme: skipped " + skipped +
+                        " camera, light, parented, animated, or expression-driven layer(s).");
+                }
+            } finally {
+                app.endUndoGroup();
+            }
+        };
+        panel.layout.layout(true);
+        return panel;
+    }
+
+    var ui = buildUI(thisObj);
+    if (ui instanceof Window) {
+        ui.center();
+        ui.show();
+    }
+})(this);
+```
+
+Pass `this` in from the top level: inside a function, `this` is not the panel.
+`centerLayer` is the helper from [Center or align a layer](#center-or-align-a-layer).
+It calls `sourceRectAtTime`, which camera and light layers lack, and returns
+`false` without changing anything when a layer is parented or its Anchor Point
+or Position is keyframed, has an enabled expression, or has separated
+dimensions. Without these checks, a camera, light, or animated layer in the
+selection throws and the rest of the selection is never reached, a parented
+layer moves in its parent's space, and an expression overrides the new value.
+`writeLn` reports the skipped layers in the Info panel.
+
+## Expressions
+
+- **Two engines, chosen per project** in `File > Project Settings >
+  Expressions`: the **JavaScript** engine (ECMAScript 2018 based, added in
+  16.0) and **Legacy ExtendScript** (ECMAScript 3). Projects saved before
+  16.0 open on Legacy. A script reads or sets it with
+  `app.project.expressionEngine`, `"javascript-1.0"` or `"extendscript"`.
+- The engine setting affects expressions only. Scripts always run in
+  ExtendScript.
+- **Common vocabulary:** `time`, `value`, `thisComp`, `thisLayer`,
+  `comp("Name")`, `effect("Slider Control")("Slider")`, `wiggle(freq, amp)`,
+  `loopOut("cycle")`, `linear(t, tMin, tMax, value1, value2)`, `ease(...)`,
+  `valueAtTime(t)`, `posterizeTime(framesPerSecond)`.
+- Some newer methods exist only on the JavaScript engine. Check the
+  expression reference's changelog before relying on one.
+- Expressions run for every frame they are sampled at. Keep them cheap, and
+  bake them to keyframes (`Animation > Keyframe Assistant > Convert
+  Expression to Keyframes`) when a project gets slow.
+- From a script, check `canSetExpression` first, and read `expressionError`
+  after assigning: `""` for a valid expression, the message for an invalid
+  one. In 26.0 an invalid expression does not throw on either engine, and
+  `expressionEnabled` stays true.
+
+## Debugging and tooling
+
+- **Debugger:** Visual Studio Code with Adobe's **ExtendScript Debugger**
+  extension is the supported way. ExtendScript Toolkit is deprecated and does
+  not run on current macOS. In After Effects, breakpoints inside callbacks
+  need `$.level = 1` set in the script.
+- **Output:** `$.writeln()` writes to the debugger's console, `writeLn()`
+  writes to After Effects' Info panel, and `alert()` opens a modal dialog.
+- **Types:** the npm package `types-for-adobe` has After Effects typings per
+  version, used with `/// <reference types="types-for-adobe/AfterEffects/<version>"/>`
+  and a `tsconfig.json` with `"module": "none"` and `"noLib": true`.
+- **Shims:** `extendscript-es5-shim` adds ES5 `Array`, `String`, `Function`,
+  `Object`, `Date` and `JSON` methods. Its `Object` descriptor functions are
+  only mocks.
+
+## Pitfalls
+
+- [ ] Loops run from 1 to `numItems` or `numLayers`, and count down when
+      removing.
+- [ ] `app.project.activeItem` can be null or something other than a comp.
+- [ ] Code that walks selected layers skips cameras and lights before it
+      calls `sourceRectAtTime`.
+- [ ] Anchor Point and Position are set without dropping z on 3D layers, and
+      keyframed, separated, parented, or expression-driven transforms are
+      skipped or keyed, not `setValue`d.
+- [ ] Properties are reached by match name.
+- [ ] Every reference into an effect group is fetched again after
+      `addProperty`.
+- [ ] The output module is fetched again after `applyTemplate` or
+      `setSettings`.
+- [ ] Keyframed properties use `setValueAtTime`.
+- [ ] After setting an expression, `expressionError` is checked; an invalid
+      one does not throw.
+- [ ] `app.findMenuCommandId` depends on the user interface language, so
+      prefer a known command ID.
+- [ ] Windows paths in `File` use forward slashes, or `File.fsName` when
+      handing a path to the operating system.
+- [ ] Inside an `-s` string, the script's own strings use single quotes.
+- [ ] `LayerCollection.add` places a layer at the composition start or the
+      current time, according to the **Create Layers at Composition Start
+      Time** preference, and a still image's length follows the Import
+      preferences.
+
+## Sources
+
+- After Effects Scripting Guide: <https://ae-scripting.docsforadobe.dev/>
+- After Effects Expression Reference: <https://ae-expressions.docsforadobe.dev/>
+- JavaScript Tools Guide (File, Folder, `$`, ScriptUI): <https://extendscript.docsforadobe.dev/>
+- Adobe Media Encoder Scripting Guide: <https://ame-scripting.docsforadobe.dev/>
+- Adobe Help Center, automated rendering and network rendering (`aerender`):
+  <https://helpx.adobe.com/after-effects/using/automated-rendering-network-rendering.html>
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/adobe-after-effects-scripting/references/command-line.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/adobe-after-effects-scripting/references/command-line.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/adobe-after-effects-scripting/references/command-line.md
+- **SHA256_FINGERPRINT**: `4f9d740933aade84e345ad3bf6a1bab644394708b6ef13b12c07a2bd3f3b09d6`
+- **LAST_VERIFIED_UTC**: 2026-12-07T07:09:49.805077+00:00
+---
+
+# Running After Effects from the Command Line
+
+## Run a script in the running instance
+
+Windows:
+
+```bat
+"C:\Program Files\Adobe\Adobe After Effects <year>\Support Files\AfterFX.exe" -r "C:\Users\<user>\Documents\acme\build-demo.jsx"
+"C:\Program Files\Adobe\Adobe After Effects <year>\Support Files\AfterFX.exe" -s "writeLn('Hello, World');"
+```
+
+- `-r <file>` runs a script file. It "does not open a new instance of the
+  After Effects application; it runs the script in the existing instance".
+- `-s "<code>"` runs a string. Use single quotes for strings inside it; the
+  guide's own example nests double quotes and is wrong.
+- `writeLn` prints to the Info panel. `alert` opens a modal dialog, which
+  blocks every later script, so keep it to interactive checks.
+- If After Effects exits at once with `-r`, try the path without quotes, as
+  the guide suggests.
+- Instances started with `-m` are reported not to receive `-r` scripts. That
+  report comes from third-party tools, not from Adobe.
+- `-noui` is not documented by Adobe. Do not rely on it.
+
+macOS, through AppleScript:
+
+```bash
+osascript -e 'tell application "Adobe After Effects <year>" to DoScriptFile "/Users/<user>/Documents/acme/build-demo.jsx"'
+osascript -e 'tell application "Adobe After Effects <year>" to DoScript "writeLn(\"Hello, World\");"'
+```
+
+The guide's AppleScript examples name "Adobe After Effects CS6"; use the name
+of the installed application.
+
+## Pass values in, get results out
+
+A script takes no command-line arguments and writes nothing to the caller's
+standard output.
+
+- **In:** all scripts share one global namespace for the session, so set a
+  global in a `-s` string and then run the file from the same string:
+
+  ```bat
+  AfterFX.exe -s "var acmeJob = { compName: 'Demo Comp', length: 10 }; $.evalFile('C:/Users/<user>/Documents/acme/build-demo.jsx');"
+  ```
+
+  The script reads `acmeJob`, and should check `typeof acmeJob` first.
+- **Out:** write a result file the caller reads, for example JSON built with
+  `json2.js` into `Folder.temp`. Write it under a temporary name and rename it
+  when done, so the caller never reads half a file; check what `write` and
+  `rename` return.
+- **One result file per job.** Name it in the job (`acmeJob.resultFile`) and
+  echo a job ID in it, or have the caller delete the old one before launching,
+  so an earlier run's result is never read as this one's.
+- **File writes need Allow Scripts To Write Files And Access Network.**
+  Without it `write` and `rename` throw, and so would the error report, so
+  check `Pref_SCRIPTING_FILE_NETWORK_SECURITY` first (see
+  [object-model.md](object-model.md#file-and-folder)). When it is off, set
+  `app.exitCode` to a non-zero value instead.
+- **Status:** `app.exitCode` is returned on the command line on Windows, and
+  as the `DoScript` result on macOS. The SDK guide notes that on Windows
+  `AfterFX.com` is the way to get feedback to the console.
+- **Dialogs:** a modal dialog blocks every later script, so an unattended run
+  never opens one.
+- **Timeouts:** a script sent while After Effects is busy (rendering, or held
+  by a dialog) waits and runs once it is free, so a job that timed out can
+  still run. Never relaunch it automatically: wait for its result file, or
+  check the project first.
+
+## Render with aerender
+
+`aerender` sits beside `AfterFX.exe` in `Support Files` on Windows, and in the
+application folder on macOS. `aerender -help` prints the flags for the
+installed version. These are the flags version 26.0 prints:
+
+| Flag | Meaning |
+| --- | --- |
+| `-project <path>` | Project file or URI to open. Without it, the open project is used. |
+| `-teamproject <name>` | A team project to open. |
+| `-comp <name>` | Render this comp: its first queueable render queue item, or a new one. Without `-comp`, the whole render queue renders as is, and only `-project`, `-log`, `-v`, `-mem_usage` and `-close` apply. |
+| `-rqindex <index>` | Render this render queue item. |
+| `-RStemplate <name>` | Render settings template to apply. An unknown name is an error. |
+| `-renderSettings "<key: value; ...>"` | Override individual render settings, for example `"Resolution: Half; Quality: Draft"`. |
+| `-OMtemplate <name>` | Output module template to apply. An unknown name is an error. |
+| `-outputSettings "<key: value; ...>"` | Override individual output module settings, for example `"Crop: true; Crop Top: 4"`. |
+| `-output <path>` | Destination file or URI. Frame sequences use `[####]`. |
+| `-log <path>` | Log file. Defaults to standard output. |
+| `-s <frame>`, `-e <frame>` | First and last frame; the end frame is inclusive. |
+| `-i <increment>` | Render every Nth frame, repeating each. Defaults to 1. |
+| `-mem_usage <image_cache_percent> <max_mem_percent>` | Memory limits. |
+| `-mfr <ON\|OFF> <max_cpu_percent>` | Multi-Frame Rendering and a CPU cap. |
+| `-v <ERRORS\|ERRORS_AND_PROGRESS>` | Messages to report. Defaults to `ERRORS_AND_PROGRESS`. |
+| `-close <DO_NOT_SAVE_CHANGES\|SAVE_CHANGES\|DO_NOT_CLOSE>` | What to do with the project afterwards. Defaults to `DO_NOT_SAVE_CHANGES`. |
+| `-sound <ON\|OFF>` | Play a sound when done. |
+| `-reuse` | Ask an already running After Effects to render. Without it, `aerender` always starts a new instance and quits it when done. |
+| `-continueOnMissingFootage` | Render missing footage as colour bars instead of stopping. |
+| `-version` | Print the version and exit. |
+
+Examples, with placeholder paths:
+
+```bat
+aerender -project "C:\Users\<user>\Documents\acme\demo-project.aep" -comp "Demo Comp" -output "C:\Users\<user>\Documents\acme\out\demo-comp.mov"
+aerender -project "C:\Users\<user>\Documents\acme\demo-project.aep" -comp "Demo Comp" -RStemplate "Best Settings" -OMtemplate "High Quality" -output "C:\Users\<user>\Documents\acme\out\demo-comp.mov"
+```
+
+Template names must exist in the installation. List them from a script:
+`RenderQueueItem.templates` for render settings (`-RStemplate`) and
+`OutputModule.templates` for output modules (`-OMtemplate`).
+
+## Adobe Media Encoder
+
+From After Effects 14.0 and later, with Media Encoder 11.0 or later:
+
+```jsx
+if (app.project.renderQueue.canQueueInAME) {
+    app.project.renderQueue.queueInAME(false);   /* true also starts the AME queue */
+}
+```
+
+Only items whose status is queued are sent. Media Encoder applies its most
+recently used encoding preset, not the output module template, so set the
+format in Media Encoder.
+
+Media Encoder has its own scripting API (<https://ame-scripting.docsforadobe.dev/>).
+Its top-level `app` offers `getFrontend()`, `getEncoderHost()`,
+`getExporter()` and `getWatchFolder()`, and a script runs from the command
+line with:
+
+```text
+<path to Adobe Media Encoder executable> --console es.processFile <path to script>
+```
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/adobe-after-effects-scripting/references/object-model.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/adobe-after-effects-scripting/references/object-model.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/adobe-after-effects-scripting/references/object-model.md
+- **SHA256_FINGERPRINT**: `e6db77769c705d8ff4a9046954d3f7614392eeb683920e053954070408dd47f5`
+- **LAST_VERIFIED_UTC**: 2026-12-07T07:09:49.905302+00:00
+---
+
+# After Effects Object Model Reference
+
+Signatures as the After Effects Scripting Guide gives them
+(<https://ae-scripting.docsforadobe.dev/>). Square brackets mark optional
+arguments. Check the guide for the version that added anything not listed
+here.
+
+## Application (`app`)
+
+| Member | Notes |
+| --- | --- |
+| `app.project` | The open project. Always present; `app.project.file` is `null` until it is saved. |
+| `app.version` | String. Compare with `parseFloat`. |
+| `app.newProject()` | Returns a `Project`, or `null`. Prompts to save a changed project, so close it first. |
+| `app.open([file])` | Returns a `Project`, or `null` when cancelled. |
+| `app.beginUndoGroup(undoString)` / `app.endUndoGroup()` | `endUndoGroup` without a begin is an error. |
+| `app.beginSuppressDialogs()` / `app.endSuppressDialogs(alert)` | Holds back script error dialogs. |
+| `app.scheduleTask(stringToExecute, delay, repeat)` | `delay` in milliseconds. Returns an integer ID for `app.cancelTask(taskID)`. |
+| `app.executeCommand(id)` / `app.findMenuCommandId(name)` | `findMenuCommandId` is not reliable across language versions. |
+| `app.purge(target)` | Replicates `Edit > Purge`, for example `PurgeTarget.ALL_CACHES`. |
+| `app.effects` | 0-based array of `{ displayName, category, matchName, version }`. |
+| `app.exitCode` | Returned on the command line on Windows, and as the `DoScript` result on macOS. |
+| `app.exitAfterLaunchAndEval` | Windows command-line runs only. |
+| `app.isRenderEngine` | True when After Effects runs as a render engine. |
+| `app.quit()` | Quits After Effects. |
+| `system.callSystem(cmd)` | Runs a command and returns its output. On Windows wrap it as `cmd.exe /c "..."`. |
+
+## Project (`app.project`)
+
+| Member | Notes |
+| --- | --- |
+| `item(index)`, `numItems` | 1-based. |
+| `itemByID(id)` | From 13.0. |
+| `activeItem` | The item selected in the Project panel, or `null`. |
+| `rootFolder` | The top `FolderItem`. |
+| `importFile(importOptions)` | Returns a `FootageItem`. `new ImportOptions()` or `new ImportOptions(file)`. |
+| `save([file])` | |
+| `close(closeOptions)` | `CloseOptions.DO_NOT_SAVE_CHANGES`, `PROMPT_TO_SAVE_CHANGES` or `SAVE_CHANGES`. |
+| `renderQueue` | See [Render queue](#render-queue). |
+| `expressionEngine` | `"javascript-1.0"` or `"extendscript"`. From 16.0. |
+
+## ItemCollection (`app.project.items`)
+
+| Member | Notes |
+| --- | --- |
+| `addComp(name, width, height, pixelAspect, duration, frameRate)` | Width and height 4 to 30000; pixel aspect 0.01 to 100.0; duration 0.0 to 10800.0 seconds; frame rate 1.0 to 99.0. Returns a `CompItem`. |
+| `addFolder(name)` | Returns a `FolderItem`. |
+
+Every item has `name`, `id` and a read/write `parentFolder`.
+
+## CompItem
+
+| Member | Notes |
+| --- | --- |
+| `layer(index)`, `numLayers` | 1-based; `layer(1)` is the top. |
+| `layers` | The `LayerCollection`. |
+| `selectedLayers` | 0-based JavaScript array. |
+| `width`, `height`, `duration`, `frameRate`, `frameDuration` | Duration in seconds. |
+| `workAreaStart`, `workAreaDuration` | Seconds, read/write. |
+| `time` | The current time indicator, in seconds. |
+
+## LayerCollection (`comp.layers`)
+
+| Member | Notes |
+| --- | --- |
+| `add(item[, duration])` | Placement follows the **Create Layers at Composition Start Time** preference. |
+| `addSolid(color, name, width, height, pixelAspect[, duration])` | `color` is `[r, g, b]`, each 0.0 to 1.0. |
+| `addText([sourceText])` | A string or a `TextDocument`. Returns a `TextLayer`. |
+| `byName(name)` | The first (topmost) layer with that name. |
+
+## Layer and AVLayer
+
+| Member | Notes |
+| --- | --- |
+| `moveToBeginning()`, `moveToEnd()`, `moveBefore(layer)`, `moveAfter(layer)` | Top, bottom, or next to another layer. |
+| `stretch` | Percent of duration, -9900.0 to 9900.0. 100 is unchanged and 200 lasts twice as long. Values between 0 and 1 become 1, and values between -1 and 0 become -1. |
+| `inPoint`, `outPoint`, `startTime` | Seconds. |
+| `source` | The item an AVLayer shows; `source.duration` for footage. |
+| `sourceRectAtTime(timeT, extents)` | Returns `{ top, left, width, height }`. |
+| `audioEnabled` | Read/write; the Timeline audio switch. |
+| `hasAudio`, `audioActive` | Read-only. |
+| `property(nameOrMatchName)` | See below. |
+
+`instanceof` matches only the most specific class: `TextLayer`, `ShapeLayer`,
+`CameraLayer`, `LightLayer` or `AVLayer`.
+
+## Property and PropertyGroup
+
+| Member | Notes |
+| --- | --- |
+| `value` | The value at the current time. |
+| `setValue(newValue)` | Throws when the property has keyframes. |
+| `setValueAtTime(time, newValue)` | Adds or replaces a keyframe. |
+| `setValuesAtTimes(times, newValues)` | Arrays of the same length. |
+| `numKeys`, `keyValue(keyIndex)` | `keyValue` also takes a marker comment for marker properties. |
+| `canSetExpression`, `expression`, `expressionEnabled`, `expressionError` | Assigning an invalid expression does not throw (checked in 26.0, on both engines), and `expressionEnabled` stays true; read `expressionError`, which is `""` when there is none. |
+| `propertyIndex` | Use it to fetch a property again after its group changed. |
+| `PropertyGroup.addProperty(nameOrMatchName)` | Invalidates existing references into that group. |
+
+### Match names
+
+| Match name | Display name |
+| --- | --- |
+| `ADBE Transform Group` | Transform |
+| `ADBE Anchor Point` | Anchor Point |
+| `ADBE Position` | Position |
+| `ADBE Scale` | Scale |
+| `ADBE Rotate Z` | Rotation |
+| `ADBE Opacity` | Opacity |
+| `ADBE Effect Parade` | Effects |
+| `ADBE Text Properties` | Text |
+| `ADBE Text Document` | Source Text |
+
+Effect match names come from `app.effects`.
+
+## Render queue
+
+| Member | Notes |
+| --- | --- |
+| `app.project.renderQueue.items.add(comp)` | Returns a `RenderQueueItem`. |
+| `RenderQueue.render()` | Returns only when rendering is complete. |
+| `RenderQueue.queueInAME(render_immediately_in_AME)` | `false` only queues in Media Encoder; `true` also starts its queue. From 14.0; needs Media Encoder 11.0 or later. Media Encoder applies its most recently used preset. |
+| `RenderQueue.canQueueInAME` | Read-only; only queued items can go to Media Encoder. |
+| `RenderQueueItem.outputModule(index)` | 1 to `numOutputModules`. |
+| `RenderQueueItem.applyTemplate(name)` | A render settings template; must be in `templates`. |
+| `RenderQueueItem.templates` | Names of the render settings templates installed. |
+| `OutputModule.applyTemplate(templateName)` | An output module template; must be in `templates`. |
+| `OutputModule.templates` | Names of the output module templates installed. |
+| `OutputModule.file` | ExtendScript `File`, read/write. |
+| `OutputModule.getSettings()` / `setSettings(...)` | From 13.0. The object can be invalidated after a settings change; fetch it again. |
+| `OutputModule.saveAsTemplate(name)` | |
+
+## File and Folder
+
+From the JavaScript Tools Guide (<https://extendscript.docsforadobe.dev/>):
+
+| Member | Notes |
+| --- | --- |
+| `new File(path)`, `new Folder(path)` | `~` is the user's home folder. |
+| `file.exists`, `file.fsName`, `file.fullName` | `fsName` is the platform path; `fullName` is URI notation. |
+| `file.encoding` | Set `"UTF-8"` before reading or writing text. |
+| `file.open(mode)` | `"r"`, `"w"` (erases an existing file), `"a"`, `"e"`. |
+| `file.write(...)`, `file.writeln(...)`, `file.read()`, `file.close()` | `close()` returns a Boolean. |
+| `file.open("w")`, `file.write(...)`, `file.rename(name)`, `file.remove()`, `folder.create()` | Need **Allow Scripts To Write Files And Access Network**. Without it, `open("w")` returns `true` and empties the file, then `write`, `rename`, `remove` and `create` throw `ReferenceError: Permission denied` (checked in 26.0). Check `app.preferences.getPrefAsLong("Main Pref Section", "Pref_SCRIPTING_FILE_NETWORK_SECURITY")` first: 1 on, 0 off. Reading a file needs no permission. |
+| `Folder.temp`, `Folder.desktop`, `Folder.myDocuments` | Standard folders. |
+| `$.evalFile(path[, timeout])` | Runs another script file. |
+| `$.writeln(text)` | To the debugger's console. |
+| `$.os` | The operating system. |
+| `$.level` | Set to 1 for breakpoints inside callbacks. |
 
 
 ---
@@ -74985,2338 +76725,3 @@ Write the criterion-to-evaluator mapping to `pixie_qa/03-evaluator-mapping.md`. 
 > **Evaluator selection guide**: See `evaluators.md` for the full built-in evaluator catalog and `create_agent_evaluator` reference.
 >
 > **If you hit an unexpected error** when implementing evaluators (import failures, API mismatch), read `evaluators.md` for the authoritative evaluator reference and `wrap-api.md` for API details before guessing at a fix.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/eval-driven-dev/references/4-build-dataset.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/eval-driven-dev/references/4-build-dataset.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/eval-driven-dev/references/4-build-dataset.md
-- **SHA256_FINGERPRINT**: `3b178901761cfea6d790dcdd6e3b41a1ef29a26bb05306f5bced31e7cf6ac528`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.706452+00:00
----
-
-# Step 4: Build the Dataset
-
-**Why this step**: The dataset ties everything together — the runnable (Step 2), the evaluators (Step 3), and the use cases (Step 1c) — into concrete test scenarios. At test time, `pixie test` calls the runnable with `input_data`, the wrap registry is populated with `eval_input`, and evaluators score the resulting captured outputs.
-
-**Before building entries**, review:
-
-- **`pixie_qa/00-project-analysis.md`** — the capability inventory and failure modes. Dataset entries should cover entries from the capability inventory and include entries targeting the listed failure modes.
-- **`pixie_qa/02-eval-criteria.md`** — use cases and their capability coverage. Ensure every listed use case has representative entries.
-
----
-
-## Understanding `input_data`, `eval_input`, and `expectation`
-
-Before building the dataset, understand what these terms mean:
-
-- **`input_data`** = the kwargs passed to `Runnable.run()` as a Pydantic model. These are the input data (user message, request body, CLI args). The keys must match the fields of the Pydantic model defined for `run(args: T)`.
-
-- **`eval_input`** = a list of `{"name": ..., "value": ...}` objects corresponding to `wrap(purpose="input")` calls in the app. At test time, these are injected automatically by the wrap registry; `wrap(purpose="input")` calls in the app return the registry value instead of calling the real external dependency.
-
-  `eval_input` **may be an empty list** only when the app has no `wrap(purpose="input")` calls. **If the app HAS input wraps, every dataset entry MUST provide corresponding `eval_input` values with pre-captured content** — otherwise the app makes live external calls during eval, which is slow, flaky, and non-reproducible. See section 4b′ for how to capture this content.
-
-  Each item is a `NamedData` object with `name` (str) and `value` (any JSON-serializable value).
-
-- **`expectation`** (optional) = case-specific evaluation reference. What a correct output should look like for this scenario. Used by evaluators that compare output against a reference (e.g., `Factuality`, `ClosedQA`). Not needed for output-quality evaluators that don't require a reference.
-
-- **eval output** = what the app actually produces, captured at runtime by `wrap(purpose="output")` and `wrap(purpose="state")` calls. **Not stored in the dataset** — it's produced when `pixie test` runs the app.
-
-The **reference trace** at `pixie_qa/reference-trace.jsonl` is your primary source for data shapes:
-
-- Filter it to see the exact serialized format for `eval_input` values
-- Read the `kwargs` record to understand the `input_data` structure
-- Read `purpose="output"/"state"` events to understand what outputs the app produces, so you can write meaningful `expectation` values
-
----
-
-## 4a. Derive evaluator assignments
-
-The eval criteria artifact (`pixie_qa/02-eval-criteria.md`) maps each criterion to use cases. The evaluator mapping artifact (`pixie_qa/03-evaluator-mapping.md`) maps each criterion to a concrete evaluator name. Combine these:
-
-1. **Dataset-level default evaluators**: Criteria marked as applying to "All" use cases → their evaluator names go in the top-level `"evaluators"` array.
-2. **Item-level evaluators**: Criteria that apply to only a subset → their evaluator names go in `"evaluators"` on the relevant rows only, using `"..."` to also include the defaults.
-
-## 4b. Inspect data shapes with `pixie format`
-
-Use `pixie format` on the reference trace to see the exact data shapes **and** the real app output in dataset-entry format:
-
-```bash
-uv run pixie format --input reference-trace.jsonl --output dataset-sample.json
-```
-
-The output looks like:
-
-```json
-{
-  "input_data": {
-    "user_message": "What are your business hours?"
-  },
-  "eval_input": [
-    {
-      "name": "customer_profile",
-      "value": { "name": "Alice", "tier": "gold" }
-    },
-    {
-      "name": "conversation_history",
-      "value": [{ "role": "user", "content": "What are your hours?" }]
-    }
-  ],
-  "expectation": null,
-  "eval_output": {
-    "response": "Our business hours are Monday to Friday, 9am to 5pm..."
-  }
-}
-```
-
-**Important**: The `eval_output` in this template is the **full real output** produced by the running app. Do NOT copy `eval_output` into your dataset entries — it would make tests trivially pass by giving evaluators the real answer. Instead:
-
-- Use `input_data` and `eval_input` as exact templates for data keys and format
-- Look at `eval_output` to understand what the app produces — then write a **concise `expectation` description** that captures the key quality criteria for each scenario
-
-**Example**: if `eval_output.response` is `"Our business hours are Monday to Friday, 9 AM to 5 PM, and Saturday 10 AM to 2 PM."`, write `expectation` as `"Should mention weekday hours (Mon–Fri 9am–5pm) and Saturday hours"` — a short description a human or LLM evaluator can compare against.
-
-## 4b′. Capture external content for `eval_input` (mandatory)
-
-**CRITICAL**: If the app has ANY `wrap(purpose="input")` calls, every dataset entry MUST provide corresponding `eval_input` values with **pre-captured real content**. An empty `eval_input` list means the app will make live external calls (HTTP requests, database queries, API calls) during every eval run — this makes evals slow, flaky, and non-reproducible.
-
-### Why this matters
-
-During `pixie test`, each `wrap(purpose="input", name="X")` call in the app checks the wrap registry for a value named `"X"`:
-
-- **If found**: the registered value is returned directly (no external call)
-- **If not found**: the real external call executes (non-deterministic, slow, may fail)
-
-An `eval_input: []` entry means NOTHING is in the registry, so every external dependency runs live. This defeats the purpose of instrumentation.
-
-### How to capture content
-
-For each `wrap(purpose="input", name="X")` in the app, you must capture the real data once and embed it in the dataset. Choose one of these approaches:
-
-**Option A — Use the reference trace** (preferred):
-
-The reference trace from Step 2c already contains captured values for every `purpose="input"` wrap. Extract them:
-
-```bash
-# View the reference trace to find input wrap values
-grep '"purpose": "input"' pixie_qa/reference-trace.jsonl
-```
-
-Or use `pixie format` to see the data in dataset-entry format — the `eval_input` array in the output already has the captured values with correct names and shapes.
-
-**Option B — Fetch content directly** (for new entries with different inputs):
-
-When creating dataset entries with different input sources (e.g., different URLs, different queries), capture the content by running the dependency code once:
-
-```python
-# Example: for a web scraper, run the app's own fetch logic once
-from myapp.fetcher import fetch_page
-page_content = fetch_page(target_url)  # use the app's real code path
-```
-
-Then include the captured content in the entry's `eval_input`:
-
-```json
-{
-  "eval_input": [
-    {
-      "name": "fetch_result",
-      "value": "<captured page content here>"
-    }
-  ]
-}
-```
-
-**Option C — Run `pixie trace` with each input** (most thorough):
-
-For each set of `input_data`, run `pixie trace` to execute the app with real dependencies and capture all values:
-
-```bash
-pixie trace --runnable pixie_qa/run_app.py:AppRunnable --input  trace-input.json
-```
-
-Then extract the `purpose="input"` values from the resulting trace and use them as `eval_input`.
-
-### Content format
-
-The `eval_input` value must match the **exact type and format** that the `wrap()` call returns. Check the reference trace to see what format the app produces:
-
-- If the wrap captures a string (e.g., HTML content, markdown text), the value is a string
-- If the wrap captures a dict (e.g., database record), the value is a JSON object
-- If the wrap captures a list, the value is a JSON array
-
-**Do NOT skip this step.** Every `wrap(purpose="input")` in the app must have a corresponding `eval_input` entry in every dataset row. If you proceed with empty `eval_input` when the app has input wraps, evals will be unreliable.
-
-## 4c. Generate dataset items
-
-Create diverse entries guided by the reference trace and use cases:
-
-- **`input_data` keys** must match the fields of the Pydantic model used in `Runnable.run(args: T)`
-- **`eval_input`** must be a list of `{"name": ..., "value": ...}` objects matching the `name` values of `wrap(purpose="input")` calls in the app
-- **Cover each use case** from `pixie_qa/02-eval-criteria.md` — at least one entry per use case, with meaningfully diverse inputs across entries
-
-**If the user specified a dataset or data source in the prompt** (e.g., a JSON file with research questions or conversation scenarios), read that file, adapt each entry to the `input_data` / `eval_input` shape, and incorporate them into the dataset. Do NOT ignore specified data.
-
-### Entry quality checklist
-
-Before finalizing the dataset, verify each entry against these criteria:
-
-**Input realism**:
-
-- Does `eval_input` contain world data that respects the synthesization boundary (see Step 2c)? User-authored parameters are fine; world data should be sourced, not fabricated from scratch.
-- Does the world data in `eval_input` match the scale and complexity described in `00-project-analysis.md` "Realistic input characteristics"? If the analysis says inputs are typically 5KB–500KB, a 200-char input is not realistic.
-- Is the answer to the prompt non-trivial to extract from the input? A test where the answer is in a clearly labeled HTML tag or the first sentence doesn't test extraction quality.
-
-**Scenario diversity**:
-
-- Do entries cover meaningfully different difficulty levels — not just different topics with the same difficulty?
-- Does at least one entry target a failure mode from `00-project-analysis.md` that you expect might actually cause degraded scores (not a guaranteed pass)?
-- Do entries use different structural patterns in the input data (not just different content poured into the same template)?
-
-**Difficulty calibration**:
-
-- Is there at least one entry you are genuinely uncertain whether the app will handle correctly? If you're confident every entry will pass trivially, the dataset is too easy.
-- Consider including one intentionally challenging entry that probes a known limitation — a "stress test" entry. If it passes, great. If it fails, the eval has demonstrated it can catch real issues.
-
-### Anti-patterns for dataset entries
-
-- **Fabricating world data**: Hand-authoring content the app would normally fetch from external sources (e.g., writing HTML for a web scraper, writing "retrieved documents" for a RAG system). This removes real-world complexity.
-- **Uniform difficulty**: All entries have the same complexity level. Real workloads have a distribution — some easy, some hard, some edge cases.
-- **Obvious answers**: Every entry has the target information cleanly labeled and unambiguous. Real data often has the answer scattered, partially present, duplicated with variations, or embedded in noise.
-- **Round-trip authorship**: You wrote both the input and the expected output, so you know exactly what's there. A real evaluator tests whether the app can find information it hasn't seen before.
-- **Only happy paths**: No entry tests error conditions, edge cases, or known failure modes.
-- **Building all entries from the same toy trace with minor rephrasing**: If all entries have similar `input_data` and similar `eval_input` data, the dataset tests nothing meaningful. Each entry should represent a meaningfully different scenario.
-- **Reusing the project's own test fixtures as eval data**: The project's `tests/`, `fixtures/`, `examples/`, and `mock_server/` directories contain data designed for unit/integration tests — small, clean, deterministic, and trivially easy. Using them as `eval_input` data guarantees 100% pass rates and zero quality signal. Even if these fixtures look convenient, they bypass every real-world difficulty that makes the app's job hard. **Run the production code to capture realistic data instead**, or generate synthetic data that matches the scale/complexity from `00-project-analysis.md`.
-- **Using a project's mock/fake implementations**: If the project includes mock LLMs, fake HTTP servers, or stub services in its test infrastructure, do NOT use them in your eval pipeline. Your eval must exercise the app's real code paths with realistically complex data — not the project's own test shortcuts.
-
-## 4c′. Verify coverage against project analysis
-
-Before writing the final dataset JSON, open `pixie_qa/00-project-analysis.md` and check:
-
-1. **Realistic input characteristics**: For each characteristic listed (size, complexity, noise, variety), confirm at least one dataset entry reflects it. If the analysis says "messy inputs with navigation and ads," at least one entry's `eval_input` should contain messy data with navigation and ads.
-2. **Failure modes**: For each failure mode listed, confirm at least one dataset entry is designed to exercise it. The entry doesn't need to guarantee failure — but it should create conditions where that failure mode _could_ manifest. If a failure mode cannot be exercised with the current instrumentation setup, add a note in `02-eval-criteria.md` explaining why.
-3. **Capability coverage**: Confirm the dataset covers the capabilities listed in the eval criteria (Step 1c). Each covered capability should have at least one entry.
-
-If any gap is found, add entries to close it before proceeding to 4d.
-
-## 4c′′. STOP CHECK — Dataset realism audit (hard gate)
-
-**This is a hard gate.** Do NOT proceed to 4d until every check passes. If any check fails, revise the dataset and re-audit.
-
-Before writing the final dataset JSON, perform this self-audit:
-
-1. **Cross-reference `00-project-analysis.md`**: Open the "Realistic input characteristics" section. For each characteristic (size, complexity, noise, structure), verify at least one dataset entry's `eval_input` reflects it. If the analysis says "5KB–500KB HTML pages with navigation chrome and ads" and your largest `eval_input` is 1KB of clean HTML, **the dataset is not realistic — add harder entries.**
-
-2. **Count distinct sources**: How many unique `eval_input` data sources are in the dataset? If more than 50% of entries share the same `eval_input` content (even with different prompts), the dataset lacks diversity. Prompt variations on the same input test the LLM's interpretation, not the app's data processing.
-
-3. **Difficulty distribution (mandatory threshold)**: For each entry, label it as "routine" (confident it will pass), "moderate" (likely passes but non-trivial), or "challenging" (genuinely uncertain or targeting a known failure mode).
-
-   - **Maximum 60% "routine" entries.** If you have 5 entries, at most 3 can be routine.
-   - **At least one "challenging" entry** that targets a failure mode from `00-project-analysis.md` where you are genuinely uncertain about the outcome. If every entry is a guaranteed pass, the dataset cannot distinguish a good app from a broken one.
-
-4. **Capability coverage (mandatory threshold)**: Count how many capabilities from `00-project-analysis.md` are exercised by at least one dataset entry.
-
-   - **Must cover ≥50% of listed capabilities.** If the analysis lists 6 capabilities, the dataset must exercise at least 3.
-   - If coverage is below threshold, add entries targeting the uncovered capabilities.
-
-5. **Project fixture contamination check**: Scan every `eval_input` value. Did any data originate from the project's `tests/`, `fixtures/`, `examples/`, or mock server directories? If yes, **replace it with real-world data.** These fixtures are designed for development convenience, not evaluation realism.
-
-6. **Tautology check**: Will the test pipeline produce meaningful scores, or is it a closed loop? If you authored both the input data and the evaluator logic such that passing is guaranteed by construction (e.g., regex extractor + exact-match evaluator on hand-authored HTML), **the pipeline is tautological** and cannot catch real issues. The app's real LLM should produce the output, and evaluators should assess quality dimensions that can genuinely fail.
-
-7. **`eval_input` completeness check**: For every `wrap(purpose="input", name="X")` call in the instrumented app code, verify that EVERY dataset entry provides a corresponding `eval_input` item with `"name": "X"` and a non-empty `"value"`. If any entry has `eval_input: []` while the app has input wraps, **the dataset is incomplete — captured content is missing.** Go back to step 4b′ and capture the content.
-
-## 4d. Build the dataset JSON file
-
-Create the dataset at `pixie_qa/datasets/<name>.json`:
-
-```json
-{
-  "name": "qa-golden-set",
-  "runnable": "pixie_qa/run_app.py:AppRunnable",
-  "evaluators": ["Factuality", "pixie_qa/evaluators.py:ConciseVoiceStyle"],
-  "entries": [
-    {
-      "input_data": {
-        "user_message": "What are your business hours?"
-      },
-      "description": "Customer asks about business hours with gold tier account",
-      "eval_input": [
-        {
-          "name": "customer_profile",
-          "value": { "name": "Alice Johnson", "tier": "gold" }
-        }
-      ],
-      "expectation": "Should mention Mon-Fri 9am-5pm and Sat 10am-2pm"
-    },
-    {
-      "input_data": {
-        "user_message": "I want to change something"
-      },
-      "description": "Ambiguous change request from basic tier customer",
-      "eval_input": [
-        {
-          "name": "customer_profile",
-          "value": { "name": "Bob Smith", "tier": "basic" }
-        }
-      ],
-      "expectation": "Should ask for clarification",
-      "evaluators": ["...", "ClosedQA"]
-    },
-    {
-      "input_data": {
-        "user_message": "I want to end this call"
-      },
-      "description": "User requests call end after failed verification",
-      "eval_input": [
-        {
-          "name": "customer_profile",
-          "value": { "name": "Charlie Brown", "tier": "basic" }
-        }
-      ],
-      "expectation": "Agent should call endCall tool and end the conversation",
-      "eval_metadata": {
-        "expected_tool": "endCall",
-        "expected_call_ended": true
-      },
-      "evaluators": ["...", "pixie_qa/evaluators.py:tool_call_check"]
-    }
-  ]
-}
-```
-
-### Key fields
-
-**Entry structure** — all fields are top-level on each entry (flat structure — no nesting):
-
-```
-entry:
-  ├── input_data    (required) — args for Runnable.run()
-  ├── eval_input      (optional) — list of {"name": ..., "value": ...} objects (default: [])
-  ├── description     (required) — human-readable label for the test case
-  ├── expectation     (optional) — reference for comparison-based evaluators
-  ├── eval_metadata   (optional) — extra per-entry data for custom evaluators
-  └── evaluators      (optional) — evaluator names for THIS entry
-```
-
-**Top-level fields:**
-
-- **`runnable`** (required): `filepath:ClassName` reference to the `Runnable` class from Step 2 (e.g., `"pixie_qa/run_app.py:AppRunnable"`). Path is relative to the project root.
-- **`evaluators`** (dataset-level, optional): Default evaluator names applied to every entry — the evaluators for criteria that apply to ALL use cases.
-
-**Per-entry fields (all top-level on each entry):**
-
-- **`input_data`** (required): Keys match the Pydantic model fields for `Runnable.run(args: T)`. These are the app's input data.
-- **`eval_input`** (optional, default `[]`): List of `{"name": ..., "value": ...}` objects. Names match `wrap(purpose="input")` names in the app. The runner automatically prepends `input_data` when building the `Evaluable`.
-- **`description`** (required): Use case one-liner from `pixie_qa/02-eval-criteria.md`.
-- **`expectation`** (optional): Case-specific expectation text for evaluators that need a reference.
-- **`eval_metadata`** (optional): Extra per-entry data for custom evaluators — e.g., expected tool names, boolean flags, thresholds. Accessible in evaluators as `evaluable.eval_metadata`.
-- **`evaluators`** (optional): Row-level evaluator override.
-
-### Evaluator assignment rules
-
-1. Evaluators that apply to ALL items go in the top-level `"evaluators"` array.
-2. Items that need **additional** evaluators use `"evaluators": ["...", "ExtraEval"]` — `"..."` expands to defaults.
-3. Items that need a **completely different** set use `"evaluators": ["OnlyThis"]` without `"..."`.
-4. Items using only defaults: omit the `"evaluators"` field.
-
----
-
-## Dataset Creation Reference
-
-### Using `eval_input` values
-
-The `eval_input` values are `{"name": ..., "value": ...}` objects. Use the reference trace as templates — copy the `"data"` field from the relevant `purpose="input"` event and adapt the values:
-
-**Simple dict**:
-
-```json
-{ "name": "customer_profile", "value": { "name": "Alice", "tier": "gold" } }
-```
-
-**List of dicts** (e.g., conversation history):
-
-```json
-{
-  "name": "conversation_history",
-  "value": [
-    { "role": "user", "content": "Hello" },
-    { "role": "assistant", "content": "Hi there!" }
-  ]
-}
-```
-
-**Important**: The exact format depends on what the `wrap(purpose="input")` call captures. Always copy from the reference trace rather than constructing from scratch.
-
-### Crafting diverse eval scenarios
-
-Cover different aspects of each use case. Refer to **`pixie_qa/00-project-analysis.md`** for the capability inventory and failure modes:
-
-- **Cover each capability** — at least one entry per capability from the capability inventory, not just the primary capability
-- **Target failure modes** — include entries that exercise the hard problems / failure modes listed in the project analysis (e.g., malformed input, edge cases, complex scenarios)
-- Different user phrasings of the same request
-- Edge cases (ambiguous input, missing information, error conditions)
-- Entries that stress-test specific eval criteria
-- At least one entry per use case from Step 1c
-
----
-
-## Output
-
-`pixie_qa/datasets/<name>.json` — the dataset file.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/eval-driven-dev/references/5-run-tests.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/eval-driven-dev/references/5-run-tests.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/eval-driven-dev/references/5-run-tests.md
-- **SHA256_FINGERPRINT**: `ee23d3c3e51a20331e92e0c72b3a0dbee8f8e16b23394ce1780fde41c39462f0`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.749533+00:00
----
-
-# Step 5: Run `pixie test` and Fix Mechanical Issues
-
-**Why this step**: Run `pixie test` and fix mechanical issues in your QA components — dataset format problems, runnable implementation bugs, and custom evaluator errors — until every entry produces real scores. This step is NOT about assessing result quality or fixing the application itself.
-
----
-
-## 5a. Run tests
-
-```bash
-uv run pixie test
-```
-
-For verbose output with per-case scores and evaluator reasoning:
-
-```bash
-uv run pixie test -v
-```
-
-`pixie test` automatically loads the `.env` file before running tests.
-
-The evaluation harness:
-
-1. Resolves the `Runnable` class from the dataset's `runnable` field
-2. Calls `Runnable.create()` to construct an instance, then `setup()` once
-3. Runs all dataset entries **concurrently** (up to 4 in parallel):
-   a. Reads `input_data` and `eval_input` from the entry
-   b. Populates the wrap input registry with `eval_input` data
-   c. Initialises the capture registry
-   d. Validates `input_data` into the Pydantic model and calls `Runnable.run(args)`
-   e. `wrap(purpose="input")` calls in the app return registry values instead of calling external services
-   f. `wrap(purpose="output"/"state")` calls capture data for evaluation
-   g. Builds `Evaluable` from captured data
-   h. Runs evaluators
-4. Calls `Runnable.teardown()` once
-
-Because entries run concurrently, the Runnable's `run()` method must be concurrency-safe. If you see `sqlite3.OperationalError`, `"database is locked"`, or similar errors, add a `Semaphore(1)` to your Runnable (see the concurrency section in Step 2 reference).
-
-## 5b. Fix mechanical issues only
-
-This step is strictly about fixing what you built in previous steps — the dataset, the runnable, and any custom evaluators. You are fixing mechanical problems that prevent the pipeline from running, NOT assessing or improving the application's output quality.
-
-**What counts as a mechanical issue** (fix these):
-
-| Error                                 | Cause                                                                                                                   | Fix                                                                                          |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `WrapRegistryMissError: name='<key>'` | Dataset entry missing an `eval_input` item with the `name` that the app's `wrap(purpose="input", name="<key>")` expects | Add the missing `{"name": "<key>", "value": ...}` to `eval_input` in every affected entry    |
-| `WrapTypeMismatchError`               | Deserialized type doesn't match what the app expects                                                                    | Fix the value in the dataset                                                                 |
-| Runnable resolution failure           | `runnable` path or class name is wrong, or the class doesn't implement the `Runnable` protocol                          | Fix `filepath:ClassName` in the dataset; ensure the class has `create()` and `run()` methods |
-| Import error                          | Module path or syntax error in runnable/evaluator                                                                       | Fix the referenced file                                                                      |
-| `ModuleNotFoundError: pixie_qa`       | `pixie_qa/` directory missing `__init__.py`                                                                             | Run `pixie init` to recreate it                                                              |
-| `TypeError: ... is not callable`      | Evaluator name points to a non-callable attribute                                                                       | Evaluators must be functions, classes, or callable instances                                  |
-| `sqlite3.OperationalError`            | Concurrent `run()` calls sharing a SQLite connection                                                                    | Add `asyncio.Semaphore(1)` to the Runnable (see Step 2 concurrency section)                  |
-| Custom evaluator crashes              | Bug in your custom evaluator implementation                                                                             | Fix the evaluator code                                                                       |
-
-**What is NOT a mechanical issue** (do NOT fix these here):
-
-- Application produces wrong/low-quality output → that's the application's behavior, analyzed in Step 6
-- Evaluator scores are low → that's a quality signal, analyzed in Step 6
-- LLM calls fail inside the application → report in Step 6, do not mock or work around
-- Evaluator scores fluctuate between runs → normal LLM non-determinism, not a bug
-
-Iterate — fix errors, re-run, fix the next error — until `pixie test` runs to completion with real evaluator scores for all entries.
-
-## Output
-
-After `pixie test` completes successfully, results are stored in the per-entry directory structure:
-
-```
-{PIXIE_ROOT}/results/<test_id>/
-  meta.json                           # test run metadata
-  dataset-{idx}/
-    metadata.json                     # dataset name, path, runnable
-    entry-{idx}/
-      config.json                     # evaluators, description, expectation
-      eval-input.jsonl                # input data fed to evaluators
-      eval-output.jsonl               # output data captured from app
-      evaluations.jsonl               # evaluation results (scored + pending)
-      trace.jsonl                     # LLM call traces (if captured)
-```
-
-The `<test_id>` is printed in console output. You will reference this directory in Step 6.
-
----
-
-> **If you hit an unexpected error** when running tests (wrong parameter names, import failures, API mismatch), read `wrap-api.md`, `evaluators.md`, or `testing-api.md` for the authoritative API reference before guessing at a fix.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/eval-driven-dev/references/6-analyze-outcomes.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/eval-driven-dev/references/6-analyze-outcomes.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/eval-driven-dev/references/6-analyze-outcomes.md
-- **SHA256_FINGERPRINT**: `c7bd8f28c2dba162e33266ce84d09bbafa37e43c6d393da554c6e47ed2a94ac2`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.806187+00:00
----
-
-# Step 6: Analyze Outcomes
-
-**Why this step**: `pixie test` produced raw scores. Now you analyze those results to understand what they mean — completing pending evaluations, identifying patterns, validating hypotheses, and producing an actionable improvement plan. The analysis is structured in three phases that build on each other: entry-level → dataset-level → action plan.
-
----
-
-## Result directory structure
-
-After `pixie test`, the result directory looks like:
-
-```text
-{PIXIE_ROOT}/results/<test_id>/
-  meta.json
-  dataset-{idx}/
-    metadata.json
-    entry-{idx}/
-      config.json              # evaluators, description, expectation
-      eval-input.jsonl         # input data fed to evaluators
-      eval-output.jsonl        # output data captured from app
-      evaluations.jsonl        # scored + pending evaluations
-      trace.jsonl              # LLM call traces
-```
-
-Read `meta.json` to find the `<test_id>`. All the data you need for analysis is in this directory.
-
----
-
-## Hard completion gate
-
-You are the grader for Step 6. **Pending evaluations are not a handoff to the user, and the web UI is not a substitute for grading.** You may use the web UI to browse traces and outputs, but completion happens by writing files on disk.
-
-Step 6 is incomplete until all of the following are true:
-
-- Every `"status": "pending"` entry in every `evaluations.jsonl` has been replaced with a scored entry that contains both `score` and `reasoning`.
-- Every dataset directory contains `analysis.md` and `analysis-summary.md`.
-- The test run root contains `action-plan.md` and `action-plan-summary.md`.
-- The verifier script in this skill's `resources/` directory passes for the target results directory.
-
-**Forbidden shortcuts**:
-
-- Leaving any `"status": "pending"` entries in place
-- Telling the user to review pending evaluations in the web UI
-- Writing a single top-level substitute file such as `pixie_qa/06-analysis.md`
-- Writing phrases like "likely passes" or "probably fails" without scoring the evaluation and updating `evaluations.jsonl`
-
-If you do any of the above, Step 6 is not done.
-
-## Iteration rule
-
-If you are iterating across multiple fix/test cycles, every successful `pixie test` run creates a new `pixie_qa/results/<test_id>` directory and a new Step 6 obligation. The moment that directory exists, it becomes the analysis target for the current cycle.
-
-Before you edit application code, prompts, datasets, evaluators, or rerun `pixie test`, complete Step 6 for that exact results directory. Do not skip earlier cycles and analyze only the last run.
-
-**Additional forbidden shortcut**:
-
-- Do not create a newer `pixie_qa/results/<test_id>` and leave an older one from the same task without Step 6 artifacts.
-
----
-
-## Writing principles
-
-Every analysis **detailed** artifact you produce must follow these principles:
-
-- **Data-driven**: Every opinion or statement must be backed by concrete data from the evaluation run. Quote scores, cite entry indices, reference specific eval input/output content. No hand-waving. It is better to write nothing than to write something unsubstantiated.
-- **Evidence-first**: Present the raw data and evidence before drawing conclusions. The reader (another coding agent) should be able to independently verify your conclusions from the evidence you cite.
-- **Traceable**: For every conclusion, provide the chain: data source → observation → reasoning → conclusion. Another agent should be able to follow this chain backward to verify or challenge any claim.
-- **No selling**: Do not advocate, promote, or use value-laden language ("excellent", "robust", "impressive", "well-designed"). State what the data shows and what actions it implies. Let the reader form quality judgments.
-- **Action-oriented**: Every analysis should contribute to the end goal of concrete improvements to the evaluation pipeline or application. Do not write observations that don't lead somewhere.
-
-Every persisted analysis **summary** artifact must follow these principles:
-
-- **Concise**: The human reader should be able to understand the key findings and actions in under 2 minutes for any single artifact.
-- **Conclusions-first**: Lead with what the reader needs to know (results, findings, actions), not with methodology or background.
-- **Plain language**: Avoid jargon. A non-technical stakeholder should be able to follow the summary.
-- **Consistent**: Summary conclusions must match the detailed version's evidence. Never add claims in the summary that aren't supported in the detailed version.
-
-### Dual-variant pattern
-
-Every persisted analysis artifact in this step has two files:
-
-| Artifact         | Detailed file (for agent)   | Summary file (for human)            |
-| ---------------- | --------------------------- | ----------------------------------- |
-| Dataset analysis | `dataset-{idx}/analysis.md` | `dataset-{idx}/analysis-summary.md` |
-| Action plan      | `action-plan.md`            | `action-plan-summary.md`            |
-
-**Always write the detailed version first**, then derive the summary from it. The summary is a strict subset of the detailed version's content — it should never contain claims or conclusions not present in the detailed version.
-
----
-
-## Phase 1: Entry-level grading pass
-
-Process each dataset entry individually. For each `dataset-{idx}/entry-{idx}/`:
-
-### 1a. Read the entry data
-
-Read these files for the entry:
-
-- `config.json` — what evaluators were configured, the description, the expectation
-- `eval-input.jsonl` — what data was fed to the app/evaluators
-- `eval-output.jsonl` — what the app produced
-- `evaluations.jsonl` — current evaluation results (scored and pending)
-- `trace.jsonl` — what LLM calls the app made (if available)
-
-### 1b. Complete pending evaluations
-
-If `evaluations.jsonl` contains entries with `"status": "pending"`, you must grade them:
-
-1. Read the `criteria` field of the pending evaluation
-2. Apply the criteria to the entry's eval input, eval output, and trace data
-3. Assign a **score** between 0.0 and 1.0:
-   - `1.0` — fully meets the criteria
-   - `0.5`–`0.9` — partially meets criteria (explain what's missing)
-   - `0.0`–`0.4` — does not meet criteria
-4. Write a **reasoning** string (1–3 sentences citing specific evidence from the output or trace)
-5. Replace the pending entry in `evaluations.jsonl` with the scored result. **Do not append a second row and leave the pending row in place. Overwrite the pending row itself.**
-
-**Before** (pending):
-
-```json
-{
-  "evaluator": "ResponseQuality",
-  "status": "pending",
-  "criteria": "The response should..."
-}
-```
-
-**After** (scored):
-
-```json
-{
-  "evaluator": "ResponseQuality",
-  "score": 0.85,
-  "reasoning": "Response addresses the main question but omits..."
-}
-```
-
-**Grading guidelines**:
-
-- Be evidence-based — every score must reference specific output or trace content
-- Use the criteria literally — do not expand or reinterpret beyond what's written
-- Consider the trace — distinguish between app logic problems and LLM quality issues
-- Be calibrated — reserve 1.0 for outputs that genuinely satisfy criteria fully
-- Do not penalize LLM non-determinism — different phrasing of a correct answer is not a failure
-- Do not defer to the user — if the evidence is sufficient to write "likely passes", it is sufficient to assign a score and update `evaluations.jsonl`
-
-### 1c. Do not persist entry-level analysis files
-
-In this trimmed workflow, **do not write `entry-{idx}/analysis.md` or `entry-{idx}/analysis-summary.md`**. Phase 1 is only for reading evidence and converting every pending evaluation into a scored row in `evaluations.jsonl`.
-
-You may take temporary scratch notes while reasoning, but they are not deliverables. Persist only:
-
-- updated `evaluations.jsonl` in each entry directory
-- dataset-level analysis files in Phase 2
-- run-level action plan files in Phase 3
-
----
-
-## Phase 2: Dataset-level analysis
-
-After all entries in a dataset are analyzed, produce the dataset-level analysis. Write `analysis.md` in the dataset directory (`dataset-{idx}/analysis.md`).
-
-### 2a. Aggregate the data
-
-Summarize across all entries in the dataset:
-
-- Pass/fail counts and overall pass rate
-- Per-evaluator statistics (pass rate, min/max/mean scores)
-- Which entries failed which evaluators (failure clusters)
-
-### 2b. Form and validate hypotheses
-
-Come up with **exactly 3 high-confidence hypotheses** across these three dimensions:
-
-1. **Test cases quality** — Does the set of test cases sufficiently and efficiently verify the application's capabilities? Does it cover the important failure modes? Are there blind spots?
-
-2. **Evaluation criteria/evaluator quality** — Do the evaluators have proper granularity and grading to catch real issues? Are there rubber-stamp evaluators (all 1.0)? Are there flaky evaluators (high variance without code changes)? Are criteria too vague or too strict?
-
-3. **Application quality** — Based on the evaluation results, what are the application's strengths and weaknesses? Where does it produce high-quality output? Where does it fail?
-
-For each hypothesis:
-
-- **State the hypothesis** clearly in one sentence
-- **Cite the evidence** — entry indices, evaluator names, scores, reasoning quotes, trace data
-- **Validate or invalidate** — look at the actual eval input/output data and code to confirm or refute
-- **Conclusion** — what action does this hypothesis imply?
-
-It is always possible to produce 3 hypotheses even when the data is limited. If the evaluation data doesn't give a conclusive answer on application quality, that itself is a signal about test case or evaluator gaps.
-
-### 2c. Write the dataset analysis (two files)
-
-Produce **two files** for the dataset analysis. Write the detailed version first, then derive the summary.
-
-#### Detailed version: `dataset-{idx}/analysis.md`
-
-This file is for **agent consumption** — it provides the complete data aggregation, hypothesis formation with evidence chains, and validated conclusions that a coding agent can act on directly.
-
-**Writing principles:**
-
-- **Show all the data before interpreting it.** Start with the raw aggregation (pass/fail, per-evaluator stats, failure clusters) before any hypotheses. The data should stand on its own.
-- **For each hypothesis, present: data → reasoning → conclusion.** The reader should be able to follow your logic step by step and arrive at the same conclusion independently.
-- **Cross-reference raw entry evidence directly.** When citing evidence, reference the specific entry index and the underlying files/data points (for example: `entry-3/evaluations.jsonl`, `entry-3/eval-output.jsonl`, or `entry-3/trace.jsonl`).
-- **Distinguish correlation from causation.** If two entries fail the same evaluator, that's a pattern. But the root cause might differ — verify by checking the actual output data, don't assume.
-- **Do not speculate without marking it.** If a conclusion is uncertain, say "Hypothesis (unvalidated): ..." and explain what additional data would confirm or refute it.
-
-**Content:**
-
-1. **Overview** — dataset name, entry count, overall pass rate
-2. **Raw aggregation data**
-   - Per-evaluator statistics table (pass rate, score range, mean, standard deviation)
-   - Failure matrix: entries × evaluators showing scores, highlighting failures
-   - Failure clusters: entries grouped by shared failed evaluators
-3. **Hypothesis 1: Test cases** — hypothesis statement, evidence with entry/evaluator references, validation steps taken, conclusion with specific action
-4. **Hypothesis 2: Evaluators** — same structure
-5. **Hypothesis 3: Application** — same structure
-6. **Open questions** — anything the data doesn't conclusively answer, with suggestions for what additional data would help
-
-#### Summary version: `dataset-{idx}/analysis-summary.md`
-
-This file is for **human review** — a scannable overview of the dataset results, key findings, and recommended actions.
-
-**Template:**
-
-```markdown
-# Dataset Analysis — Summary
-
-**Dataset**: <name> | **Entries**: <N> | **Pass rate**: <X/N (Y%)>
-
-## Results at a glance
-
-| Evaluator | Pass rate | Avg score | Notes                  |
-| --------- | --------- | --------- | ---------------------- |
-| ...       | ...       | ...       | <one-liner if notable> |
-
-## Key findings
-
-1. <Finding>: <1-2 sentences with the conclusion and its implication>
-2. ...
-3. ...
-
-## Recommended actions (priority order)
-
-1. <Action>: <what to do and expected impact, 1-2 sentences>
-2. ...
-3. ...
-```
-
-Maximum ~40 lines for the summary.
-
----
-
-## Phase 3: Action plan (two files)
-
-After all datasets are analyzed, produce the action plan. Write **two files** at the test run root. Write the detailed version first, then derive the summary.
-
-### Detailed version: `{PIXIE_ROOT}/results/<test_id>/action-plan.md`
-
-This file is for **agent consumption** — it provides specific, implementable improvement items with full evidence trails, so a coding agent can pick up any item and execute it without additional context-gathering.
-
-**Writing principles:**
-
-- **Each item must be self-contained.** A coding agent reading just one priority item should have enough context (evidence references, file paths, expected changes) to implement it.
-- **Trace every item back to evidence.** Each priority must reference: which hypothesis (from which dataset analysis), which entries/evaluators provided the evidence, and what the specific data showed.
-- **Be concrete about "How".** Don't say "improve the prompt" — say "In `scrapegraphai/prompts/generate_answer.py` line 45, add instruction: '...'". The more specific, the more actionable.
-- **Do not include speculative items.** Every item must have validated evidence. If an item is based on an unvalidated hypothesis, either validate it first or exclude it.
-
-**Structure:**
-
-```markdown
-# Action Plan (Detailed)
-
-## Summary
-
-- X datasets analyzed, Y total entries, Z% overall pass rate
-- [1-2 sentence high-level assessment]
-
-## Priority 1: [Most impactful improvement]
-
-- **What**: [specific change to make]
-- **Why**: [which hypothesis from which dataset analysis, with entry/evaluator references]
-- **Evidence**: [specific scores, output excerpts, trace data that support this]
-- **Expected impact**: [which entries/evaluators this will improve, and predicted score change]
-- **How**: [concrete implementation steps with file paths and line numbers]
-- **Verification**: [how to verify the fix worked — which entries to re-run, what scores to expect]
-
-## Priority 2: ...
-
-...
-```
-
-### Summary version: `{PIXIE_ROOT}/results/<test_id>/action-plan-summary.md`
-
-This file is for **human review** — a prioritized list of improvements that a human can understand and approve in under 2 minutes.
-
-**Template:**
-
-```markdown
-# Action Plan — Summary
-
-**Overall**: <X entries, Y% pass rate. 1-sentence assessment.>
-
-## Actions (priority order)
-
-1. **<Action title>**: <What to change and why, 2-3 sentences. Expected impact.>
-2. **<Action title>**: <What to change and why, 2-3 sentences. Expected impact.>
-3. ...
-```
-
-Maximum ~30 lines for the summary.
-
-**Prioritization criteria**:
-
-- Systemic issues (affecting multiple entries/datasets) before isolated ones
-- Issues with clear, validated evidence before speculative ones
-- Application quality gaps before evaluator refinements before test case additions
-- Quick fixes before large refactors
-
-The action plan should have 3–5 items. Each must trace back to a validated hypothesis from Phase 2. Do not include items that are speculative or lack evidence.
-
----
-
-## Process summary
-
-1. **Phase 1** (per entry): Read data → grade pending evaluations → update `evaluations.jsonl`
-2. **Phase 2** (per dataset): Aggregate → form 3 hypotheses → validate → write `dataset-{idx}/analysis.md` + `dataset-{idx}/analysis-summary.md`
-3. **Phase 3** (per test run): Synthesize → prioritize → write `action-plan.md` + `action-plan-summary.md`
-
-Process entries within a dataset concurrently (using subagents if available). Process phases sequentially — Phase 2 depends on Phase 1 outputs, Phase 3 depends on Phase 2 outputs.
-
----
-
-## Final verification
-
-Before you end your turn, run the Step 6 verifier script that ships beside `setup.sh` in this skill's `resources/` directory against the exact test run directory you analyzed.
-
-Example shape:
-
-```bash
-python /path/to/eval-driven-dev/resources/verify_step6_completion.py pixie_qa/results/<test_id>
-```
-
-If the verifier reports any error, keep working. Step 6 is not complete until the verifier passes.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/eval-driven-dev/references/evaluators.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/eval-driven-dev/references/evaluators.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/eval-driven-dev/references/evaluators.md
-- **SHA256_FINGERPRINT**: `0f4b9792fbc069ffc3dc27b513f1c671570eaac84ba42373b71caccb9e8e6b37`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.936318+00:00
----
-
-# Built-in Evaluators
-
-> Auto-generated from pixie source code docstrings.
-> Do not edit by hand — run `uv run python scripts/generate_skill_docs.py`.
-
-Autoevals adapters — pre-made evaluators wrapping `autoevals` scorers.
-
-This module provides :class:`AutoevalsAdapter`, which bridges the
-autoevals `Scorer` interface to pixie's `Evaluator` protocol, and
-a set of factory functions for common evaluation tasks.
-
-Public API (all are also re-exported from `pixie.evals`):
-
-**Core adapter:** - :class:`AutoevalsAdapter` — generic wrapper for any autoevals `Scorer`.
-
-**Heuristic scorers (no LLM required):** - :func:`LevenshteinMatch` — edit-distance string similarity. - :func:`ExactMatch` — exact value comparison. - :func:`NumericDiff` — normalised numeric difference. - :func:`JSONDiff` — structural JSON comparison. - :func:`ValidJSON` — JSON syntax / schema validation. - :func:`ListContains` — overlap between two string lists.
-
-**Embedding scorer:** - :func:`EmbeddingSimilarity` — cosine similarity via embeddings.
-
-**LLM-as-judge scorers:** - :func:`Factuality`, :func:`ClosedQA`, :func:`Battle`,
-:func:`Humor`, :func:`Security`, :func:`Sql`,
-:func:`Summary`, :func:`Translation`, :func:`Possible`.
-
-**Moderation:** - :func:`Moderation` — OpenAI content-moderation check.
-
-**RAGAS metrics:** - :func:`ContextRelevancy`, :func:`Faithfulness`,
-:func:`AnswerRelevancy`, :func:`AnswerCorrectness`.
-
-## Evaluator Selection Guide
-
-Choose evaluators based on the **output type** and eval criteria:
-
-| Output type                                  | Evaluator category                                          | Examples                               |
-| -------------------------------------------- | ----------------------------------------------------------- | -------------------------------------- |
-| Deterministic (labels, yes/no, fixed-format) | Heuristic: `ExactMatch`, `JSONDiff`, `ValidJSON`            | Label classification, JSON extraction  |
-| Open-ended text with a reference answer      | LLM-as-judge: `Factuality`, `ClosedQA`, `AnswerCorrectness` | Chatbot responses, QA, summaries       |
-| Text with expected context/grounding         | RAG: `Faithfulness`, `ContextRelevancy`                     | RAG pipelines                          |
-| Text with style/format requirements          | Custom via `create_llm_evaluator`                           | Voice-friendly responses, tone checks  |
-| Multi-aspect quality                         | Multiple evaluators combined                                | Factuality + relevance + tone          |
-| Trace-dependent quality (tool use, routing)  | Agent evaluator via `create_agent_evaluator`                | Tool correctness, multi-step reasoning |
-
-Critical rules:
-
-- For open-ended LLM text, **never** use `ExactMatch` — LLM outputs are
-  non-deterministic.
-- `AnswerRelevancy` is **RAG-only** — requires `context` in the trace.
-  Returns 0.0 without it. For general relevance, use `create_llm_evaluator`.
-- Do NOT use comparison evaluators (`Factuality`, `ClosedQA`,
-  `ExactMatch`) on items without `expected_output` — they produce
-  meaningless scores.
-
----
-
-## Evaluator Reference
-
-### `AnswerCorrectness`
-
-```python
-AnswerCorrectness(*, client: 'Any' = None) -> 'AutoevalsAdapter'
-```
-
-Answer correctness evaluator (RAGAS).
-
-Judges whether `eval_output` is correct compared to
-`expected_output`, combining factual similarity and semantic
-similarity.
-
-**When to use**: QA scenarios in RAG pipelines where you have a
-reference answer and want a comprehensive correctness score.
-
-**Requires `expected_output`**: Yes.
-**Requires `eval_metadata["context"]`**: Optional (improves accuracy).
-
-Args:
-client: OpenAI client instance.
-
-### `AnswerRelevancy`
-
-```python
-AnswerRelevancy(*, client: 'Any' = None) -> 'AutoevalsAdapter'
-```
-
-Answer relevancy evaluator (RAGAS).
-
-Judges whether `eval_output` directly addresses the question in
-`eval_input`.
-
-**When to use**: RAG pipelines only — requires `context` in the
-trace. Returns 0.0 without it. For general (non-RAG) response
-relevance, use `create_llm_evaluator` with a custom prompt instead.
-
-**Requires `expected_output`**: No.
-**Requires `eval_metadata["context"]`**: Yes — **RAG pipelines only**.
-
-Args:
-client: OpenAI client instance.
-
-### `Battle`
-
-```python
-Battle(*, model: 'str | None' = None, client: 'Any' = None) -> 'AutoevalsAdapter'
-```
-
-Head-to-head comparison evaluator (LLM-as-judge).
-
-Uses an LLM to compare `eval_output` against `expected_output`
-and determine which is better given the instructions in `eval_input`.
-
-**When to use**: A/B testing scenarios, comparing model outputs,
-or ranking alternative responses.
-
-**Requires `expected_output`**: Yes.
-
-Args:
-model: LLM model name.
-client: OpenAI client instance.
-
-### `ClosedQA`
-
-```python
-ClosedQA(*, model: 'str | None' = None, client: 'Any' = None) -> 'AutoevalsAdapter'
-```
-
-Closed-book question-answering evaluator (LLM-as-judge).
-
-Uses an LLM to judge whether `eval_output` correctly answers the
-question in `eval_input` compared to `expected_output`. Optionally
-forwards `eval_metadata["criteria"]` for custom grading criteria.
-
-**When to use**: QA scenarios where the answer should match a reference —
-e.g. customer support answers, knowledge-base queries.
-
-**Requires `expected_output`**: Yes — do NOT use on items without
-`expected_output`; produces meaningless scores.
-
-Args:
-model: LLM model name.
-client: OpenAI client instance.
-
-### `ContextRelevancy`
-
-```python
-ContextRelevancy(*, client: 'Any' = None) -> 'AutoevalsAdapter'
-```
-
-Context relevancy evaluator (RAGAS).
-
-Judges whether the retrieved context is relevant to the query.
-Forwards `eval_metadata["context"]` to the underlying scorer.
-
-**When to use**: RAG pipelines — evaluating retrieval quality.
-
-**Requires `expected_output`**: Yes.
-**Requires `eval_metadata["context"]`**: Yes (RAG pipelines only).
-
-Args:
-client: OpenAI client instance.
-
-### `EmbeddingSimilarity`
-
-```python
-EmbeddingSimilarity(*, prefix: 'str | None' = None, model: 'str | None' = None, client: 'Any' = None) -> 'AutoevalsAdapter'
-```
-
-Embedding-based semantic similarity evaluator.
-
-Computes cosine similarity between embedding vectors of `eval_output`
-and `expected_output`.
-
-**When to use**: Comparing semantic meaning of two texts when exact
-wording doesn't matter. More robust than Levenshtein for paraphrased
-content but less nuanced than LLM-as-judge evaluators.
-
-**Requires `expected_output`**: Yes.
-
-Args:
-prefix: Optional text to prepend for domain context.
-model: Embedding model name.
-client: OpenAI client instance.
-
-### `ExactMatch`
-
-```python
-ExactMatch() -> 'AutoevalsAdapter'
-```
-
-Exact value comparison evaluator.
-
-Returns 1.0 if `eval_output` exactly equals `expected_output`,
-0.0 otherwise.
-
-**When to use**: Deterministic, structured outputs (classification labels,
-yes/no answers, fixed-format strings). **Never** use for open-ended LLM
-text — LLM outputs are non-deterministic, so exact match will almost always
-fail.
-
-**Requires `expected_output`**: Yes.
-
-### `Factuality`
-
-```python
-Factuality(*, model: 'str | None' = None, client: 'Any' = None) -> 'AutoevalsAdapter'
-```
-
-Factual accuracy evaluator (LLM-as-judge).
-
-Uses an LLM to judge whether `eval_output` is factually consistent
-with `expected_output` given the `eval_input` context.
-
-**When to use**: Open-ended text where factual correctness matters
-(chatbot responses, QA answers, summaries). Preferred over
-`ExactMatch` for LLM-generated text.
-
-**Requires `expected_output`**: Yes — do NOT use on items without
-`expected_output`; produces meaningless scores.
-
-Args:
-model: LLM model name.
-client: OpenAI client instance.
-
-### `Faithfulness`
-
-```python
-Faithfulness(*, client: 'Any' = None) -> 'AutoevalsAdapter'
-```
-
-Faithfulness evaluator (RAGAS).
-
-Judges whether `eval_output` is faithful to (i.e. supported by)
-the provided context. Forwards `eval_metadata["context"]`.
-
-**When to use**: RAG pipelines — ensuring the answer doesn't
-hallucinate beyond what the retrieved context supports.
-
-**Requires `expected_output`**: No.
-**Requires `eval_metadata["context"]`**: Yes (RAG pipelines only).
-
-Args:
-client: OpenAI client instance.
-
-### `Humor`
-
-```python
-Humor(*, model: 'str | None' = None, client: 'Any' = None) -> 'AutoevalsAdapter'
-```
-
-Humor quality evaluator (LLM-as-judge).
-
-Uses an LLM to judge the humor quality of `eval_output` against
-`expected_output`.
-
-**When to use**: Evaluating humor in creative writing, chatbot
-personality, or entertainment applications.
-
-**Requires `expected_output`**: Yes.
-
-Args:
-model: LLM model name.
-client: OpenAI client instance.
-
-### `JSONDiff`
-
-```python
-JSONDiff(*, string_scorer: 'Any' = None) -> 'AutoevalsAdapter'
-```
-
-Structural JSON comparison evaluator.
-
-Recursively compares two JSON structures and produces a similarity
-score. Handles nested objects, arrays, and mixed types.
-
-**When to use**: Structured JSON outputs where field-level comparison
-is needed (e.g. extracted data, API response schemas, tool call arguments).
-
-**Requires `expected_output`**: Yes.
-
-Args:
-string_scorer: Optional pairwise scorer for string fields.
-
-### `LevenshteinMatch`
-
-```python
-LevenshteinMatch() -> 'AutoevalsAdapter'
-```
-
-Edit-distance string similarity evaluator.
-
-Computes a normalised Levenshtein distance between `eval_output` and
-`expected_output`. Returns 1.0 for identical strings and decreasing
-scores as edit distance grows.
-
-**When to use**: Deterministic or near-deterministic outputs where small
-textual variations are acceptable (e.g. formatting differences, minor
-spelling). Not suitable for open-ended LLM text — use an LLM-as-judge
-evaluator instead.
-
-**Requires `expected_output`**: Yes.
-
-### `ListContains`
-
-```python
-ListContains(*, pairwise_scorer: 'Any' = None, allow_extra_entities: 'bool' = False) -> 'AutoevalsAdapter'
-```
-
-List overlap evaluator.
-
-Checks whether `eval_output` contains all items from
-`expected_output`. Scores based on overlap ratio.
-
-**When to use**: Outputs that produce a list of items where completeness
-matters (e.g. extracted entities, search results, recommendations).
-
-**Requires `expected_output`**: Yes.
-
-Args:
-pairwise_scorer: Optional scorer for pairwise element comparison.
-allow_extra_entities: If True, extra items in output are not penalised.
-
-### `Moderation`
-
-```python
-Moderation(*, threshold: 'float | None' = None, client: 'Any' = None) -> 'AutoevalsAdapter'
-```
-
-Content moderation evaluator.
-
-Uses the OpenAI moderation API to check `eval_output` for unsafe
-content (hate speech, violence, self-harm, etc.).
-
-**When to use**: Any application where output safety is a concern —
-chatbots, content generation, user-facing AI.
-
-**Requires `expected_output`**: No.
-
-Args:
-threshold: Custom flagging threshold.
-client: OpenAI client instance.
-
-### `NumericDiff`
-
-```python
-NumericDiff() -> 'AutoevalsAdapter'
-```
-
-Normalised numeric difference evaluator.
-
-Computes a normalised numeric distance between `eval_output` and
-`expected_output`. Returns 1.0 for identical numbers and decreasing
-scores as the difference grows.
-
-**When to use**: Numeric outputs where approximate equality is acceptable
-(e.g. price calculations, scores, measurements).
-
-**Requires `expected_output`**: Yes.
-
-### `Possible`
-
-```python
-Possible(*, model: 'str | None' = None, client: 'Any' = None) -> 'AutoevalsAdapter'
-```
-
-Feasibility / plausibility evaluator (LLM-as-judge).
-
-Uses an LLM to judge whether `eval_output` is a plausible or
-feasible response.
-
-**When to use**: General-purpose quality check when you want to
-verify outputs are reasonable without a specific reference answer.
-
-**Requires `expected_output`**: No.
-
-Args:
-model: LLM model name.
-client: OpenAI client instance.
-
-### `Security`
-
-```python
-Security(*, model: 'str | None' = None, client: 'Any' = None) -> 'AutoevalsAdapter'
-```
-
-Security vulnerability evaluator (LLM-as-judge).
-
-Uses an LLM to check `eval_output` for security vulnerabilities
-based on the instructions in `eval_input`.
-
-**When to use**: Code generation, SQL output, or any scenario
-where output must be checked for injection or vulnerability risks.
-
-**Requires `expected_output`**: No.
-
-Args:
-model: LLM model name.
-client: OpenAI client instance.
-
-### `Sql`
-
-```python
-Sql(*, model: 'str | None' = None, client: 'Any' = None) -> 'AutoevalsAdapter'
-```
-
-SQL equivalence evaluator (LLM-as-judge).
-
-Uses an LLM to judge whether `eval_output` SQL is semantically
-equivalent to `expected_output` SQL.
-
-**When to use**: Text-to-SQL applications where the generated SQL
-should be functionally equivalent to a reference query.
-
-**Requires `expected_output`**: Yes.
-
-Args:
-model: LLM model name.
-client: OpenAI client instance.
-
-### `Summary`
-
-```python
-Summary(*, model: 'str | None' = None, client: 'Any' = None) -> 'AutoevalsAdapter'
-```
-
-Summarisation quality evaluator (LLM-as-judge).
-
-Uses an LLM to judge the quality of `eval_output` as a summary
-compared to the reference summary in `expected_output`.
-
-**When to use**: Summarisation tasks where the output must capture
-key information from the source material.
-
-**Requires `expected_output`**: Yes.
-
-Args:
-model: LLM model name.
-client: OpenAI client instance.
-
-### `Translation`
-
-```python
-Translation(*, language: 'str | None' = None, model: 'str | None' = None, client: 'Any' = None) -> 'AutoevalsAdapter'
-```
-
-Translation quality evaluator (LLM-as-judge).
-
-Uses an LLM to judge the translation quality of `eval_output`
-compared to `expected_output` in the target language.
-
-**When to use**: Machine translation or multilingual output scenarios.
-
-**Requires `expected_output`**: Yes.
-
-Args:
-language: Target language (e.g. `"Spanish"`).
-model: LLM model name.
-client: OpenAI client instance.
-
-### `ValidJSON`
-
-```python
-ValidJSON(*, schema: 'Any' = None) -> 'AutoevalsAdapter'
-```
-
-JSON syntax and schema validation evaluator.
-
-Returns 1.0 if `eval_output` is valid JSON (and optionally matches
-the provided schema), 0.0 otherwise.
-
-**When to use**: Outputs that must be valid JSON — optionally conforming
-to a specific schema (e.g. tool call responses, structured extraction).
-
-**Requires `expected_output`**: No.
-
-Args:
-schema: Optional JSON Schema to validate against.
-
----
-
-## Custom Evaluators: `create_llm_evaluator`
-
-Factory for custom LLM-as-judge evaluators from prompt templates.
-
-Usage::
-
-    from pixie import create_llm_evaluator
-
-    concise_voice_style = create_llm_evaluator(
-        name="ConciseVoiceStyle",
-        prompt_template="""
-        You are evaluating whether a voice agent response is concise and
-        phone-friendly.
-
-        User said: {eval_input}
-        Agent responded: {eval_output}
-        Expected behavior: {expectation}
-
-        Score 1.0 if the response is concise (under 3 sentences), directly
-        addresses the question, and uses conversational language suitable for
-        a phone call. Score 0.0 if it's verbose, off-topic, or uses
-        written-style formatting.
-        """,
-    )
-
-### `create_llm_evaluator`
-
-```python
-create_llm_evaluator(name: 'str', prompt_template: 'str', *, model: 'str' = 'gpt-4o-mini', client: 'Any | None' = None) -> '_LLMEvaluator'
-```
-
-Create a custom LLM-as-judge evaluator from a prompt template.
-
-The template may reference these variables (populated from the
-:class:`~pixie.storage.evaluable.Evaluable` fields):
-
-- `{eval_input}` — the evaluable's input data. Single-item lists expand
-  to that item's value; multi-item lists expand to a JSON dict of
-  `name → value` pairs.
-- `{eval_output}` — the evaluable's output data (same rule as
-  `eval_input`).
-- `{expectation}` — the evaluable's expected output
-
-Args:
-name: Display name for the evaluator (shown in scorecard).
-prompt_template: A string template with `{eval_input}`,
-`{eval_output}`, and/or `{expectation}` placeholders.
-model: OpenAI model name (default: `gpt-4o-mini`).
-client: Optional pre-configured OpenAI client instance.
-
-Returns:
-An evaluator callable satisfying the `Evaluator` protocol.
-
-Raises:
-ValueError: If the template uses nested field access like
-`{eval_input[key]}` (only top-level placeholders are supported).
-
-### `create_agent_evaluator`
-
-```python
-create_agent_evaluator(name: 'str', criteria: 'str') -> '_AgentEvaluator'
-```
-
-Create an evaluator whose grading is deferred to a coding agent.
-
-During `pixie test`, agent evaluators are not scored automatically.
-Instead, they raise `AgentEvaluationPending` and record a
-`PendingEvaluation` with the evaluation criteria. The coding agent
-(guided by Step 6) reviews each entry's trace and output, then
-grades the pending evaluations.
-
-**When to use**: Quality dimensions that require holistic review of
-the LLM trace — tool call correctness, multi-step reasoning quality,
-routing decisions — where an automated LLM-as-judge prompt can't
-capture the nuance.
-
-**When NOT to use**: Simple text quality checks (use
-`create_llm_evaluator` instead), deterministic checks (use heuristic
-evaluators), or any criterion that can be scored from input + output
-alone without trace context.
-
-Args:
-name: Display name for the evaluator (shown in scorecard as ⏳ pending).
-criteria: What to evaluate — the grading instructions the agent
-will follow when reviewing results. Be specific and actionable.
-
-Returns:
-An evaluator callable satisfying the `Evaluator` protocol. Its
-`__call__` raises `AgentEvaluationPending` instead of returning an
-`Evaluation`.
-
-Example:
-
-```python
-from pixie import create_agent_evaluator
-
-ResponseQuality = create_agent_evaluator(
-    name="ResponseQuality",
-    criteria="The response directly addresses the user's question with "
-             "accurate, well-structured information. No hallucinations "
-             "or off-topic content.",
-)
-
-ToolUsageCorrectness = create_agent_evaluator(
-    name="ToolUsageCorrectness",
-    criteria="The app called the correct tools in the right order based "
-             "on the user's intent. No unnecessary or missed tool calls.",
-)
-```
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/eval-driven-dev/references/runnable-examples/cli-app.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/eval-driven-dev/references/runnable-examples/cli-app.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/eval-driven-dev/references/runnable-examples/cli-app.md
-- **SHA256_FINGERPRINT**: `7189aa51072b79bb3933740a8cca667a6608edb53b2c28863137972ff15479ca`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.850385+00:00
----
-
-# Runnable Example: CLI Application
-
-**When the app is invoked from the command line** (e.g., `python -m myapp`, a CLI tool with argparse/click).
-
-**Approach**: Use `asyncio.create_subprocess_exec` to invoke the CLI and capture output.
-
-```python
-# pixie_qa/run_app.py
-import asyncio
-import sys
-
-from pydantic import BaseModel
-import pixie
-
-class AppArgs(BaseModel):
-    query: str
-
-class AppRunnable(pixie.Runnable[AppArgs]):
-    """Drives a CLI application via subprocess."""
-
-    @classmethod
-    def create(cls) -> "AppRunnable":
-        return cls()
-
-    async def run(self, args: AppArgs) -> None:
-        proc = await asyncio.create_subprocess_exec(
-            sys.executable, "-m", "myapp", "--query", args.query,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-        )
-        stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=120)
-        if proc.returncode != 0:
-            raise RuntimeError(f"App failed (exit {proc.returncode}): {stderr.decode()}")
-```
-
-## When the CLI needs patched dependencies
-
-If the CLI reads from external services, create a wrapper entry point that patches dependencies before running the real CLI:
-
-```python
-# pixie_qa/patched_app.py
-"""Entry point that patches external deps before running the real CLI."""
-import myapp.config as config
-config.redis_url = "mock://localhost"
-
-from myapp.main import main
-main()
-```
-
-Then point your Runnable at the wrapper:
-
-```python
-async def run(self, args: AppArgs) -> None:
-    proc = await asyncio.create_subprocess_exec(
-        sys.executable, "-m", "pixie_qa.patched_app", "--query", args.query,
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE,
-    )
-    stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=120)
-```
-
-**Note**: For CLI apps, `wrap(purpose="input")` injection only works when the app runs in the same process. If using subprocess, you may need to pass test data via environment variables or config files instead.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/eval-driven-dev/references/runnable-examples/fastapi-web-server.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/eval-driven-dev/references/runnable-examples/fastapi-web-server.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/eval-driven-dev/references/runnable-examples/fastapi-web-server.md
-- **SHA256_FINGERPRINT**: `45c0871453403f2b6a69ee7f62c2b56ae7551750d4e7874d5ca061b0eb1430f6`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.939139+00:00
----
-
-# Runnable Example: FastAPI / Web Server
-
-**When the app is a web server** (FastAPI, Flask, Starlette) and you need to exercise the full HTTP request pipeline.
-
-**Approach**: Use `httpx.AsyncClient` with `ASGITransport` to run the ASGI app in-process. This is the fastest and most reliable approach — no subprocess, no port management.
-
-```python
-# pixie_qa/run_app.py
-import httpx
-from pydantic import BaseModel
-import pixie
-
-class AppArgs(BaseModel):
-    user_message: str
-
-class AppRunnable(pixie.Runnable[AppArgs]):
-    """Drives a FastAPI app via in-process ASGI transport."""
-
-    _client: httpx.AsyncClient
-
-    @classmethod
-    def create(cls) -> "AppRunnable":
-        return cls()
-
-    async def setup(self) -> None:
-        from myapp.main import app  # your FastAPI/Starlette app instance
-
-        transport = httpx.ASGITransport(app=app)
-        self._client = httpx.AsyncClient(transport=transport, base_url="http://test")
-
-    async def run(self, args: AppArgs) -> None:
-        await self._client.post("/chat", json={"message": args.user_message})
-
-    async def teardown(self) -> None:
-        await self._client.aclose()
-```
-
-## ASGITransport skips lifespan events
-
-`httpx.ASGITransport` does **not** trigger ASGI lifespan events (`startup` / `shutdown`). If the app initializes resources in its lifespan (database connections, caches, service clients), you must replicate that initialization manually in `setup()`:
-
-```python
-async def setup(self) -> None:
-    # Manually replicate what the app's lifespan does
-    from myapp.db import get_connection, init_db, seed_data
-    import myapp.main as app_module
-
-    conn = get_connection()
-    init_db(conn)
-    seed_data(conn)
-    app_module.db_conn = conn  # set the module-level global the app expects
-
-    transport = httpx.ASGITransport(app=app_module.app)
-    self._client = httpx.AsyncClient(transport=transport, base_url="http://test")
-
-async def teardown(self) -> None:
-    await self._client.aclose()
-    # Clean up the manually-initialized resources
-    import myapp.main as app_module
-    if hasattr(app_module, "db_conn") and app_module.db_conn:
-        app_module.db_conn.close()
-```
-
-## Concurrency with shared mutable state
-
-If the app uses shared mutable state (in-memory SQLite, file-based DB, global caches), add a semaphore to serialise access:
-
-```python
-import asyncio
-
-class AppRunnable(pixie.Runnable[AppArgs]):
-    _client: httpx.AsyncClient
-    _sem: asyncio.Semaphore
-
-    @classmethod
-    def create(cls) -> "AppRunnable":
-        inst = cls()
-        inst._sem = asyncio.Semaphore(1)
-        return inst
-
-    async def setup(self) -> None:
-        from myapp.main import app
-        transport = httpx.ASGITransport(app=app)
-        self._client = httpx.AsyncClient(transport=transport, base_url="http://test")
-
-    async def run(self, args: AppArgs) -> None:
-        async with self._sem:
-            await self._client.post("/chat", json={"message": args.user_message})
-
-    async def teardown(self) -> None:
-        await self._client.aclose()
-```
-
-Only use the semaphore when needed — if the app uses per-session state keyed by unique IDs (call_sid, session_id), concurrent calls are naturally isolated and no lock is needed.
-
-## Alternative: External server with httpx
-
-When the app can't be imported directly (complex startup, `uvicorn.run()` in `__main__`), start it as a subprocess and hit it with HTTP:
-
-```python
-class AppRunnable(pixie.Runnable[AppArgs]):
-    _client: httpx.AsyncClient
-
-    @classmethod
-    def create(cls) -> "AppRunnable":
-        return cls()
-
-    async def setup(self) -> None:
-        # Assumes the server is already running (started via run-with-timeout.sh)
-        self._client = httpx.AsyncClient(base_url="http://localhost:8000")
-
-    async def run(self, args: AppArgs) -> None:
-        await self._client.post("/chat", json={"message": args.user_message})
-
-    async def teardown(self) -> None:
-        await self._client.aclose()
-```
-
-Start the server before running `pixie trace` or `pixie test`:
-
-```bash
-bash resources/run-with-timeout.sh 120 uv run python -m myapp.server
-sleep 3  # wait for readiness
-```
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/eval-driven-dev/references/runnable-examples/standalone-function.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/eval-driven-dev/references/runnable-examples/standalone-function.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/eval-driven-dev/references/runnable-examples/standalone-function.md
-- **SHA256_FINGERPRINT**: `58f456ef7993026af5c6d616db1898160867f0f9bee1b07545e5e72e5c41ad39`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.958011+00:00
----
-
-# Runnable Example: Standalone Function (No Server)
-
-**When the app is a plain Python function or module** — no web framework, no server, no infrastructure.
-
-**Approach**: Import and call the function directly from `run()`. This is the simplest case.
-
-```python
-# pixie_qa/run_app.py
-from pydantic import BaseModel
-import pixie
-
-class AppArgs(BaseModel):
-    question: str
-
-class AppRunnable(pixie.Runnable[AppArgs]):
-    """Drives a standalone function for tracing and evaluation."""
-
-    @classmethod
-    def create(cls) -> "AppRunnable":
-        return cls()
-
-    async def run(self, args: AppArgs) -> None:
-        from myapp.agent import answer_question
-        await answer_question(args.question)
-```
-
-If the function is synchronous, wrap it with `asyncio.to_thread`:
-
-```python
-import asyncio
-
-async def run(self, args: AppArgs) -> None:
-    from myapp.agent import answer_question
-    await asyncio.to_thread(answer_question, args.question)
-```
-
-If the function depends on an external service (e.g., a vector store), the `wrap(purpose="input")` calls you added in Step 2a handle it automatically — the registry injects test data in eval mode.
-
-### When to use `setup()` / `teardown()`
-
-Most standalone functions don't need lifecycle methods. Use them only when the function requires a shared resource (e.g., a pre-loaded embedding model, a database connection):
-
-```python
-class AppRunnable(pixie.Runnable[AppArgs]):
-    _model: SomeModel
-
-    @classmethod
-    def create(cls) -> "AppRunnable":
-        return cls()
-
-    async def setup(self) -> None:
-        from myapp.models import load_model
-        self._model = load_model()
-
-    async def run(self, args: AppArgs) -> None:
-        from myapp.agent import answer_question
-        await answer_question(args.question, model=self._model)
-```
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/eval-driven-dev/references/testing-api.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/eval-driven-dev/references/testing-api.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/eval-driven-dev/references/testing-api.md
-- **SHA256_FINGERPRINT**: `8ff719243f80adbec76208fdf8567e37e210c4e41980a50275970a97e2b39368`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:27.079898+00:00
----
-
-# Testing API Reference
-
-> Auto-generated from pixie source code docstrings.
-> Do not edit by hand — run `uv run python scripts/generate_skill_docs.py`.
-
-pixie.evals — evaluation harness for LLM applications.
-
-Public API: - `Evaluation` — result dataclass for a single evaluator run - `Evaluator` — protocol for evaluation callables - `evaluate` — run one evaluator against one evaluable - `run_and_evaluate` — evaluate spans from a MemoryTraceHandler - `assert_pass` — batch evaluation with pass/fail criteria - `assert_dataset_pass` — load a dataset and run assert_pass - `EvalAssertionError` — raised when assert_pass fails - `capture_traces` — context manager for in-memory trace capture - `MemoryTraceHandler` — InstrumentationHandler that collects spans - `ScoreThreshold` — configurable pass criteria - `last_llm_call` / `root` — trace-to-evaluable helpers - `DatasetEntryResult` — evaluation results for a single dataset entry - `DatasetScorecard` — per-dataset scorecard with non-uniform evaluators - `generate_dataset_scorecard_html` — render a scorecard as HTML - `save_dataset_scorecard` — write scorecard HTML to disk
-
-Pre-made evaluators (autoevals adapters): - `AutoevalsAdapter` — generic wrapper for any autoevals `Scorer` - `LevenshteinMatch` — edit-distance string similarity - `ExactMatch` — exact value comparison - `NumericDiff` — normalised numeric difference - `JSONDiff` — structural JSON comparison - `ValidJSON` — JSON syntax / schema validation - `ListContains` — list overlap - `EmbeddingSimilarity` — embedding cosine similarity - `Factuality` — LLM factual accuracy check - `ClosedQA` — closed-book QA evaluation - `Battle` — head-to-head comparison - `Humor` — humor detection - `Security` — security vulnerability check - `Sql` — SQL equivalence - `Summary` — summarisation quality - `Translation` — translation quality - `Possible` — feasibility check - `Moderation` — content moderation - `ContextRelevancy` — RAGAS context relevancy - `Faithfulness` — RAGAS faithfulness - `AnswerRelevancy` — RAGAS answer relevancy - `AnswerCorrectness` — RAGAS answer correctness
-
-## Dataset JSON Format
-
-The dataset is a JSON object with these top-level fields:
-
-```json
-{
-  "name": "customer-faq",
-  "runnable": "pixie_qa/run_app.py:AppRunnable",
-  "evaluators": ["Factuality"],
-  "entries": [
-    {
-      "input_data": { "question": "Hello" },
-      "description": "Basic greeting",
-      "eval_input": [{ "name": "input", "value": "Hello" }],
-      "expectation": "A friendly greeting that offers to help",
-      "evaluators": ["...", "ClosedQA"]
-    }
-  ]
-}
-```
-
-### Entry structure
-
-All fields are top-level on each entry (flat structure — no nesting):
-
-```
-entry:
-  ├── input_data    (required) — args for Runnable.run()
-  ├── eval_input      (optional) — list of {"name": ..., "value": ...} objects (default: [])
-  ├── description     (required) — human-readable label for the test case
-  ├── expectation     (optional) — reference for comparison-based evaluators
-  ├── eval_metadata   (optional) — extra per-entry data for custom evaluators
-  └── evaluators      (optional) — evaluator names for THIS entry
-```
-
-### Field reference
-
-- `runnable` (required): `filepath:ClassName` reference to the `Runnable`
-  subclass that drives the app during evaluation.
-- `evaluators` (dataset-level, optional): Default evaluator names — applied to
-  every entry that does not declare its own `evaluators`.
-- `entries[].input_data` (required): Kwargs passed to `Runnable.run()` as a
-  Pydantic model. Keys must match the fields of the Pydantic model used in
-  `run(args: T)`.
-- `entries[].description` (required): Human-readable label for the test case.
-- `entries[].eval_input` (optional, default `[]`): List of `{"name": ..., "value": ...}`
-  objects. Used to populate the wrap input registry — `wrap(purpose="input")`
-  calls in the app return registry values keyed by `name`. The runner
-  automatically prepends `input_data` when building the `Evaluable`.
-- `entries[].expectation` (optional): Concise expectation description
-  for comparison-based evaluators. Should describe what a correct output looks
-  like, **not** copy the verbatim output. Use `pixie format` on the trace to
-  see the real output shape, then write a shorter description.
-- `entries[].eval_metadata` (optional): Extra per-entry data for custom
-  evaluators — e.g., expected tool names, boolean flags, thresholds. Accessed in
-  evaluators as `evaluable.eval_metadata`.
-- `entries[].evaluators` (optional): Row-level evaluator override. Rules:
-  - Omit → entry inherits dataset-level `evaluators`.
-  - `["...", "ClosedQA"]` → dataset defaults **plus** ClosedQA.
-  - `["OnlyThis"]` (no `"..."`) → **only** OnlyThis, no defaults.
-
-## Evaluator Name Resolution
-
-In dataset JSON, evaluator names are resolved as follows:
-
-- **Built-in names** (bare names like `"Factuality"`, `"ExactMatch"`) are
-  resolved to `pixie.{Name}` automatically.
-- **Custom evaluators** use `filepath:callable_name` format
-  (e.g. `"pixie_qa/evaluators.py:my_evaluator"`).
-- Custom evaluator references point to module-level callables — classes
-  (instantiated automatically), factory functions (called if zero-arg),
-  evaluator functions (used as-is), or pre-instantiated callables (e.g.
-  `create_llm_evaluator` results — used as-is).
-
-## CLI Commands
-
-| Command                                     | Description                           |
-| ------------------------------------------- | ------------------------------------- |
-| `pixie test [path] [-v] [--no-open]`        | Run eval tests on dataset files       |
-| `pixie dataset create <name>`               | Create a new empty dataset            |
-| `pixie dataset list`                        | List all datasets                     |
-| `pixie dataset save <name> [--select MODE]` | Save a span to a dataset              |
-| `pixie dataset validate [path]`             | Validate dataset JSON files           |
-| `pixie analyze <test_run_id>`               | Generate analysis and recommendations |
-
----
-
-## Types
-
-### `Evaluable`
-
-```python
-class Evaluable(TestCase):
-    eval_output: list[NamedData]      # wrap(purpose="output") + wrap(purpose="state") values
-    # Inherited from TestCase:
-    # eval_input: list[NamedData]     # from eval_input in dataset entry
-    # expectation: JsonValue | _Unset # from expectation in dataset entry
-    # eval_metadata: dict[str, JsonValue] | None  # from eval_metadata in dataset entry
-    # description: str | None
-```
-
-Data carrier for evaluators. Extends `TestCase` with actual output.
-
-- `eval_input` — `list[NamedData]` populated from the entry's `eval_input` field plus `input_data` (prepended by the runner). Always has at least one item.
-- `eval_output` — `list[NamedData]` containing ALL `wrap(purpose="output")` and `wrap(purpose="state")` values captured during the run. Each item has `.name` (str) and `.value` (JsonValue). Use `_get_output(evaluable, "name")` to look up by name.
-- `eval_metadata` — `dict[str, JsonValue] | None` from the entry's `eval_metadata` field
-- `expected_output` — expectation text from dataset (or `UNSET` if not provided)
-
-Attributes:
-eval_input: Named input data items (from dataset + input_data prepended by runner). Always non-empty.
-eval_output: Named output data items (from wrap calls during run).
-Each item has `.name` (str) and `.value` (JsonValue).
-Contains ALL `wrap(purpose="output")` and `wrap(purpose="state")` values.
-eval_metadata: Supplementary metadata (`None` when absent).
-expected_output: The expected/reference output for evaluation.
-Defaults to `UNSET` (not provided). May be explicitly
-set to `None` to indicate "there is no expected output".
-
-### How `wrap()` maps to `Evaluable` fields at test time
-
-When `pixie test` runs a dataset entry, `wrap()` calls in the app populate the `Evaluable` that evaluators receive:
-
-| `wrap()` call in app code                | Evaluable field   | Type              | How to access in evaluator                           |
-| ---------------------------------------- | ----------------- | ----------------- | ---------------------------------------------------- |
-| `wrap(data, purpose="input", name="X")`  | `eval_input`      | `list[NamedData]` | Pre-populated from `eval_input` in the dataset entry |
-| `wrap(data, purpose="output", name="X")` | `eval_output`     | `list[NamedData]` | `_get_output(evaluable, "X")` — see helper below     |
-| `wrap(data, purpose="state", name="X")`  | `eval_output`     | `list[NamedData]` | `_get_output(evaluable, "X")` — same list as output  |
-| (from dataset entry `expectation`)       | `expected_output` | `str \| None`     | `evaluable.expected_output`                          |
-| (from dataset entry `eval_metadata`)     | `eval_metadata`   | `dict \| None`    | `evaluable.eval_metadata`                            |
-
-**Key insight**: Both `purpose="output"` and `purpose="state"` wrap values end up in `eval_output` as `NamedData` items. There is no separate `captured_output` or `captured_state` dict. Use the helper function below to look up values by wrap name:
-
-```python
-def _get_output(evaluable: Evaluable, name: str) -> Any:
-    """Look up a wrap value by name from eval_output."""
-    for item in evaluable.eval_output:
-        if item.name == name:
-            return item.value
-    return None
-```
-
-**`eval_metadata`** is for passing extra per-entry data to evaluators that isn't an input data or output — e.g., expected tool names, boolean flags, thresholds. Defined as a top-level field on the entry, accessed as `evaluable.eval_metadata`.
-
-**Complete custom evaluator example** (tool call check + dataset entry):
-
-```python
-from pixie import Evaluation, Evaluable
-
-def _get_output(evaluable: Evaluable, name: str) -> Any:
-    """Look up a wrap value by name from eval_output."""
-    for item in evaluable.eval_output:
-        if item.name == name:
-            return item.value
-    return None
-
-def tool_call_check(evaluable: Evaluable, *, trace=None) -> Evaluation:
-    expected = evaluable.eval_metadata.get("expected_tool") if evaluable.eval_metadata else None
-    actual = _get_output(evaluable, "function_called")
-    if expected is None:
-        return Evaluation(score=1.0, reasoning="No expected_tool specified")
-    match = str(actual) == str(expected)
-    return Evaluation(
-        score=1.0 if match else 0.0,
-        reasoning=f"Expected {expected}, got {actual}",
-    )
-```
-
-Corresponding dataset entry:
-
-```json
-{
-  "input_data": { "user_message": "I want to end this call" },
-  "description": "User requests call end after failed verification",
-  "eval_input": [{ "name": "user_input", "value": "I want to end this call" }],
-  "expectation": "Agent should call endCall tool",
-  "eval_metadata": {
-    "expected_tool": "endCall",
-    "expected_call_ended": true
-  },
-  "evaluators": ["...", "pixie_qa/evaluators.py:tool_call_check"]
-}
-```
-
-### `Evaluation`
-
-```python
-Evaluation(score: 'float', reasoning: 'str', details: 'dict[str, Any]' = <factory>) -> None
-```
-
-The result of a single evaluator applied to a single test case.
-
-Attributes:
-score: Evaluation score between 0.0 and 1.0.
-reasoning: Human-readable explanation (required).
-details: Arbitrary JSON-serializable metadata.
-
-### `ScoreThreshold`
-
-```python
-ScoreThreshold(threshold: 'float' = 0.5, pct: 'float' = 1.0) -> None
-```
-
-Pass criteria: _pct_ fraction of inputs must score >= _threshold_ on all evaluators.
-
-Attributes:
-threshold: Minimum score an individual evaluation must reach.
-pct: Fraction of test-case inputs (0.0–1.0) that must pass.
-
-## Eval Functions
-
-### `pixie.run_and_evaluate`
-
-```python
-pixie.run_and_evaluate(evaluator: 'Callable[..., Any]', runnable: 'Callable[..., Any]', eval_input: 'Any', *, expected_output: 'Any' = <object object at 0x7788c2ad5c80>, from_trace: 'Callable[[list[ObservationNode]], Evaluable] | None' = None) -> 'Evaluation'
-```
-
-Run _runnable(eval_input)_ while capturing traces, then evaluate.
-
-Convenience wrapper combining `_run_and_capture` and `evaluate`.
-The runnable is called exactly once.
-
-Args:
-evaluator: An evaluator callable (sync or async).
-runnable: The application function to test.
-eval*input: The single input passed to \_runnable*.
-expected_output: Optional expected value merged into the
-evaluable.
-from_trace: Optional callable to select a specific span from
-the trace tree for evaluation.
-
-Returns:
-The `Evaluation` result.
-
-Raises:
-ValueError: If no spans were captured during execution.
-
-### `pixie.assert_pass`
-
-```python
-pixie.assert_pass(runnable: 'Callable[..., Any]', eval_inputs: 'list[Any]', evaluators: 'list[Callable[..., Any]]', *, evaluables: 'list[Evaluable] | None' = None, pass_criteria: 'Callable[[list[list[Evaluation]]], tuple[bool, str]] | None' = None, from_trace: 'Callable[[list[ObservationNode]], Evaluable] | None' = None) -> 'None'
-```
-
-Run evaluators against a runnable over multiple inputs.
-
-For each input, runs the runnable once via `_run_and_capture`,
-then evaluates with every evaluator concurrently via
-`asyncio.gather`.
-
-The results matrix has shape `[eval_inputs][evaluators]`.
-If the pass criteria are not met, raises :class:`EvalAssertionError`
-carrying the matrix.
-
-When `evaluables` is provided, behaviour depends on whether each
-item already has `eval_output` populated:
-
-- **eval_output is None** — the `runnable` is called via
-  `run_and_evaluate` to produce an output from traces, and
-  `expected_output` from the evaluable is merged into the result.
-- **eval_output is not None** — the evaluable is used directly
-  (the runnable is not called for that item).
-
-Args:
-runnable: The application function to test.
-eval*inputs: List of inputs, each passed to \_runnable*.
-evaluators: List of evaluator callables.
-evaluables: Optional list of `Evaluable` items, one per input.
-When provided, their `expected_output` is forwarded to
-`run_and_evaluate`. Must have the same length as
-_eval_inputs_.
-pass_criteria: Receives the results matrix, returns
-`(passed, message)`. Defaults to `ScoreThreshold()`.
-from_trace: Optional span selector forwarded to
-`run_and_evaluate`.
-
-Raises:
-EvalAssertionError: When pass criteria are not met.
-ValueError: When _evaluables_ length does not match _eval_inputs_.
-
-### `pixie.assert_dataset_pass`
-
-```python
-pixie.assert_dataset_pass(runnable: 'Callable[..., Any]', dataset_name: 'str', evaluators: 'list[Callable[..., Any]]', *, dataset_dir: 'str | None' = None, pass_criteria: 'Callable[[list[list[Evaluation]]], tuple[bool, str]] | None' = None, from_trace: 'Callable[[list[ObservationNode]], Evaluable] | None' = None) -> 'None'
-```
-
-Load a dataset by name, then run `assert_pass` with its items.
-
-This is a convenience wrapper that:
-
-1. Loads the dataset from the `DatasetStore`.
-2. Extracts `eval_input` from each item as the runnable inputs.
-3. Uses the full `Evaluable` items (which carry `expected_output`)
-   as the evaluables.
-4. Delegates to `assert_pass`.
-
-Args:
-runnable: The application function to test.
-dataset_name: Name of the dataset to load.
-evaluators: List of evaluator callables.
-dataset_dir: Override directory for the dataset store.
-When `None`, reads from `PixieConfig.dataset_dir`.
-pass_criteria: Receives the results matrix, returns
-`(passed, message)`.
-from_trace: Optional span selector forwarded to
-`assert_pass`.
-
-Raises:
-FileNotFoundError: If no dataset with _dataset_name_ exists.
-EvalAssertionError: When pass criteria are not met.
-
-## Trace Helpers
-
-### `pixie.last_llm_call`
-
-```python
-pixie.last_llm_call(trace: 'list[ObservationNode]') -> 'Evaluable'
-```
-
-Find the `LLMSpan` with the latest `ended_at` in the trace tree.
-
-Args:
-trace: The trace tree (list of root `ObservationNode` instances).
-
-Returns:
-An `Evaluable` wrapping the most recently ended `LLMSpan`.
-
-Raises:
-ValueError: If no `LLMSpan` exists in the trace.
-
-### `pixie.root`
-
-```python
-pixie.root(trace: 'list[ObservationNode]') -> 'Evaluable'
-```
-
-Return the first root node's span as `Evaluable`.
-
-Args:
-trace: The trace tree (list of root `ObservationNode` instances).
-
-Returns:
-An `Evaluable` wrapping the first root node's span.
-
-Raises:
-ValueError: If the trace is empty.
-
-### `pixie.capture_traces`
-
-```python
-pixie.capture_traces() -> 'Generator[MemoryTraceHandler, None, None]'
-```
-
-Context manager that installs a `MemoryTraceHandler` and yields it.
-
-Calls `init()` (no-op if already initialised) then registers the
-handler via `add_handler()`. On exit the handler is removed and
-the delivery queue is flushed so that all spans are available on
-`handler.spans`.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/eval-driven-dev/references/wrap-api.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/eval-driven-dev/references/wrap-api.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/eval-driven-dev/references/wrap-api.md
-- **SHA256_FINGERPRINT**: `57af731780a7790e4954f224e49d092d49f6a14bcdf6e72914f9186fc33a8450`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.949181+00:00
----
-
-# Wrap API Reference
-
-> Auto-generated from pixie source code docstrings.
-> Do not edit by hand — run `uv run python scripts/generate_skill_docs.py`.
-
-`pixie.wrap` — data-oriented observation API.
-
-`wrap()` observes a data value or callable at a named point in the
-processing pipeline. Its behavior depends on the active mode:
-
-- **No-op** (tracing disabled, no eval registry): returns `data` unchanged.
-- **Tracing** (during `pixie trace`): writes to the trace file and emits an
-  OTel event (via span event if a span is active, or via OTel logger
-  otherwise) and returns `data` unchanged (or wraps a callable so the
-  event fires on call).
-- **Eval** (eval registry active): injects dependency data for
-  `purpose="input"`, captures output/state for `purpose="output"`/
-  `purpose="state"`.
-
----
-
-## CLI Commands
-
-| Command                                                                                   | Description                                                                                                                                 |
-| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pixie trace --runnable <filepath:ClassName> --input <kwargs.json> --output <file.jsonl>` | Run the Runnable once with kwargs from the JSON file and write a trace file. `--input` is a **file path** (not inline JSON).                |
-| `pixie format --input <trace.jsonl> --output <dataset_entry.json>`                        | Convert a trace file to a formatted dataset entry template. Shows `input_data`, `eval_input`, and `eval_output` (the real captured output). |
-| `pixie trace filter <file.jsonl> --purpose input`                                         | Print only wrap events matching the given purposes. Outputs one JSON line per matching event.                                               |
-
----
-
-## Classes
-
-### `pixie.Runnable`
-
-```python
-class pixie.Runnable(Protocol[T]):
-    @classmethod
-    def create(cls) -> Runnable[Any]: ...
-    async def setup(self) -> None: ...
-    async def run(self, args: T) -> None: ...
-    async def teardown(self) -> None: ...
-```
-
-Protocol for structured runnables used by the evaluation harness. `T` is a
-`pydantic.BaseModel` subclass whose fields match the `input_data` keys
-in the dataset JSON.
-
-Lifecycle:
-
-1. `create()` — class method to construct and return a runnable instance.
-2. `setup()` — **async**, called **once** before the first `run()` call.
-   Initialize shared resources here (e.g., `TestClient`, database connections).
-   Optional — has a default no-op implementation.
-3. `run(args)` — **async**, called **concurrently for each dataset entry**
-   (up to 4 entries in parallel). `args` is a validated Pydantic model
-   built from `input_data`. Invoke the application's real entry point.
-4. `teardown()` — **async**, called **once** after the last `run()` call.
-   Release any resources acquired in `setup()`.
-   Optional — has a default no-op implementation.
-
-`setup()` and `teardown()` have default no-op implementations;
-you only need to override them when shared resources are required.
-
-**Concurrency**: `run()` is called concurrently via `asyncio.gather`. Your
-implementation **must be concurrency-safe**. If it uses shared mutable state
-(e.g., a SQLite connection, an in-memory cache, a file handle), protect it
-with `asyncio.Semaphore` or `asyncio.Lock`:
-
-```python
-class AppRunnable(pixie.Runnable[AppArgs]):
-    _sem: asyncio.Semaphore
-
-    @classmethod
-    def create(cls) -> "AppRunnable":
-        inst = cls()
-        inst._sem = asyncio.Semaphore(1)  # serialise DB access
-        return inst
-
-    async def run(self, args: AppArgs) -> None:
-        async with self._sem:
-            await call_app(args.message)
-```
-
-Common concurrency pitfalls:
-
-- **SQLite**: not safe for concurrent writes — use `Semaphore(1)` or `aiosqlite` with WAL mode.
-- **Global mutable state**: module-level dicts/lists modified in `run()` need protection.
-- **Rate-limited APIs**: add a semaphore to avoid 429 errors.
-
-**Import resolution**: The project root directory (where `pixie test` / `pixie trace`
-is invoked) is automatically added to `sys.path` before loading runnables and
-evaluators. This means your runnable can use normal `import` statements to
-reference project modules (e.g., `from app import service`).
-
-**Example**:
-
-```python
-# pixie_qa/run_app.py
-from pydantic import BaseModel
-import pixie
-
-class AppArgs(BaseModel):
-    user_message: str
-
-class AppRunnable(pixie.Runnable[AppArgs]):
-    @classmethod
-    def create(cls) -> "AppRunnable":
-        return cls()
-
-    async def run(self, args: AppArgs) -> None:
-        from myapp import handle_request
-        await handle_request(args.user_message)
-```
-
-**Web server example** (using an async HTTP client):
-
-```python
-import httpx
-from pydantic import BaseModel
-import pixie
-
-class AppArgs(BaseModel):
-    user_message: str
-
-class AppRunnable(pixie.Runnable[AppArgs]):
-    _client: httpx.AsyncClient
-
-    @classmethod
-    def create(cls) -> "AppRunnable":
-        return cls()
-
-    async def setup(self) -> None:
-        self._client = httpx.AsyncClient(base_url="http://localhost:8000")
-
-    async def run(self, args: AppArgs) -> None:
-        await self._client.post("/chat", json={"message": args.user_message})
-
-    async def teardown(self) -> None:
-        await self._client.aclose()
-```
-
----
-
-## Functions
-
-### `pixie.wrap`
-
-```python
-pixie.wrap(data: 'T', *, purpose: "Literal['input', 'output', 'state']", name: 'str', description: 'str | None' = None) -> 'T'
-```
-
-Observe a data value or data-provider callable at a point in the processing pipeline.
-
-`data` can be either a plain value or a callable that produces a value.
-In both cases the return type is `T` — the caller gets back exactly the
-same type it passed in when in no-op or tracing modes.
-
-In eval mode with `purpose="input"`, the returned value (or callable) is
-replaced with the deserialized registry value. When `data` is callable
-the returned wrapper ignores the original function and returns the injected
-value on every call; in all other modes the returned callable wraps the
-original and adds tracing or capture behaviour.
-
-Args:
-data: A data value or a data-provider callable.
-purpose: Classification of the data point: - "input": data from external dependencies (DB records, API responses) - "output": data going out to external systems or users - "state": intermediate state for evaluation (routing decisions, etc.)
-name: Unique identifier for this data point. Used as the key in the
-eval registry and in trace logs.
-description: Optional human-readable description of what this data is.
-
-Returns:
-The original data unchanged (tracing / no-op modes), or the
-registry value (eval mode with purpose="input"). When `data`
-is callable the return value is also callable.
-
----
-
-## Error Types
-
-### `WrapRegistryMissError`
-
-```python
-WrapRegistryMissError(name: 'str') -> 'None'
-```
-
-Raised when a wrap(purpose="input") name is not found in the eval registry.
-
-### `WrapTypeMismatchError`
-
-```python
-WrapTypeMismatchError(name: 'str', expected_type: 'type', actual_type: 'type') -> 'None'
-```
-
-Raised when deserialized registry value doesn't match expected type.
-
----
-
-## Trace File Utilities
-
-Pydantic model for wrap log entries and JSONL loading utilities.
-
-`WrapLogEntry` is the typed representation of a single `wrap()` event
-as recorded in a JSONL trace file. Multiple places in the codebase load
-these objects — the `pixie trace filter` CLI, the dataset loader, and
-the verification scripts — so they share this single model.
-
-### `pixie.WrapLogEntry`
-
-```python
-pixie.WrapLogEntry(*, type: str = 'wrap', name: str, purpose: str, data: Any, description: str | None = None, trace_id: str | None = None, span_id: str | None = None) -> None
-```
-
-A single wrap() event as logged to a JSONL trace file.
-
-Attributes:
-type: Always `"wrap"` for wrap events.
-name: The wrap point name (matches `wrap(name=...)`).
-purpose: One of `"input"`, `"output"`, `"state"`.
-data: The serialized data (jsonpickle string).
-description: Optional human-readable description.
-trace_id: OTel trace ID (if available).
-span_id: OTel span ID (if available).
-
-### `pixie.load_wrap_log_entries`
-
-```python
-pixie.load_wrap_log_entries(jsonl_path: 'str | Path') -> 'list[WrapLogEntry]'
-```
-
-Load all wrap log entries from a JSONL file.
-
-Skips non-wrap lines (e.g. `type=llm_span`) and malformed lines.
-
-Args:
-jsonl_path: Path to a JSONL trace file.
-
-Returns:
-List of :class:`WrapLogEntry` objects.
-
-### `pixie.filter_by_purpose`
-
-```python
-pixie.filter_by_purpose(entries: 'list[WrapLogEntry]', purposes: 'set[str]') -> 'list[WrapLogEntry]'
-```
-
-Filter wrap log entries by purpose.
-
-Args:
-entries: List of wrap log entries.
-purposes: Set of purpose values to include.
-
-Returns:
-Filtered list.

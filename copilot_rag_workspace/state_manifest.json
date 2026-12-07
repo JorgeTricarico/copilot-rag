@@ -1,7 +1,7 @@
 {
   "schema_version": "2.1",
-  "last_sync_utc": "2026-12-05T20:06:08.945026+00:00",
-  "total_documents": 2155,
+  "last_sync_utc": "2026-12-07T07:09:52.520346+00:00",
+  "total_documents": 2167,
   "documents": {
     "anthropics_skills::README.md": {
       "doc_id": "anthropics_skills::README.md",
@@ -1812,10 +1812,10 @@
       "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/adobe-creative-cloud.agent.md",
       "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/agents/adobe-creative-cloud.agent.md",
       "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
-      "git_blob_sha": "5ae014d93ed42717a57e13ed1927688118e07a7d",
-      "content_sha256": "01b2109b274e1b5aa5150a9c94f754e123c2013518cfe7cab5d7fc87992213fb",
-      "word_count": 2458,
-      "last_updated_utc": "2026-11-04T05:32:32.379376+00:00",
+      "git_blob_sha": "a7110b47e742d414cdf2c7cb3a4f39d6069d3aad",
+      "content_sha256": "66bce7a77fffc0cb08dd002c1d30c89a44a7f179aad17033608baa7f436cedb3",
+      "word_count": 2674,
+      "last_updated_utc": "2026-12-07T07:09:49.789331+00:00",
       "local_clean_path": "clean_sources/github_awesome-copilot__agents_adobe-creative-cloud.agent.md"
     },
     "github_awesome-copilot::agents/adr-generator.agent.md": {
@@ -6515,6 +6515,17 @@
       "last_updated_utc": "2026-10-21T03:45:13.557145+00:00",
       "local_clean_path": "clean_sources/github_awesome-copilot__skills_acreadiness-policy_SKILL.md"
     },
+    "github_awesome-copilot::skills/activity-log/SKILL.md": {
+      "doc_id": "github_awesome-copilot::skills/activity-log/SKILL.md",
+      "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/activity-log/SKILL.md",
+      "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/activity-log/SKILL.md",
+      "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
+      "git_blob_sha": "17f59947812b95715c998bab102003008db1bf82",
+      "content_sha256": "e261ca6677b488f11566fc6b84b2081d461f092d5bdef6e39456b181429e5b0e",
+      "word_count": 571,
+      "last_updated_utc": "2026-12-07T07:09:49.779175+00:00",
+      "local_clean_path": "clean_sources/github_awesome-copilot__skills_activity-log_SKILL.md"
+    },
     "github_awesome-copilot::skills/ad-campaign-analyzer/SKILL.md": {
       "doc_id": "github_awesome-copilot::skills/ad-campaign-analyzer/SKILL.md",
       "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/ad-campaign-analyzer/SKILL.md",
@@ -6536,6 +6547,83 @@
       "word_count": 907,
       "last_updated_utc": "2026-10-21T03:45:13.674473+00:00",
       "local_clean_path": "clean_sources/github_awesome-copilot__skills_add-educational-comments_SKILL.md"
+    },
+    "github_awesome-copilot::skills/adobe-after-effects-integrations/SKILL.md": {
+      "doc_id": "github_awesome-copilot::skills/adobe-after-effects-integrations/SKILL.md",
+      "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/adobe-after-effects-integrations/SKILL.md",
+      "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/adobe-after-effects-integrations/SKILL.md",
+      "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
+      "git_blob_sha": "7214d6c3f72d42d714d2c68e9d23f8c9dea1a596",
+      "content_sha256": "dfdfd92e58308f14ad22c30f570e6f539bb47312e4d2c76125c1357a1c226b30",
+      "word_count": 1728,
+      "last_updated_utc": "2026-12-07T07:09:49.776766+00:00",
+      "local_clean_path": "clean_sources/github_awesome-copilot__skills_adobe-after-effects-integrations_SKILL.md"
+    },
+    "github_awesome-copilot::skills/adobe-after-effects-integrations/references/bridges-and-mcp.md": {
+      "doc_id": "github_awesome-copilot::skills/adobe-after-effects-integrations/references/bridges-and-mcp.md",
+      "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/adobe-after-effects-integrations/references/bridges-and-mcp.md",
+      "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/adobe-after-effects-integrations/references/bridges-and-mcp.md",
+      "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
+      "git_blob_sha": "1f52d574a983d5780af737677cef27a93f7fd543",
+      "content_sha256": "04fb17a353db0039f8ac8a3393223987497f1952db00fbe5f09f6054bf84eba1",
+      "word_count": 1916,
+      "last_updated_utc": "2026-12-07T07:09:49.768171+00:00",
+      "local_clean_path": "clean_sources/github_awesome-copilot__skills_adobe-after-effects-integrations_references_bridges-and-mcp.md"
+    },
+    "github_awesome-copilot::skills/adobe-after-effects-integrations/references/cep.md": {
+      "doc_id": "github_awesome-copilot::skills/adobe-after-effects-integrations/references/cep.md",
+      "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/adobe-after-effects-integrations/references/cep.md",
+      "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/adobe-after-effects-integrations/references/cep.md",
+      "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
+      "git_blob_sha": "072aae81115fa48a7c0d97529ec917d788f11efa",
+      "content_sha256": "c2c6af1bfd87e5ef494293c0c2403f1a5ef2e20513b2ee4d23e4fe1a61fa702f",
+      "word_count": 883,
+      "last_updated_utc": "2026-12-07T07:09:49.769269+00:00",
+      "local_clean_path": "clean_sources/github_awesome-copilot__skills_adobe-after-effects-integrations_references_cep.md"
+    },
+    "github_awesome-copilot::skills/adobe-after-effects-integrations/references/cpp-sdk.md": {
+      "doc_id": "github_awesome-copilot::skills/adobe-after-effects-integrations/references/cpp-sdk.md",
+      "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/adobe-after-effects-integrations/references/cpp-sdk.md",
+      "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/adobe-after-effects-integrations/references/cpp-sdk.md",
+      "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
+      "git_blob_sha": "830d1911d6bb8dab1ac4fbbdc7e7a463c5be164d",
+      "content_sha256": "c2a39a916fd1f32e77c4823cc01bc9afca5cd006a74315d1d2407f6aac4e982b",
+      "word_count": 909,
+      "last_updated_utc": "2026-12-07T07:09:49.760684+00:00",
+      "local_clean_path": "clean_sources/github_awesome-copilot__skills_adobe-after-effects-integrations_references_cpp-sdk.md"
+    },
+    "github_awesome-copilot::skills/adobe-after-effects-scripting/SKILL.md": {
+      "doc_id": "github_awesome-copilot::skills/adobe-after-effects-scripting/SKILL.md",
+      "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/adobe-after-effects-scripting/SKILL.md",
+      "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/adobe-after-effects-scripting/SKILL.md",
+      "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
+      "git_blob_sha": "de31d848bc66c48eaed5e1426c8451ab3a7379b4",
+      "content_sha256": "4ed56039a0b45c6ced767d88864f66527c942d5e76c29f0c36d17824aab6e272",
+      "word_count": 3081,
+      "last_updated_utc": "2026-12-07T07:09:49.823472+00:00",
+      "local_clean_path": "clean_sources/github_awesome-copilot__skills_adobe-after-effects-scripting_SKILL.md"
+    },
+    "github_awesome-copilot::skills/adobe-after-effects-scripting/references/command-line.md": {
+      "doc_id": "github_awesome-copilot::skills/adobe-after-effects-scripting/references/command-line.md",
+      "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/adobe-after-effects-scripting/references/command-line.md",
+      "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/adobe-after-effects-scripting/references/command-line.md",
+      "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
+      "git_blob_sha": "ab4b9f000dfed8b73233df7b75674e06798a8815",
+      "content_sha256": "4f9d740933aade84e345ad3bf6a1bab644394708b6ef13b12c07a2bd3f3b09d6",
+      "word_count": 993,
+      "last_updated_utc": "2026-12-07T07:09:49.805077+00:00",
+      "local_clean_path": "clean_sources/github_awesome-copilot__skills_adobe-after-effects-scripting_references_command-line.md"
+    },
+    "github_awesome-copilot::skills/adobe-after-effects-scripting/references/object-model.md": {
+      "doc_id": "github_awesome-copilot::skills/adobe-after-effects-scripting/references/object-model.md",
+      "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/adobe-after-effects-scripting/references/object-model.md",
+      "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/adobe-after-effects-scripting/references/object-model.md",
+      "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
+      "git_blob_sha": "cf88544bf4419c9c0148747e4f67e8d7fc95c191",
+      "content_sha256": "e6db77769c705d8ff4a9046954d3f7614392eeb683920e053954070408dd47f5",
+      "word_count": 1194,
+      "last_updated_utc": "2026-12-07T07:09:49.905302+00:00",
+      "local_clean_path": "clean_sources/github_awesome-copilot__skills_adobe-after-effects-scripting_references_object-model.md"
     },
     "github_awesome-copilot::skills/adobe-illustrator-integrations/SKILL.md": {
       "doc_id": "github_awesome-copilot::skills/adobe-illustrator-integrations/SKILL.md",
@@ -16646,6 +16734,50 @@
       "last_updated_utc": "2026-10-21T03:45:41.674303+00:00",
       "local_clean_path": "clean_sources/github_awesome-copilot__skills_power-bi-report-design-consultation_SKILL.md"
     },
+    "github_awesome-copilot::skills/power-platform-alm-review/SKILL.md": {
+      "doc_id": "github_awesome-copilot::skills/power-platform-alm-review/SKILL.md",
+      "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/power-platform-alm-review/SKILL.md",
+      "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/power-platform-alm-review/SKILL.md",
+      "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
+      "git_blob_sha": "3f27d9dd9e657f1093c8d7c2564c5627c0bab81b",
+      "content_sha256": "347321e2ae0d62c878634685148efb6c70b29a198ea948401630417dd6579e40",
+      "word_count": 2094,
+      "last_updated_utc": "2026-12-07T07:09:49.899498+00:00",
+      "local_clean_path": "clean_sources/github_awesome-copilot__skills_power-platform-alm-review_SKILL.md"
+    },
+    "github_awesome-copilot::skills/power-platform-alm-review/references/report-template.md": {
+      "doc_id": "github_awesome-copilot::skills/power-platform-alm-review/references/report-template.md",
+      "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/power-platform-alm-review/references/report-template.md",
+      "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/power-platform-alm-review/references/report-template.md",
+      "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
+      "git_blob_sha": "a7e4af8341f6f80744056cdd0a9ceedc057805a4",
+      "content_sha256": "60be5ec6508238b38f026aafb4b30187c09d03069cc223103b86fb72108dc3c7",
+      "word_count": 791,
+      "last_updated_utc": "2026-12-07T07:09:49.904703+00:00",
+      "local_clean_path": "clean_sources/github_awesome-copilot__skills_power-platform-alm-review_references_report-template.md"
+    },
+    "github_awesome-copilot::skills/power-platform-alm-review/references/rule-catalog.md": {
+      "doc_id": "github_awesome-copilot::skills/power-platform-alm-review/references/rule-catalog.md",
+      "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/power-platform-alm-review/references/rule-catalog.md",
+      "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/power-platform-alm-review/references/rule-catalog.md",
+      "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
+      "git_blob_sha": "e4fc41b170da8fbe22b440b97f4a9ed1963da14f",
+      "content_sha256": "ec4dcc9d5f5f9d7e568a402f7380f7bae3b8aea9ec53b71b3f67e9335228eefd",
+      "word_count": 4088,
+      "last_updated_utc": "2026-12-07T07:09:49.929915+00:00",
+      "local_clean_path": "clean_sources/github_awesome-copilot__skills_power-platform-alm-review_references_rule-catalog.md"
+    },
+    "github_awesome-copilot::skills/power-platform-alm-review/references/solution-formats.md": {
+      "doc_id": "github_awesome-copilot::skills/power-platform-alm-review/references/solution-formats.md",
+      "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/power-platform-alm-review/references/solution-formats.md",
+      "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/power-platform-alm-review/references/solution-formats.md",
+      "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
+      "git_blob_sha": "5fe17c8cd25331ed1b30dc4c2306e6e28f732d13",
+      "content_sha256": "8a1f466b4615d5acaa89f24dda998a188fd3ecd53b0e7c19e2d6b31639a6160b",
+      "word_count": 956,
+      "last_updated_utc": "2026-12-07T07:09:49.923948+00:00",
+      "local_clean_path": "clean_sources/github_awesome-copilot__skills_power-platform-alm-review_references_solution-formats.md"
+    },
     "github_awesome-copilot::skills/power-platform-architect/SKILL.md": {
       "doc_id": "github_awesome-copilot::skills/power-platform-architect/SKILL.md",
       "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/power-platform-architect/SKILL.md",
@@ -23615,9 +23747,9 @@
       "canonical_web_url": "https://github.com/microsoft/vscode/issues/351793",
       "bundle_name": "07_Release_Notes_And_Changelog_Radar",
       "git_blob_sha": null,
-      "content_sha256": "cf32c7e26e0ac6948f1619dbd3e185fb911c64f9bbe3b5517b6b2c1a3484f55c",
-      "word_count": 752,
-      "last_updated_utc": "2026-12-04T13:14:18.543953+00:00",
+      "content_sha256": "8d20c2420098b2d2297d3f0dc94df74df2e1c4e4c409e6eadeb2aba08f6b11d9",
+      "word_count": 748,
+      "last_updated_utc": "2026-12-07T07:09:52.236823+00:00",
       "local_clean_path": "clean_sources/vscode_insiders__endgame-plan_351793.md"
     },
     "vscode_insiders::iteration-plan_271045": {
