@@ -1,7 +1,7 @@
 {
   "schema_version": "2.1",
-  "last_sync_utc": "2026-12-08T01:36:14.392020+00:00",
-  "total_documents": 2167,
+  "last_sync_utc": "2026-12-08T23:19:34.087808+00:00",
+  "total_documents": 2169,
   "documents": {
     "anthropics_skills::README.md": {
       "doc_id": "anthropics_skills::README.md",
@@ -1724,10 +1724,10 @@
       "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/README.md",
       "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/README.md",
       "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
-      "git_blob_sha": "228160ab738a876b6327fdc3e2e0dc85adc75da3",
-      "content_sha256": "b44b3f0b5b810eb76396eec32af28fc6bc22c31e0839e68cd0da46d3a1628659",
-      "word_count": 5558,
-      "last_updated_utc": "2026-11-13T05:49:49.097043+00:00",
+      "git_blob_sha": "bb88e1833565d6c6c8609ec2a53e16cbecffe6eb",
+      "content_sha256": "4b3cbec54740855d30762061f7cb0f6b8b7b8e0024d434d24b51ea434007f9bb",
+      "word_count": 5568,
+      "last_updated_utc": "2026-12-08T23:19:29.989417+00:00",
       "local_clean_path": "clean_sources/github_awesome-copilot__README.md"
     },
     "github_awesome-copilot::agents/CSharpExpert.agent.md": {
@@ -8973,10 +8973,10 @@
       "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/codebase-memory-mcp/SKILL.md",
       "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/codebase-memory-mcp/SKILL.md",
       "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
-      "git_blob_sha": "d33e0bf9c31b644a023e6faef67d6515de715b5c",
-      "content_sha256": "2df77418c648ff85db19cd1fa811e797e33b4e1e393f204096f043e9eded8a63",
-      "word_count": 2209,
-      "last_updated_utc": "2026-10-21T03:45:21.123140+00:00",
+      "git_blob_sha": "d5d0855c409c347111109afea40644a9aab01105",
+      "content_sha256": "758f2548d52dab3b3a9cce0787956103001668cbe3f7ef5442a9d039959e0b75",
+      "word_count": 856,
+      "last_updated_utc": "2026-12-08T23:19:29.976944+00:00",
       "local_clean_path": "clean_sources/github_awesome-copilot__skills_codebase-memory-mcp_SKILL.md"
     },
     "github_awesome-copilot::skills/codeql/SKILL.md": {
@@ -20749,6 +20749,28 @@
       "last_updated_utc": "2026-10-21T03:45:52.747410+00:00",
       "local_clean_path": "clean_sources/github_awesome-copilot__skills_web-design-reviewer_references_visual-checklist.md"
     },
+    "github_awesome-copilot::skills/web-performance-investigation/SKILL.md": {
+      "doc_id": "github_awesome-copilot::skills/web-performance-investigation/SKILL.md",
+      "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/web-performance-investigation/SKILL.md",
+      "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/web-performance-investigation/SKILL.md",
+      "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
+      "git_blob_sha": "177558294b623d6f7cb6b4099a45fdcaf3bbbd54",
+      "content_sha256": "6af28535d1708ed036b9b82a8ea31fce8d39bb554a57bc833890ba258b00965f",
+      "word_count": 2219,
+      "last_updated_utc": "2026-12-08T23:19:29.966285+00:00",
+      "local_clean_path": "clean_sources/github_awesome-copilot__skills_web-performance-investigation_SKILL.md"
+    },
+    "github_awesome-copilot::skills/web-performance-investigation/evidence-report-template.md": {
+      "doc_id": "github_awesome-copilot::skills/web-performance-investigation/evidence-report-template.md",
+      "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/web-performance-investigation/evidence-report-template.md",
+      "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/web-performance-investigation/evidence-report-template.md",
+      "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
+      "git_blob_sha": "985d5e660053ea2c7cff1e16141e64cf2066b786",
+      "content_sha256": "1b6807baffa800e8805e3723aa008af618df8e07d20b06d6b9e8f320da16882f",
+      "word_count": 677,
+      "last_updated_utc": "2026-12-08T23:19:30.012596+00:00",
+      "local_clean_path": "clean_sources/github_awesome-copilot__skills_web-performance-investigation_evidence-report-template.md"
+    },
     "github_awesome-copilot::skills/webapp-testing/SKILL.md": {
       "doc_id": "github_awesome-copilot::skills/webapp-testing/SKILL.md",
       "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/webapp-testing/SKILL.md",
@@ -21568,10 +21590,10 @@
       "source_url": "https://raw.githubusercontent.com/github/docs/main/content/copilot/reference/copilot-cli-reference/cli-command-reference.md",
       "canonical_web_url": "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "a88f56812830e31f26d6810c77d5c49d43d457e1",
-      "content_sha256": "a143e9898118f7c275fa8e921956a979633134aa562f894b0d276927e0694668",
-      "word_count": 23912,
-      "last_updated_utc": "2026-12-04T13:14:13.914349+00:00",
+      "git_blob_sha": "4cd08edb968ff507ef0a5e7370053ce5e2f3cf01",
+      "content_sha256": "98f8d22661e0bde63f29416ac9fa49cdf7eae8814dda3097075bc4ec72b50a52",
+      "word_count": 24009,
+      "last_updated_utc": "2026-12-08T23:19:28.592627+00:00",
       "local_clean_path": "clean_sources/github_docs__content_copilot_reference_copilot-cli-reference_cli-command-reference.md"
     },
     "github_docs::content/copilot/reference/copilot-cli-reference/cli-config-dir-reference.md": {
@@ -21579,10 +21601,10 @@
       "source_url": "https://raw.githubusercontent.com/github/docs/main/content/copilot/reference/copilot-cli-reference/cli-config-dir-reference.md",
       "canonical_web_url": "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "3fc0e4d2e22ee1e7db44d2b2dce5874e2362d66e",
-      "content_sha256": "876ddf0895d3d4784af3ce530f5849b6eedcbb134f5416668ea12b4133c304c0",
-      "word_count": 15062,
-      "last_updated_utc": "2026-12-04T13:14:13.904782+00:00",
+      "git_blob_sha": "2465f70fd9395eb758ed4e1a16d66938f81ad2ee",
+      "content_sha256": "8eca22a8f7f930e584ac32dff8a6581ebf8f602eb59d9f22dde732c928f8381b",
+      "word_count": 15241,
+      "last_updated_utc": "2026-12-08T23:19:28.470229+00:00",
       "local_clean_path": "clean_sources/github_docs__content_copilot_reference_copilot-cli-reference_cli-config-dir-reference.md"
     },
     "github_docs::content/copilot/reference/copilot-cli-reference/cli-plugin-reference.md": {
@@ -21601,10 +21623,10 @@
       "source_url": "https://raw.githubusercontent.com/github/docs/main/content/copilot/reference/copilot-cli-reference/cli-programmatic-reference.md",
       "canonical_web_url": "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-programmatic-reference",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "864a7749cabdc10906130bc0e7e76541a608c3d0",
-      "content_sha256": "5793d7bf17b62bf17450daf7f7e92aacea3716c69d440fa22fd683832221188a",
-      "word_count": 2916,
-      "last_updated_utc": "2026-11-20T19:47:39.281769+00:00",
+      "git_blob_sha": "054963f61d518d5700e5a0942822511f54e68f8b",
+      "content_sha256": "913cbd3857f2658136944a48ef53d4b658c7d325e9946160860190e9146c0801",
+      "word_count": 2930,
+      "last_updated_utc": "2026-12-08T23:19:28.470743+00:00",
       "local_clean_path": "clean_sources/github_docs__content_copilot_reference_copilot-cli-reference_cli-programmatic-reference.md"
     },
     "github_docs::content/copilot/reference/copilot-cli-reference/index.md": {
@@ -21690,9 +21712,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-js",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "3909995b9efe693fe14c6e17954a4b0615bfeafb9fdb4113c74faedca857c2e2",
-      "word_count": 15659,
-      "last_updated_utc": "2026-12-08T01:36:13.383842+00:00",
+      "content_sha256": "b6ddc5edd7393508196aebeb6c1f9a3a7a4b23da33fcd43224bda123210288c0",
+      "word_count": 15663,
+      "last_updated_utc": "2026-12-08T23:19:32.263197+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-js.md"
     },
     "langgraph::changelog-py": {
@@ -21701,9 +21723,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-py",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "3909995b9efe693fe14c6e17954a4b0615bfeafb9fdb4113c74faedca857c2e2",
-      "word_count": 15659,
-      "last_updated_utc": "2026-12-08T01:36:13.329179+00:00",
+      "content_sha256": "b6ddc5edd7393508196aebeb6c1f9a3a7a4b23da33fcd43224bda123210288c0",
+      "word_count": 15663,
+      "last_updated_utc": "2026-12-08T23:19:32.247651+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-py.md"
     },
     "langgraph::checkpointers": {
@@ -23240,10 +23262,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/release-notes/v1_149.md",
       "canonical_web_url": "https://code.visualstudio.com/updates/v1_149",
       "bundle_name": "07_Release_Notes_And_Changelog_Radar",
-      "git_blob_sha": "6e978e32a9f749c9a23c1035048d1e27d05d2ea0",
-      "content_sha256": "0c038cc9ff4a4643f18349e081a659c1cacd5b49feec61180dab957cac2ac2fb",
-      "word_count": 3047,
-      "last_updated_utc": "2026-12-02T10:26:49.818940+00:00",
+      "git_blob_sha": "cd44a2c2bcf98f672818fbb8b398fc8d5052fcde",
+      "content_sha256": "d6d0316080d57ea13b4f5e57f7bef49fdd8fe4eed3ec8ab3a5a7c57d17afde4e",
+      "word_count": 3055,
+      "last_updated_utc": "2026-12-08T23:19:27.797341+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__release-notes_v1_149.md"
     },
     "microsoft_vscode-docs::release-notes/v1_150.md": {
@@ -23747,9 +23769,9 @@
       "canonical_web_url": "https://github.com/microsoft/vscode/issues/351793",
       "bundle_name": "07_Release_Notes_And_Changelog_Radar",
       "git_blob_sha": null,
-      "content_sha256": "5e2d26b693feae68ccad4fc1887f2297cd7b226b1a3bfca04c2b01fcd6be9130",
-      "word_count": 793,
-      "last_updated_utc": "2026-12-08T01:36:14.310841+00:00",
+      "content_sha256": "3827853f0cc059cabadff469eed808004bd734a4a8504f97656dc0b5b01dcbd8",
+      "word_count": 784,
+      "last_updated_utc": "2026-12-08T23:19:33.951610+00:00",
       "local_clean_path": "clean_sources/vscode_insiders__endgame-plan_351793.md"
     },
     "vscode_insiders::iteration-plan_271045": {
@@ -23824,9 +23846,9 @@
       "canonical_web_url": "https://github.blog/changelog/label/copilot/feed/",
       "bundle_name": "07_Release_Notes_And_Changelog_Radar",
       "git_blob_sha": null,
-      "content_sha256": "89f605a94dc75f4eaf12ec705082f4b1da5e069dae171afc52b8f4d23dbbf4c4",
-      "word_count": 642,
-      "last_updated_utc": "2026-12-05T06:51:58.107480+00:00",
+      "content_sha256": "8e35d61322391d3b902f10f276d1768d1e12bb487fc26475d52b3c652dd015da",
+      "word_count": 627,
+      "last_updated_utc": "2026-12-08T23:19:30.822133+00:00",
       "local_clean_path": "clean_sources/web__github_changelog_copilot_rss.md"
     },
     "web::vscode_api_contribution_points": {

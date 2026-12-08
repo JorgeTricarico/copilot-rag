@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 07_Release_Notes_And_Changelog_Radar
-- **Generado (UTC)**: 2026-12-08T01:36:14.381382+00:00
-- **Total Palabras**: 20,049 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-08T23:19:34.083303+00:00
+- **Total Palabras**: 20,033 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -249,13 +249,15 @@ We really appreciate people trying our new features as soon as they are ready, s
 # DOCUMENT_SOURCE: microsoft_vscode-docs::release-notes/v1_149.md
 - **CANONICAL_URL**: https://code.visualstudio.com/updates/v1_149
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/release-notes/v1_149.md
-- **SHA256_FINGERPRINT**: `0c038cc9ff4a4643f18349e081a659c1cacd5b49feec61180dab957cac2ac2fb`
-- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.818940+00:00
+- **SHA256_FINGERPRINT**: `d6d0316080d57ea13b4f5e57f7bef49fdd8fe4eed3ec8ab3a5a7c57d17afde4e`
+- **LAST_VERIFIED_UTC**: 2026-12-08T23:19:27.797341+00:00
 ---
 
 **MetaDescription**: Learn what's new in Visual Studio Code 1.149
 
 # Visual Studio Code 1.149
+
+**Update 1.149.1**: The update addresses these [security issues](https://github.com/microsoft/vscode/issues?q=is%3Aissue+is%3Aclosed+milestone%3A1.149.1).
 
 ## Release highlights
 
@@ -1612,8 +1614,8 @@ We really appreciate people trying our new features as soon as they are ready, s
 # DOCUMENT_SOURCE: vscode_insiders::endgame-plan_351793
 - **CANONICAL_URL**: https://github.com/microsoft/vscode/issues/351793
 - **RAW_SOURCE_URL**: https://github.com/microsoft/vscode/issues/351793
-- **SHA256_FINGERPRINT**: `5e2d26b693feae68ccad4fc1887f2297cd7b226b1a3bfca04c2b01fcd6be9130`
-- **LAST_VERIFIED_UTC**: 2026-12-08T01:36:14.310841+00:00
+- **SHA256_FINGERPRINT**: `3827853f0cc059cabadff469eed808004bd734a4a8504f97656dc0b5b01dcbd8`
+- **LAST_VERIFIED_UTC**: 2026-12-08T23:19:33.951610+00:00
 ---
 
 # VS Code Insiders Roadmap: 1.150.0 Endgame
@@ -1673,8 +1675,8 @@ https://github.com/microsoft/vscode/pull/352403
 - Release notes written
 
 `@endgame-champ`:
-- [ ] Build and release Insiders from `release/<x.y>` branch so we can finish verification. ([Pipeline Link](https://dev.azure.com/monacotools/Monaco/_build?definitionId=111))
-- [ ] Build stable from `release/<x.y>` branch (do not release) so that the Zurich team would have a build to release given no candidates. ([Pipline Link](https://dev.azure.com/monacotools/Monaco/_build?definitionId=111))
+- [x] Build and release Insiders from `release/<x.y>` branch so we can finish verification. ([Pipeline Link](https://dev.azure.com/monacotools/Monaco/_build?definitionId=111))
+- [x] Build stable from `release/<x.y>` branch (do not release) so that the Zurich team would have a build to release given no candidates. ([Pipline Link](https://dev.azure.com/monacotools/Monaco/_build?definitionId=111))
 
 # Tuesday by noon CET
 
@@ -1683,20 +1685,20 @@ https://github.com/microsoft/vscode/pull/352403
 - Release notes
 
 `@endgame-champ`:
-- [ ] Generate "Thank you" section of the release notes in the `vnext` branch of the `vscode-docs` repo.
-    - [ ] [Acknowledge third-party pull requests](https://tools.code.visualstudio.com/acknowledgement) in release notes.
-    - [ ] Acknowledge [issue trackers](https://github.com/microsoft/vscode-internalbacklog/wiki/Community-Triage---Credits#community-triage---role-based) from the community (do the copy-paste variant) -
+- [x] Generate "Thank you" section of the release notes in the `vnext` branch of the `vscode-docs` repo.
+    - [x] [Acknowledge third-party pull requests](https://tools.code.visualstudio.com/acknowledgement) in release notes.
+    - [x] Acknowledge [issue trackers](https://github.com/microsoft/vscode-internalbacklog/wiki/Community-Triage---Credits#community-triage---role-based) from the community (do the copy-paste variant) -
 - [ ] If this is not Patch Tuesday only:
-  - [ ] Build and release insiders from release/<x.y> (if there have been newer changes since last release)
-  - [ ] Build stable from release/<x.y> and release to MSFT folks
+  - [x] Build and release insiders from release/<x.y> (if there have been newer changes since last release)
+  - [x] Build stable from release/<x.y> and release to MSFT folks
   - [ ] Reenable automatic releases
     - A build is scheduled for 7:00 PM Zurich time (`19:00 GMT+2`); make sure automatic releases are reenabled before then so we get an Insiders build from `main` on Tuesday evening.
 
 # Tuesday afternoon/Wednesday morning
 
 - In extreme cases, accept candidate changes
-    - [ ] Build stable from `release/<x.y>`. Do *not* bump the VS Code version.
-    - [ ] Release stable to MSFT folks
+    - [x] Build stable from `release/<x.y>`. Do *not* bump the VS Code version.
+    - [x] Release stable to MSFT folks
 
 # Wednesday
 `@endgame-champ`:
@@ -2349,11 +2351,46 @@ Legend of annotations:
 # DOCUMENT_SOURCE: web::github_changelog_copilot_rss
 - **CANONICAL_URL**: https://github.blog/changelog/label/copilot/feed/
 - **RAW_SOURCE_URL**: https://github.blog/changelog/label/copilot/feed/
-- **SHA256_FINGERPRINT**: `89f605a94dc75f4eaf12ec705082f4b1da5e069dae171afc52b8f4d23dbbf4c4`
-- **LAST_VERIFIED_UTC**: 2026-12-05T06:51:58.107480+00:00
+- **SHA256_FINGERPRINT**: `8e35d61322391d3b902f10f276d1768d1e12bb487fc26475d52b3c652dd015da`
+- **LAST_VERIFIED_UTC**: 2026-12-08T23:19:30.822133+00:00
 ---
 
 # GitHub Copilot Official Changelog Feed
+
+## Dependabot self-hosted runners will require Docker 23+
+- **Date**: Tue, 08 Dec 2026 22:21:55 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-08-dependabot-will-require-docker-v23-or-higher-ga/
+
+Starting February 1, 2027, Dependabot updates on self-hosted runners using Docker will require Docker Engine 23.0.0 or higher (released February 2023). If you manually pull Dependabot images for an a...
+The post Dependabot self-hosted runners will require Docker 23+ appeared first on The GitHub Blog .
+
+## Dependabot alerts now pause on inactive repositories
+- **Date**: Tue, 08 Dec 2026 21:56:45 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-08-dependabot-alerts-on-inactive-repos-on-github-com-move-to-cold-storage-ga/
+
+GitHub now turns off Dependabot alerts on most repositories with no activity in the past year. Their existing alerts are archived, not deleted, and you can restore them at any time. With vulnerabilit...
+The post Dependabot alerts now pause on inactive repositories appeared first on The GitHub Blog .
+
+## Manage custom pattern dry runs via REST API
+- **Date**: Tue, 08 Dec 2026 21:56:25 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-08-manage-custom-pattern-dry-runs-via-rest-api/
+
+You can now start, monitor, and request cancellation of secret scanning custom pattern dry runs with the REST API.
+The post Manage custom pattern dry runs via REST API appeared first on The GitHub Blog .
+
+## Secret scanning for GitHub Actions workflow logs is generally available
+- **Date**: Tue, 08 Dec 2026 21:48:06 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-08-secret-scanning-alerts-for-github-actions-workflow-logs/
+
+Secret scanning alerts for GitHub Actions workflow logs are now generally available. They flag supported secrets exposed in workflow logs, in addition to the masking that Actions already applies.
+The post Secret scanning for GitHub Actions workflow logs is generally available appeared first on The GitHub Blog .
+
+## New Lightfield detector, fewer Google false positives
+- **Date**: Tue, 08 Dec 2026 19:32:08 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-08-secret-scanning-adds-lightfield-cuts-google-false-positives-ga/
+
+This update expands secret scanning's detection coverage:
+The post New Lightfield detector, fewer Google false positives appeared first on The GitHub Blog .
 
 ## Billing contact email verification is now available
 - **Date**: Fri, 04 Dec 2026 23:13:59 +0000
@@ -2389,38 +2426,3 @@ The post GitHub Copilot in VS Code, November 2026 releases appeared first on The
 
 GitHub Code Quality now has a Code coverage view for each repository, in public preview. Code coverage measures the percentage of reported source-code lines that your tests execute. In your repositor...
 The post Repository code coverage view is now in public preview appeared first on The GitHub Blog .
-
-## CodeQL 2.27.5/6 improves precision and updates bundled JDK
-- **Date**: Fri, 04 Dec 2026 09:57:29 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-04-codeql-2-27-5-6-improves-precision-and-updates-bundled-jdk/
-
-CodeQL is the static analysis engine behind GitHub code scanning, which finds and remediates security issues in your code. We've recently released CodeQL 2.27.5 and 2.27.6. CodeQL 2.27.5 brings detec...
-The post CodeQL 2.27.5/6 improves precision and updates bundled JDK appeared first on The GitHub Blog .
-
-## GitHub Copilot server-to-server authentication is now generally available
-- **Date**: Fri, 04 Dec 2026 01:29:34 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-03-github-copilot-server-to-server-authentication-is-now-generally-available/
-
-Server-to-server authentication for GitHub Copilot is now generally available. Introduced in public preview in October, this capability lets services and agents built with the Copilot SDK use short-l...
-The post GitHub Copilot server-to-server authentication is now generally available appeared first on The GitHub Blog .
-
-## Pull request Overview updates for comments and reviews
-- **Date**: Fri, 04 Dec 2026 00:30:02 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-03-pull-request-overview-page-improvements-nov-16-30-public-preview/
-
-You can now update branches, manage the merge queue, and scan comments and reviews more easily on the pull request Overview page.
-The post Pull request Overview updates for comments and reviews appeared first on The GitHub Blog .
-
-## Copilot code review: Dependency vulnerability and license compliance scans
-- **Date**: Thu, 03 Dec 2026 23:47:58 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-03-copilot-code-review-dependency-scans/
-
-Copilot code review can now flag a risky dependency in the pull request that adds it, so you can fix it before you merge. Both scans are in public preview and subject to change.
-The post Copilot code review: Dependency vulnerability and license compliance scans appeared first on The GitHub Blog .
-
-## Focused issue timeline in public preview
-- **Date**: Thu, 03 Dec 2026 20:26:56 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-03-focused-issue-timeline-in-public-preview/
-
-Catching up on an issue shouldn’t mean scrolling through events or repeatedly selecting Load more to follow the conversation.
-The post Focused issue timeline in public preview appeared first on The GitHub Blog .

@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 04_Customization_Skills_Hooks_And_Plugins
-- **Generado (UTC)**: 2026-12-07T07:09:52.244964+00:00
-- **Total Palabras**: 448,888 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-08T23:19:33.956821+00:00
+- **Total Palabras**: 448,898 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -36717,8 +36717,8 @@ lone edited cell mid-row is the commonest silent error · guard denominators tha
 # DOCUMENT_SOURCE: github_awesome-copilot::README.md
 - **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/README.md
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/README.md
-- **SHA256_FINGERPRINT**: `b44b3f0b5b810eb76396eec32af28fc6bc22c31e0839e68cd0da46d3a1628659`
-- **LAST_VERIFIED_UTC**: 2026-11-13T05:49:49.097043+00:00
+- **SHA256_FINGERPRINT**: `4b3cbec54740855d30762061f7cb0f6b8b7b8e0024d434d24b51ea434007f9bb`
+- **LAST_VERIFIED_UTC**: 2026-12-08T23:19:29.989417+00:00
 ---
 
 # 🤖 Awesome GitHub Copilot
@@ -37424,6 +37424,7 @@ Thanks goes to these wonderful people ([emoji key](./CONTRIBUTING.md#contributor
     <tr>
       <td align="center" valign="top" width="14.28%"><a href="https://idontlikeai.dev/"><img src="https://avatars.githubusercontent.com/u/26114636?v=4&size=100" width="100px;" alt=""/><br /><sub><b>Gijs Reijn</b></sub></a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://chroniclesofasre.substack.com"><img src="https://avatars.githubusercontent.com/u/416183?v=4&size=100" width="100px;" alt=""/><br /><sub><b>Nijo George Payyappilly</b></sub></a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/rameshvaranganti"><img src="https://avatars.githubusercontent.com/u/246743030?v=4&size=100" width="100px;" alt=""/><br /><sub><b>Ramesh Varanganti</b></sub></a></td>
     </tr>
   </tbody>
 </table>

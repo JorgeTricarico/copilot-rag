@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 05_Workflows_Planning_And_Remote_AHP
-- **Generado (UTC)**: 2026-12-08T01:36:14.313766+00:00
-- **Total Palabras**: 175,598 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-08T23:19:34.080419+00:00
+- **Total Palabras**: 175,888 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -273,8 +273,8 @@ For a complete list of slash commands for Copilot CLI, see [Cli Command Referenc
 # DOCUMENT_SOURCE: github_docs::content/copilot/reference/copilot-cli-reference/cli-command-reference.md
 - **CANONICAL_URL**: https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/docs/main/content/copilot/reference/copilot-cli-reference/cli-command-reference.md
-- **SHA256_FINGERPRINT**: `a143e9898118f7c275fa8e921956a979633134aa562f894b0d276927e0694668`
-- **LAST_VERIFIED_UTC**: 2026-12-04T13:14:13.914349+00:00
+- **SHA256_FINGERPRINT**: `98f8d22661e0bde63f29416ac9fa49cdf7eae8814dda3097075bc4ec72b50a52`
+- **LAST_VERIFIED_UTC**: 2026-12-08T23:19:28.592627+00:00
 ---
 
 **title**: GitHub Copilot CLI command reference
@@ -646,7 +646,7 @@ For more information about the sessions sidebar, see [Work With Multiple Session
 | <kbd>Ctrl</kbd>+<kbd>X</kbd> then `h`  | Hide the current-session sidebar. |
 | <kbd>Ctrl</kbd>+<kbd>X</kbd> then `o`  | Open the most recent link from the timeline. |
 | <kbd>Ctrl</kbd>+<kbd>X</kbd> then `v`  | Toggle voice dictation on or off. |
-| <kbd>Ctrl</kbd>+<kbd>X</kbd> then `x`  | Close the current session. |
+| <kbd>Ctrl</kbd>+<kbd>X</kbd> then `x`  | Close the current session. If a feedback or Auto tier recommendation hint is showing, dismiss the hint instead. |
 | <kbd>Ctrl</kbd>+<kbd>Z</kbd>        | Suspend the process to the background (Unix). |
 | <kbd>Shift</kbd>+<kbd>Enter</kbd> or <kbd>Option</kbd>+<kbd>Enter</kbd> (Mac) / <kbd>Alt</kbd>+<kbd>Enter</kbd> (Windows/Linux) | Insert a newline in the input. |
 | <kbd>Shift</kbd>+<kbd>Tab</kbd>     | Cycle between standard, plan, and autopilot mode. |
@@ -1014,7 +1014,7 @@ Use `/collect-debug-logs [file|gist|share] [PATH]` to gather debug logs for trou
 | `--no-remote`                      | Removed. Use `/remote off` during an interactive session to end its remote connection. |
 | `--no-remote-export`               | Renamed to `--sync-session=off`. |
 | `--output-format=FORMAT`           | FORMAT can be `text` (default) or `json` (outputs JSONL: one JSON object per line). |
-| `-p PROMPT`, `--prompt=PROMPT`     | Execute a prompt programmatically. The CLI exits after completion, with a nonzero status if the run is interrupted or the model returns a completely empty final response. The exit summary includes a `copilot --resume=SESSION-ID` hint for continuing the session. Use `@` followed by a file or directory path in the prompt to include it as context, for example `copilot -p "Explain @src/app.js"`. See [Run Cli Programmatically](https://docs.github.com/en/copilot/how-tos/copilot-cli/automate-copilot-cli/run-cli-programmatically). |
+| `-p PROMPT`, `--prompt=PROMPT`     | Execute a prompt programmatically. The CLI exits after completion, with a nonzero status if the run is interrupted or the model returns a completely empty final response. Interruptions exit with status `130` for <kbd>Ctrl</kbd>+<kbd>C</kbd> and `143` for `SIGTERM`, including during startup. The exit summary includes a `copilot --resume=SESSION-ID` hint for continuing the session. Use `@` followed by a file or directory path in the prompt to include it as context, for example `copilot -p "Explain @src/app.js"`. See [Run Cli Programmatically](https://docs.github.com/en/copilot/how-tos/copilot-cli/automate-copilot-cli/run-cli-programmatically). |
 | `--plan`                           | Start in plan mode. Shorthand for `--mode plan`. Cannot be combined with `--autopilot`. Can be combined with `--mode autopilot` for plan-then-autopilot; any other `--mode` value is rejected. |
 | `--plain-diff`                     | Disable rich diff rendering (syntax highlighting via the diff tool specified by your Git config). |
 | `--plugin-dir=DIRECTORY`           | Load a plugin from a local directory (can be used multiple times). A relative path resolves against the session working directory (the `--resume`, `--worktree`, or `-C` directory), regardless of option order. Agents contributed by a `--plugin-dir` plugin are available in server-mode (`--server`) sessions as well as interactive and `-p` sessions. |
@@ -1067,6 +1067,13 @@ If a device has a managed policy that could not be read, the CLI fails closed an
 
 When `permissions.disableBypassPermissionsMode` is set to `"disable"`, all of the command line options that allow all permissions (`--allow-all-tools`, `--allow-all-paths`, `--allow-all-urls`, `--allow-all`, `--yolo`) are suppressed at startup and cannot be used to grant elevated permissions. The CLI shows a policy warning when it suppresses these options. The `/permissions allow-all` slash command, and its aliases `/allow-all` and `/yolo`, are also suppressed.
 This setting does not turn off [copilot.assisted_permissions], which are controlled separately.
+
+Set `permissions.disableBypassPermissionsMode` to `"allow-auto-only"` instead to keep blocking full allow-all while still permitting `/allow-all auto` (an alias for `/permissions assisted`). With [copilot.assisted_permissions], the CLI still prompts for permission requests and only auto-approves requests that an LLM safety check deems acceptable.
+
+| Value | Effect |
+|-------|--------|
+| `"disable"` | Blocks all allow-all options and commands. |
+| `"allow-auto-only"` | Blocks full allow-all escalation, but permits `/allow-all auto` ([copilot.assisted_permissions]). |
 
 #### What `disable` turns off
 
@@ -2121,8 +2128,8 @@ OTel is off by default with zero overhead. It activates when any of the followin
 # DOCUMENT_SOURCE: github_docs::content/copilot/reference/copilot-cli-reference/cli-config-dir-reference.md
 - **CANONICAL_URL**: https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/docs/main/content/copilot/reference/copilot-cli-reference/cli-config-dir-reference.md
-- **SHA256_FINGERPRINT**: `876ddf0895d3d4784af3ce530f5849b6eedcbb134f5416668ea12b4133c304c0`
-- **LAST_VERIFIED_UTC**: 2026-12-04T13:14:13.904782+00:00
+- **SHA256_FINGERPRINT**: `8eca22a8f7f930e584ac32dff8a6581ebf8f602eb59d9f22dde732c928f8381b`
+- **LAST_VERIFIED_UTC**: 2026-12-08T23:19:28.470229+00:00
 ---
 
 **title**: GitHub Copilot CLI configuration directory
@@ -2550,6 +2557,8 @@ Stores internal application state that is managed automatically by the CLI, incl
 
 Stores your saved tool and directory permission decisions, organized by project location. When you approve a tool or grant access to a directory for the current location, the CLI records the decision here so you aren't prompted again in the same repository or directory.
 
+When a user extension in `~/.copilot/extensions/` requests permission to launch, you can approve it for the current repository, for any folder under the repository's parent folder, or for every repository or folder. Broader approvals are saved in the `cross_location_approvals` section of `permissions-config.json`.
+
 > [!NOTE]
 > If you want to reset permissions for a project, you can delete the relevant entry from this file. However, editing the file while a session is running may cause unexpected behavior. The CLI automatically removes entries whose location path no longer exists on disk.
 
@@ -2739,7 +2748,7 @@ Approve one MCP tool, memory writes, and extension permission access:
 
 Contains session history data, organized by session ID in subdirectories. Each session directory stores an event log (`events.jsonl`) and workspace artifacts (plans, checkpoints, tracked files). This data enables session resume (`--resume` or `--continue`).
 
-Deleting files from this directory only removes local copies. If you have synced sessions to your GitHub account, the synced data is stored separately and is not affected by local file deletion. You can delete or hide synced sessions from GitHub.com. For more information, see [Session Data](https://docs.github.com/en/copilot/concepts/security-governance-and-network-settings/session-data#deleting-session-data).
+Deleting files from this directory only removes local copies. If you have synced sessions to your GitHub account, the synced data is stored separately and is not affected by local file deletion. To delete a local session and its synced copy, use `/session delete` in the CLI and choose **Delete local and synced data** when prompted. You can also delete synced sessions in the CLI's session picker or on GitHub.com. For instructions, see [Chronicle](https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/chronicle#deleting-sessions).
 
 ### `command-history-state/`
 
@@ -2901,7 +2910,7 @@ Only settings with a public description can be changed with `/settings KEY VALUE
 | `mergeStrategy` | `"rebase"` \| `"merge"` | — | How `/pr fix conflicts`, `/pr fix all`, `/pr auto`, and `/pr agentmerge` bring the base branch into your pull request branch. `"rebase"` rebases and force-pushes with `--force-with-lease`. `"merge"` pushes a merge commit. When unset, `/pr fix` commands ask each time and `/pr auto` lets the agent choose. |
 | `model` | `string` | varies | AI model to use. Set to `"auto"` to let Copilot pick the best available model automatically. Managed by the `/model` slash command. |
 | `mouse` | `boolean` | `true` | Enable mouse support. Can also be set with `--mouse` or `--no-mouse`. |
-| `permissions.disableBypassPermissionsMode` | `string` | — | Set to `"disable"` to block all allow-all options (`--allow-all-tools`, `--allow-all-paths`, `--allow-all-urls`, `--allow-all`, `--yolo`). This setting does not block [copilot.assisted_permissions], which are controlled separately. Other values are treated as an alias of `"disable"` and a warning is written to the log. See [Cli Command Reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference#restricting-the-allow-all-options). |
+| `permissions.disableBypassPermissionsMode` | `string` | — | Set to `"disable"` to block all allow-all options (`--allow-all-tools`, `--allow-all-paths`, `--allow-all-urls`, `--allow-all`, `--yolo`). This setting does not block [copilot.assisted_permissions], which are controlled separately. Set to `"allow-auto-only"` to block full allow-all escalation while still permitting `/allow-all auto`. Unrecognized values are treated as an alias of `"disable"` and a warning is written to the log. See [Cli Command Reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference#restricting-the-allow-all-options). |
 | `pinnedPrompts` | `boolean` | `true` | Pin the current section's user prompt just below the top bar while scrolling the timeline, so it stays clear which request the visible output belongs to. CLI UI only—has no effect on prompts sent to the model. |
 | `powershellFlags` | `string[]` | `["-NoProfile", "-NoLogo"]` | Flags passed to PowerShell on startup. On Windows, the CLI prefers PowerShell 7+ (`pwsh`) and falls back to Windows PowerShell (`powershell.exe`) when `pwsh` is unavailable. Windows only. |
 | `proxyKerberosServicePrincipal` | `string` | unset | Service principal name (SPN) for Kerberos/Negotiate proxy authentication, overriding the derived `HTTP/<proxy-host>`. |
@@ -2919,6 +2928,7 @@ Only settings with a public description can be changed with `/settings KEY VALUE
 | `sandbox.userPolicy.network.allowOutbound` | `boolean` | `true` | Allow connections to public and private networks, subject to host rules. Host-local access is controlled separately by `allowLocalNetwork`. CIDR grants do not override these controls. |
 | `sandbox.userPolicy.network.allowLocalNetwork` | `boolean` | `false` | Control host-local access, such as connections to local development servers. Private IP ranges follow outbound and host rules rather than granting localhost access. The effect on sandboxed commands depends on the operating system. On supported Windows hosts, enabling this setting also allows connections to the host's localhost. Older Windows versions keep localhost blocked even with this setting enabled. Windows proxying and host rules require this to be `true`. |
 | `sandbox.userPolicy.network.proxy` | `object` | unset | Route sandboxed network traffic through an HTTP(S) proxy. Fields: `url` (required), `username` (optional), `password` (optional). The URL must not contain credentials. Configure credentials in the `/sandbox` dialog's **Network** tab, which masks the password field. Literal passwords use the OS credential store when available, with a local file fallback. `settings.json` holds a secret reference. The password can instead be a whole-field `${VAR}` or `$VAR` environment-variable reference. Proxy enforcement differs by platform, as described below. |
+| `sandbox.userPolicy.network.extraCaCertificates` | `string[]` | unset | Absolute paths to public CA certificate PEM files trusted in addition to system roots by the sandbox's local proxy and supported sandboxed processes. Managed paths add trust to the user's list and cannot be removed by the user. See [Trusting additional CA certificates](/copilot/how-tos/cloud-and-local-sandboxes/configuring-local-sandbox-settings#trusting-additional-ca-certificates). |
 | `sandbox.userPolicy.network.allowedHosts` | `string[]` | `[]` | Destinations a sandboxed command is allowed to reach. Entries are exact hostnames, IP addresses, IPv4 or IPv6 CIDR blocks (such as `10.0.0.0/8` or `fd00::/8`), or `*.example.com` for subdomains but not the root domain (`*` matches every host). Do not include URLs or ports. Empty lists add no restriction. A non-empty list blocks unmatched destinations, except for `localhost`, `127.0.0.1`, and `::1` when outbound and local network access are both enabled. These automatic entries do not change your saved list. Explicit deny rules and device-managed allowlists still apply. Configure from the `/sandbox` dialog's **Network** tab under **Host rules**. |
 | `sandbox.userPolicy.network.blockedHosts` | `string[]` | `[]` | Destinations a sandboxed command is denied from reaching. Accepts hostnames, IP addresses, IPv4 or IPv6 CIDR blocks, and wildcards as described for `allowedHosts`. Deny rules take precedence, including CIDR denials against allowed hostnames' resolved addresses. Denying a domain also denies its subdomains. Configure from the `/sandbox` dialog's **Network** tab under **Host rules**. |
 | `sandbox.userPolicy.filesystem.readonlyPaths` | `string[]` | `[]` | Additional file or directory paths that sandboxed commands can read but not modify. |
@@ -2927,6 +2937,7 @@ Only settings with a public description can be changed with `/settings KEY VALUE
 | `sandbox.userPolicy.seatbelt.keychainAccess` | `boolean` | `false` | macOS only. Grant sandboxed commands access to the system keychain. Configurable only in `settings.json`, not through `/sandbox` or `/settings`. |
 | `screenReader` | `boolean` | `false` | Enable screen reader optimizations. Changes require a restart. The `--screen-reader` option enables this mode for one session only and offers to save it to your settings. |
 | `scrollbar` | `boolean` | `true` | Show the scrollbar in scrollable views. Set to `false` to hide it and use the full terminal width. |
+| `sessionDirectoryTool` | `boolean` | `false` | Allow the agent to change the directory its tools run in without starting a new session. Also available under **Settings** > **Session management tools**. |
 | `shellShortcut` | `boolean` | `true` | Let a lone `$` at the prompt, followed by <kbd>Enter</kbd>, open an interactive shell rooted at the session's working directory (activates only for a local, trusted, idle session on a real TTY). User- or managed-scoped only—not repo-overridable. |
 | `showReasoning` | `boolean` | None | Show model reasoning in the timeline. You can set this with `/config` or `/settings`, or toggle it with <kbd>Ctrl</kbd>+<kbd>T</kbd>. Your preference is saved across sessions. |
 | `showTimestamps` | `boolean` | `true` | Show dim `HH:mm` timestamps next to your messages in the timeline. Assistant replies and tool calls do not get timestamps. |
@@ -3153,7 +3164,7 @@ Only the following keys are supported in MDM managed settings.
 > [!NOTE]
 > * `policyHelper.path` accepts an absolute path, a home-relative path (`~/...`), or a bare program name resolved from `PATH`. Other relative forms are rejected. The registration is accepted and validated, but the runtime doesn't yet invoke the helper—helper execution ships in a future release.
 > * When `remoteControl.mode` is `"requireSSO"`, list the allowed organizations in `remoteControl.githubDotComOrganizations`. The client must be SSO-authorized for at least one listed GitHub.com organization—it no longer needs to be authorized for all of them.
-> * Set `permissions.disableBypassPermissionsMode` to `"disable"` in MDM managed settings to block allow-all options at the device level. Account switches cannot override this policy. If an unrecognized value is set, the CLI logs the issue and enforces `"disable"` as a fail-closed default. See [Cli Command Reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference#restricting-the-allow-all-options).
+> * Set `permissions.disableBypassPermissionsMode` to `"disable"` in MDM managed settings to block allow-all options at the device level. Account switches cannot override this policy. Set it to `"allow-auto-only"` to block full allow-all escalation while still permitting `/allow-all auto`. If an unrecognized value is set, the CLI logs the issue and enforces `"disable"` as a fail-closed default. See [Cli Command Reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference#restricting-the-allow-all-options).
 > * Most managed keys lock the entire row: a local edit is silently overridden by the managed value on the next load. `enabledPlugins` and `extraKnownMarketplaces` are the exception—the managed layer merges these maps with your own entries field-by-field instead of replacing them outright. This means the lock applies **per entry**, not to the whole key: a plugin or marketplace pinned by a managed policy can't be re-enabled, disabled, or repointed locally, but other entries in the same map remain fully user-controlled.
 > * `sandbox.learningMode` is Windows-only and can only be set through native MDM (for example, through Intune or the registry)—a `managed-settings.json` file value is ignored. On a host with denial capture, set it to `"allow"` to start sandboxed shell commands in record-and-allow mode instead of the default record-and-deny mode, recording each filesystem or process access and allowing it rather than refusing it (network policy is still enforced). This lets an administrator observe what a cohort's commands need before locking them down; it is not a containment mode. The status line shows `sandbox relaxed` and shell calls show `(sandbox relaxed)` while it applies. A `deny` value (the default), or removing the key, returns the cohort to the ordinary enforced sandbox, and `deny` from any managed channel always wins over `allow`. User settings and SDK hosts cannot set this key.
 
@@ -3699,8 +3710,8 @@ The following diagram illustrates the loading order and precedence rules.
 # DOCUMENT_SOURCE: github_docs::content/copilot/reference/copilot-cli-reference/cli-programmatic-reference.md
 - **CANONICAL_URL**: https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-programmatic-reference
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/docs/main/content/copilot/reference/copilot-cli-reference/cli-programmatic-reference.md
-- **SHA256_FINGERPRINT**: `5793d7bf17b62bf17450daf7f7e92aacea3716c69d440fa22fd683832221188a`
-- **LAST_VERIFIED_UTC**: 2026-11-20T19:47:39.281769+00:00
+- **SHA256_FINGERPRINT**: `913cbd3857f2658136944a48ef53d4b658c7d325e9946160860190e9146c0801`
+- **LAST_VERIFIED_UTC**: 2026-12-08T23:19:28.470743+00:00
 ---
 
 **title**: GitHub Copilot CLI programmatic reference
@@ -3723,7 +3734,7 @@ There are a number of command-line options that are particularly useful when run
 
 | Option | Description |
 |--------|-------------|
-| `-p PROMPT`, `--prompt=PROMPT` | Execute a prompt in non-interactive mode. The CLI exits after completion, with a nonzero status if the run is interrupted or the model returns a completely empty final response. The exit summary includes a `copilot --resume=SESSION-ID` hint for continuing the session. Use `@` followed by a file or directory path in the prompt to include it as context, for example `copilot -p "Explain @src/app.js"`. |
+| `-p PROMPT`, `--prompt=PROMPT` | Execute a prompt in non-interactive mode. The CLI exits after completion, with a nonzero status if the run is interrupted or the model returns a completely empty final response. Interruptions exit with status `130` for <kbd>Ctrl</kbd>+<kbd>C</kbd> and `143` for `SIGTERM`, including during startup. The exit summary includes a `copilot --resume=SESSION-ID` hint for continuing the session. Use `@` followed by a file or directory path in the prompt to include it as context, for example `copilot -p "Explain @src/app.js"`. |
 | `-s`                          | Suppress stats and decoration, outputting only the agent's response. Ideal for piping output in scripts. |
 | `--add-dir=DIRECTORY`         | Add a directory to the allowed-paths list. This can be used multiple times to add multiple directories. Useful when the agent needs to read/write outside the current working directory. |
 | `--agent=AGENT`               | Specify a custom agent to use. |
