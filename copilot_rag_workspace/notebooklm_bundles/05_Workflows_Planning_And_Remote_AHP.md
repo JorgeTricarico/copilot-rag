@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 05_Workflows_Planning_And_Remote_AHP
-- **Generado (UTC)**: 2026-12-05T06:51:59.364040+00:00
-- **Total Palabras**: 175,637 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-08T01:36:14.313766+00:00
+- **Total Palabras**: 175,598 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -10135,8 +10135,8 @@ For unattended repository work, [cloud automations](/docs/agents/run/automations
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/reference/ai-settings.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/reference/ai-settings
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/reference/ai-settings.md
-- **SHA256_FINGERPRINT**: `d0094cc7ea028e1d051f2a8f693e442b12b64c42b3f2aff7b7f9199795ef5693`
-- **LAST_VERIFIED_UTC**: 2026-12-05T06:51:54.538537+00:00
+- **SHA256_FINGERPRINT**: `7cd414381d4a49bc89c1d469a29c0fccfcea3e12d8541ef47c113fbde601b6e6`
+- **LAST_VERIFIED_UTC**: 2026-12-08T01:36:10.597713+00:00
 ---
 
 **MetaDescription**: Configure AI features and agents in Visual Studio Code, including chat, agent sessions, dictation, and accessibility settings.
@@ -10415,8 +10415,7 @@ Use the [session lists](/docs/agents/run/sessions/manage-sessions.md#find-and-re
 |------------------------|---------------|
 | ``sessions.keepAwakeWhileWorking``<br/>Control when each Agent Host prevents idle sleep on its machine while a chat is working. This machine-scoped setting applies to the host, not a connecting client. `whenPluggedIn` prevents idle sleep when the host reports external power, `always` also prevents it on battery, and `never` allows idle sleep. Linux desktop cannot detect external power, so `whenPluggedIn` allows idle sleep there. The hold ends two minutes after the last running chat stops. The display can turn off, and explicit sleep isn't inhibited. | `"whenPluggedIn"` |
 | ``chat.agentHost.byokModels.enabled`` `feature(agent-host-byok-models)`<br/>Make extension-provided [BYOK](/docs/agent-customization/model-providers.md#bring-your-own-language-model-key) models available to the Agent Host. Changes are synchronized to the running process. | `false` |
-| ``chat.copilot.memory.enabled``<br/>Use [[copilot.copilot_memory]](/docs/agents/run/memory.md#copilot-memory) in local Copilot sessions. Cloud storage is the default, with [product.prodname_github] account settings and organization policies applied. Changes apply to sessions created or resumed after the setting changes. | `true` |
-| ``chat.copilot.memory.local.enabled`` _(Experimental)_<br/>Store repository memories in [`.github/copilot-memories.jsonl`](/docs/agents/run/memory.md#store-copilot-memory-in-the-repository-experimental) instead of the cloud. Requires `chat.copilot.memory.enabled` and a [product.prodname_github]-hosted repository. User-scoped memories aren't supported. Cloud-memory policies don't apply, and the file can be committed. Changing this setting restarts the runtime after active turns finish. | `false` |
+| ``chat.copilot.memory.local.enabled`` _(Experimental)_<br/>Store repository memories in [`.github/copilot-memories.jsonl`](/docs/agents/run/memory.md#store-copilot-memory-in-the-repository-experimental) instead of the cloud. Requires a [product.prodname_github]-hosted repository. User-scoped memories aren't supported. Cloud-memory policies don't apply, although organization policy disables this setting when **Editor preview features** is turned off. The file can be committed. Changing this setting restarts the runtime after active turns finish. | `false` |
 | ``chat.agentHost.claudeAgent.enabled`` _(Experimental)_<br/>Make the Claude provider available to the [Agent Host](/docs/agents/concepts/agent-host.md), unless [enterprise-managed settings disable it](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability). Restart the Agent Host process for the change to take effect. | `true` |
 | ``chat.agentHost.codexAgent.enabled`` _(Experimental)_<br/>Make the Codex provider available to the [Agent Host](/docs/agents/concepts/agent-host.md), unless [enterprise-managed settings disable it](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability). Enabling takes effect without a restart. Disabling takes effect after the next Agent Host restart. | `false` |
 | ``chat.agentHost.computerUse.enabled`` `feature(computer-use)`<br/>Offer [[copilot.computer_use]](/docs/agents/run/tools.md#control-desktop-applications) in local Copilot sessions on macOS and Windows to interact with desktop applications. The plugin downloads on first use and requires activation and application approvals. Restart VS Code after changing this setting. | `false` |
@@ -14776,8 +14775,8 @@ If the problem persists, report it to the server publisher with the error, relev
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/memory.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/memory
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/memory.md
-- **SHA256_FINGERPRINT**: `cccf26e8b9761f4802d29b4f30209b09136fa6f0f7d48d892e6b3104670b9ed0`
-- **LAST_VERIFIED_UTC**: 2026-11-11T05:26:59.434324+00:00
+- **SHA256_FINGERPRINT**: `e42ba94f8f4c0443080ca882cf5a6bb7ca062b7518f092c350ecb70a45b56e73`
+- **LAST_VERIFIED_UTC**: 2026-12-08T01:36:10.657530+00:00
 ---
 
 **MetaDescription**: Use cloud-backed and local memory in VS Code to retain coding preferences and repository knowledge.
@@ -14807,21 +14806,19 @@ Sessions that use the Copilot harness locally can use [copilot.copilot_memory], 
 
 ### Set up cloud-backed memory
 
-[copilot.copilot_memory] is on by default in VS Code. To use it:
+[copilot.copilot_memory] is enabled automatically for local Copilot harness sessions in VS Code, subject to your [product.prodname_github] account settings and organization policies. To use it:
 
 1. [Sign in to GitHub Copilot](/docs/setup/copilot.md) with your [product.prodname_github] account.
 
-1. In your [personal Copilot settings on [product.prodname_github]](https://github.com/settings/copilot/features), check that **[copilot.copilot_memory]** is **Enabled**. If your plan is managed by an organization or enterprise, its policies must permit memory.
+1. In your [personal Copilot settings on [product.prodname_github]](https://github.com/settings/copilot/features), check that **[copilot.copilot_memory]** is set to allow the memory types you want to use (user memories, repository memories, or both). If your plan is managed by an organization or enterprise, its policies must permit memory.
 
-1. Check that ``chat.copilot.memory.enabled`` is on in VS Code Settings. If you previously turned it off, it stays off until you turn it on.
-
-1. Create or resume a local Copilot session in the Chat view or Agents window. The setting applies to sessions created or resumed after it changes.
+1. Create or resume a local Copilot session in the Chat view or Agents window.
 
 The VS Code editor preview-features policy doesn't control cloud memory.
 
 Repository memories require a [product.prodname_github]-hosted repository. User preferences are tied to your signed-in [product.prodname_github] account and can apply across repositories.
 
-If the setting is on but memory isn't available, check your [product.prodname_github] account settings and organization policies. Contact your administrator if a required feature is unavailable or locked. For account eligibility and default billing-entity requirements when you have multiple licenses, see [Managing [copilot.copilot_memory] for your personal account](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/copilot-memory/manage-for-yourself).
+If memory isn't available, check your [product.prodname_github] account settings and organization policies. Contact your administrator if a required feature is unavailable or locked. For account eligibility and default billing-entity requirements when you have multiple licenses, see [Managing [copilot.copilot_memory] for your personal account](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/copilot-memory/manage-for-yourself).
 
 ### Choose what to remember
 
@@ -14864,13 +14861,12 @@ Asking the agent to forget a cloud memory downvotes it rather than permanently d
 
 Facts and preferences that go unused are automatically deleted after 28 days. Successful validation and use can reset that timer. Learn more about [memory retention and validation](https://docs.github.com/en/copilot/concepts/prompting-and-context/copilot-memory#retention-and-validation).
 
-To stop using cloud memory in newly created or resumed VS Code sessions, turn off ``chat.copilot.memory.enabled``. Your personal memory setting on [product.prodname_github] controls its use across supported Copilot features. To remove stored information, delete it on [product.prodname_github].
+To stop using cloud memory, set **[copilot.copilot_memory]** to **Don't use memories** in your [personal Copilot settings on [product.prodname_github]](https://github.com/settings/copilot/features). This setting controls its use across supported Copilot features, including VS Code. To remove stored information, delete it on [product.prodname_github].
 
 ### Store Copilot Memory in the repository (Experimental)
 
 For Copilot harness sessions running on your machine, you can store repository memories in `.github/copilot-memories.jsonl` instead of the cloud memory service. This option requires a [product.prodname_github]-hosted repository and doesn't support user-scoped memories.
 
-1. Turn on ``chat.copilot.memory.enabled``.
 1. Turn on ``chat.copilot.memory.local.enabled``. It is off by default. Changing it restarts the Copilot runtime after active turns finish.
 1. Create or resume a Copilot harness session in the repository.
 

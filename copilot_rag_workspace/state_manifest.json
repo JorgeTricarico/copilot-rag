@@ -1,6 +1,6 @@
 {
   "schema_version": "2.1",
-  "last_sync_utc": "2026-12-07T07:09:52.520346+00:00",
+  "last_sync_utc": "2026-12-08T01:36:14.392020+00:00",
   "total_documents": 2167,
   "documents": {
     "anthropics_skills::README.md": {
@@ -21690,9 +21690,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-js",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "4e2b710256c959c4d7a7a0e55728f11f6c633bdf5dd6ce2cfde90531a85673cc",
-      "word_count": 15638,
-      "last_updated_utc": "2026-12-05T20:06:08.025237+00:00",
+      "content_sha256": "3909995b9efe693fe14c6e17954a4b0615bfeafb9fdb4113c74faedca857c2e2",
+      "word_count": 15659,
+      "last_updated_utc": "2026-12-08T01:36:13.383842+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-js.md"
     },
     "langgraph::changelog-py": {
@@ -21701,9 +21701,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-py",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "4e2b710256c959c4d7a7a0e55728f11f6c633bdf5dd6ce2cfde90531a85673cc",
-      "word_count": 15638,
-      "last_updated_utc": "2026-12-05T20:06:07.970195+00:00",
+      "content_sha256": "3909995b9efe693fe14c6e17954a4b0615bfeafb9fdb4113c74faedca857c2e2",
+      "word_count": 15659,
+      "last_updated_utc": "2026-12-08T01:36:13.329179+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-py.md"
     },
     "langgraph::checkpointers": {
@@ -21877,9 +21877,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/graph-api",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "a8c6525d6da6ecf42fd40a9d80fc062dccbf10ff1e94e6543cbb9f6a64dc8f54",
-      "word_count": 3376,
-      "last_updated_utc": "2026-11-07T05:19:30.679172+00:00",
+      "content_sha256": "43b2d3b29406c8e0e59717a40255b4a0acf381e2b108ac2341f54acbc707c696",
+      "word_count": 3430,
+      "last_updated_utc": "2026-12-08T01:36:13.222330+00:00",
       "local_clean_path": "clean_sources/langgraph__graph-api.md"
     },
     "langgraph::install": {
@@ -22811,10 +22811,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/reference/ai-settings.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/reference/ai-settings",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "906ba632549478875ce67549d02330f9110fb0ec",
-      "content_sha256": "d0094cc7ea028e1d051f2a8f693e442b12b64c42b3f2aff7b7f9199795ef5693",
-      "word_count": 8069,
-      "last_updated_utc": "2026-12-05T06:51:54.538537+00:00",
+      "git_blob_sha": "a8281c5292a895646f74df5bdbe52716ced2bb77",
+      "content_sha256": "7cd414381d4a49bc89c1d469a29c0fccfcea3e12d8541ef47c113fbde601b6e6",
+      "word_count": 8045,
+      "last_updated_utc": "2026-12-08T01:36:10.597713+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_reference_ai-settings.md"
     },
     "microsoft_vscode-docs::docs/agents/reference/chat-pet.md": {
@@ -23053,10 +23053,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/memory.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/run/memory",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "e20f509ec5f73eec3718d4b6df7e356a37e41185",
-      "content_sha256": "cccf26e8b9761f4802d29b4f30209b09136fa6f0f7d48d892e6b3104670b9ed0",
-      "word_count": 1684,
-      "last_updated_utc": "2026-11-11T05:26:59.434324+00:00",
+      "git_blob_sha": "087fe783a934bb73f650d87e529bbb9e82dea51d",
+      "content_sha256": "e42ba94f8f4c0443080ca882cf5a6bb7ca062b7518f092c350ecb70a45b56e73",
+      "word_count": 1669,
+      "last_updated_utc": "2026-12-08T01:36:10.657530+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_run_memory.md"
     },
     "microsoft_vscode-docs::docs/agents/run/move-to-copilot.md": {
@@ -23251,10 +23251,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/release-notes/v1_150.md",
       "canonical_web_url": "https://code.visualstudio.com/updates/v1_150",
       "bundle_name": "07_Release_Notes_And_Changelog_Radar",
-      "git_blob_sha": "ceda95635c2eb5e33c92fbb5feedc4e8f55ab540",
-      "content_sha256": "59ca2d1b2c4c393878f90fc3e34d0a6f8854c12d4383a28fb47b89f93e82921e",
-      "word_count": 203,
-      "last_updated_utc": "2026-12-03T14:46:35.165121+00:00",
+      "git_blob_sha": "34ed77a63f67e9b09597acdffb6e7c170891d3ff",
+      "content_sha256": "79c8465b6aa89d01f43a518f742a5655314029f0ec93d6faff42b9fa41f99ac3",
+      "word_count": 501,
+      "last_updated_utc": "2026-12-08T01:36:10.662547+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__release-notes_v1_150.md"
     },
     "microsoft_vscode::extensions/copilot/.agents/skills/launch/SKILL.md": {
@@ -23747,9 +23747,9 @@
       "canonical_web_url": "https://github.com/microsoft/vscode/issues/351793",
       "bundle_name": "07_Release_Notes_And_Changelog_Radar",
       "git_blob_sha": null,
-      "content_sha256": "8d20c2420098b2d2297d3f0dc94df74df2e1c4e4c409e6eadeb2aba08f6b11d9",
-      "word_count": 748,
-      "last_updated_utc": "2026-12-07T07:09:52.236823+00:00",
+      "content_sha256": "5e2d26b693feae68ccad4fc1887f2297cd7b226b1a3bfca04c2b01fcd6be9130",
+      "word_count": 793,
+      "last_updated_utc": "2026-12-08T01:36:14.310841+00:00",
       "local_clean_path": "clean_sources/vscode_insiders__endgame-plan_351793.md"
     },
     "vscode_insiders::iteration-plan_271045": {

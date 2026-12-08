@@ -25,21 +25,19 @@ Sessions that use the Copilot harness locally can use [copilot.copilot_memory], 
 
 ### Set up cloud-backed memory
 
-[copilot.copilot_memory] is on by default in VS Code. To use it:
+[copilot.copilot_memory] is enabled automatically for local Copilot harness sessions in VS Code, subject to your [product.prodname_github] account settings and organization policies. To use it:
 
 1. [Sign in to GitHub Copilot](/docs/setup/copilot.md) with your [product.prodname_github] account.
 
-1. In your [personal Copilot settings on [product.prodname_github]](https://github.com/settings/copilot/features), check that **[copilot.copilot_memory]** is **Enabled**. If your plan is managed by an organization or enterprise, its policies must permit memory.
+1. In your [personal Copilot settings on [product.prodname_github]](https://github.com/settings/copilot/features), check that **[copilot.copilot_memory]** is set to allow the memory types you want to use (user memories, repository memories, or both). If your plan is managed by an organization or enterprise, its policies must permit memory.
 
-1. Check that ``chat.copilot.memory.enabled`` is on in VS Code Settings. If you previously turned it off, it stays off until you turn it on.
-
-1. Create or resume a local Copilot session in the Chat view or Agents window. The setting applies to sessions created or resumed after it changes.
+1. Create or resume a local Copilot session in the Chat view or Agents window.
 
 The VS Code editor preview-features policy doesn't control cloud memory.
 
 Repository memories require a [product.prodname_github]-hosted repository. User preferences are tied to your signed-in [product.prodname_github] account and can apply across repositories.
 
-If the setting is on but memory isn't available, check your [product.prodname_github] account settings and organization policies. Contact your administrator if a required feature is unavailable or locked. For account eligibility and default billing-entity requirements when you have multiple licenses, see [Managing [copilot.copilot_memory] for your personal account](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/copilot-memory/manage-for-yourself).
+If memory isn't available, check your [product.prodname_github] account settings and organization policies. Contact your administrator if a required feature is unavailable or locked. For account eligibility and default billing-entity requirements when you have multiple licenses, see [Managing [copilot.copilot_memory] for your personal account](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/copilot-memory/manage-for-yourself).
 
 ### Choose what to remember
 
@@ -82,13 +80,12 @@ Asking the agent to forget a cloud memory downvotes it rather than permanently d
 
 Facts and preferences that go unused are automatically deleted after 28 days. Successful validation and use can reset that timer. Learn more about [memory retention and validation](https://docs.github.com/en/copilot/concepts/prompting-and-context/copilot-memory#retention-and-validation).
 
-To stop using cloud memory in newly created or resumed VS Code sessions, turn off ``chat.copilot.memory.enabled``. Your personal memory setting on [product.prodname_github] controls its use across supported Copilot features. To remove stored information, delete it on [product.prodname_github].
+To stop using cloud memory, set **[copilot.copilot_memory]** to **Don't use memories** in your [personal Copilot settings on [product.prodname_github]](https://github.com/settings/copilot/features). This setting controls its use across supported Copilot features, including VS Code. To remove stored information, delete it on [product.prodname_github].
 
 ### Store Copilot Memory in the repository (Experimental)
 
 For Copilot harness sessions running on your machine, you can store repository memories in `.github/copilot-memories.jsonl` instead of the cloud memory service. This option requires a [product.prodname_github]-hosted repository and doesn't support user-scoped memories.
 
-1. Turn on ``chat.copilot.memory.enabled``.
 1. Turn on ``chat.copilot.memory.local.enabled``. It is off by default. Changing it restarts the Copilot runtime after active turns finish.
 1. Create or resume a Copilot harness session in the repository.
 
