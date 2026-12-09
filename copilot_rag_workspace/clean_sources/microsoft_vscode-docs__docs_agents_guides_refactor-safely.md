@@ -13,7 +13,7 @@ Use an agent when a refactor spans multiple files or requires design decisions a
 
 In this guide, you use an agent in VS Code to plan a multi-file refactor with `/plan`, close regression test gaps, apply changes with controlled tool approvals, and verify callers, checks, and diffs in your own repository.
 
-<video src="images/refactor-safely/refactor-safely-demo-2026120301.mp4" title="Video showing refactoring a blog page module in the Chat view: planning with /plan using Assisted permissions, inspecting multi-file diffs and inline links, and verifying unchanged behavior in the live app." controls muted></video>
+<video src="images/refactor-safely/refactor-safely-demo-2026120301.mp4" title="Video showing refactoring a blog page module in the Chat view: planning with /plan using [copilot.assisted_permissions], inspecting multi-file diffs and inline links, and verifying unchanged behavior in the live app." controls muted></video>
 
 ## Prerequisites
 
@@ -35,7 +35,7 @@ Before changing code structure, confirm your current tests and checks pass so yo
 1. Keep **Copilot** selected as the **Session Target**, **Agent** as the role, and **Manual permissions** enabled.
 
     > [!TIP]
-    > For a multi-file refactor with repeated test and lint runs, consider switching to [**Assisted permissions**](/docs/agents/run/approvals.md#permission-levels) instead of **Manual permissions**. Assisted permissions uses a model to decide which actions can run automatically and which need your review.
+    > For a multi-file refactor with repeated test and lint runs, consider switching to [**[copilot.assisted_permissions_caps]**](/docs/agents/run/approvals.md#permission-levels) instead of **Manual permissions**. [copilot.assisted_permissions_caps] uses a model to decide which actions can run automatically and which need your review.
 
 1. Optionally, select **Maximize Secondary Side Bar** in the Chat view title bar so you have more room to read the plan.
 1. Run `/plan` with your structural goal, the behavior that must stay the same, and what to exclude. Adapt this prompt to a refactor in your repository:
@@ -95,7 +95,7 @@ Once your baseline and plan are ready, apply the structural changes while keepin
 
 1. If you maximized the Chat view, select **Restore Secondary Side Bar** so you can watch edits and inspect files side by side.
 
-1. Review any tool approval prompts before letting the agent run commands. With **Assisted permissions**, routine test and lint checks can run automatically while higher-risk commands still ask for confirmation.
+1. Review any tool approval prompts before letting the agent run commands. With **[copilot.assisted_permissions_caps]**, routine test and lint checks can run automatically while higher-risk commands still ask for confirmation.
 
 1. Select the inline file and symbol links in the chat response to verify how exports, imports, and callers changed.
 

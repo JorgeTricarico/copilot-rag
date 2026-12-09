@@ -89,6 +89,8 @@ Providing the right context helps the AI generate more relevant and accurate res
 
 * **Browser elements**: select elements from the [integrated browser](/docs/debugtest/integrated-browser.md) to add HTML, CSS, and screenshot context to your prompt.
 
+* **Debug sessions**: attach an active running or paused [debug session](/docs/chat/copilot-chat-context.md#add-debug-session-context), or specific paused variables, scopes, and watch expressions, from the debugger in the Chat view.
+
 Learn more about [managing context for AI](/docs/chat/copilot-chat-context.md).
 
 ## Request visual responses
@@ -215,10 +217,13 @@ Use these settings to adjust the chat transcript:
 | Sticky prompts | Use ``chat.stickyScroll.enabled`` to pin the current prompt to the top of the transcript while you scroll. |
 | Request timestamps | Use ``chat.verbose`` to show or hide request and completion timestamps. Hover over a completion timestamp to view the elapsed response time. |
 | Persistent progress (Experimental) | Use ``chat.persistentProgress`` to keep a progress indicator visible until an agent response finishes. Choose a colored or monochrome **Draw** animation, or turn the indicator off. |
+| Response stats (Experimental) | Use ``chat.responseStats`` to show working time and output tokens while a response runs (for example, `Working · 12s · 1.1k tokens`). Choose **Progress with Message** (default), **Progress**, **Title**, or **Off**. Use ``chat.responseStatsTokens`` to show output tokens as a cumulative **Count** or latest model call **Speed** (`tk/s`). |
 
 To adjust reasoning and tool-call details, select **More Actions** > **View Mode** in the Chat view, or use ``chat.persistentProgressVerbosity`` (Experimental). **Compact** (default) previews tool calls as they run and collapses completed groups, **Verbose** keeps tool calls expanded, and **Conversation** groups reasoning and tool calls into collapsed sections.
 
 Persistent progress defaults to **Draw**. The verbosity setting has no effect when persistent progress is **Off**.
+
+Response stats exclude time spent waiting for your confirmation and also add the working time to the footer of a finished response unless ``chat.responseStats`` is **Off**. **Title** places stats after the chat title in both the Chat view and the Agents window. **Progress** and **Progress with Message** show nothing while persistent progress is **Off**. Token counts update as each model call finishes and include subagent output when reported, while token speed appears only when the agent reports model call timing.
 
 For more chat preferences, see the [AI settings reference](/docs/agents/reference/ai-settings.md#chat-experience).
 

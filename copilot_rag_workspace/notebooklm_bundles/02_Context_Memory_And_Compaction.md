@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 02_Context_Memory_And_Compaction
-- **Generado (UTC)**: 2026-11-27T07:32:25.254848+00:00
-- **Total Palabras**: 7,795 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-09T10:29:41.393897+00:00
+- **Total Palabras**: 8,093 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -171,8 +171,8 @@ An existing repository index can remain available when external ingest is disabl
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/chat/chat-overview.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/chat/chat-overview
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/chat/chat-overview.md
-- **SHA256_FINGERPRINT**: `81edd965e8a59fd12be2896770adec337db3d3bc999669868771a4e4cdadf765`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.929400+00:00
+- **SHA256_FINGERPRINT**: `e1aa8e3ddc3003bceb9bc9add8a4ffa87196e0dd9827b33349479ab96bd1a7c0`
+- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.655982+00:00
 ---
 
 **MetaDescription**: Use chat in VS Code to ask about code, send requests, add context, and review AI-generated changes.
@@ -265,6 +265,8 @@ Providing the right context helps the AI generate more relevant and accurate res
 * **Vision**: attach images, such as screenshots or UI mockups, as context for your prompt.
 
 * **Browser elements**: select elements from the [integrated browser](/docs/debugtest/integrated-browser.md) to add HTML, CSS, and screenshot context to your prompt.
+
+* **Debug sessions**: attach an active running or paused [debug session](/docs/chat/copilot-chat-context.md#add-debug-session-context), or specific paused variables, scopes, and watch expressions, from the debugger in the Chat view.
 
 Learn more about [managing context for AI](/docs/chat/copilot-chat-context.md).
 
@@ -392,10 +394,13 @@ Use these settings to adjust the chat transcript:
 | Sticky prompts | Use ``chat.stickyScroll.enabled`` to pin the current prompt to the top of the transcript while you scroll. |
 | Request timestamps | Use ``chat.verbose`` to show or hide request and completion timestamps. Hover over a completion timestamp to view the elapsed response time. |
 | Persistent progress (Experimental) | Use ``chat.persistentProgress`` to keep a progress indicator visible until an agent response finishes. Choose a colored or monochrome **Draw** animation, or turn the indicator off. |
+| Response stats (Experimental) | Use ``chat.responseStats`` to show working time and output tokens while a response runs (for example, `Working · 12s · 1.1k tokens`). Choose **Progress with Message** (default), **Progress**, **Title**, or **Off**. Use ``chat.responseStatsTokens`` to show output tokens as a cumulative **Count** or latest model call **Speed** (`tk/s`). |
 
 To adjust reasoning and tool-call details, select **More Actions** > **View Mode** in the Chat view, or use ``chat.persistentProgressVerbosity`` (Experimental). **Compact** (default) previews tool calls as they run and collapses completed groups, **Verbose** keeps tool calls expanded, and **Conversation** groups reasoning and tool calls into collapsed sections.
 
 Persistent progress defaults to **Draw**. The verbosity setting has no effect when persistent progress is **Off**.
+
+Response stats exclude time spent waiting for your confirmation and also add the working time to the footer of a finished response unless ``chat.responseStats`` is **Off**. **Title** places stats after the chat title in both the Chat view and the Agents window. **Progress** and **Progress with Message** show nothing while persistent progress is **Off**. Token counts update as each model call finishes and include subagent output when reported, while token speed appears only when the agent reports model call timing.
 
 For more chat preferences, see the [AI settings reference](/docs/agents/reference/ai-settings.md#chat-experience).
 
@@ -471,15 +476,15 @@ To learn more about Copilot's security, privacy, compliance, and transparency, s
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/chat/copilot-chat-context.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/chat/copilot-chat-context
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/chat/copilot-chat-context.md
-- **SHA256_FINGERPRINT**: `2919a15c8e7bc6745c6135e59b30dd0d4f2992bd6ed71260f8b665f1b1c39fbc`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.956992+00:00
+- **SHA256_FINGERPRINT**: `20ad423a979a2e05a78d69194d1286033a40c8c31d9515b76b275599dca9c109`
+- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.658305+00:00
 ---
 
-**MetaDescription**: Add files, folders, images, GitHub items, web URLs, and browser content as context to AI prompts in Visual Studio Code.
+**MetaDescription**: Add files, folders, images, [product.prodname_github] items, browser content, and debug sessions as context to AI prompts in Visual Studio Code.
 
 # Add context to chat
 
-Providing relevant context helps the AI give more accurate responses. Add files, folders, editor selections, images, GitHub items, web URLs, and browser content directly to your prompt when you want the AI to consider specific details.
+Providing relevant context helps the AI give more accurate responses. Add files, folders, editor selections, images, [product.prodname_github] items, web URLs, browser content, and debug sessions directly to your prompt when you want the AI to consider specific details.
 
 > [!NOTE]
 > Unless otherwise noted, the features on this page work in [Copilot harness sessions](/docs/agents/run/agent-harnesses.md#copilot) across both the [Chat view](/docs/agents/run/chat-view.md) and the [Agents window](/docs/agents/run/agents-window.md). For context pickers that apply only to the deprecated Local harness, see [Local harness context options (Deprecated)](#local-harness-context-options-deprecated).
@@ -605,6 +610,16 @@ The browser toolbar has an **Add to Chat** split button with actions that let yo
 * **Add Console Logs to Chat**: capture console output from the page and attach it as context for debugging runtime errors.
 
 Learn how to [add browser context to chat](/docs/debugtest/integrated-browser.md#add-context-to-ai-chat). To let an agent interact with a page instead of attaching it as prompt context, see [browser tools for agents](/docs/debugtest/integrated-browser.md#browser-tools-for-agents).
+
+## Add debug session context
+
+In the [Chat view](/docs/agents/run/chat-view.md), attach an active debug session or paused debugger items to help the agent investigate runtime failures:
+
+* **Full debug session**: Start debugging, then select **Add Context** (`+`) > **Debug Session** and pick an active session, or right-click a session row in **CALL STACK** and select **Add to Chat**.
+
+* **Paused-frame details**: While paused at a breakpoint, use **Add Context** (`+`) > **Debug Session** to attach variables, scopes, watch expressions, or an evaluated expression, or right-click an item in **VARIABLES** or **WATCH** and select **Add to Chat**.
+
+Attaching a debug session sends a point-in-time snapshot of the session state, call stack, breakpoints, watch expressions, loaded variables, and recent **Debug Console** output. It doesn't give the agent live debugger control. Review attached debug context for secrets or sensitive values before sending.
 
 ## Local harness context options (Deprecated)
 

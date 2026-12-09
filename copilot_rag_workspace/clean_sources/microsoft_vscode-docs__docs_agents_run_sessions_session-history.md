@@ -4,9 +4,9 @@
 
 Keep a copy of an agent conversation, find earlier work, or share results with collaborators. Export or copy a conversation for a standalone record, or use session-history tracking and sync to search across your work.
 
-VS Code maintains a searchable history of your Copilot harness sessions. Session sync (Experimental) can upload local session history to your GitHub account for cross-device access and sharing. With sync enabled, you can query work from VS Code, Copilot CLI, code review, and the GitHub Copilot app.
+VS Code maintains a searchable history of your Copilot harness sessions. Session sync `feature(session-sync)` can upload read-only local session history to your [product.prodname_github] account for cross-device access and sharing. With sync enabled, you can query work from VS Code, Copilot CLI, code review, and the GitHub Copilot app.
 
-Synced sessions are private unless you explicitly share them. To resume a task rather than search its history, see [Find and resume a session](/docs/agents/run/sessions/manage-sessions.md#find-and-resume-a-session).
+Synced sessions are private unless you explicitly share them, and sync alone does not make a session continuable remotely. To resume a local task, see [Find and resume a session](/docs/agents/run/sessions/manage-sessions.md#find-and-resume-a-session). To continue a session from another device, use [[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) `feature(github-environments)`.
 
 <div class="docs-action" data-show-in-doc="false" data-show-in-sidebar="true" title="Try it">
 Launch a chat prompt that summarizes your recent coding sessions into a standup report.
@@ -38,7 +38,9 @@ Right-click a message or the chat background in the Chat view and choose:
 > [!IMPORTANT]
 > Review exported files and copied messages before sharing. They can contain sensitive prompts, responses, or tool output.
 
-## Enable or disable session sync (Experimental)
+## Enable or disable session sync
+
+`feature(session-sync)`
 
 Check the [session sync status](#session-sync-status) to see whether sync is enabled. Use ``chat.sessionSync.enabled`` to set your preference:
 
@@ -49,6 +51,33 @@ Review [what gets tracked](#what-gets-tracked) and the [privacy controls](#priva
 
 > [!NOTE]
 > Session-history sync is separate from the prompts and context sent to a model during an agent session. Turning off sync does not stop those model requests.
+
+### What syncs for local Copilot sessions
+
+Enabling ``chat.sessionSync.enabled`` uploads read-only history for eligible new local Copilot sessions on **This Computer**:
+
+* **New sessions only:** Sync applies to fresh local Copilot sessions created after you enable the setting. Drafts or sessions already open before you change the setting are not synced retroactively.
+
+* **Eligible workspaces:** The session must use a single local folder in a GitHub.com repository and syncs its main conversation. Workspace-less chats, multi-folder workspaces, nested chats, inline chats, and GitHub Enterprise Server repositories are not synced.
+
+* **Read-only remote listing:** Synced sessions appear as read-only history in [GitHub Copilot on GitHub.com](https://github.com/copilot) (under **Completed** once finished) and on the **Remote** tab of `/resume` in Copilot CLI. They might take a few minutes to appear and cannot be resumed remotely through sync alone.
+
+* **Stopping export:** VS Code stops exporting updates for a session if you disable ``chat.sessionSync.enabled``, add its repository to ``chat.sessionSync.excludeRepositories``, or move the session to a different working directory.
+
+### Session sync and [copilot.github_environments]
+
+`feature(github-environments)`
+
+Session sync (``chat.sessionSync.enabled``) uploads read-only history, whereas sharing your computer through **Remote Connections** > **[copilot.github_environments_caps]** enables live remote continuation. The two features work independently and share the same session identity so sessions are not duplicated:
+
+| Session sync | [copilot.github_environments_caps] sharing | Behavior for new local Copilot sessions |
+|---|---|---|
+| Off | Off | The session stays local and does not appear in remote lists. |
+| On | Off | One read-only session appears on GitHub.com and in Copilot CLI. It cannot be continued remotely. |
+| Off | On | One session appears and can be continued remotely through the shared environment. |
+| On | On | One session appears, without duplicates, and can be continued remotely through the shared environment. |
+
+If a session is already listed as read-only from session sync, turning on **[copilot.github_environments_caps]** sharing on the same computer makes that existing session continuable remotely without creating a second entry. Keep VS Code open and the computer online for live remote continuation. For setup steps, see [Make a host available for remote access](/docs/agents/run/remote-agent-sessions.md#make-a-host-available-for-remote-access).
 
 ## Exclude repositories from sync
 
@@ -167,8 +196,8 @@ Reindex after restoring session files from a backup, an unexpected crash, manual
 | Setting | Default | Description |
 |---------|---------|-------------|
 | ``github.copilot.chat.localIndex.enabled`` | `true` | Enable local session tracking (prerequisite for sync) |
-| ``chat.sessionSync.enabled`` | `false` | Sync sessions to your GitHub account (Experimental) |
-| ``chat.sessionSync.excludeRepositories`` | `[]` | Repository patterns to exclude from sync (Experimental) |
+| ``chat.sessionSync.enabled`` | `false` | Sync sessions to your [product.prodname_github] account `feature(session-sync)` |
+| ``chat.sessionSync.excludeRepositories`` | `[]` | Repository patterns to exclude from sync `feature(session-sync)` |
 
 ## Related content
 

@@ -1,8 +1,8 @@
-**MetaDescription**: Add files, folders, images, GitHub items, web URLs, and browser content as context to AI prompts in Visual Studio Code.
+**MetaDescription**: Add files, folders, images, [product.prodname_github] items, browser content, and debug sessions as context to AI prompts in Visual Studio Code.
 
 # Add context to chat
 
-Providing relevant context helps the AI give more accurate responses. Add files, folders, editor selections, images, GitHub items, web URLs, and browser content directly to your prompt when you want the AI to consider specific details.
+Providing relevant context helps the AI give more accurate responses. Add files, folders, editor selections, images, [product.prodname_github] items, web URLs, browser content, and debug sessions directly to your prompt when you want the AI to consider specific details.
 
 > [!NOTE]
 > Unless otherwise noted, the features on this page work in [Copilot harness sessions](/docs/agents/run/agent-harnesses.md#copilot) across both the [Chat view](/docs/agents/run/chat-view.md) and the [Agents window](/docs/agents/run/agents-window.md). For context pickers that apply only to the deprecated Local harness, see [Local harness context options (Deprecated)](#local-harness-context-options-deprecated).
@@ -128,6 +128,16 @@ The browser toolbar has an **Add to Chat** split button with actions that let yo
 * **Add Console Logs to Chat**: capture console output from the page and attach it as context for debugging runtime errors.
 
 Learn how to [add browser context to chat](/docs/debugtest/integrated-browser.md#add-context-to-ai-chat). To let an agent interact with a page instead of attaching it as prompt context, see [browser tools for agents](/docs/debugtest/integrated-browser.md#browser-tools-for-agents).
+
+## Add debug session context
+
+In the [Chat view](/docs/agents/run/chat-view.md), attach an active debug session or paused debugger items to help the agent investigate runtime failures:
+
+* **Full debug session**: Start debugging, then select **Add Context** (`+`) > **Debug Session** and pick an active session, or right-click a session row in **CALL STACK** and select **Add to Chat**.
+
+* **Paused-frame details**: While paused at a breakpoint, use **Add Context** (`+`) > **Debug Session** to attach variables, scopes, watch expressions, or an evaluated expression, or right-click an item in **VARIABLES** or **WATCH** and select **Add to Chat**.
+
+Attaching a debug session sends a point-in-time snapshot of the session state, call stack, breakpoints, watch expressions, loaded variables, and recent **Debug Console** output. It doesn't give the agent live debugger control. Review attached debug context for secrets or sensitive values before sending.
 
 ## Local harness context options (Deprecated)
 

@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 01_Architecture_And_Agent_Harnesses
-- **Generado (UTC)**: 2026-12-05T20:06:08.932479+00:00
-- **Total Palabras**: 25,895 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-09T10:29:41.393227+00:00
+- **Total Palabras**: 25,911 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -1031,8 +1031,8 @@ For setup steps and supported providers, see [Add model providers and local mode
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/concepts/sessions.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/concepts/sessions
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/concepts/sessions.md
-- **SHA256_FINGERPRINT**: `a6b2298e3f844b611435712fb904c8d0b106ecceed7c00c1686268527e096548`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.574235+00:00
+- **SHA256_FINGERPRINT**: `e036113720f799b3bad21244cad08e380d419da1c1c7ba9493e7aa55553451cb`
+- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.012970+00:00
 ---
 
 **MetaDescription**: Understand sessions and chats in VS Code, and choose when to start a chat, fork, or create a session.
@@ -1113,7 +1113,7 @@ A session doesn't have to run on your local machine, and it doesn't have to stay
 
 * **Remote sessions** run on a machine other than the one you work from. Register that machine as a [[copilot.github_environment]](/docs/agents/run/remote-agent-sessions.md#github-environments) `feature(github-environments)` for access across supported Copilot clients. For VS Code-specific access, connect over [SSH or a dev tunnel](/docs/agents/run/remote-agent-sessions.md#choose-how-to-connect). The host, workspace, and running session stay on the remote machine.
 * **Cloud sessions** `feature(cloud-sessions)` run in managed cloud environments rather than on a machine you register. [Reopen the existing cloud session](/docs/agents/run/cloud-sandbox-sessions.md#continue-an-existing-cloud-session) to reconnect and continue work. This doesn't migrate an existing local conversation, and environment lifetime is managed by the service.
-* **Synced sessions** are backed up to your GitHub account so you can access them across devices. Learn more about [syncing sessions](/docs/agents/run/sessions/session-history.md).
+* **Synced sessions** `feature(session-sync)` upload read-only history to your [product.prodname_github] account so you can view and search past work across devices. Sharing the same machine as a [copilot.github_environment] makes those sessions continuable remotely. Learn more about [syncing sessions](/docs/agents/run/sessions/session-history.md).
 
 Saved history and live execution are different. Access to a conversation doesn't mean its agent is still running or its workspace is available. For work on your own machine, the host must remain running. For cloud sessions, the service manages the environment's lifetime. See [session lifetime and client dependencies](/docs/agents/concepts/agent-host.md#session-lifetime-and-client-dependencies) for the architecture details.
 

@@ -1,256 +1,15 @@
 # COMPENDIO RAG NOTEBOOKLM: 07_Release_Notes_And_Changelog_Radar
-- **Generado (UTC)**: 2026-12-08T23:19:34.083303+00:00
-- **Total Palabras**: 20,033 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-09T10:29:41.404110+00:00
+- **Total Palabras**: 20,773 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
-
-
----
-# DOCUMENT_SOURCE: microsoft_vscode-docs::release-notes/v1_148.md
-- **CANONICAL_URL**: https://code.visualstudio.com/updates/v1_148
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/release-notes/v1_148.md
-- **SHA256_FINGERPRINT**: `6f1c2e024ca3534d67237e0ad573cdb8f26103aae59834d24ee7c60bbf1e8f3a`
-- **LAST_VERIFIED_UTC**: 2026-11-25T07:44:02.801687+00:00
----
-
-**MetaDescription**: Learn what's new in Visual Studio Code 1.148
-
-# Visual Studio Code 1.148
-
-## Release highlights
-
-Keep agent work moving, even when you step away. This week, chat responses start faster and active agents can keep their hosts awake. Give a task its own Dev Container, and reclaim disk space from old worktrees without switching windows.
-
-* [Keep agents going (Preview)](#prevent-idle-sleep-while-an-agent-works-preview): Prevent idle sleep of the systemon supported hosts while agents work.
-
-* [Worktree cleanup](#worktree-cleanup-on-remote-hosts): Reclaim disk space from inactive agent worktrees on remote hosts.
-
-* [Sandbox profiles (Experimental)](#sandbox-profiles-for-remote-environments-experimental): Tailor sandbox rules to each remote agent host with reusable profiles.
-
-* [Create Dev Containers (Experimental)](#create-dev-containers-for-agent-sessions-experimental): Give an agent an isolated Linux workspace without writing a container configuration.
-
-* [Agent chat performance](#improved-chat-performance): Spend less time waiting for Agent Host chat responses to begin.
-
-## Agents
-
-### Improved chat performance
-
-This week we've made several improvements to the performance of chat in the Agent Host. On average you can expect to see responses begin 30% faster than in our previous Stable version.
-
-We appreciate your feedback as we've transitioned our harness to the [Agent Host](https://code.visualstudio.com/docs/agents/concepts/agent-host), and the performance difference compared to the old harness was a recurring topic of discussion. With this release, we see chat start times within ~5% of those of the old harness, and we will continue to find ways to further improve in upcoming releases.
-
-### Prevent idle sleep while an agent works (Preview)
-
-**Setting**: ``sessions.keepAwakeWhileWorking``
-
-Avoid stalled unattended work when the machine running your agent would otherwise idle-sleep. A supported Agent Host can keep its machine awake during active turns, including after you close the window, and release the hold shortly after work ends.
-
-Choose a mode:
-
-* `whenPluggedIn` (default): Prevent idle sleep while the host is plugged in.
-* `always`: Prevent idle sleep during agent work, including on battery.
-* `never`: Allow idle sleep during agent work.
-
-### Inbox navigation and organization (Experimental)
-
-**Setting**: ``sessions.list.inboxAutoAdvance``
-
-[Inbox mode](https://code.visualstudio.com/docs/agents/run/sessions/organize-sessions#_triage-sessions-with-inbox-mode) groups Agents window sessions by what needs your attention. Enable ``sessions.list.inboxEnabled`` to use it.
-
-You can choose where to continue after replying to an Inbox session:
-
-* `auto` (default): Open the next Inbox conversation, or focus the Inbox heading when none remain. With a screen reader attached, stay in the current conversation instead.
-* `on`: Always advance through the Inbox, including with a screen reader.
-* `off`: Stay in the current conversation.
-* `newSession`: Open **New Session** with its input focused, even when other Inbox conversations remain.
-
-## Remote agents
-
-### Redesigned Remote Environments editor
-
-The Remote Environments editor in the Agents window is where you manage the machines that your agent sessions run on. Its redesigned table shows the status, last activity, and operating system of each environment, so you can see at a glance which ones are connected and in use.
-
-**Connect** and **New Session** stay on each row, and other actions, such as configuring the agent run behavior or updating an outdated server, are in **More Actions**. Use **Filter** in the search box to sort the table, or to group environments by type or status.
-
-![Screenshot showing the Remote Environments editor with SSH hosts, a WSL distribution, Dev Containers, a Dev Tunnel, and a GitHub Environment, each with its status, last activity, and operating system.](images/1_148/remote-environments-table.webp)
-
-### Troubleshoot remote connections
-
-When a connection fails, it can be hard to tell whether the cause is your configuration, the network, or the remote machine. Select **Troubleshoot** in the notification of a failed connection, or **More Actions** > **Troubleshoot Connection...** on any environment, to open a page that explains what went wrong and offers actions to fix it, such as retrying, opening your SSH configuration, or restarting a WSL distribution. The page can also collect a diagnostic report for you to review and share.
-
-![Screenshot showing the Troubleshoot connection page for an SSH host where authentication failed, with the connection details, an explanation, a command to test the connection, and actions to retry and to copy a diagnostic report.](images/1_148/remote-environments-troubleshoot.webp)
-
-Learn more about [troubleshooting remote sessions](https://code.visualstudio.com/docs/agents/run/remote-agent-sessions#_troubleshoot-remote-sessions).
-
-### Worktree cleanup on remote hosts
-
-Reclaim disk space on connected remote Agent Hosts with [worktree cleanup](https://code.visualstudio.com/docs/agents/run/sessions/manage-sessions#_clean-up-session-worktrees). The cleanup editor includes worktrees on hosts that support cleanup. Rows and confirmations identify the owning host, so identical paths on different machines remain distinct. Disconnected or unsupported hosts are unavailable for cleanup.
-
-Previously, you could only invoke the worktree cleanup from the Agents window. You can now also access it directly from the Chat view or the Command Palette. Run **Chat: Open Worktree Cleanup** from the Command Palette or select **Open Worktree Cleanup** in the Chat view's menu.
-
-Learn more about [worktree cleanup and its safety constraints](https://code.visualstudio.com/docs/agents/run/worktrees#_clean-up-session-worktrees).
-
-### Create Dev Containers for agent sessions (Experimental)
-
-**Settings**: ``chat.agentHost.devContainer.environments.enabled``, ``chat.agentHost.devContainer.handoff.enabled``
-
-Run agent sessions in an isolated Linux container without writing a Dev Container configuration first. These Dev Containers are Ubuntu containers with an Agent Host inside and keep their files in a Docker volume. You can create them on this computer or on a connected SSH host, WSL distribution, or Dev Tunnel that has Docker.
-
-In Remote Environments, select **Create Dev Container** in **More Actions** of a connected host. To create one on this computer, group the table by type (**Filter** > **Group By** > **Type**) and select **Create Dev Container** on the **Dev Containers** group. Then choose the Dev Container in the Environment picker to start a session in it.
-
-![Screenshot showing the Remote Environments editor grouped by type, with Dev Containers on This Computer and on a WSL distribution, and the Create Dev Container action on the Dev Containers group.](images/1_148/remote-environments-dev-containers.webp)
-
-When you also enable ``chat.agentHost.devContainer.handoff.enabled``, an agent can create a Dev Container from an existing session, for example when you ask it to try something in an isolated environment. It creates the container on the host that the session runs on and continues the task in a new session inside the container, which can report back when it's done.
-
-![Screenshot showing a chat where the agent creates a Dev Container on This Computer and continues in a new session inside it to try the latest Python.](images/1_148/dev-container-handoff.webp)
-
-### Sandbox profiles for remote environments (Experimental)
-
-**Setting**: `setting(chat.agent.sandbox.profiles.enabled:true)`
-
-When you use remote agent hosts, you might want different [sandbox](https://code.visualstudio.com/docs/agents/run/agent-sandboxing) rules for each host. For example, give a build server open network access but keep a shared machine locked down. Sandbox profiles let you save a set of agent sandbox settings under a name and assign one to each remote agent host.
-
-Manage profiles with the **Sandbox: Manage Sandbox Profiles** command, and assign them to remotes in the Remote Environments editor. This assignment is stored on the remote, so every device that connects to it uses that same profile. Organization sandbox policies still apply and the remote needs an up-to-date VS Code Server.
-
-<video src="images/1_148/sandbox-profiles-2026112401.mp4" title="Video showing a GitHub Only sandbox profile being created, assigned to an Ubuntu remote in Remote Environments, and a new session on that remote running curl against github.com with the profile's sandbox policy." autoplay loop controls muted></video>
-
-## MCP
-
-### Support for fullscreen MCP Apps
-
-MCP Apps now offer a "fullscreen" button, which moves the app into the editor area in the Editor window or the Secondary Side Bar in the Agents window.
-
-## Integrated browser
-
-### Set a default user agent
-
-**Setting**: ``workbench.browser.userAgent``
-
-You can now set the user agent the integrated browser uses. For example, set it in your workspace settings to test how your site responds to a particular user agent without changing it for your other projects.
-
-### Sign in to sites that use HTTP Basic authentication
-
-You can now sign in to sites that use HTTP Basic authentication in the integrated browser.
-
-![Screenshot showing the integrated browser's HTTP Basic sign-in prompt with empty username and password fields.](images/1_148/browser-basic-auth-sign-in-2026112301.webp)
-
-Learn more about the integrated browser in the [Integrated Browser documentation](https://code.visualstudio.com/docs/editor/integrated-browser).
-
-## Editor Experience
-
-### New-tab experience (Experimental)
-
-**Setting**: ``workbench.editor.newTabButton``
-
-We are rolling out an experimental new-tab button in the editor tab bar, or you can enable ``workbench.editor.newTabButton`` directly.
-
-Selecting **+** opens a menu to create an untitled text file, a Markdown document, a chat editor, or an integrated browser tab. The button remembers your last choice, so selecting **+** again creates the same kind of tab.
-
-![Screenshot of the new tab button menu in the editor tab bar, with New Markdown Document marked as recently used.](images/1_148/new-tab-button-menu.webp)
-
-### Actions for new untitled files (Experimental)
-
-**Setting**: ``workbench.editor.experimental.emptyEditorHintActions``
-
-We are rolling out a redesigned empty editor experience for new untitled files, or you can enable ``workbench.editor.experimental.emptyEditorHintActions`` directly.
-
-A centered list of actions appears below line 1—generate code, start a chat editor, select a language, or reopen the file in another editor such as the Markdown editor—instead of clickable links inline on line 1. Moving the actions off line 1 causes fewer accidental clicks when you click into a new file to start typing. Start typing to dismiss the list. The list replaces the classic hint only when ``workbench.editor.empty.hint`` is set to `text`, which is the default.
-
-| After | Before |
-| --- | --- |
-| ![Screenshot of the new empty untitled editor showing the tab bar, line 1 clear at the top, and the centered action list below for generating code, starting a chat editor, selecting a language, or opening in the Markdown editor.](images/1_148/untitled-file-hint-actions.webp) | ![Screenshot of the previous empty untitled editor showing clickable hint links inline on line 1.](images/1_148/untitled-file-hint-classic.webp) |
-
-### Rust-based WebAssembly diff algorithm
-
-**Setting**: ``diffEditor.diffAlgorithm``
-
-We are rolling out an experimental Rust-based diff algorithm compiled to WebAssembly (`@vscode/diff`) via an experiment. You can also try it directly by setting ``diffEditor.diffAlgorithm`` to `advanced-wasm`. In early rollout measurements, the WebAssembly backend computes diffs more than 2× faster at the median across all diffs, with noticeably fewer slow-tail timeouts. You may not notice the difference on a single small file, but it shows when reviewing multiple heavily modified files at once in the multi-file diff editor.
-
-### Floating comment control (Experimental)
-
-**Settings**: `setting(comments.thread.experimental.style:floating)`, `setting(chat.experimental.agentsWindowEditorComments:true)`
-
-The current comment control appears inline with the code, which can push code apart and make it harder to read. A floating comment control addresses this by appearing alongside the code instead. They stay in the same order as the lines they refer to, and can be resized, expanded, and collapsed.
-
-<video src="images/1_148/floating-comment-widget.mp4" title="Video showing the floating comment control." autoplay loop controls muted></video>
-
-## Terminal
-
-### Enter passwords for agent shell commands in chat
-
-**Setting**: ``chat.agentHost.copilot.shellAuthentication.enabled``
-
-Previously, in [Copilot harness](https://code.visualstudio.com/docs/agents/run/agent-harnesses#_copilot) sessions, commands that needed a password, such as `sudo`, `ssh`, or `git`, failed because the agent runs commands without an interactive terminal by default.
-
-When `sudo -A`, `ssh`, or `git` asks for a password, passphrase, or confirmation, the prompt now appears as a question in chat. Your answer goes only to that program and isn't sent to the model.
-
-![Screenshot showing a "sudo needs a password" question in chat with the command, a note that the answer isn't sent to the model, and a masked password field.](images/1_148/shell-authentication-sudo-password.webp)
-
-Prompts that nobody can answer, such as in Autopilot, are canceled. To turn off this behavior, set ``chat.agentHost.copilot.shellAuthentication.enabled`` to `false`.
-
-## Extension Authoring
-
-### Agent Host Protocol 1.1.0
-
-We've released version 1.1.0 of the Agent Host Protocol, which is the protocol that powers our agent system and can be integrated with or hosted by your own tools. This version includes [many improvements](https://github.com/microsoft/agent-host-protocol/blob/main/CHANGELOG.md#110--2026-11-12), including:
-
-* TCP port forwarding support and windowing mechanics for traffic control over networks
-* The ability to move chats between sessions and per-chat harness selection
-* Support for representing SEP-2640 Skills over MCP
-* Support for partial reads and HTTPS interoperability
-
-We also wrote [a blog post](https://github.blog/engineering/engineering-principles/building-the-agent-host-protocol-for-sessions-that-continue-across-devices/) about the background and engineering that went into the protocol and agent architecture.
-
-## Engineering
-
-### VS Code CLI is 40% smaller
-
-The Rust-based VS Code CLI is about 40% smaller, with slight variations per platform. The CLI can be downloaded as a standalone executable and is also used to bootstrap Remote SSH connections, some WSL connections, and remote agent hosts from the Agents window. As a result, you should see faster connections and lower resource usage.
-
-## Deprecated features and settings
-
-### New deprecations in this release
-
-None
-
-### Upcoming deprecations
-
-* [The Local harness is deprecated](https://code.visualstudio.com/updates/v1_146#_copilot-harness-and-deprecation-of-the-local-harness) and will be removed in February 2027.
-
-## Thank you
-
-### Issue tracking
-
-Contributions to our issue tracking:
-
-* [@gjsjohnmurray (John Murray)](https://github.com/gjsjohnmurray)
-* [@RedCMD (RedCMD)](https://github.com/RedCMD)
-* [@IllusionMH (Andrii Dieiev)](https://github.com/IllusionMH)
-* [@albertosantini (Alberto Santini)](https://github.com/albertosantini)
-
-### Pull requests
-
-Contributions to `vscode`:
-
-* [@amv146 (Alex Vallone)](https://github.com/amv146): Fix configuration events when toggling tab focus mode [PR #345251](https://github.com/microsoft/vscode/pull/345251)
-* [@ayushkrsingh946 (Ayush Kr Singh)](https://github.com/ayushkrsingh946): webview: skip load handlers when pending frame is unmounted (#344744) [PR #344773](https://github.com/microsoft/vscode/pull/344773)
-* [@SimonSiefke (Simon Siefke)](https://github.com/SimonSiefke): fix: memory leak in menu hidden defaults [PR #348413](https://github.com/microsoft/vscode/pull/348413)
-
----
-
-We really appreciate people trying our new features as soon as they are ready, so check back here often and learn what's new.
-
->If you'd like to read release notes for previous VS Code versions, go to [Updates](https://code.visualstudio.com/updates) on [code.visualstudio.com](https://code.visualstudio.com).
-
-<a id="scroll-to-top" role="button" title="Scroll to top" aria-label="scroll to top" href="#"><span class="icon"></span></a>
-<link rel="stylesheet" type="text/css" href="css/inproduct_releasenotes.css"/>
 
 
 ---
 # DOCUMENT_SOURCE: microsoft_vscode-docs::release-notes/v1_149.md
 - **CANONICAL_URL**: https://code.visualstudio.com/updates/v1_149
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/release-notes/v1_149.md
-- **SHA256_FINGERPRINT**: `d6d0316080d57ea13b4f5e57f7bef49fdd8fe4eed3ec8ab3a5a7c57d17afde4e`
-- **LAST_VERIFIED_UTC**: 2026-12-08T23:19:27.797341+00:00
+- **SHA256_FINGERPRINT**: `1ae28f97674b9f4dbdf37918058ef9c708efab68275b88350582a76749687db0`
+- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.730488+00:00
 ---
 
 **MetaDescription**: Learn what's new in Visual Studio Code 1.149
@@ -388,11 +147,17 @@ Since we [introduced model routers](https://code.visualstudio.com/updates/v1_147
 
 Your routers now have their own **Routers** tab in the model picker. You can pick one there, open its details to see its routes, or select **New Router** to add one without leaving the chat. Searching the model picker finds your routers along with your models. To start every new chat on a router, set ``chat.defaultModel`` to `model-router:` followed by the router's file name without `.model-router.yaml`, such as `model-router:daily-driver`.
 
+![Screenshot of the model picker on its Routers tab, showing the selected Daily Driver router with a Details link, a second router named Docs Review, and New Router.](images/1_149/model-router-picker-2026120101.webp)
+
 You also no longer have to write a router as a YAML file. Run **Chat: Manage Language Models** from the Command Palette and select the new **Model Routers** tab to see and search all your routers and their routes. Select **Add Router** to create one in a form: give it a name and a description, and for each route choose a model, describe when to use it, and optionally add guidance for the agent. From the same list, you can turn on **Route switching**, which lets a chat move to another route when the work clearly changes, or refine a router with **Edit with AI**.
+
+![Screenshot of the Model Routers tab next to Language Models, listing the Daily Driver and Docs Review routers with their routes, models, and when to use each route, an Add Router button, and a Route switching toggle on each router.](images/1_149/model-routers-editor-2026120101.webp)
 
 ![Screenshot showing the New Model Router form with fields for name, description, and route settings.](images/1_149/model-router-form-2026113001.webp)
 
 And when you wonder why a router picked a route, you can now look. The routing line above a response says which route and model the router picked. Select it to open the router's decisions beside the chat: the routes that were offered, the score the decision model gave each one, what was sent along with your message, and how long the decision took.
+
+<video src="images/1_149/model-router-decisions-2026120101.mp4" title="Video showing the routing line Daily Driver picked its quick route on Claude Haiku 5.5 being selected above a chat response, which opens the router's decisions beside the chat with the message, what was sent with it, and the scores of the quick and build routes." autoplay loop controls muted></video>
 
 Model routers are still experimental, and your feedback shapes where they go next. Tell us which routes work for you and where a router picked the wrong one by [filing an issue](https://github.com/microsoft/vscode/issues).
 
@@ -493,61 +258,324 @@ We really appreciate people trying our new features as soon as they are ready, s
 # DOCUMENT_SOURCE: microsoft_vscode-docs::release-notes/v1_150.md
 - **CANONICAL_URL**: https://code.visualstudio.com/updates/v1_150
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/release-notes/v1_150.md
-- **SHA256_FINGERPRINT**: `79c8465b6aa89d01f43a518f742a5655314029f0ec93d6faff42b9fa41f99ac3`
-- **LAST_VERIFIED_UTC**: 2026-12-08T01:36:10.662547+00:00
+- **SHA256_FINGERPRINT**: `6a68c90dbce7ef3dd94a4f8d91612453b20809a7044352d22d1416f0fd2929c2`
+- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.752765+00:00
 ---
 
-**MetaDescription**: Learn what is new in Visual Studio Code 1.150 (Insiders)
+**MetaDescription**: Learn what's new in Visual Studio Code 1.150
 
 # Visual Studio Code 1.150
+
+## Release highlights
+
+This week, working across folders and repositories no longer requires separate sessions. Keep working from your phone or browser, and give agents the runtime context they need to help diagnose bugs.
+
+* [Multi-root workspaces](#multi-root-workspace-support-experimental): Work across multiple local folders and Git repositories in one Agents window session (Experimental).
+
+* [Remote sessions (Experimental)](#model-routers-on-remote-agent-hosts-experimental): Use your own model routers and model API keys across remote agent hosts.
+
+* [Continue on web or mobile](#continue-sessions-on-the-web-or-on-your-phone-experimental): Check progress or answer an agent's questions in your browser, or scan a QR code to pick up the session in GitHub Mobile (Experimental).
+
+* [Debug session context](#add-debug-session-context-to-chat): Attach a debug session or paused debugger items to chat so an agent can help diagnose a bug without you copying runtime details.
+
+* [Sandbox profiles](#sandbox-profiles-for-remote-environments): Reuse sandbox settings across remote agent hosts while applying different rules where needed.
+
+* [SHA-256 Git repositories](#support-for-sha-256-repositories): Work with repositories that use SHA-256 commit hashes in Source Control and agent workflows.
+
+<br/>
+
+Join us live on December 15 for [**GitHub Copilot Day**](http://aka.ms/githubcopilotday?referrer=vs-code-release-notes) and see how to use Copilot wherever you work. Watch developers take real coding tasks from idea to merge, see how Copilot Fusion picks the right models for each task, and learn how automations can handle repeat work.
+
+Happy coding!
+
+## Agents
+
+### Multi-root workspace support (Experimental)
+
+**Setting**: ``sessions.workspaces.enabled``
+
+Tasks often span more than one folder or repository. You can work across multiple local folders and Git repositories in a single Agents window session, either by adding folders on the fly to a session or by saving reusable workspaces.
+
+* **Multi-folder sessions.** Add local folders before sending a prompt or during a running chat with **Add Context** > **Folder**, and remove added folders anytime except the default folder. This works without enabling any setting.
+* **Reusable workspaces.** Create named `.code-workspace` workspaces with custom icons, colors, and a default folder from **New** > **New Workspace**, and group sessions by workspace in the Sessions list.
+* **Per-repository changes and worktrees.** Filter, commit, and discard changes per Git repository in the **Changes** tab, or select **New Worktree for All Folders** to create a separate worktree for each Git repository in the session up front.
+* **Editor handoff.** Move local multi-root workspaces between editor windows and the Agents window with **Open in Agents** and **Open in Editor**.
+
+<video src="images/1_150/multi-root-workspace-2026120801.mp4" title="Video showing creating a reusable multi-root workspace in the Agents window, running a prompt across both repositories with New Worktree for All Folders, filtering per-repository changes in the Changes tab, and continuing both repositories in the Editor window." autoplay loop controls muted></video>
+
+Multi-root workspace sessions apply to local sessions on your computer, not remote hosts, Dev Containers, or Cloud sessions. Custom instructions such as `AGENTS.md` and `.github/copilot-instructions.md` load only from the default folder in the workspace.
+
+Learn more about [working across multiple folders and workspaces in the Agents window](https://code.visualstudio.com/docs/agents/run/agents-window#_work-across-multiple-folders-and-workspaces).
+
+### Resume agent sessions after VS Code restarts
+
+**Setting**: ``chat.agentHost.resumeSessionsAfterRestart``
+
+You no longer have to wait for your agents to finish before you update VS Code. When VS Code restarts, for example because of an update, local [Copilot harness](https://code.visualstudio.com/docs/agents/run/agent-harnesses) sessions that were still active will continue automatically once VS Code is back.
+
+Sessions that are waiting for your input, such as a tool confirmation or a question, don't continue on their own, so VS Code still warns you about them before it restarts.
+
+To also continue sessions after you quit VS Code, set ``chat.agentHost.resumeSessionsAfterRestart`` to `afterShutdown`, or set it to `off` to turn off this behavior.
+
+### Use your own model keys on remote agent hosts (Experimental)
+
+**Setting**: ``chat.agentHost.byokModels.directEndpoints.enabled``
+
+Previously, models you [add with your own API key](https://code.visualstudio.com/docs/agent-customization/model-providers#_bring-your-own-language-model-key) (BYOK) weren't available in [remote agent host sessions](https://code.visualstudio.com/docs/agents/run/remote-agent-sessions). For local sessions, every request went through VS Code before it reached your provider.
+
+With ``chat.agentHost.byokModels.directEndpoints.enabled``, VS Code shares your BYOK provider groups with your local and remote agent hosts. The agent host then calls each provider's endpoint directly with the group's API key. Azure providers that use your Microsoft account instead of an API key also work.
+
+Your BYOK models appear in the model picker for sessions on remote agent hosts, such as hosts you connect to over SSH, a dev tunnel, or WSL. Agent hosts keep your keys in memory only. A remote host only receives models with public HTTPS endpoints that it can reach, so a model on your machine or local network, such as Ollama on `localhost`, is only available in local sessions.
+
+This feature is still experimental. Give it a try, and let us know about any problems by [filing an issue](https://github.com/microsoft/vscode/issues).
+
+### Model routers on remote agent hosts (Experimental)
+
+**Setting**: ``chat.copilot.modelRouter.enabled``
+
+Previously, a session on a [remote agent host](https://code.visualstudio.com/docs/agents/run/remote-agent-sessions) only offered the [model routers](https://code.visualstudio.com/docs/agent-customization/automatic-model-selection#_use-model-routers) that are stored on the remote machine and not the ones on your computer.
+
+VS Code now shares the routers on your computer with the remote agent hosts it connects to directly, such as hosts you connect to over SSH, a dev tunnel, or WSL. Your routers appear on the **Routers** tab of the model picker in sessions on those hosts. From there, you can select **New Router**, or open a router's details and select **Edit Router**, to create or change a router without leaving the remote session.
+
+Routing happens on the remote host, so a route can only use the models that are available there. Anyone that connects to that host can read the router configuration you share on it. A computer shared as a GitHub environment doesn't receive your routers and offers the routers stored on that computer instead.
+
+## Agent sessions
+
+### Continue sessions on the web or on your phone (Experimental)
+
+**Setting**: ``chat.agentHost.openOnWebAndMobile.enabled``
+
+Keep a code-change session moving when you step away from your development machine by checking the agent's progress or answering its questions. Scan a QR code to continue the session in GitHub Mobile, or open it in the Agents window in your browser.
+
+To continue a session, select **Continue on** > **Web** or **Mobile** from its context menu or **More Actions** menu. You can also select **Continue on Web** or **Continue on Mobile** under the last response.
+
+This works for cloud sessions, sessions on computers shared as GitHub environments, and local sessions. If needed, VS Code offers to share your computer as a GitHub environment. Sessions on computers shared through dev tunnels can continue on the web only.
+
+![Screenshot showing the Continue on Mobile dialog with a QR code that opens the session in GitHub Mobile and links to download the app for iOS or Android.](images/1_150/continue-on-mobile-qr-code.webp)
+
+### Identify sessions that need follow-up (Preview)
+
+**Setting**: ``sessions.list.needsYou.enabled``
+
+Agents sometimes end a turn with a plain-text question, such as "Should I also update the tests?", instead of using a question prompt. This can make a session look finished and go unnoticed even though it still needs your response.
+
+With the setting enabled, a Copilot decision model checks the last message of finished sessions and flags those that need your response. The session shows the same icon as a session waiting for input in every sessions-list grouping, whether or not [Inbox mode](https://code.visualstudio.com/docs/agents/run/sessions/organize-sessions#_triage-sessions-with-inbox-mode) is enabled. In Inbox mode, flagged sessions also appear above other finished sessions.
+
+![Screenshot showing a session flagged with the needs-input icon in the sessions list because the agent ended its turn by asking in plain text whether to use a light or dark theme.](images/1_150/needs-you.webp)
+
+The hover and screen reader label of the session explain why it is flagged. This feature sends session titles and the last agent message to the decision model with your Copilot account. Administrators can control it with the `ChatSessionsDecisionModels` policy.
+
+### Inbox priorities (Preview)
+
+**Settings**: ``sessions.list.inboxPriorities.enabled``, ``sessions.list.inboxPrioritiesHint.enabled``
+
+[Inbox mode](https://code.visualstudio.com/docs/agents/run/sessions/organize-sessions#_triage-sessions-with-inbox-mode) groups your Agents Window sessions by what needs your attention. However, priorities differ from person to person, so Inbox can use a Copilot decision model to raise sessions that match your own priorities.
+
+With ``sessions.list.inboxPriorities.enabled``, you can describe your priorities in `~/.copilot/inbox.md`: each heading is a priority, and the text below it describes the priority. Sessions that match a priority appear first in their Inbox section, whether they are in inbox, working, on hold, or acknowledged.
+
+Run **Edit Inbox Priorities** from the Inbox **...** menu or the Command Palette to create the file with commented examples and open it.
+
+![Screenshot showing inbox.md with an Improve the inbox priority heading and a description to polish the experience and consider more features.](images/1_150/inbox-markdown-2026120701.webp)
+
+When ``sessions.list.inboxPrioritiesHint.enabled`` is on and you haven't written any priorities yet, inbox shows a hint with keyboard-accessible actions to edit your priorities or dismiss the hint.
+
+![Screenshot showing the Tell Inbox what matters to you hint with an Edit Priorities button and a dismiss action.](images/1_150/inbox-priorities-2026120701.webp)
+
+The hover and screen reader label of a session name the matched priority. Matching a priority doesn't change a session's Inbox category. This feature sends session titles, the last agent message, and your priorities to the decision model with your Copilot account. Administrators can control it with the `ChatSessionsDecisionModels` policy.
+
+### Mark inbox sessions as high priority (Experimental)
+
+**Setting**: ``sessions.list.inboxHighPriority.enabled``
+
+Keep an important session more noticeable as it moves between **Inbox**, **Working**, and **Acknowledged**, without pinning it or changing its status. Select **Mark as High Priority** from the context menu of one or more sessions. Flagged sessions appear first in their current section, and the usual sort order still applies within each priority tier.
+
+Select the flag on a row, or press ``Enter`` or ``Space`` on it, to clear the priority of that session without opening it. Screen readers announce the high-priority state. This feature is available by default in Inbox mode, and you can turn it off with ``sessions.list.inboxHighPriority.enabled``.
+
+<video src="images/1_150/inbox-high-priority.mp4" title="Video showing sessions being marked and unmarked as high priority in Inbox mode." autoplay loop controls muted></video>
+
+### Inbox category tabs (Experimental)
+
+**Setting**: ``sessions.list.inboxTabs.enabled``
+
+If you prefer switching between inbox categories over expanding and collapsing them, enable ``sessions.list.inboxTabs.enabled`` to show **Inbox**, **Working**, **On Hold**, and **Acknowledged** as tabs above the sessions list. When the sidebar is too narrow for the labels, the tabs show the category icons instead. Use the `kbst(Left)` and `kbst(Right)` arrow keys to switch categories, and `kbst(Tab)` to move into the list. Pinned sessions, drafts, and archived sessions keep their own sections.
+
+<video src="images/1_150/inbox-tabs-2026120701.mp4" title="Video showing Inbox category tabs in the Agents window." autoplay loop controls muted></video>
+
+## Agent sandboxing
+
+### Repair missing sandbox dependencies on Linux agent hosts
+
+When [agent sandboxing](https://code.visualstudio.com/docs/agents/run/agent-sandboxing) is enabled on a Linux agent host (such as a remote Linux host, WSL, or local Linux machine), it requires system dependencies like Bubblewrap (`bwrap`) and `slirp4netns`. Previously, if any of these dependencies were missing, you had to leave chat to install or configure them.
+
+Now, the sandbox warning banner in chat includes a repair action. Selecting **Repair** checks what is missing on that host and walks you through fixing it:
+
+* Shows the missing packages and exact commands before running anything.
+* Runs the installation in a terminal on the session's host, where you can enter your `sudo` password if prompted.
+* Asks for a separate confirmation before changing any system security settings, such as unprivileged user namespaces.
+* Re-checks the sandbox when installation finishes and offers to restart the agent host so the changes take effect.
+
+<video src="images/1_150/sandbox-repair.mp4" title="Video showing the sandbox warning banner's Repair action installing missing Bubblewrap and slirp4netns packages on a remote Linux agent host, confirming a system security setting change, restarting the remote agent host, and retrying the command inside the sandbox." autoplay loop controls muted></video>
+
+Learn more about [installing sandbox dependencies](https://code.visualstudio.com/docs/agents/run/agent-sandboxing#_install-missing-sandbox-dependencies).
+
+### Sandbox profiles for remote environments
+
+[Sandbox profiles](https://code.visualstudio.com/docs/agents/run/agent-sandboxing#_use-sandbox-profiles-for-remote-hosts) let you save reusable sets of agent sandbox settings and assign different rules to each remote agent host. Sandbox profiles are now enabled by default.
+
+You can create and manage sandbox profiles with **Sandbox: Manage Sandbox Profiles** and assign different rules to each remote agent host in **Manage Remote Environments** in the Agents window.
+
+Changes you make to a profile will sync to your remote hosts, and if a conflict occurs between your local copy and the host's copy, you can explicitly update the host with your local version by using the **Sync** button in **Manage Remote Environments**.
+
+## Editor experience
+
+### Cards in the multi diff editor
+
+**Setting**: ``multiDiffEditor.experimental.variant``
+
+Review multi-file changes by file in the multi diff editor, which displays each file in its own card, for example when you view all changes of a commit. To go back to the previous layout, set ``multiDiffEditor.experimental.variant`` to `noCards`.
+
+| After | Before |
+| --- | --- |
+| ![Screenshot of the multi diff editor showing the changes of three files, each in its own card with a border and rounded corners.](images/1_150/multi-diff-editor-cards.webp) | ![Screenshot of the previous multi diff editor showing the changes of the same three files without cards, separated only by their file headers.](images/1_150/multi-diff-editor-no-cards.webp) |
+
+### Actions for new untitled files
+
+**Setting**: ``workbench.editor.experimental.emptyEditorHintActions``
+
+The redesigned empty editor experience for new untitled files is now enabled by default. Instead of showing inline links on the first line, a list of actions is shown. This lets you start typing immediately without accidental clicks. There are several actions available, such as generating code, selecting a language, reopening the file in another editor such as the Markdown editor, or starting a new chat editor.
+
+You can start typing or select **dismiss** to hide the hint for the current editor, or select **Don't Show Again** to turn off empty editor hints altogether.
+
+![Screenshot of a new empty untitled editor showing the tab bar, line 1 clear at the top with the cursor, and the centered action list below with Generate Code, Select a Language, Open in Markdown Editor, New Chat Editor, and the footer with clickable dismiss and Don't Show Again links.](images/1_150/untitled-file-hint-actions.webp)
+
+### Modern file icons in color
+
+You can now add color to the Modern file icons while keeping the same file and folder associations. Run **Preferences: File Icon Theme** and select **VS Code Modern Color Icons**.
+
+![Screenshot showing the same Explorer tree side by side, with colorful Modern file icons on the left and monochrome Modern file icons on the right.](images/1_150/modern-icons-comparison.webp)
+
+### Find icons by meaning
+
+Icon pickers now search aliases, tags, categories, and descriptions, so you can find an icon without knowing its exact name. For example, search for `test` in a terminal's **Change Icon** picker to find testing-related icons.
+
+![Screenshot showing the terminal Change Icon picker with test in the search field and testing-related icons in the results.](images/1_150/icon-search-test.webp)
+
+### Sharper GPU rendering on Windows (Experimental)
+
+**Setting**: ``editor.experimentalGpuAcceleration``
+
+The experimental GPU renderer that we [introduced in the last release](https://code.visualstudio.com/updates/v1_149#_gpu-rendering-in-the-editor-experimental) now renders text like the DOM editor on Windows:
+
+* **ClearType**: text uses LCD (subpixel) antialiasing, like the rest of VS Code, instead of grayscale antialiasing that looked blurry ([#351651](https://github.com/microsoft/vscode/issues/351651)).
+* **No more drifting text**: at display scales and zoom levels such as 125% or 175%, letters no longer drift away from the cursor and the selection or overlap each other ([#351715](https://github.com/microsoft/vscode/issues/351715)).
+* **Crisper edges**: text baselines, selections, and other backgrounds line up with whole device pixels, so they look sharp at fractional display scales and when you zoom out.
+
+![Zoomed-in comparison of the same code drawn by the GPU renderer on Windows: before, with grayscale antialiasing, and after, with ClearType antialiasing, which adds colored fringes to the edges of the letters.](images/1_150/gpu-cleartype-before-after.webp)
+
+![Closer comparison of a gray comment drawn by the GPU renderer on Windows: before, every pixel of the letters is a shade of gray, and after, with ClearType, the edges of the letters have colored fringes.](images/1_150/gpu-cleartype-before-after-zoomed.webp)
+
+The GPU renderer also works in notebook cells now, with line numbers and cell backgrounds ([#351726](https://github.com/microsoft/vscode/issues/351726)).
+
+ClearType requires WebGPU. When VS Code falls back to WebGL2, text stays grayscale.
+
+To try it, set ``editor.experimentalGpuAcceleration`` to `on`. Let us know how it works for you by [filing an issue](https://github.com/microsoft/vscode/issues).
+
+## Source control
+
+### Support for SHA-256 repositories
+
+VS Code now supports Git repositories that use SHA-256 object IDs (64-character commit hashes), which are available in [public preview on GitHub](https://github.blog/changelog/2026-12-03-sha-256-git-repositories-are-now-in-public-preview/). You can work with SHA-256 repositories across the built-in Git integration and agent workflows just as you do with SHA-1 repositories.
+
+## Debugging
+
+### Add debug session context to chat
+
+Diagnose and fix bugs with an agent by attaching a running debug session or paused debugger items to a prompt in the Chat view.
+
+In an editor window's Chat view, select **Add Context** (`+`) > **Debug Session** to attach a running or paused session, or right-click a session in **Call Stack** or an item in **Variables** or **Watch** and select **Add to Chat**.
+
+A full session attachment captures a point-in-time snapshot of the session state, call stack, breakpoints, watch expressions, loaded variables, and recent **Debug Console** output, including in remote workspaces and with remote Agent Hosts.
+
+<video src="images/1_150/debug-session-context-short-2026120701.mp4" title="Video showing debugging and fixing a runtime failure in the Chat view: reproducing the TypeError, attaching the paused debug session as context, adding a regression test and minimal fix, reviewing the diff, and verifying the fix with tests and the integrated browser." autoplay loop controls muted></video>
+
+Attaching a debug session doesn't give the agent live debugger control, and the snapshot stays attached even if the session ends before you send. Learn more about [adding debug session context to chat](https://code.visualstudio.com/docs/chat/copilot-chat-context#_add-debug-session-context) or follow the [guide for debugging and fixing a bug with an agent](https://code.visualstudio.com/docs/agents/guides/fix-a-bug-with-agents).
+
+## Extension authoring
+
+### Finalized `workspace.isAgentManaged`
+
+The `workspace.isAgentManaged` API is now finalized, letting extensions determine if the current workspace is managed by an agent. Currently, this means that the workspace is in the Agents Window.
+
+## Deprecated features and settings
+
+### New deprecations in this release
+
+None
+
+### Upcoming deprecations
+
+* [The Local harness is deprecated](https://code.visualstudio.com/updates/v1_146#_copilot-harness-and-deprecation-of-the-local-harness) and will be removed in February 2027.
+
+## Thank you
+
+Contributions to `vscode`:
+
+* [@gdomingu (Gabe D)](https://github.com/gdomingu): Update copilotUpgrade path for GitHub settings [PR #346089](https://github.com/microsoft/vscode/pull/346089)
+* [@Orrison (Kevin Ullyott)](https://github.com/Orrison): Inbox mode: use a date and time picker for custom Snooze [PR #352032](https://github.com/microsoft/vscode/pull/352032)
+* [@Project516 (project516)](https://github.com/Project516): fix: use XDG_RUNTIME_DIR for long portable IPC socket paths [PR #351688](https://github.com/microsoft/vscode/pull/351688)
+
+Contributions to `node-pty`:
+
+* [@AdzerKI (Konstantin Adzer)](https://github.com/AdzerKI): fix: walk /proc/self/fd when close_range is not available [PR #1012](https://github.com/microsoft/node-pty/pull/1012)
+
+### Issue tracking
+
+Contributions to our issue tracking:
+
+* [@gjsjohnmurray (John Murray)](https://github.com/gjsjohnmurray)
+* [@RedCMD (RedCMD)](https://github.com/RedCMD)
+* [@IllusionMH (Andrii Dieiev)](https://github.com/IllusionMH)
+* [@albertosantini (Alberto Santini)](https://github.com/albertosantini)
+
+---
+
+We really appreciate people trying our new features as soon as they are ready, so check back here often and learn what's new.
+
+>If you'd like to read release notes for previous VS Code versions, go to [Updates](https://code.visualstudio.com/updates) on [code.visualstudio.com](https://code.visualstudio.com).
+
+<a id="scroll-to-top" role="button" title="Scroll to top" aria-label="scroll to top" href="#"><span class="icon"></span></a>
+<link rel="stylesheet" type="text/css" href="css/inproduct_releasenotes.css"/>
+
+
+---
+# DOCUMENT_SOURCE: microsoft_vscode-docs::release-notes/v1_151.md
+- **CANONICAL_URL**: https://code.visualstudio.com/updates/v1_151
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/release-notes/v1_151.md
+- **SHA256_FINGERPRINT**: `ea1fb91aa03baa3c2082af19b1bf81252cc3b25b012d9f565b07f9109c519f88`
+- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.709912+00:00
+---
+
+**MetaDescription**: Learn what's new in Visual Studio Code 1.151 (Insiders)
+
+# Visual Studio Code 1.151
 
 Follow us on [LinkedIn](https://www.linkedin.com/showcase/vs-code), [X](https://go.microsoft.com/fwlink/?LinkID=533687), [Bluesky](https://bsky.app/profile/vscode.dev), [Instagram](https://www.instagram.com/vscode)
 
 ---
 
-_Last updated: December 7, 2026_
+_Last updated: December 8, 2026_
 
-Welcome to the 1.150  release of Visual Studio Code.
+Welcome to the 1.151  release of Visual Studio Code.
 
 Happy Coding!
 
 ---
 
-## December 7, 2026
+## December 8, 2026
 
-* Scheduled automations (Experimental) can run after idle periods when background execution is enabled. This does not wake a sleeping computer. *[#351673: Agent Host: start the agent host after idle, before a scheduled automation](https://github.com/microsoft/vscode/issues/351673)*
-
-## December 5, 2026
-
-* Prioritize sessions using `~/.copilot/inbox.md` with experimental, opt-in Inbox prioritization. *[#351830: Prioritize Inbox sessions with user-defined priorities in inbox.md](https://github.com/microsoft/vscode/issues/351830)*
-* Add an experimental, opt-in feature that flags completed sessions whose last message needs your attention. *[#351829: Flag sessions whose last message needs the user with a decision model](https://github.com/microsoft/vscode/issues/351829)*
-* Choose a custom **Snooze** date and time with a picker instead of typing a timestamp in experimental Inbox mode. *[#352026: Inbox mode: use a date and time picker for custom Snooze](https://github.com/microsoft/vscode/issues/352026)*
-* Add support for additional custom agent properties in Copilot agent sessions. *[#325952: CopilotAH: support more custom agent properties](https://github.com/microsoft/vscode/issues/325952)*
-
-## December 4, 2026
-
-* Ask Copilot in the Agents window to check out a linked pull request from a locally cloned repository and move your current chat to it. *[#347221: Agents window: let the agent start a PR review session from a pull request link (e.g. `open_pr_session` tool)](https://github.com/microsoft/vscode/issues/347221)*
-* Attach debug session snapshots to agent host chats to give agents context for troubleshooting. *[#351888: Add debug session context to agent host sessions](https://github.com/microsoft/vscode/issues/351888)*
-* Add syntax highlighting for SHA-256 commit and object hashes in Git diffs and logs. *[#227281: Git - support for SHA256 repository](https://github.com/microsoft/vscode/issues/227281)*
-* Extension authors can redirect external links to editor resources with the proposed `externalUriOpener` API, available only in Insiders extension-development mode. *[#351957: Allow ExternalUriOpener.canOpenExternalUri to resolve to a targetUri](https://github.com/microsoft/vscode/issues/351957)*
-
-## December 3, 2026
-
-* Start and stop MCP servers directly from your Copilot CLI user configuration file (`~/.copilot/mcp-config.json`) with **Start** and **Stop** CodeLens actions. *[#351686: Add MCP Start/Stop CodeLens actions to ~/.copilot/mcp-config.json](https://github.com/microsoft/vscode/issues/351686)*
-
-## December 2, 2026
-
-* Group typing into word-level undo steps in the experimental Markdown editor instead of undoing one character at a time. *[#328933: Markdown editor: Undo groups typing one character at a time](https://github.com/microsoft/vscode/issues/328933)*
-
-## December 1, 2026
-
-* Finalize `workspace.isAgentManaged` so extensions can detect agent-managed workspaces. *[#315776: Can extensions detect that they are running in the agents window](https://github.com/microsoft/vscode/issues/315776)*
-
-## November 30, 2026
-
-* Add support for filtering worktrees by machine in **Worktree Cleanup**. *[#349984: Allow filtering to remote machine in worktree cleanup page](https://github.com/microsoft/vscode/issues/349984)*
-* Refresh the **Worktree Cleanup** list with **Refresh Worktrees** to clear completed cleanup entries. *[#349983: Allow refreshing the Worktree Cleanup Page](https://github.com/microsoft/vscode/issues/349983)*
-* **Worktree Cleanup** explains background scheduling and shows overall removal progress. *[#349966: Woktree cleanup doesn't explain scheduling](https://github.com/microsoft/vscode/issues/349966)*
+* The experimental workspace editor in the Agents window warns when another workspace uses the same folders, helping you avoid confusing duplicates. _[#352480: New Workspace... doesn't warn when a workspace with the same folders already exists](https://github.com/microsoft/vscode/issues/352480)_
+* Closing an experimental workspace or group editor with unsaved changes prompts you to **Save**, **Don't Save**, or **Cancel**. The editor's own **Cancel** button still discards without asking, as does closing VS Code. _[#352435: agents window workspaces: no confirmation when exiting the workspace dialog](https://github.com/microsoft/vscode/issues/352435)_
+* The Modern and Modern Color file icon themes use more consistent JavaScript, TypeScript, and TSConfig icons, and folder icons adapt to the foreground color. _[#351821: Modern Color Icons: initial feedback](https://github.com/microsoft/vscode/issues/351821)_
 
 ---
 
@@ -1614,8 +1642,8 @@ We really appreciate people trying our new features as soon as they are ready, s
 # DOCUMENT_SOURCE: vscode_insiders::endgame-plan_351793
 - **CANONICAL_URL**: https://github.com/microsoft/vscode/issues/351793
 - **RAW_SOURCE_URL**: https://github.com/microsoft/vscode/issues/351793
-- **SHA256_FINGERPRINT**: `3827853f0cc059cabadff469eed808004bd734a4a8504f97656dc0b5b01dcbd8`
-- **LAST_VERIFIED_UTC**: 2026-12-08T23:19:33.951610+00:00
+- **SHA256_FINGERPRINT**: `9f5f7c26fd1373db3043bc04ca1426a33b06bce5fa78448429fc0f11a0bfa5d0`
+- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:41.392066+00:00
 ---
 
 # VS Code Insiders Roadmap: 1.150.0 Endgame
@@ -1691,7 +1719,7 @@ https://github.com/microsoft/vscode/pull/352403
 - [ ] If this is not Patch Tuesday only:
   - [x] Build and release insiders from release/<x.y> (if there have been newer changes since last release)
   - [x] Build stable from release/<x.y> and release to MSFT folks
-  - [ ] Reenable automatic releases
+  - [x] Reenable automatic releases
     - A build is scheduled for 7:00 PM Zurich time (`19:00 GMT+2`); make sure automatic releases are reenabled before then so we get an Insiders build from `main` on Tuesday evening.
 
 # Tuesday afternoon/Wednesday morning
@@ -1705,8 +1733,8 @@ https://github.com/microsoft/vscode/pull/352403
 - [ ] Publish website so that in-product release notes are ready
 - [ ] Start Stable rollout to everyone (start percentage: `20%`, end time UTC: `6AM next Wednesday`)
 - [ ] Deploy vscode.dev
-  - [ ] Verify the [release candidate](https://dev.azure.com/monacotools/Monaco/_build?definitionId=276) `release/x.y` passed the sanity tests in the last step
-  - [ ] [Kick off deploy](https://dev.azure.com/monacotools/Monaco/_build?definitionId=276) (Branch `release/x.y`, Deployment Target `prod`, needs peer approval)
+  - [x] Verify the [release candidate](https://dev.azure.com/monacotools/Monaco/_build?definitionId=276) `release/x.y` passed the sanity tests in the last step
+  - [x] [Kick off deploy](https://dev.azure.com/monacotools/Monaco/_build?definitionId=276) (Branch `release/x.y`, Deployment Target `prod`, needs peer approval)
 - [ ] [Publish @vscode/chat-lib](https://dev.azure.com/monacotools/Monaco/_build?definitionId=683) (Branch `release/x.y`, Release Version `auto`; the release pipeline job requires two approvals)
 - [ ] Publish socials (ping Cynthia)
 - [ ] [Publish @types/vscode](https://github.com/microsoft/vscode/wiki/Publish-vscode-types) if you find type diffs after running the steps

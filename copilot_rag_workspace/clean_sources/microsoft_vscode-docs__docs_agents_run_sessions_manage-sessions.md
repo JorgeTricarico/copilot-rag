@@ -54,6 +54,13 @@ For a supported Copilot session with a project:
 * **From the Agents window**: Select **Open in Editor** in the title bar. The editor opens the project with the session available in the Chat view.
 * **From the Chat view**: Select **Open in Agents Window** from the view's **...** menu.
 
+For local [multi-root workspaces](/docs/agents/run/agents-window.md#work-across-multiple-folders-and-workspaces):
+
+* **Open in Agents**: Selects the named workspace when ``sessions.workspaces.enabled`` is enabled `feature(agents-window-workspaces)` for a saved `.code-workspace` window, or hands off all folders to the new-session composer for unsaved multi-root windows and when workspaces are disabled.
+* **Open in Editor**: Focuses or reopens the `.code-workspace` editor window when the session's folders still match the workspace file. If folders were added or changed, **Open in Editor** opens a new editor window with all of the session's folders.
+* **Untrusted workspaces**: Running **Open in Agents** from a Restricted Mode workspace without an active draft opens a Quick Chat instead of preselecting the untrusted workspace.
+* **Known limits**: Remote multi-root windows (SSH, WSL, or tunnels) hand off only the first folder, and **Open in Editor** opens the folder rather than the `.code-workspace` file. Handing off an active chat draft keeps only the draft's single folder.
+
 From an SSH, WSL, or tunnel editor window, opening the Agents window selects the same remote and folder.
 
 Supported tunnel connections can also reopen the same session in either window. From a Dev Container editor window, **Open in Agents Window** opens a supported chat from the running container when it uses the folder's default configuration. See [continue chats from Dev Container editor windows](/docs/agents/run/dev-containers.md#continue-chats-from-dev-container-editor-windows) for fallback cases and automatic discovery. For SSH and WSL windows, and when you select **Open in Editor** from a project Dev Container, switching windows opens the folder without continuing the session.
@@ -128,6 +135,39 @@ To return to the CLI, run the `copilot --resume` command that the CLI displays w
 To move from local work to cloud execution, [start a separate cloud session](/docs/agents/run/cloud-sandbox-sessions.md#start-a-cloud-session).
 
 For a hands-on walkthrough, [start a task in a cloud session and continue it from a regular terminal with Copilot CLI](/docs/agents/cloud-continuity-tutorial.md) `feature(cloud-sessions)`.
+
+### Continue a session on the web or mobile
+
+`feature(continue-on-web-and-mobile)`
+
+Hand off an eligible agent session directly to the browser-based Agents window or GitHub Mobile so you can keep working away from your desktop without manually searching for the host or conversation.
+
+To turn on the handoff controls, open Settings (``Shortcut: workbench.action.openSettings``) and enable ``chat.agentHost.openOnWebAndMobile.enabled`` (off by default).
+
+* **Local sessions on this computer:** Require the installed VS Code (not connected to a remote window), ``chat.agentHost.githubEnvironments.enabled``, ``chat.remoteAgentHostsEnabled``, and [[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) availability.
+
+* **Cloud sessions:** Require [cloud sessions](/docs/agents/run/cloud-sandbox-sessions.md#prerequisites) (``chat.agentHost.cloudSandbox.enabled`` and ``chat.remoteAgentHostsEnabled``).
+
+* **Mobile handoff:** Requires GitHub Mobile on iOS or Android, signed in with the same [product.prodname_github] account you use in VS Code. The **Continue on Mobile** dialog includes download links if the app isn't installed yet.
+
+You can trigger the handoff from any of these locations:
+
+* **Last completed response toolbar:** Select **Continue on Web** (globe icon) or **Continue on Mobile** (phone icon) after the response's other actions. While a follow-up request runs, these buttons stay visible on the previous completed response and move once the new response finishes.
+
+* **Sessions list and headers:** Select **Continue on** > **Web** or **Continue on** > **Mobile** from the session's context menu in the Agents window or the editor's Chat view, or from the **More Actions** (`...`) menu of the session header or chat editor. For dev tunnel sessions, menus show **Continue on Web** directly.
+
+**Web** is hidden when you're already in the browser-based Agents window, and **Mobile** is hidden in mobile layouts.
+
+Behavior depends on where the session runs:
+
+| Session type | Continue on Web | Continue on Mobile |
+|---|---|---|
+| **Cloud session** `feature(cloud-sessions)` | Opens the cloud task in the browser-based Agents window (`vscode.dev/agents/cloud/<task-id>`, or `insiders.vscode.dev/agents/cloud/<task-id>` in Insiders). | Shows a QR code that opens the task in GitHub Mobile. |
+| **Local session (This Computer)** | Uses this computer's [copilot.github_environment], or its active dev tunnel if dev tunnel sharing is on instead. If this computer isn't shared yet, VS Code prompts to share it as a [copilot.github_environment]. | Prompts to share this computer as a [copilot.github_environment] if it isn't already shared as one, then shows a QR code for GitHub Mobile. |
+| **Remote session via [copilot.github_environment]** `feature(github-environments)` | Opens the host and session in the browser-based Agents window. | Shows a QR code that opens the session in GitHub Mobile. |
+| **Remote session via dev tunnel** | Opens the tunnel host and session in the browser-based Agents window. | Not supported. GitHub Mobile connects through [copilot.github_environments], not dev tunnels. |
+
+For local or remote-machine sessions, keep the host computer awake, online, and running VS Code or its Agent Host while you continue on the web or mobile. If you recently shared your computer and **Continue on Mobile** reports that the session isn't on [product.prodname_github] yet, send another message in the session and try again.
 
 ## Start a new or related conversation
 
