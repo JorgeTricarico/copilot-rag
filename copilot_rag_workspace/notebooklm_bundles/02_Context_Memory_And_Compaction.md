@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 02_Context_Memory_And_Compaction
-- **Generado (UTC)**: 2026-12-09T10:29:41.393897+00:00
-- **Total Palabras**: 8,093 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-10T02:40:38.319107+00:00
+- **Total Palabras**: 8,116 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -476,8 +476,8 @@ To learn more about Copilot's security, privacy, compliance, and transparency, s
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/chat/copilot-chat-context.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/chat/copilot-chat-context
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/chat/copilot-chat-context.md
-- **SHA256_FINGERPRINT**: `20ad423a979a2e05a78d69194d1286033a40c8c31d9515b76b275599dca9c109`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.658305+00:00
+- **SHA256_FINGERPRINT**: `e8b55721f46bc93383504a5e5f74f76afda843802763ec7c488991158551c688`
+- **LAST_VERIFIED_UTC**: 2026-12-10T02:40:33.436936+00:00
 ---
 
 **MetaDescription**: Add files, folders, images, [product.prodname_github] items, browser content, and debug sessions as context to AI prompts in Visual Studio Code.
@@ -620,6 +620,8 @@ In the [Chat view](/docs/agents/run/chat-view.md), attach an active debug sessio
 * **Paused-frame details**: While paused at a breakpoint, use **Add Context** (`+`) > **Debug Session** to attach variables, scopes, watch expressions, or an evaluated expression, or right-click an item in **VARIABLES** or **WATCH** and select **Add to Chat**.
 
 Attaching a debug session sends a point-in-time snapshot of the session state, call stack, breakpoints, watch expressions, loaded variables, and recent **Debug Console** output. It doesn't give the agent live debugger control. Review attached debug context for secrets or sensitive values before sending.
+
+When you're paused at the point of failure, [check a root-cause hypothesis with an agent](/docs/agents/guides/fix-a-bug-with-agents.md) using the snapshot before asking for a fix.
 
 ## Local harness context options (Deprecated)
 

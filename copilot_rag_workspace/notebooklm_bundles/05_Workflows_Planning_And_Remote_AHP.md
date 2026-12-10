@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 05_Workflows_Planning_And_Remote_AHP
-- **Generado (UTC)**: 2026-12-09T10:29:41.395767+00:00
-- **Total Palabras**: 178,339 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-10T02:40:38.322411+00:00
+- **Total Palabras**: 178,373 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -6443,8 +6443,8 @@ When you can locate the implementation, explain its key paths and edge cases, an
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/fix-a-bug-with-agents.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/fix-a-bug-with-agents
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/fix-a-bug-with-agents.md
-- **SHA256_FINGERPRINT**: `760ed2f5eb84a5975547d327c7f2cebfea72e07d72b54ce2bd41f2066414aa6a`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.129304+00:00
+- **SHA256_FINGERPRINT**: `baea3a35cfe515db0faa3fba4d42b1b20c09ab0eaeadaac6d9f913d4f47aedda`
+- **LAST_VERIFIED_UTC**: 2026-12-10T02:40:33.423890+00:00
 ---
 
 **MetaDescription**: Debug and fix a bug or runtime failure in VS Code by pairing an AI agent with the debugger, runtime tools, and regression tests.
@@ -6563,7 +6563,7 @@ For web, JavaScript, TypeScript, or desktop apps, you can also let the agent gat
 
 ## 4. Add a failing regression test first
 
-Once live evidence confirms the root cause, encode the failing condition in a test before changing production code. A failing regression test proves your suite can catch the bug and gives the agent a clear verification target.
+Once you confirm the root cause, check whether an existing test already catches the bug. If the test checks the expected behavior and fails because of the bug, use it as your regression test and [continue to the fix](#5-implement-a-minimal-fix-and-verify-behavior). Otherwise, add a focused regression test before changing production code.
 
 1. Ask the agent to add focused regression tests without changing production code yet:
 
@@ -6598,11 +6598,11 @@ After the failing test captures the expected behavior, ask the agent to fix only
     fields safely without changing existing filter results, return shapes,
     or dependencies.
 
-    Run the new regression tests and the related test suite, and report the
+    Run the regression tests and the related test suite, and report the
     results.
     ```
 
-1. Confirm that the new regression tests and existing suite pass using the built-in **Run tests** tool or your project's test command.
+1. Confirm that the regression tests and existing suite pass using the built-in **Run tests** tool or your project's test command.
 
 1. Review the agent's pending changes with the [working set](/docs/agents/run/review-code-edits.md#review-pending-edits-with-the-working-set) above the chat input, stepping through modified files and selecting **Keep** or **Undo** as you verify each edit.
 
@@ -13389,8 +13389,8 @@ Cloud automation support in VS Code currently has these limitations:
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/browser-tools.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/browser-tools
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/browser-tools.md
-- **SHA256_FINGERPRINT**: `cb44ce89c2641e5ae3095e9614c4ddef0669f4b77cce2e03186d512f546fe61b`
-- **LAST_VERIFIED_UTC**: 2026-11-25T07:44:02.268125+00:00
+- **SHA256_FINGERPRINT**: `20c03b46a8b2e5de0764d2fa3642085cd3578298340bb6c5cdfe647df5bf1040`
+- **LAST_VERIFIED_UTC**: 2026-12-10T02:40:33.416950+00:00
 ---
 
 **MetaDescription**: Use browser tools with agents in VS Code to inspect web apps, test user flows, and fix issues.
@@ -13587,6 +13587,8 @@ Implement the profile form from the requirements. Start the app and use the brow
 ```prompt
 Open http://localhost:3000 and reproduce this issue: submitting the checkout form twice creates duplicate orders. Find the cause, fix it, and repeat the same browser steps to verify that only one order is created.
 ```
+
+If the browser shows the symptom but not the cause, [combine the reproduction with debugger evidence](/docs/agents/guides/fix-a-bug-with-agents.md) and verify the fix with a regression test.
 
 **Review responsive behavior**
 

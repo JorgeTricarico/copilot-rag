@@ -1,5 +1,12 @@
 # GitHub Copilot Official Changelog Feed
 
+## Severity filters for GitHub Copilot code review
+- **Date**: Wed, 09 Dec 2026 22:36:10 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-09-filter-comments-by-severity-in-copilot-code-review-ga/
+
+You can now choose which comment severities GitHub Copilot code review posts on your pull requests, using a new repository setting.
+The post Severity filters for GitHub Copilot code review appeared first on The GitHub Blog .
+
 ## Dependabot self-hosted runners will require Docker 23+
 - **Date**: Tue, 08 Dec 2026 22:21:55 +0000
 - **URL**: https://blog.github.com/changelog/2026-12-08-dependabot-will-require-docker-v23-or-higher-ga/
@@ -35,6 +42,13 @@ The post Secret scanning for GitHub Actions workflow logs is generally available
 This update expands secret scanning's detection coverage:
 The post New Lightfield detector, fewer Google false positives appeared first on The GitHub Blog .
 
+## GitHub Copilot in Visual Studio — November update
+- **Date**: Mon, 07 Dec 2026 23:47:58 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-07-github-copilot-in-visual-studio-november-update-2/
+
+You can now customize GitHub Copilot in Visual Studio with more control over context, permissions, and tools in the November 2026 update.
+The post GitHub Copilot in Visual Studio — November update appeared first on The GitHub Blog .
+
 ## Billing contact email verification is now available
 - **Date**: Fri, 04 Dec 2026 23:13:59 +0000
 - **URL**: https://blog.github.com/changelog/2026-12-04-billing-contact-emails-need-verification/
@@ -55,17 +69,3 @@ The post New GitHub Apps and OAuth apps require expiring user tokens appeared fi
 
 The user-level 1-day and 28-day reports in the Copilot usage metrics API now include pull request activity for enterprises and organizations. Each user row includes a pull_requests object showing how...
 The post Copilot usage metrics API adds user pull request activity appeared first on The GitHub Blog .
-
-## GitHub Copilot in VS Code, November 2026 releases
-- **Date**: Fri, 04 Dec 2026 20:53:47 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-04-github-copilot-in-visual-studio-code-november-2026-releases/
-
-This changelog highlights key updates from VS Code v1.145, v1.146, v1.147, and v1.148, shipped throughout November 2026.
-The post GitHub Copilot in VS Code, November 2026 releases appeared first on The GitHub Blog .
-
-## Repository code coverage view is now in public preview
-- **Date**: Fri, 04 Dec 2026 18:06:45 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-04-repository-code-coverage-view-is-now-in-public-preview/
-
-GitHub Code Quality now has a Code coverage view for each repository, in public preview. Code coverage measures the percentage of reported source-code lines that your tests execute. In your repositor...
-The post Repository code coverage view is now in public preview appeared first on The GitHub Blog .
