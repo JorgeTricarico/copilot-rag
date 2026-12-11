@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 07_Release_Notes_And_Changelog_Radar
-- **Generado (UTC)**: 2026-12-10T02:40:38.333108+00:00
-- **Total Palabras**: 21,594 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-11T05:34:11.273801+00:00
+- **Total Palabras**: 21,816 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -551,8 +551,8 @@ We really appreciate people trying our new features as soon as they are ready, s
 # DOCUMENT_SOURCE: microsoft_vscode-docs::release-notes/v1_151.md
 - **CANONICAL_URL**: https://code.visualstudio.com/updates/v1_151
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/release-notes/v1_151.md
-- **SHA256_FINGERPRINT**: `ea1fb91aa03baa3c2082af19b1bf81252cc3b25b012d9f565b07f9109c519f88`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.709912+00:00
+- **SHA256_FINGERPRINT**: `82bcd3af9b034295e45236465b3386a2bed7bccae9e148b51def721251d3c9d7`
+- **LAST_VERIFIED_UTC**: 2026-12-11T05:34:04.662198+00:00
 ---
 
 **MetaDescription**: Learn what's new in Visual Studio Code 1.151 (Insiders)
@@ -563,7 +563,7 @@ Follow us on [LinkedIn](https://www.linkedin.com/showcase/vs-code), [X](https://
 
 ---
 
-_Last updated: December 8, 2026_
+_Last updated: December 10, 2026_
 
 Welcome to the 1.151  release of Visual Studio Code.
 
@@ -571,8 +571,16 @@ Happy Coding!
 
 ---
 
+## December 9, 2026
+
+* Add an option to middle-click links in Chat or the Markdown editor to open them in a modal editor without changing your editor layout. _[#351652: Add setting workbench.editor.openLinksInModalOnMiddleClick to open links in a modal editor](https://github.com/microsoft/vscode/issues/351652)_
+* Use Alt and a button's access key to activate it in custom dialogs on Windows and Linux. _[#352067: A11y: support access keys (mnemonics) in custom dialogs](https://github.com/microsoft/vscode/issues/352067)_
+* Attach test results to a local Agent Host session in the editor window or use **Fix Test Failure** to ask the agent to investigate. _[#352585: Improve Editor-window Testing integration for local Agent Host sessions](https://github.com/microsoft/vscode/issues/352585)_
+* Add an option to review chat edits in the diff editor instead of inline, using your preferred side-by-side or inline diff layout. _[#295212: Setting to make side by side diff view the default for changes made by copilot](https://github.com/microsoft/vscode/issues/295212)_
+
 ## December 8, 2026
 
+* The notebook Accessible View announces the current cell's position and lets you move between cells with text output without leaving the view. _[#188535: Allow navigation between output cells in notebooks in the accessible view](https://github.com/microsoft/vscode/issues/188535), [#189362: [Accessibility] Display cell index number in Accessible View for Jupyter Notebook output](https://github.com/microsoft/vscode/issues/189362)_
 * The experimental workspace editor in the Agents window warns when another workspace uses the same folders, helping you avoid confusing duplicates. _[#352480: New Workspace... doesn't warn when a workspace with the same folders already exists](https://github.com/microsoft/vscode/issues/352480)_
 * Closing an experimental workspace or group editor with unsaved changes prompts you to **Save**, **Don't Save**, or **Cancel**. The editor's own **Cancel** button still discards without asking, as does closing VS Code. _[#352435: agents window workspaces: no confirmation when exiting the workspace dialog](https://github.com/microsoft/vscode/issues/352435)_
 * The Modern and Modern Color file icon themes use more consistent JavaScript, TypeScript, and TSConfig icons, and folder icons adapt to the foreground color. _[#351821: Modern Color Icons: initial feedback](https://github.com/microsoft/vscode/issues/351821)_
@@ -1751,8 +1759,8 @@ https://github.com/microsoft/vscode/pull/352403
 # DOCUMENT_SOURCE: vscode_insiders::endgame-plan_352793
 - **CANONICAL_URL**: https://github.com/microsoft/vscode/issues/352793
 - **RAW_SOURCE_URL**: https://github.com/microsoft/vscode/issues/352793
-- **SHA256_FINGERPRINT**: `4e1d8d0ace28eed00af3d647d981f1797118715fda79a0e0975afa2528f8114c`
-- **LAST_VERIFIED_UTC**: 2026-12-10T02:40:38.317271+00:00
+- **SHA256_FINGERPRINT**: `9b67943674eec5dc3e2e8c9294fc3b7fd9bb54a43cdcdaec1427941730750515`
+- **LAST_VERIFIED_UTC**: 2026-12-11T05:34:11.129226+00:00
 ---
 
 # VS Code Insiders Roadmap: 1.151.0 Endgame
@@ -1778,8 +1786,8 @@ https://github.com/microsoft/vscode/pull/352403
 # Friday (Dec 11) morning (Zurich)
 
 `@endgame-champ`:
-- [ ] Unpin the previous endgame plan from the [VS Code issue tracker](https://github.com/microsoft/vscode/issues)
-- [ ] Pin this endgame plan in the [VS Code issue tracker](https://github.com/microsoft/vscode/issues)
+- [x] Unpin the previous endgame plan from the [VS Code issue tracker](https://github.com/microsoft/vscode/issues)
+- [x] Pin this endgame plan in the [VS Code issue tracker](https://github.com/microsoft/vscode/issues)
 - [ ] Assign TPIs
   - [ ] Create TPI's for all verification needed bugs. Visit `Testing and Verification` on tools site, and generate groupings, then create TPIs. The TPI section below  will update with all of the generated items.
 - [ ] Pause automatic releases (this also ensures chat-pre-release isn't released) after 10am. ([Pipeline Link](https://dev.azure.com/monacotools/Monaco/_build?definitionId=383))
@@ -2483,11 +2491,60 @@ Legend of annotations:
 # DOCUMENT_SOURCE: web::github_changelog_copilot_rss
 - **CANONICAL_URL**: https://github.blog/changelog/label/copilot/feed/
 - **RAW_SOURCE_URL**: https://github.blog/changelog/label/copilot/feed/
-- **SHA256_FINGERPRINT**: `745e9667cbcf53e59f398a4703379f14a59e96eb894f04d31a6ef6b61628b1ec`
-- **LAST_VERIFIED_UTC**: 2026-12-10T02:40:36.102732+00:00
+- **SHA256_FINGERPRINT**: `06db5f41131cacb2920810dc05fa372995a852150c646d467b0351e3c2096f59`
+- **LAST_VERIFIED_UTC**: 2026-12-11T05:34:09.437449+00:00
 ---
 
 # GitHub Copilot Official Changelog Feed
+
+## Issue statuses and repository boards preview improvements
+- **Date**: Thu, 10 Dec 2026 19:43:04 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-10-issue-statuses-and-repository-boards-public-preview-improvements-public-preview/
+
+Since launching the public preview of issue statuses and repository boards, we've made several improvements based on your feedback.
+The post Issue statuses and repository boards preview improvements appeared first on The GitHub Blog .
+
+## Programmatic tool calling in GitHub Copilot
+- **Date**: Thu, 10 Dec 2026 19:34:24 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-10-programmatic-tool-calling-in-github-copilot/
+
+You can now opt in to programmatic tool calling in GitHub Copilot CLI, the GitHub Copilot app, Visual Studio Code, and the Copilot SDK, available in public preview.
+The post Programmatic tool calling in GitHub Copilot appeared first on The GitHub Blog .
+
+## Issue artifacts are now generally available
+- **Date**: Thu, 10 Dec 2026 18:37:50 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-10-issue-artifacts-ga/
+
+Issue artifacts are now generally available, giving you a place to attach agent-generated outputs and other important context directly to an issue. By keeping plans, research, links, and visualizatio...
+The post Issue artifacts are now generally available appeared first on The GitHub Blog .
+
+## View and remove organization access to your npm packages
+- **Date**: Thu, 10 Dec 2026 17:57:14 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-10-view-and-remove-organization-access-to-your-npm-packages/
+
+You can now view and remove organization access from a new Organizations section in your package settings on npmjs.com. This section is available if you maintain an npm package and have access grante...
+The post View and remove organization access to your npm packages appeared first on The GitHub Blog .
+
+## GitHub Desktop 4.0: Copilot-assisted and per-account commits
+- **Date**: Thu, 10 Dec 2026 17:56:49 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-10-github-desktop-4-0-account-aware-authorship-and-copilot-assisted-commits-ga-ga/
+
+GitHub Desktop 4.0 is here, with two big changes to how you commit: each account gets its own commit identity, and GitHub Copilot groups your changes into focused commits for you.
+The post GitHub Desktop 4.0: Copilot-assisted and per-account commits appeared first on The GitHub Blog .
+
+## Image generation in GitHub Copilot is generally available
+- **Date**: Thu, 10 Dec 2026 17:42:01 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-10-image-generation-in-copilot-ga/
+
+You can describe the image you need in chat and get a file you can use in your project now that this feature is generally available.
+The post Image generation in GitHub Copilot is generally available appeared first on The GitHub Blog .
+
+## Work with Word, Excel and PowerPoint files in the GitHub Copilot app
+- **Date**: Thu, 10 Dec 2026 06:51:01 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-09-create-and-edit-word-excel-and-powerpoint-files-in-the-github-copilot-app/
+
+Not all your work happens in code, and now you can work with Word, Excel, and PowerPoint files without leaving the GitHub Copilot app. Draft a product plan, build a release presentation, or analyze p...
+The post Work with Word, Excel and PowerPoint files in the GitHub Copilot app appeared first on The GitHub Blog .
 
 ## Severity filters for GitHub Copilot code review
 - **Date**: Wed, 09 Dec 2026 22:36:10 +0000
@@ -2509,52 +2566,3 @@ The post Dependabot self-hosted runners will require Docker 23+ appeared first o
 
 GitHub now turns off Dependabot alerts on most repositories with no activity in the past year. Their existing alerts are archived, not deleted, and you can restore them at any time. With vulnerabilit...
 The post Dependabot alerts now pause on inactive repositories appeared first on The GitHub Blog .
-
-## Manage custom pattern dry runs via REST API
-- **Date**: Tue, 08 Dec 2026 21:56:25 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-08-manage-custom-pattern-dry-runs-via-rest-api/
-
-You can now start, monitor, and request cancellation of secret scanning custom pattern dry runs with the REST API.
-The post Manage custom pattern dry runs via REST API appeared first on The GitHub Blog .
-
-## Secret scanning for GitHub Actions workflow logs is generally available
-- **Date**: Tue, 08 Dec 2026 21:48:06 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-08-secret-scanning-alerts-for-github-actions-workflow-logs/
-
-Secret scanning alerts for GitHub Actions workflow logs are now generally available. They flag supported secrets exposed in workflow logs, in addition to the masking that Actions already applies.
-The post Secret scanning for GitHub Actions workflow logs is generally available appeared first on The GitHub Blog .
-
-## New Lightfield detector, fewer Google false positives
-- **Date**: Tue, 08 Dec 2026 19:32:08 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-08-secret-scanning-adds-lightfield-cuts-google-false-positives-ga/
-
-This update expands secret scanning's detection coverage:
-The post New Lightfield detector, fewer Google false positives appeared first on The GitHub Blog .
-
-## GitHub Copilot in Visual Studio — November update
-- **Date**: Mon, 07 Dec 2026 23:47:58 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-07-github-copilot-in-visual-studio-november-update-2/
-
-You can now customize GitHub Copilot in Visual Studio with more control over context, permissions, and tools in the November 2026 update.
-The post GitHub Copilot in Visual Studio — November update appeared first on The GitHub Blog .
-
-## Billing contact email verification is now available
-- **Date**: Fri, 04 Dec 2026 23:13:59 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-04-billing-contact-emails-need-verification/
-
-Billing email verification is now available as an additional guardrail for organizations and enterprise accounts. It helps confirm access to billing contact email addresses and gives admins visibilit...
-The post Billing contact email verification is now available appeared first on The GitHub Blog .
-
-## New GitHub Apps and OAuth apps require expiring user tokens
-- **Date**: Fri, 04 Dec 2026 22:59:55 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-04-require-expiring-user-tokens-for-new-github-apps-and-oauth-apps-ga-ga/
-
-Starting January 5, 2027, newly registered GitHub Apps and OAuth apps support only expiring user access tokens. Tokens issued before then aren't affected.
-The post New GitHub Apps and OAuth apps require expiring user tokens appeared first on The GitHub Blog .
-
-## Copilot usage metrics API adds user pull request activity
-- **Date**: Fri, 04 Dec 2026 22:38:42 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-04-copilot-usage-metrics-api-adds-pull-request-activity-to-user-reports/
-
-The user-level 1-day and 28-day reports in the Copilot usage metrics API now include pull request activity for enterprises and organizations. Each user row includes a pull_requests object showing how...
-The post Copilot usage metrics API adds user pull request activity appeared first on The GitHub Blog .

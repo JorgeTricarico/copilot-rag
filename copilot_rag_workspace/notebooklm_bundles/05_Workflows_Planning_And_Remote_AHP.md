@@ -1,5 +1,5 @@
 # COMPENDIO RAG NOTEBOOKLM: 05_Workflows_Planning_And_Remote_AHP
-- **Generado (UTC)**: 2026-12-10T02:40:38.322411+00:00
+- **Generado (UTC)**: 2026-12-11T05:34:11.269802+00:00
 - **Total Palabras**: 178,373 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
@@ -273,8 +273,8 @@ For a complete list of slash commands for Copilot CLI, see [Cli Command Referenc
 # DOCUMENT_SOURCE: github_docs::content/copilot/reference/copilot-cli-reference/cli-command-reference.md
 - **CANONICAL_URL**: https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/docs/main/content/copilot/reference/copilot-cli-reference/cli-command-reference.md
-- **SHA256_FINGERPRINT**: `98f8d22661e0bde63f29416ac9fa49cdf7eae8814dda3097075bc4ec72b50a52`
-- **LAST_VERIFIED_UTC**: 2026-12-08T23:19:28.592627+00:00
+- **SHA256_FINGERPRINT**: `486db7087e78d24a0066bbc2936a7ef9754b83fdf8deca4cd3a2fcae4c786629`
+- **LAST_VERIFIED_UTC**: 2026-12-11T05:34:05.103569+00:00
 ---
 
 **title**: GitHub Copilot CLI command reference
@@ -1511,7 +1511,7 @@ Your account's Copilot MCP policy also applies to trusted first-party servers, e
 | `github-mcp-server` | GitHub integration, including repository access and code search. | Enabled by default when authentication is available and your account's Copilot MCP policy allows MCP. The exposed tools depend on your configuration. |
 | `WorkIQ` | Hosted MCP server associated with a Microsoft Entra account. | Discovered after you sign in with a Microsoft Entra account. Disabled by default. See [Account-derived WorkIQ](#account-derived-workiq). |
 | `browser-use` | Browser interaction through a bundled plugin. | Available in CLI versions that include the plugin. Disabled by default. Install the browser extension, enable the plugin with `/plugin`, and start a new session. The legacy server name is `github-copilot-browser`. See [Browser Use](https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/browser-use). |
-| `computer-use` | Desktop application interaction through a bundled plugin. | Available for local sessions on macOS and Windows. Disabled by default. Enable it with `/computer on`. On macOS, Accessibility and Screen Recording permissions are required. See [Computer Use](https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/computer-use). |
+| `computer-use` | Desktop application interaction through a bundled plugin. | Available for local sessions on macOS, Windows, and Linux. Disabled by default. Enable it with `/computer on`. On macOS, Accessibility and Screen Recording permissions are required. See [Computer Use](https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/computer-use). |
 
 Managed settings can prevent you from enabling a server or its plugin.
 
@@ -11448,8 +11448,8 @@ Use **Add Context** or drag items into chat to attach other context, such as ima
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/agent-sandboxing.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/agent-sandboxing
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/agent-sandboxing.md
-- **SHA256_FINGERPRINT**: `b9cbc029012d38a631b7b4fea472adf66825e2a0037a9db755c3596f69449bef`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.395787+00:00
+- **SHA256_FINGERPRINT**: `003890d34f40186a5d99358de64735aed55893e652314ceea1ea3cb2b83392a9`
+- **LAST_VERIFIED_UTC**: 2026-12-11T05:34:04.656355+00:00
 ---
 
 **MetaDescription**: Configure file system and network isolation for Copilot agents and troubleshoot sandbox failures.
@@ -11539,7 +11539,7 @@ Changing the default isn't the same as changing a session that already has an ex
 
 ### When your organization manages sandboxing
 
-Enterprise-managed sandboxing (Preview) can require sandboxing and restrict file or network access. If policy prevents bypass, the session toggle is locked in the on position. You can't relax those restrictions by changing a local setting or approving a tool call.
+Enterprise-managed sandboxing can require sandboxing and restrict file or network access. If policy prevents bypass, the session toggle is locked in the on position. You can't relax those restrictions by changing a local setting or approving a tool call.
 
 If your organization requires sandboxing and the execution environment doesn't support it, commands can't run. Follow the [troubleshooting steps](#troubleshoot-agent-sandboxing) or contact your administrator.
 

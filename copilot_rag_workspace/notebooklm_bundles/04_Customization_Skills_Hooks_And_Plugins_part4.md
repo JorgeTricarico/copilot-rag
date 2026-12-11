@@ -1,7 +1,1416 @@
 # COMPENDIO RAG NOTEBOOKLM: 04_Customization_Skills_Hooks_And_Plugins_part4
-- **Generado (UTC)**: 2026-12-08T23:19:34.030253+00:00
-- **Total Palabras**: 449,538 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-11T05:34:11.215982+00:00
+- **Total Palabras**: 449,958 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/entra-agent-user/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/entra-agent-user/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/entra-agent-user/SKILL.md
+- **SHA256_FINGERPRINT**: `decc86b26f3fbcca7f911671f22780d80d9982384492d906db9bfc9b2d59fc21`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.448919+00:00
+---
+
+**description**: Create Agent Users in Microsoft Entra ID from Agent Identities, enabling AI agents to act as digital workers with user identity capabilities in Microsoft 365 and Azure environments.
+
+# SKILL: Creating Agent Users in Microsoft Entra Agent ID
+
+## Overview
+
+An **agent user** is a specialized user identity in Microsoft Entra ID that enables AI agents to act as digital workers. It allows agents to access APIs and services that strictly require user identities (e.g., Exchange mailboxes, Teams, org charts), while maintaining appropriate security boundaries.
+
+Agent users receive tokens with `idtyp=user`, unlike regular agent identities which receive `idtyp=app`.
+
+---
+
+## Prerequisites
+
+- A **Microsoft Entra tenant** with Agent ID capabilities
+- An **agent identity** (service principal of type `ServiceIdentity`) created from an **agent identity blueprint**
+- One of the following **permissions**:
+  - `AgentIdUser.ReadWrite.IdentityParentedBy` (least privileged)
+  - `AgentIdUser.ReadWrite.All`
+  - `User.ReadWrite.All`
+- The caller must have at minimum the **Agent ID Administrator** role (in delegated scenarios)
+
+> **Important:** The `identityParentId` must reference a true agent identity (created via an agent identity blueprint), NOT a regular application service principal. You can verify by checking that the service principal has `@odata.type: #microsoft.graph.agentIdentity` and `servicePrincipalType: ServiceIdentity`.
+
+---
+
+## Architecture
+
+```
+Agent Identity Blueprint (application template)
+    │
+    ├── Agent Identity (service principal - ServiceIdentity)
+    │       │
+    │       └── Agent User (user - agentUser) ← 1:1 relationship
+    │
+    └── Agent Identity Blueprint Principal (service principal in tenant)
+```
+
+| Component | Type | Token Claim | Purpose |
+|---|---|---|---|
+| Agent Identity | Service Principal | `idtyp=app` | Backend/API operations |
+| Agent User | User (`agentUser`) | `idtyp=user` | Act as a digital worker in M365 |
+
+---
+
+## Step 1: Verify the Agent Identity Exists
+
+Before creating an agent user, confirm the agent identity is a proper `agentIdentity` type:
+
+```http
+GET https://graph.microsoft.com/beta/servicePrincipals/{agent-identity-id}
+Authorization: Bearer <token>
+```
+
+Verify the response contains:
+```json
+{
+  "@odata.type": "#microsoft.graph.agentIdentity",
+  "servicePrincipalType": "ServiceIdentity",
+  "agentIdentityBlueprintId": "<blueprint-id>"
+}
+```
+
+### PowerShell
+
+```powershell
+Connect-MgGraph -Scopes "Application.Read.All" -TenantId "<tenant>" -UseDeviceCode -NoWelcome
+Invoke-MgGraphRequest -Method GET `
+  -Uri "https://graph.microsoft.com/beta/servicePrincipals/<agent-identity-id>" | ConvertTo-Json -Depth 3
+```
+
+> **Common mistake:** Using an app registration's `appId` or a regular application service principal's `id` will fail. Only agent identities created from blueprints work.
+
+---
+
+## Step 2: Create the Agent User
+
+### HTTP Request
+
+```http
+POST https://graph.microsoft.com/beta/users/microsoft.graph.agentUser
+Content-Type: application/json
+Authorization: Bearer <token>
+
+{
+  "accountEnabled": true,
+  "displayName": "My Agent User",
+  "mailNickname": "my-agent-user",
+  "userPrincipalName": "my-agent-user@yourtenant.onmicrosoft.com",
+  "identityParentId": "<agent-identity-object-id>"
+}
+```
+
+### Required Properties
+
+| Property | Type | Description |
+|---|---|---|
+| `accountEnabled` | Boolean | `true` to enable the account |
+| `displayName` | String | Human-friendly name |
+| `mailNickname` | String | Mail alias (no spaces/special chars) |
+| `userPrincipalName` | String | UPN — must be unique in the tenant (`alias@verified-domain`) |
+| `identityParentId` | String | Object ID of the parent agent identity |
+
+### PowerShell
+
+```powershell
+Connect-MgGraph -Scopes "User.ReadWrite.All" -TenantId "<tenant>" -UseDeviceCode -NoWelcome
+
+$body = @{
+  accountEnabled    = $true
+  displayName       = "My Agent User"
+  mailNickname      = "my-agent-user"
+  userPrincipalName = "my-agent-user@yourtenant.onmicrosoft.com"
+  identityParentId  = "<agent-identity-object-id>"
+} | ConvertTo-Json
+
+Invoke-MgGraphRequest -Method POST `
+  -Uri "https://graph.microsoft.com/beta/users/microsoft.graph.agentUser" `
+  -Body $body -ContentType "application/json" | ConvertTo-Json -Depth 3
+```
+
+### Key Notes
+
+- **No password** — agent users cannot have passwords. They authenticate via their parent agent identity's credentials.
+- **1:1 relationship** — each agent identity can have at most one agent user. Attempting to create a second returns `400 Bad Request`.
+- The `userPrincipalName` must be unique. Don't reuse an existing user's UPN.
+
+---
+
+## Step 3: Assign a Manager (Optional)
+
+Assigning a manager allows the agent user to appear in org charts (e.g., Teams).
+
+```http
+PUT https://graph.microsoft.com/beta/users/{agent-user-id}/manager/$ref
+Content-Type: application/json
+Authorization: Bearer <token>
+
+{
+  "@odata.id": "https://graph.microsoft.com/beta/users/{manager-user-id}"
+}
+```
+
+### PowerShell
+
+```powershell
+$managerBody = '{"@odata.id":"https://graph.microsoft.com/beta/users/<manager-user-id>"}'
+Invoke-MgGraphRequest -Method PUT `
+  -Uri "https://graph.microsoft.com/beta/users/<agent-user-id>/manager/`$ref" `
+  -Body $managerBody -ContentType "application/json"
+```
+
+---
+
+## Step 4: Set Usage Location and Assign Licenses (Optional)
+
+A license is needed for the agent user to have a mailbox, Teams presence, etc. Usage location must be set first.
+
+### Set Usage Location
+
+```http
+PATCH https://graph.microsoft.com/beta/users/{agent-user-id}
+Content-Type: application/json
+Authorization: Bearer <token>
+
+{
+  "usageLocation": "US"
+}
+```
+
+### List Available Licenses
+
+```http
+GET https://graph.microsoft.com/beta/subscribedSkus?$select=skuPartNumber,skuId,consumedUnits,prepaidUnits
+Authorization: Bearer <token>
+```
+
+Requires `Organization.Read.All` permission.
+
+### Assign a License
+
+```http
+POST https://graph.microsoft.com/beta/users/{agent-user-id}/assignLicense
+Content-Type: application/json
+Authorization: Bearer <token>
+
+{
+  "addLicenses": [
+    { "skuId": "<sku-id>" }
+  ],
+  "removeLicenses": []
+}
+```
+
+### PowerShell (all in one)
+
+```powershell
+Connect-MgGraph -Scopes "User.ReadWrite.All","Organization.Read.All" -TenantId "<tenant>" -NoWelcome
+
+# Set usage location
+Invoke-MgGraphRequest -Method PATCH `
+  -Uri "https://graph.microsoft.com/beta/users/<agent-user-id>" `
+  -Body '{"usageLocation":"US"}' -ContentType "application/json"
+
+# Assign license
+$licenseBody = '{"addLicenses":[{"skuId":"<sku-id>"}],"removeLicenses":[]}'
+Invoke-MgGraphRequest -Method POST `
+  -Uri "https://graph.microsoft.com/beta/users/<agent-user-id>/assignLicense" `
+  -Body $licenseBody -ContentType "application/json"
+```
+
+> **Tip:** You can also assign licenses via the **Entra admin center** under Identity → Users → All users → select the agent user → Licenses and apps.
+
+---
+
+## Provisioning Times
+
+| Service | Estimated Time |
+|---|---|
+| Exchange mailbox | 5–30 minutes |
+| Teams availability | 15 min – 24 hours |
+| Org chart / People search | Up to 24–48 hours |
+| SharePoint / OneDrive | 5–30 minutes |
+| Global Address List | Up to 24 hours |
+
+---
+
+## Agent User Capabilities
+
+- ✅ Added to Microsoft Entra groups (including dynamic groups)
+- ✅ Access user-only APIs (`idtyp=user` tokens)
+- ✅ Own a mailbox, calendar, and contacts
+- ✅ Participate in Teams chats and channels
+- ✅ Appear in org charts and People search
+- ✅ Added to administrative units
+- ✅ Assigned licenses
+
+## Agent User Security Constraints
+
+- ❌ Cannot have passwords, passkeys, or interactive sign-in
+- ❌ Cannot be assigned privileged admin roles
+- ❌ Cannot be added to role-assignable groups
+- ❌ Permissions similar to guest users by default
+- ❌ Custom role assignment not available
+
+---
+
+## Troubleshooting
+
+| Error | Cause | Fix |
+|---|---|---|
+| `Agent user IdentityParent does not exist` | `identityParentId` points to a non-existent or non-agent-identity object | Verify the ID is an `agentIdentity` service principal, not a regular app |
+| `400 Bad Request` (identityParentId already linked) | The agent identity already has an agent user | Each agent identity supports only one agent user |
+| `409 Conflict` on UPN | The `userPrincipalName` is already taken | Use a unique UPN |
+| License assignment fails | Usage location not set | Set `usageLocation` before assigning licenses |
+
+---
+
+## References
+
+- [Agent identities](https://learn.microsoft.com/en-us/entra/agent-id/identity-platform/agent-identities)
+- [Agent users](https://learn.microsoft.com/en-us/entra/agent-id/identity-platform/agent-users)
+- [Agent service principals](https://learn.microsoft.com/en-us/entra/agent-id/identity-platform/agent-service-principals)
+- [Create agent identity blueprint](https://learn.microsoft.com/en-us/entra/agent-id/identity-platform/create-blueprint)
+- [Create agent identities](https://learn.microsoft.com/en-us/entra/agent-id/identity-platform/create-delete-agent-identities)
+- [agentUser resource type (Graph API)](https://learn.microsoft.com/en-us/graph/api/resources/agentuser?view=graph-rest-beta)
+- [Create agentUser (Graph API)](https://learn.microsoft.com/en-us/graph/api/agentuser-post?view=graph-rest-beta)
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/eval-driven-dev/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/eval-driven-dev/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/eval-driven-dev/SKILL.md
+- **SHA256_FINGERPRINT**: `c8ef66ea2dc28bfe3ad055b850e1fd59516a730249600e1831a9c45a9f33e343`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.441391+00:00
+---
+
+**description**: Improve AI application with evaluation-driven development. Define eval criteria, instrument the application, build golden datasets, observe and evaluate application runs, analyze results, and produce a concrete action plan for improvements. ALWAYS USE THIS SKILL when the user asks to set up QA, add tests, add evals, evaluate, benchmark, fix wrong behaviors, improve quality, or do quality assurance for any Python project that calls an LLM model.
+
+# Eval-Driven Development for Python LLM Applications
+
+You're building an **automated evaluation pipeline** that tests a Python-based AI application end-to-end — running it the same way a real user would, with real inputs — then scoring the outputs using evaluators and producing pass/fail results via `pixie test`.
+
+**What you're testing is the app itself** — its request handling, context assembly (how it gathers data, builds prompts, manages conversation state), routing, and response formatting. The app uses an LLM, which makes outputs non-deterministic — that's why you use evaluators (LLM-as-judge, similarity scores) instead of `assertEqual` — but the thing under test is the app's code, not the LLM.
+
+During evaluation, the app's own code runs for real — routing, prompt assembly, LLM calls, response formatting — nothing is mocked or stubbed. But the data the app reads from external sources (databases, caches, third-party APIs, voice streams) is replaced with test-specified values via instrumentations. This means each test case controls exactly what data the app sees, while still exercising the full application code path.
+
+**Rule: The app's LLM calls must go to a real LLM.** Do not replace, mock, stub, or intercept the LLM with a fake implementation. The LLM is the core value-generating component — replacing it makes the eval tautological (you control both inputs and outputs, so scores are meaningless). If the project's test suite contains LLM mocking patterns, those are for the project's own unit tests — do NOT adopt them for the eval Runnable.
+
+**The deliverable is a working `pixie test` run with real scores** — not a plan, not just instrumentation, not just a dataset.
+
+This skill is about doing the work, not describing it. Read code, edit files, run commands, produce a working pipeline.
+
+---
+
+## Before you start
+
+**First, activate the virtual environment**. Identify the correct virtual environment for the project and activate it. After the virtual environment is active, run the setup.sh included in the skill's resources.
+The script updates the `eval-driven-dev` skill and `pixie-qa` python package to latest version, initialize the pixie working directory if it's not already initialized, and start a web server in the background to show user updates.
+
+**Setup error handling — what you can skip vs. what must succeed:**
+
+- **Skill update fails** → OK to continue. The existing skill version is sufficient.
+- **pixie-qa upgrade fails but was already installed** → OK to continue with the existing version.
+- **pixie-qa is NOT installed and installation fails** → **STOP.** Ask the user for help. The workflow cannot proceed without the `pixie` package.
+- **`pixie init` fails** → **STOP.** Ask the user for help.
+- **`pixie start` (web server) fails** → **STOP.** Ask the user for help. Check `server.log` in the pixie root directory for diagnostics. Common causes: port conflict, missing dependency, slow environment. Do NOT proceed without the web server — the user needs it to see eval results.
+
+---
+
+## The workflow
+
+Follow Steps 1–6 straight through without stopping. Do not ask the user for confirmation at intermediate steps — verify each step yourself and continue.
+
+**How to work — read this before doing anything else:**
+
+- **One step at a time.** Read only the current step's instructions. Do NOT read Steps 2–6 while working on Step 1.
+- **Read references only when a step tells you to.** Each step names a specific reference file. Read it when you reach that step — not before.
+- **Create artifacts immediately.** After reading code for a sub-step, write the output file for that sub-step before moving on. Don't accumulate understanding across multiple sub-steps before writing anything.
+- **Verify, then move on.** Each step has a checkpoint. Verify it, then proceed to the next step. Don't plan future steps while verifying the current one.
+
+**When to stop and ask for help:**
+
+Some blockers cannot and should not be worked around. When you encounter any of the following, **stop immediately and ask the user for help** — do not attempt workarounds:
+
+- **Application won't run due to missing environment variables or configuration**: The app requires environment variables or configuration that are not set and cannot be inferred. Do NOT work around this by mocking, faking, or replacing application components — the eval must exercise real production code. Ask the user to fix the environment setup.
+- **App import failures that indicate a broken project**: If the app's core modules cannot be imported due to missing system dependencies or incompatible Python versions (not just missing pip packages you can install), ask the user to fix the project setup.
+- **Ambiguous entry point**: If the app has multiple equally plausible entry points and the project analysis doesn't clarify which one matters most, ask the user which to target.
+
+Blockers you SHOULD resolve yourself (do not ask): missing Python packages (install them), missing `pixie` package (install it), port conflicts (pick a different port), file permission issues (fix them).
+
+**Run Steps 1–6 in sequence.** If the user's prompt makes it clear that earlier steps are already done (e.g., "run the existing tests", "re-run evals"), skip to the appropriate step. When in doubt, start from Step 1.
+
+---
+
+### Step 1: Understand the app and define eval criteria
+
+**First, check the user's prompt for specific requirements.** Before reading app code, examine what the user asked for:
+
+- **Referenced documents or specs**: Does the prompt mention a file to follow (e.g., "follow the spec in EVAL_SPEC.md", "use the methodology in REQUIREMENTS.md")? If so, **read that file first** — it may specify datasets, evaluation dimensions, pass criteria, or methodology that override your defaults.
+- **Specified datasets or data sources**: Does the prompt reference specific data files (e.g., "use questions from eval_inputs/research_questions.json", "use the scenarios in call_scenarios.json")? If so, **read those files** — you must use them as the basis for your eval dataset, not fabricate generic alternatives.
+- **Specified evaluation dimensions**: Does the prompt name specific quality aspects to evaluate (e.g., "evaluate on factuality, completeness, and bias", "test identity verification and tool call correctness")? If so, **every named dimension must have a corresponding evaluator** in your test file.
+
+If the prompt specifies any of the above, they take priority. Read and incorporate them before proceeding.
+
+Step 1 has three sub-steps. Each reads its own reference file and produces its own output file. **Complete each sub-step fully before starting the next.**
+
+#### Sub-step 1a: Project analysis
+
+> **Reference**: Read `references/1-a-project-analysis.md` now.
+
+Before looking at code structure or entry points, understand what this software does in the real world — its purpose, its users, the complexity of real inputs, and where it fails. This understanding drives every downstream decision: which entry points matter most, what eval criteria to define, what trace inputs to use, and what dataset entries to create. Write the detailed context file before moving on. **Note**: the project may contain `tests/`, `fixtures/`, `examples/`, mock servers, and documentation — these are the project's own development infrastructure, NOT data sources for your eval pipeline. Ignore them when sourcing trace inputs and dataset content.
+
+> **Checkpoint**: `pixie_qa/00-project-analysis.md` written — covering what the software does, target users, capability inventory (at least 3 capabilities if the project has them), realistic input characteristics, and hard problems / failure modes (at least 2).
+
+#### Sub-step 1b: Entry point & execution flow
+
+> **Reference**: Read `references/1-b-entry-point.md` now.
+
+Read the source code to understand how the app starts and how a real user invokes it. Use the **capability inventory** from `pixie_qa/00-project-analysis.md` to prioritize entry points — focus on the entry point(s) that exercise the most valuable capabilities, not just the first one found. Write the detailed context file before moving on.
+
+> **Checkpoint**: `pixie_qa/01-entry-point.md` written — covering entry point, execution flow, user-facing interface, and env requirements.
+
+#### Sub-step 1c: Eval criteria
+
+> **Reference**: Read `references/1-c-eval-criteria.md` now.
+
+Define the app's use cases and eval criteria. Derive use cases from the **capability inventory** in `pixie_qa/00-project-analysis.md`. Derive eval criteria from the **hard problems / failure modes** — not generic quality dimensions. Use cases drive dataset creation (Step 4); eval criteria drive evaluator selection (Step 3). Write the detailed context file before moving on.
+
+> **Checkpoint**: `pixie_qa/02-eval-criteria.md` written — covering use cases, eval criteria, and their applicability scope. Do NOT read Step 2 instructions yet.
+
+---
+
+### Step 2: Instrument, run application, and capture a reference trace
+
+Step 2 has three sub-steps. Each reads its own reference file. **Complete each sub-step before starting the next.**
+
+#### Sub-step 2a: Instrument with `wrap`
+
+> **Reference**: Read `references/2a-instrumentation.md` now.
+
+Add `wrap()` calls at the app's data boundaries so the eval harness can inject controlled inputs and capture outputs. This makes the app testable without changing its logic.
+
+> **Checkpoint**: `wrap()` calls added at all data boundaries. Every eval criterion from `pixie_qa/02-eval-criteria.md` has a corresponding data point.
+
+#### Sub-step 2b: Implement the Runnable
+
+> **Reference**: Read `references/2b-implement-runnable.md` now.
+
+Write a Runnable class that lets the eval harness invoke the app exactly as a real user would. The Runnable should be simple — it just wires up the app's real entry point to the harness interface. If it's getting complicated, something is wrong.
+
+> **Checkpoint**: `pixie_qa/run_app.py` written. The Runnable calls the app's real entry point with real LLM configuration — no mocking, no faking, no component replacement.
+
+#### Sub-step 2c: Capture and verify a reference trace
+
+> **Reference**: Read `references/2c-capture-and-verify-trace.md` now.
+
+Run the app through the Runnable and capture a trace. The trace proves instrumentation and the Runnable are working correctly, and provides the data shapes needed for dataset creation in Step 4.
+
+> **Checkpoint**: `pixie_qa/reference-trace.jsonl` exists. All expected `wrap` entries and `llm_span` entries appear. `pixie format` shows all data points needed for evaluation. Do NOT read Step 3 instructions yet.
+
+---
+
+### Step 3: Define evaluators
+
+> **Reference**: Read `references/3-define-evaluators.md` now for the detailed sub-steps.
+
+**Goal**: Turn the qualitative eval criteria from Step 1c into concrete, runnable scoring functions. Each criterion maps to either a built-in evaluator, an **agent evaluator** (the default for any semantic or qualitative criterion), or a manual custom function (only for mechanical/deterministic checks like regex or field existence). The evaluator mapping artifact bridges between criteria and the dataset, ensuring every quality dimension has a scorer. Select evaluators that measure the **hard problems** identified in `pixie_qa/00-project-analysis.md` — not just generic quality dimensions.
+
+> **Checkpoint**: All evaluators implemented. `pixie_qa/03-evaluator-mapping.md` written with criterion-to-evaluator mapping and decision rationale. Do NOT read Step 4 instructions yet.
+
+---
+
+### Step 4: Build the dataset
+
+> **Reference**: Read `references/4-build-dataset.md` now for the detailed sub-steps.
+
+**Goal**: Create the test scenarios that tie everything together — the runnable (Step 2), the evaluators (Step 3), and the use cases (Step 1c). Each dataset entry defines what to send to the app, what data the app should see from external services, and how to score the result. Use the reference trace from Step 2 as the source of truth for data shapes and field names. Cover entries from the **capability inventory** in `pixie_qa/00-project-analysis.md` and include entries targeting the **failure modes** identified there. **Do NOT use the project's own test fixtures, mock servers, or example data as dataset `eval_input` content** — source real-world data instead. **Every `wrap(purpose="input")` in the app must have pre-captured content in each entry's `eval_input`** — do NOT leave `eval_input` empty when the app has input wraps.
+
+> **Checkpoint**: Dataset JSON created at `pixie_qa/datasets/<name>.json` with diverse entries covering all use cases. **Dataset realism audit passed** — entries use real-world data at representative scale, no project test fixtures contamination, at least one entry targets a failure mode with uncertain outcome, and every `eval_input` has captured content for all input wraps. Do NOT read Step 5 instructions yet.
+
+---
+
+### Step 5: Run `pixie test` and fix mechanical issues
+
+> **Reference**: Read `references/5-run-tests.md` now for the detailed sub-steps.
+
+**Goal**: Execute the full pipeline end-to-end and get it running without mechanical errors. This step is strictly about fixing setup and data issues in the pixie QA components (dataset, runnable, custom evaluators) — NOT about fixing the application itself or evaluating result quality. Once `pixie test` completes without errors and produces real evaluator scores for every entry, this step is done.
+
+> **Checkpoint**: `pixie test` runs to completion. Every dataset entry has evaluator scores (real `EvaluationResult` or `PendingEvaluation`). No setup errors, no import failures, no data validation errors.
+>
+> If the test errors out, that's a mechanical bug in your QA components — fix and re-run. But once tests produce scores, move on. Do NOT assess result quality here — that's Step 6.
+
+**Always proceed to Step 6 after tests produce scores.** Analysis is the essential final step — without it, pending evaluations are never completed and the user gets uninterpreted raw scores with no actionable insights. Do NOT stop here and ask the user whether to continue.
+
+**Cycle rule for iterative runs**: Every successful `pixie test` invocation creates a concrete `pixie_qa/results/<test_id>` directory and starts a new analysis cycle. Before you edit application code, prompts, datasets, evaluators, or rerun `pixie test`, complete Step 6 for that exact results directory. Do not skip earlier cycles and analyze only the last run.
+
+---
+
+### Step 6: Analyze outcomes
+
+> **Reference**: Read `references/6-analyze-outcomes.md` now — it has the complete three-phase analysis process, writing guidelines, and output format requirements.
+
+**Goal**: Analyze `pixie test` results in a structured, data-driven process to produce actionable insights on test case quality, evaluator quality, and application quality. This step completes pending evaluations, writes per-entry and per-dataset analysis, and produces a prioritized action plan. Every statement must be backed by concrete data from the evaluation run — no speculation, no hand-waving.
+
+**Persisted analysis artifacts**: In this trimmed workflow, persist analysis only at the dataset level and test-run level. Those artifacts still use a **detailed version** (for agent consumption: data points, evidence trails, reasoning chains) plus a **summary version** (for human review: concise TLDR readable in under 2 minutes). Do not create per-entry analysis files.
+
+**Hard completion gate**: Step 6 is **not complete** until all of the following are true:
+
+- Every `"status": "pending"` entry in every `pixie_qa/results/<test_id>/dataset-*/entry-*/evaluations.jsonl` has been replaced with a scored result containing `score` and `reasoning`.
+- Every dataset directory has `analysis.md` and `analysis-summary.md`.
+- The test run root has `action-plan.md` and `action-plan-summary.md`.
+- You have run the Step 6 verifier script from this skill's `resources/` directory against `pixie_qa/results/<test_id>`, and it reports success.
+
+**Explicitly not sufficient**:
+
+- Writing a single top-level file such as `pixie_qa/06-analysis.md`
+- Saying pending evaluations are for the user to review in the web UI
+- Saying an entry "likely passes" without updating `evaluations.jsonl`
+
+---
+
+## Web Server Management
+
+pixie-qa runs a web server in the background for displaying context, traces, and eval results to the user. It's automatically started by the setup script (via `pixie start`, which launches a detached background process and returns immediately).
+
+When the user is done with the eval-driven-dev workflow, inform them the web server is still running and you can clean it up with:
+
+```bash
+pixie stop
+```
+
+IMPORTANT: after the web server is stopped, the web UI becomes inaccessible. So only stop the server if the user confirms they're done with all web UI features. If they want to keep using the web UI, do NOT stop the server.
+
+And whenever you restart the workflow, always run the setup.sh script in resources again to ensure the web server is running:
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/eval-driven-dev/references/1-a-project-analysis.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/eval-driven-dev/references/1-a-project-analysis.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/eval-driven-dev/references/1-a-project-analysis.md
+- **SHA256_FINGERPRINT**: `ae4ca94629f12e148f576d0dd5346f53d28c413b59a101c04a7346743ca4f32a`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.515869+00:00
+---
+
+# Step 1a: Project Analysis
+
+Before looking at code structure, entry points, or writing any instrumentation, understand what this software does in the real world. This analysis is the foundation for every subsequent step — it determines which entry points to prioritize, what eval criteria to define, what trace inputs to use, and what dataset entries to build.
+
+---
+
+## What to investigate
+
+Read the project's README, documentation, and top-level source files. You're looking for answers to five questions:
+
+### 1. What does this software do?
+
+Write a one-paragraph plain-language summary. What problem does it solve? What does a successful run look like?
+
+### 2. Who uses it and why?
+
+Who are the target users? What's the primary use case? What problem does this solve that alternatives don't? This helps you understand what "quality" means for this app — a chatbot that chats with customers has different quality requirements than a research agent that synthesises multi-source reports.
+
+### 3. Capability inventory
+
+List the distinct capabilities, modes, or features the app offers. Be specific. for example:
+
+- For a scraping library: single-page scraping, multi-page scraping, search-based scraping, speech output, script generation
+- For a voice agent: greeting, FAQ handling, account lookup, transfer to human, call summarization
+- For a research agent: topic research, multi-source synthesis, citation generation, report formatting
+
+Each capability may need its own entry point, its own trace, and its own dataset entries. This list directly feeds Step 1c (use cases) and Step 4 (dataset diversity).
+
+### 4. What are realistic inputs?
+
+Characterize the real-world inputs the app processes — not toy examples:
+
+- For a web scraper: "messy HTML pages with navigation, ads, dynamic content, tables, nested structures — typically 5KB-500KB of HTML"
+- For a research agent: "open-ended research questions requiring multi-source synthesis, with 3-10 sub-questions"
+- For a voice agent: "multi-turn conversations with background noise, interruptions, and ambiguous requests"
+
+Be specific about **scale** (how large), **complexity** (how messy/diverse), and **variety** (what kinds). This directly feeds trace input selection (Step 2) — if you don't characterize realistic inputs here, you'll end up using toy inputs that bypass the app's real logic.
+
+**This section is an operational constraint, not just documentation.** Steps 2c (trace input) and 4c (dataset entries) will cross-reference these characteristics to verify that trace inputs and dataset entries match real-world scale and complexity. Be concrete and quantitative — write "5KB–500KB HTML pages," not "various HTML pages."
+
+### 5. What are the hard problems / failure modes?
+
+What makes this app's job difficult? Where does it fail in practice? These become the most valuable eval scenarios:
+
+- For a scraper: "malformed HTML, dynamic JS-rendered content, complex nested schemas, very large pages that exceed context windows"
+- For a research agent: "conflicting sources, questions requiring multi-step reasoning, hallucinating citations"
+- For a voice agent: "ambiguous caller intent, account lookup failures, simultaneous tool calls"
+
+Each failure mode should map to at least one eval criterion (Step 1c) and at least one dataset entry (Step 4).
+
+---
+
+## Output: `pixie_qa/00-project-analysis.md`
+
+Write your findings to this file. **Complete all five sections before moving to sub-step 1b.** This document is referenced by every subsequent step.
+
+### Template
+
+```markdown
+# Project Analysis
+
+## What this software does
+
+<One paragraph: what it does, in plain language. Not class names or file paths — what problem does it solve for its users?>
+
+## Target users and value proposition
+
+<Who uses it, why, what problem it solves that alternatives don't>
+
+## Capability inventory
+
+1. <Capability name>: <one-line description>
+2. <Capability name>: <one-line description>
+3. ...
+
+## Realistic input characteristics
+
+<What real-world inputs look like — size, complexity, messiness, variety. Be specific about scale and structure.>
+
+## Hard problems and failure modes
+
+1. <Failure mode>: <why it's hard, what goes wrong>
+2. <Failure mode>: <why it's hard, what goes wrong>
+3. ...
+```
+
+### Quality check
+
+Before moving on, verify:
+
+- The "What this software does" section describes the app's purpose in terms a non-technical user would understand — not just "it runs a graph" or "it calls OpenAI"
+- The capability inventory lists at least 3 capabilities (if the project has them) — if you only found 1, you may have only looked at one part of the codebase
+- The realistic input characteristics describe real-world scale and complexity, not the simplest possible input
+- The failure modes are specific to this app's domain, not generic ("bad input" is not a failure mode; "malformed HTML with unclosed tags that breaks the parser" is)
+
+### What to ignore in the project
+
+The project may contain directories and files that are part of its own development/test infrastructure — `tests/`, `fixtures/`, `examples/`, `mock_server/`, `docs/`, demo scripts, etc. These exist for the project's developers, not for your eval pipeline.
+
+**Critical**: Do NOT use the project's test fixtures, mock servers, example data, or unit test infrastructure as inputs for your eval traces or dataset entries. They are designed for development speed and isolation — small, clean, deterministic data that bypasses every real-world difficulty. Using them produces trivially easy evaluations that cannot catch real quality issues.
+
+When you encounter these directories during analysis, note their existence but treat them as implementation details of the project — not as data sources for your QA pipeline. Your QA pipeline must test the app against real-world conditions, not against the project's own test shortcuts.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/eval-driven-dev/references/1-b-entry-point.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/eval-driven-dev/references/1-b-entry-point.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/eval-driven-dev/references/1-b-entry-point.md
+- **SHA256_FINGERPRINT**: `1ca870ff6b8c95ee63bc03f476c4e3867d8830ed3427d1c0d2c092ad3e6b7837`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.559526+00:00
+---
+
+# Step 1b: Entry Point & Execution Flow
+
+Identify how the application starts and how a real user invokes it. Use the **capability inventory** from `pixie_qa/00-project-analysis.md` to prioritize — focus on the entry point(s) that exercise the most valuable and frequently-used capabilities, not just the first one you find.
+
+---
+
+## What to investigate
+
+### 1. How the software runs
+
+What is the entry point? How do you start it? Is it a CLI, a server, a library function? What are the required arguments, config files, or environment variables?
+
+Look for:
+
+- `if __name__ == "__main__"` blocks
+- Framework entry points (FastAPI `app`, Flask `app`, Django `manage.py`)
+- CLI entry points in `pyproject.toml` (`[project.scripts]`)
+- Docker/compose configs that reveal startup commands
+
+### 2. The real user entry point
+
+How does a real user or client invoke the app? This is what the eval must exercise — not an inner function that bypasses the request pipeline.
+
+- **Web server**: Which HTTP endpoints accept user input? What methods (GET/POST)? What request body shape?
+- **CLI**: What command-line arguments does the user provide?
+- **Library/function**: What function does the caller import and call? What arguments?
+
+### 3. Environment and configuration
+
+- What env vars does the app require? (service endpoints, database URLs, feature flags)
+- What config files does it read?
+- What has sensible defaults vs. what must be explicitly set?
+
+---
+
+## Output: `pixie_qa/01-entry-point.md`
+
+Write your findings to this file. Keep it focused — only entry point and execution flow.
+
+### Template
+
+```markdown
+# Entry Point & Execution Flow
+
+## How to run
+
+<Command to start the app, required env vars, config files>
+
+## Entry point
+
+- **File**: <e.g., app.py, main.py>
+- **Type**: <FastAPI server / CLI / standalone function / etc.>
+- **Framework**: <FastAPI, Flask, Django, none>
+
+## User-facing endpoints / interface
+
+<For each way a user interacts with the app:>
+
+- **Endpoint / command**: <e.g., POST /chat, python main.py --query "...">
+- **Input format**: <request body shape, CLI args, function params>
+- **Output format**: <response shape, stdout format, return type>
+
+## Environment requirements
+
+| Variable | Purpose | Required? | Default |
+| -------- | ------- | --------- | ------- |
+| ...      | ...     | ...       | ...     |
+```
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/eval-driven-dev/references/1-c-eval-criteria.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/eval-driven-dev/references/1-c-eval-criteria.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/eval-driven-dev/references/1-c-eval-criteria.md
+- **SHA256_FINGERPRINT**: `d6fd399ad610f7dd993d078d2065bc9700f73eb1e46f4d4c29d1a1be95d227cc`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.585162+00:00
+---
+
+# Step 1c: Eval Criteria
+
+Define what quality dimensions matter for this app — based on the project analysis (`00-project-analysis.md`) and the entry point (`01-entry-point.md`) you've already documented.
+
+This document serves two purposes:
+
+1. **Dataset creation (Step 4)**: The use cases tell you what kinds of items to generate — each use case should have representative items in the dataset.
+2. **Evaluator selection (Step 3)**: The eval criteria tell you what evaluators to choose and how to map them.
+
+**Derive use cases from the capability inventory** in `pixie_qa/00-project-analysis.md`. **Derive eval criteria from the hard problems / failure modes** — not generic quality dimensions like "factuality" or "relevance".
+
+Keep this concise — it's a planning artifact, not a comprehensive spec.
+
+---
+
+## What to define
+
+### 1. Use cases
+
+List the distinct scenarios the app handles. Derive these from the **capability inventory** in `pixie_qa/00-project-analysis.md` — each capability should map to at least one use case. Each use case becomes a category of dataset items. **Each use case description must be a concise one-liner that conveys both (a) what the input is and (b) what the expected behavior or outcome is.** The description should be specific enough that someone unfamiliar with the app can understand the scenario and its success criteria.
+
+When possible, indicate the **expected difficulty level** for each use case — e.g., "routine" for straightforward cases, "challenging" for edge cases or failure-mode scenarios. This guides dataset creation (Step 4) to include entries across a range of difficulty levels rather than clustering at easy cases.
+
+**Good use case descriptions:**
+
+- "Reroute to human agent on account lookup difficulties"
+- "Answer billing question using customer's plan details from CRM"
+- "Decline to answer questions outside the support domain"
+- "Summarize research findings including all queried sub-topics"
+
+**Bad use case descriptions (too vague):**
+
+- "Handle billing questions"
+- "Edge case"
+- "Error handling"
+
+### 2. Eval criteria
+
+Define **high-level, application-specific eval criteria** — quality dimensions that matter for THIS app. Each criterion will map to an evaluator in Step 3.
+
+**Good criteria are specific to the app's purpose** and derived from the **hard problems / failure modes** in `pixie_qa/00-project-analysis.md`. Examples:
+
+- Voice customer support agent: "Does the agent verify the caller's identity before transferring?", "Are responses concise enough for phone conversation?"
+- Research report generator: "Does the report address all sub-questions?", "Are claims supported by retrieved sources?"
+- RAG chatbot: "Are answers grounded in the retrieved context?", "Does it say 'I don't know' when context is missing?"
+- Web scraper: "Does the extracted data match the requested schema fields?", "Does it handle malformed HTML without crashing or losing data?"
+
+**Bad criteria are generic evaluator names dressed up as requirements.** Don't say "Factual accuracy" or "Response relevance" — say what factual accuracy or relevance means for THIS app. If your criteria could apply to any chatbot (e.g., "Groundedness", "PromptRelevance"), they're too generic — go back to the failure modes in `00-project-analysis.md` and derive criteria from those.
+
+At this stage, don't pick evaluator classes or thresholds. That comes in Step 3.
+
+### 3. Check criteria applicability and observability
+
+For each criterion:
+
+1. **Determine applicability scope** — does this criterion apply to ALL use cases, or only a subset? If a criterion is only relevant for certain scenarios (e.g., "identity verification" only applies to account-related requests, not general FAQ), mark it clearly. This distinction is critical for Step 4 (dataset creation) because:
+   - **Universal criteria** → become dataset-level default evaluators
+   - **Case-specific criteria** → become item-level evaluators on relevant rows only
+
+2. **Verify observability** — for each criterion, identify what data point in the app needs to be captured as a `wrap()` call to evaluate it. This drives the wrap coverage in Step 2.
+   - If the criterion is about the app's final response → captured by `wrap(purpose="output", name="response")`
+   - If it's about a routing decision → captured by `wrap(purpose="state", name="routing_decision")`
+   - If it's about data the app fetched and used → captured by `wrap(purpose="input", name="...")`
+
+---
+
+## Projects with multiple capabilities
+
+If the project analysis (`pixie_qa/00-project-analysis.md`) lists multiple capabilities, you should evaluate at minimum the **2-3 most important / commonly used** capabilities. Don't limit the dataset to a single capability when the project's value comes from breadth.
+
+For each additional capability beyond the first:
+
+- Add use cases in `02-eval-criteria.md`
+- Plan for a separate trace (run `pixie trace` with different entry points / configs) in Step 2
+- Plan dataset entries covering that capability in Step 4
+
+If time or context constraints make it impractical to cover all capabilities, **document which ones you covered and which you skipped** (with rationale) at the end of `02-eval-criteria.md`.
+
+---
+
+## Criteria quality gate (mandatory self-check)
+
+Before writing `02-eval-criteria.md`, run this check on every criterion:
+
+> **For each criterion, ask: "If the app returned a structurally correct but semantically wrong or hallucinated answer, would this criterion catch it?"**
+
+- If the answer is "no" for ALL criteria, your criteria set is **structural-only** — it checks plumbing (fields exist, data flowed through) but not quality (content is correct, complete, non-hallucinated). **You must add at least one semantic criterion** that evaluates the _content_ of the app's output, not just its shape.
+- Structural criteria (field existence, JSON validity, format checks) are useful but insufficient. They pass even when the app returns fabricated or incorrect data.
+
+**Examples of structural vs semantic criteria:**
+
+| Structural (checks shape)                   | Semantic (checks quality)                                                  |
+| ------------------------------------------- | -------------------------------------------------------------------------- |
+| "Required fields are present in the output" | "Extracted values match the source content — no hallucinated data"         |
+| "Source type matches expected type"         | "The app correctly interpreted noisy input without losing key facts"       |
+| "Output is valid JSON"                      | "The summary accurately captures the main points of the document"          |
+| "Response contains at least N characters"   | "The response addresses the user's specific question, not a generic topic" |
+
+A good criteria set has **both** structural and semantic criteria. Structural criteria catch gross failures (app crashed, returned empty output). Semantic criteria catch quality failures (app ran but returned wrong/hallucinated/incomplete content).
+
+---
+
+## Output: `pixie_qa/02-eval-criteria.md`
+
+Write your findings to this file. **Keep it short** — the template below is the maximum length.
+
+### Template
+
+```markdown
+# Eval Criteria
+
+## Use cases
+
+1. <Use case name>: <one-liner conveying input + expected behavior>
+2. ...
+
+## Eval criteria
+
+| #   | Criterion | Applies to    | Data to capture |
+| --- | --------- | ------------- | --------------- |
+| 1   | ...       | All           | wrap name: ...  |
+| 2   | ...       | Use case 1, 3 | wrap name: ...  |
+
+## Capability coverage
+
+Capabilities covered: <list>
+Capabilities skipped (with rationale): <list or "none">
+```
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/eval-driven-dev/references/2a-instrumentation.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/eval-driven-dev/references/2a-instrumentation.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/eval-driven-dev/references/2a-instrumentation.md
+- **SHA256_FINGERPRINT**: `3a3e03d6ae22ce849efbd62b8f5225a4e096092db5392e6eac423c0249c99576`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.734313+00:00
+---
+
+# Step 2a: Instrument with `wrap`
+
+> For the full `wrap()` API reference, see `wrap-api.md`.
+
+**Goal**: Add `wrap()` calls at data boundaries so the eval harness can (1) inject controlled inputs in place of real external dependencies, and (2) capture outputs for scoring.
+
+---
+
+## Data-flow analysis
+
+Starting from LLM call sites, trace backwards and forwards through the code to find:
+
+- **Dependency input**: data from external systems (databases, APIs, caches, file systems, network fetches)
+- **App output**: data going out to users or external systems
+- **Intermediate state**: internal decisions relevant to evaluation (routing, tool calls)
+
+You do **not** need to wrap LLM call arguments or responses — those are already captured by OpenInference auto-instrumentation.
+
+## Adding `wrap()` calls
+
+For each data point found, add a `wrap()` call in the application code:
+
+```python
+import pixie
+
+# External dependency data — function form (prevents the real call in eval mode)
+profile = pixie.wrap(db.get_profile, purpose="input", name="customer_profile",
+    description="Customer profile fetched from database")(user_id)
+
+# External dependency data — function form (prevents the real call in eval mode)
+history = pixie.wrap(redis.get_history, purpose="input", name="conversation_history",
+    description="Conversation history from Redis")(session_id)
+
+# App output — what the user receives
+response = pixie.wrap(response_text, purpose="output", name="response",
+    description="The assistant's response to the user")
+
+# Intermediate state — internal decision relevant to evaluation
+selected_agent = pixie.wrap(selected_agent, purpose="state", name="routing_decision",
+    description="Which agent was selected to handle this request")
+```
+
+### Value vs. function wrapping
+
+```python
+# Value form: wrap a data value (result already computed)
+profile = pixie.wrap(db.get_profile(user_id), purpose="input", name="customer_profile")
+
+# Function form: wrap the callable — in eval mode the original function is
+# NOT called; the registry value is returned instead.
+profile = pixie.wrap(db.get_profile, purpose="input", name="customer_profile")(user_id)
+```
+
+**CRITICAL: Always use function form for `purpose="input"` wraps on external calls** — HTTP requests, database queries, API calls, file reads, cache lookups. Function form prevents the real call from executing in eval mode, so the dataset value is returned directly without making a live network request or database query. Value form still executes the real call first and only replaces the result afterwards — this wastes time, creates flaky tests, and makes evals dependent on external service availability.
+
+The only case where value form is acceptable for `purpose="input"` is when the wrapped value is a local computation (no I/O, no side effects) that is cheap to recompute.
+
+### Placement rules
+
+1. **Wrap at the data boundary** — where data enters or exits the application, not deep inside utility functions.
+2. **Names must be unique** across the entire application (used as registry keys and dataset field names).
+3. **Use `lower_snake_case`** for names.
+4. **Don't change the function's interface** — `wrap()` is purely additive, returns the same type.
+
+### Placement by purpose
+
+#### `purpose="input"` — where external data enters
+
+Place input wraps at the **boundary where external data enters the app**, not at intermediate processing stages. In a pipeline architecture (fetch → process → extract → format):
+
+- **Correct**: `wrap(fetch_page, purpose="input", name="fetched_page")(url)` using **function form** at the HTTP fetch boundary — in eval mode, the fetch is skipped entirely and the dataset value is returned; in trace mode, the real fetch runs and the result is captured.
+- **Incorrect**: `wrap(html_content, purpose="input", name="fetched_page")` using value form — the HTTP fetch still runs in eval mode (wasting time and creating flaky tests), and only the result is replaced afterwards.
+- **Incorrect**: `wrap(processed_chunks, purpose="input", name="chunks")` after parsing — eval mode bypasses parsing and chunking entirely.
+
+**Principle**: `wrap(purpose="input")` replaces the _minimum external dependency_ while exercising the _maximum internal logic_. Push the boundary as far upstream as possible. **Always use function form** for input wraps on external calls — this prevents the real call from executing in eval mode.
+
+#### `purpose="output"` — where processed data exits
+
+Track **downstream** from the LLM response to find where data leaves the app — sent to the user, written to storage, rendered in UI, or passed to an external system. Wrap at that exit boundary.
+
+- Don't wrap raw LLM responses — those are already captured by OpenInference auto-instrumentation as `llm_span` entries.
+- Wrap the app's **final processed result** — after any post-processing, formatting, or transformation the app applies to the LLM output.
+- If the app has multiple output channels (e.g., a response to the user AND a side-effect write to a database), wrap each one separately.
+
+```python
+# Final response after the app's formatting pipeline
+response = pixie.wrap(formatted_response, purpose="output", name="response",
+    description="Final response sent to the user")
+
+# Side-effect output — data written to external storage
+pixie.wrap(saved_record, purpose="output", name="saved_summary",
+    description="Summary record saved to the database")
+```
+
+**Principle**: output wraps are observation-only — they capture what the app produced so evaluators can score it. They are never mocked or injected during eval runs.
+
+#### `purpose="state"` — internal decisions relevant to evaluation
+
+Some eval criteria need to judge the app's internal reasoning — not just what went in or came out, but _how_ the app made decisions. Wrap internal state when an eval criterion requires it and the data isn't visible in inputs or outputs.
+
+Common examples:
+
+- **Agent routing**: which sub-agent or tool was selected to handle a request
+- **Plan/step decisions**: what steps the agent chose to execute
+- **Memory updates**: what the agent added to or removed from its working memory
+- **Retrieval results**: which documents/chunks were retrieved before being fed to the LLM
+
+```python
+# Agent routing decision
+selected_agent = pixie.wrap(selected_agent, purpose="state", name="routing_decision",
+    description="Which agent was selected to handle this request")
+
+# Retrieved context fed to LLM
+pixie.wrap(retrieved_chunks, purpose="state", name="retrieved_context",
+    description="Document chunks retrieved by RAG before LLM call")
+```
+
+**Principle**: only wrap state that an eval criterion actually needs. Don't wrap every variable — state wraps are for internal data that evaluators must see but that doesn't appear in the app's inputs or outputs.
+
+### Coverage check
+
+After adding all `wrap()` calls, go through each eval criterion from `pixie_qa/02-eval-criteria.md` and verify:
+
+1. Every criterion that judges **what went in** has a corresponding `input` or `entry` wrap.
+2. Every criterion that judges **what came out** has a corresponding `output` wrap.
+3. Every criterion that judges **how the app decided** has a corresponding `state` wrap.
+
+If a criterion needs data that isn't captured, add the wrap now — don't defer.
+
+---
+
+## Output
+
+Modified application source files with `wrap()` calls at data boundaries.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/eval-driven-dev/references/2b-implement-runnable.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/eval-driven-dev/references/2b-implement-runnable.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/eval-driven-dev/references/2b-implement-runnable.md
+- **SHA256_FINGERPRINT**: `08c47309a8e561b5a96ddd7264d08471baa418445ffc12009df4d6d9240857e4`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.611663+00:00
+---
+
+# Step 2b: Implement the Runnable
+
+> For the full `Runnable` protocol and `wrap()` API, see `wrap-api.md`.
+
+**Goal**: Write a Runnable class that lets the eval harness invoke the application exactly as a real user would.
+
+---
+
+## The core idea
+
+The Runnable is how `pixie test` and `pixie trace` run your application. Think of it as a programmatic stand-in for a real user: it starts the app, sends it a request, and lets the app do its thing. The eval harness calls `run()` for each test case, passing in the user's input parameters. The app processes those parameters through its real code — real routing, real prompt assembly, real LLM calls, real response formatting — and the harness observes what happens via the `wrap()` instrumentation from Step 2a.
+
+**This means the Runnable should be simple.** It just wires up the app's real entry point to the harness interface. If your Runnable is getting complicated — if you're building custom logic, reimplementing app behavior, or replacing components — something is wrong.
+
+## Four requirements
+
+### 1. Run the real production code
+
+The Runnable calls the app's actual entry point — the same function, class, or endpoint a real user would trigger. It does not reimplement, shortcut, or substitute any part of the application.
+
+This includes the LLM. The app's LLM calls must go through the real code path — do not mock, fake, or replace application components. The whole point of eval-based testing is that LLM outputs are non-deterministic, so you use evaluators (not assertions) to score them. If you replace any component with a fake, you've eliminated the real behavior and the eval measures nothing.
+
+**If the app won't run due to missing environment variables or configuration that you cannot resolve, stop and ask the user to fix the environment setup.** Do not work around it by mocking components.
+
+### 2. Represent start-up args with a Pydantic BaseModel
+
+The `run()` method receives a Pydantic `BaseModel` whose fields are populated from the dataset's `input_data`. Define a subclass with the fields the app needs:
+
+```python
+from pydantic import BaseModel
+
+class AppArgs(BaseModel):
+    user_message: str
+    # Add more fields as the app's entry point requires.
+    # These map 1:1 to the dataset input_data keys.
+```
+
+**The fields must reflect what a real user actually provides.** Read `pixie_qa/00-project-analysis.md` — the "Realistic input characteristics" section describes the complexity, scale, and variety of real inputs. Design the model to accept inputs at that level of realism, not simplified toy versions.
+
+Understand the boundary between user-provided parameters and world data:
+
+- **User-provided parameters** (fields on the BaseModel): what a real user types or configures — prompts, queries, configuration flags, URLs, schema definitions.
+- **World data** (handled by `wrap(purpose="input")` in Step 2a): content the app fetches from external sources during execution — web pages, database records, API responses. This is NOT part of the BaseModel.
+
+| App type             | BaseModel fields (user provides)      | World data (wrap provides)                                         |
+| -------------------- | ------------------------------------- | ------------------------------------------------------------------ |
+| Web scraper          | URL + prompt + schema definition      | The HTML page content                                              |
+| Research agent       | Research question + scope constraints | Source documents, search results                                   |
+| Customer support bot | Customer's spoken message             | Customer profile from CRM, conversation history from session store |
+| Code review tool     | PR URL + review criteria              | The actual diff, file contents, CI results                         |
+
+If a field ends up holding data the app would normally fetch itself, it probably belongs in a `wrap(purpose="input")` call instead of on the BaseModel.
+
+### 3. Be concurrency-safe
+
+`run()` is called concurrently for multiple dataset entries (up to 4 in parallel). If the app uses shared mutable state — SQLite, file-based DBs, global caches — protect access with `asyncio.Semaphore`:
+
+```python
+import asyncio
+
+class AppRunnable(pixie.Runnable[AppArgs]):
+    _sem: asyncio.Semaphore
+
+    @classmethod
+    def create(cls) -> "AppRunnable":
+        inst = cls()
+        inst._sem = asyncio.Semaphore(1)
+        return inst
+
+    async def run(self, args: AppArgs) -> None:
+        async with self._sem:
+            await call_app(args.message)
+```
+
+Only add the semaphore when the app actually has shared mutable state. If the app uses per-request state (keyed by unique IDs) or is inherently stateless, concurrent calls are naturally isolated.
+
+### 4. Adhere to the Runnable interface
+
+```python
+class AppRunnable(pixie.Runnable[AppArgs]):
+    @classmethod
+    def create(cls) -> "AppRunnable": ...     # construct instance
+    async def setup(self) -> None: ...        # once, before first run()
+    async def run(self, args: AppArgs) -> None: ...  # per dataset entry, concurrent
+    async def teardown(self) -> None: ...     # once, after last run()
+```
+
+- `create()` — class method, returns a new instance. Use a quoted return type (`-> "AppRunnable"`) to avoid forward reference errors.
+- `setup()` — optional async; initialize shared resources (HTTP clients, DB connections, servers).
+- `run(args)` — async; called per dataset entry. Invoke the app's real entry point here.
+- `teardown()` — optional async; clean up resources from `setup()`.
+
+## Minimal example
+
+```python
+# pixie_qa/run_app.py
+from pydantic import BaseModel
+import pixie
+
+class AppArgs(BaseModel):
+    user_message: str
+
+class AppRunnable(pixie.Runnable[AppArgs]):
+    """Drives the application for tracing and evaluation."""
+
+    @classmethod
+    def create(cls) -> "AppRunnable":
+        return cls()
+
+    async def run(self, args: AppArgs) -> None:
+        from myapp import handle_request
+        await handle_request(args.user_message)
+```
+
+That's it. The Runnable imports the app's real entry point and calls it. No custom logic, no component replacement, no clever workarounds.
+
+## Architecture-specific examples
+
+Based on how the application runs, read the corresponding example file:
+
+| App type                            | Entry point             | Example file                                               |
+| ----------------------------------- | ----------------------- | ---------------------------------------------------------- |
+| **Standalone function** (no server) | Python function         | Read `references/runnable-examples/standalone-function.md` |
+| **Web server** (FastAPI, Flask)     | HTTP/WebSocket endpoint | Read `references/runnable-examples/fastapi-web-server.md`  |
+| **CLI application**                 | Command-line invocation | Read `references/runnable-examples/cli-app.md`             |
+
+Read **only** the example file that matches your app type.
+
+## File placement
+
+- Place the file at `pixie_qa/run_app.py`.
+- The dataset's `"runnable"` field references: `"pixie_qa/run_app.py:AppRunnable"`.
+- The project root is automatically on `sys.path`, so use normal imports (`from app import service`).
+
+## Technical note
+
+Do NOT use `from __future__ import annotations` in runnable files — it breaks Pydantic's model resolution for nested models. Use quoted return types where needed instead.
+
+---
+
+## Output
+
+`pixie_qa/run_app.py` — the Runnable class.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/eval-driven-dev/references/2c-capture-and-verify-trace.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/eval-driven-dev/references/2c-capture-and-verify-trace.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/eval-driven-dev/references/2c-capture-and-verify-trace.md
+- **SHA256_FINGERPRINT**: `8ea63dce59fdbd454b9bb8b4456f7d02ab5b635d94ce3457477b43f12f4cc537`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.723489+00:00
+---
+
+# Step 2c: Capture and verify a reference trace
+
+**Goal**: Run the app through the Runnable, capture a trace, and verify that instrumentation and the Runnable are working correctly. The trace proves everything is wired up and provides the exact data shapes needed for dataset creation in Step 4.
+
+---
+
+## Choose the trace input
+
+The trace input determines what code paths are captured. A trivial input produces a trivial trace that misses the app's real behavior.
+
+The input must reflect the "Realistic input characteristics" section, according to `pixie_qa/00-project-analysis.md` you've read in step 2b.
+
+The input has two parts — understand the boundary between them:
+
+- **User-provided parameters** (you author): What a real user types or configures — prompts, queries, configuration flags, URLs, schema definitions. Write these to be representative of real usage.
+- **World data** (captured from production code, not fabricated): Content the app fetches from external sources during execution — database records, API responses, files, etc. Run the production code once to capture this data into the trace. Only resort to synthetic data generation when:
+  - The user explicitly instructs you to use synthetic data, OR
+  - Fetching from real sources is impractical (too many fetches, incurs real monetary cost, or takes unreasonably long — more than ~30 minutes)
+
+**Quick check before writing input**: "Would a real user create this data, or would the app get it from somewhere else?" If the app gets it, let the production code run and capture it.
+
+| App type             | User provides (you author)            | World provides (you source)                                        |
+| -------------------- | ------------------------------------- | ------------------------------------------------------------------ |
+| Web scraper          | URL + prompt + schema definition      | The HTML page content                                              |
+| Research agent       | Research question + scope constraints | Source documents, search results                                   |
+| Customer support bot | Customer's spoken message             | Customer profile from CRM, conversation history from session store |
+| Code review tool     | PR URL + review criteria              | The actual diff, file contents, CI results                         |
+
+### Capture multiple traces
+
+Capture **at least 2 traces** with different input characteristics before building the dataset:
+
+- Different complexity (simple case vs. complex case)
+- Different capabilities (see `00-project-analysis.md` capability inventory)
+- Different edge conditions (missing optional data, unusually large input)
+
+This calibration prevents dataset homogeneity — you see what the app actually does with varied inputs.
+
+---
+
+## Run `pixie trace`
+
+**First**, verify the app can be imported: `python -c "from <module> import <class>"`. Catch missing packages before entering a trace-install-retry loop.
+
+```bash
+# Create a JSON file with input data
+echo '{"user_message": "a realistic sample input"}' > pixie_qa/sample-input.json
+
+uv run pixie trace --runnable pixie_qa/run_app.py:AppRunnable \
+  --input pixie_qa/sample-input.json \
+  --output pixie_qa/reference-trace.jsonl
+```
+
+The `--input` flag takes a **file path** to a JSON file (not inline JSON). The JSON keys become kwargs for the Pydantic model.
+
+For additional traces:
+
+```bash
+uv run pixie trace --runnable pixie_qa/run_app.py:AppRunnable \
+  --input pixie_qa/sample-input-complex.json \
+  --output pixie_qa/trace-complex.jsonl
+```
+
+---
+
+## Verify the trace
+
+### Quick inspection
+
+The trace JSONL contains one line per `wrap()` event and one line per LLM span:
+
+```jsonl
+{"type": "kwargs", "value": {"user_message": "What are your hours?"}}
+{"type": "wrap", "name": "customer_profile", "purpose": "input", "data": {...}, ...}
+{"type": "llm_span", "request_model": "gpt-4o", "input_messages": [...], ...}
+{"type": "wrap", "name": "response", "purpose": "output", "data": "Our hours are...", ...}
+```
+
+Check that:
+
+- Expected `wrap` entries appear (one per `wrap()` call in the code)
+- At least one `llm_span` entry appears (confirms real LLM calls were made)
+- Missing entries indicate the execution path was different than expected — fix before continuing
+
+### Format and verify coverage
+
+Run `pixie format` to see the data in dataset-entry format:
+
+```bash
+pixie format --input trace.jsonl --output dataset_entry.json
+```
+
+The output shows:
+
+- `input_data`: the exact keys/values for runnable arguments
+- `eval_input`: data from `wrap(purpose="input")` calls
+- `eval_output`: the actual app output (from `wrap(purpose="output")`)
+
+For each eval criterion from `pixie_qa/02-eval-criteria.md`, verify the format output contains the data needed. If a data point is missing, go back to Step 2a and add the `wrap()` call.
+
+### Trace audit
+
+Before proceeding to Step 3, audit every trace:
+
+1. **World data check**: For each `wrap(purpose="input")` field, is the data realistically complex? Compare against `00-project-analysis.md` "Realistic input characteristics." If the analysis says inputs are 5KB–500KB and yours is under 5KB, it's not representative.
+
+2. **LLM span check**: Do `llm_span` entries appear? If not, the app's LLM calls didn't fire — the Runnable may be misconfigured or the LLM may be mocked/faked. Fix this before continuing.
+
+3. **Complexity check**: Does the trace exercise the hard problems from `00-project-analysis.md`? If it only exercises the happy path, capture an additional trace with harder inputs.
+
+If any check fails, go back and fix the input or Runnable, then re-capture.
+
+---
+
+## Output
+
+- `pixie_qa/reference-trace.jsonl` — reference trace with all expected wrap events and LLM spans
+- Additional trace files for varied inputs
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/eval-driven-dev/references/3-define-evaluators.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/eval-driven-dev/references/3-define-evaluators.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/eval-driven-dev/references/3-define-evaluators.md
+- **SHA256_FINGERPRINT**: `97d04840adb1015bb61a762f8854f41615eab193768b616830b69c83a2d27157`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.695492+00:00
+---
+
+# Step 3: Define Evaluators
+
+**Why this step**: With the app instrumented (Step 2), you now map each eval criterion to a concrete evaluator — implementing custom ones where needed — so the dataset (Step 4) can reference them by name.
+
+---
+
+## 3a. Map criteria to evaluators
+
+**Every eval criterion from Step 1c — including any dimensions specified by the user in the prompt — must have a corresponding evaluator.** If the user asked for "factuality, completeness, and bias," you need three evaluators (or a multi-criteria evaluator that covers all three). Do not silently drop any requested dimension. Prioritize evaluators that measure the **hard problems / failure modes** identified in `pixie_qa/00-project-analysis.md` — these are more valuable than generic quality evaluators.
+
+For each eval criterion, choose an evaluator using this decision order:
+
+1. **Built-in evaluator** — if a standard evaluator fits the criterion (factual correctness → `Factuality`, exact match → `ExactMatch`, RAG faithfulness → `Faithfulness`). See `evaluators.md` for the full catalog.
+2. **Agent evaluator** (`create_agent_evaluator`) — **the default for all semantic, qualitative, and app-specific criteria**. Agent evaluators are graded by you (the coding agent) in Step 6, where you review each entry's trace and output holistically. This is far more effective than automated scoring for criteria like "Did the extraction accurately capture the source content?", "Are there hallucinated values?", or "Did the app handle noisy input gracefully?"
+3. **Manual custom evaluator** — ONLY for **mechanical, deterministic checks** where a programmatic function is definitively correct: field existence, regex pattern matching, JSON schema validation, numeric thresholds, type checking. **Never use manual custom evaluators for semantic quality** — if the check requires _judgment_ about whether content is correct, relevant, or complete, use an agent evaluator instead.
+
+**Distinguish structural from semantic criteria**: For each criterion, ask: "Can this be checked with a simple programmatic rule that always gives the right answer?" If yes → manual custom evaluator. If no → agent evaluator. Most app-specific quality criteria are semantic, not structural.
+
+For open-ended LLM text, **never** use `ExactMatch` — LLM outputs are non-deterministic.
+
+`AnswerRelevancy` is **RAG-only** — it requires a `context` value in the trace. Returns 0.0 without it. For general relevance, use an agent evaluator with clear criteria.
+
+## 3b. Implement custom evaluators
+
+If any criterion requires a custom evaluator, implement it now. Place custom evaluators in `pixie_qa/evaluators.py` (or a sub-module if there are many).
+
+### Agent evaluators (`create_agent_evaluator`) — the default
+
+Use agent evaluators for **all semantic, qualitative, and judgment-based criteria**. These are graded by you (the coding agent) in Step 5d, where you review each entry's trace and output with full context — far more effective than any automated approach for quality dimensions like accuracy, completeness, hallucination detection, or error handling.
+
+```python
+from pixie import create_agent_evaluator
+
+extraction_accuracy = create_agent_evaluator(
+    name="ExtractionAccuracy",
+    criteria="The extracted data accurately reflects the source content. All fields "
+             "contain correct values from the source — no hallucinated, fabricated, or "
+             "placeholder values. Compare the final_answer against the fetched_content "
+             "and parsed_content to verify every claimed fact.",
+)
+
+noise_handling = create_agent_evaluator(
+    name="NoiseHandling",
+    criteria="The app correctly ignored navigation chrome, boilerplate, ads, and other "
+             "non-content elements from the source. The extracted data contains only "
+             "information relevant to the user's prompt, not noise from the page structure.",
+)
+
+schema_compliance = create_agent_evaluator(
+    name="SchemaCompliance",
+    criteria="The output contains all fields requested in the prompt with appropriate "
+             "types and non-trivial values. Missing fields, null values for required data, "
+             "or fields with generic placeholder text indicate failure.",
+)
+```
+
+Reference agent evaluators in the dataset via `filepath:callable_name` (e.g., `"pixie_qa/evaluators.py:extraction_accuracy"`).
+
+During `pixie test`, agent evaluators show as `⏳` in the console. They are graded in Step 5d.
+
+**Writing effective criteria**: The `criteria` string is the grading rubric you'll follow in Step 5d. Make it specific and actionable:
+
+- **Bad**: "Check if the output is good" — too vague to grade consistently
+- **Bad**: "The response should be accurate" — doesn't say what to compare against
+- **Good**: "Compare the extracted fields against the source HTML/document. Each field must have a corresponding passage in the source. Flag any field whose value cannot be traced back to the source content."
+- **Good**: "The app should preserve the structural hierarchy of the source document. If the source has sections/subsections, the extraction should reflect that nesting, not flatten everything into a single level."
+
+### Manual custom evaluator — for mechanical checks only
+
+Use manual custom evaluators **only** for deterministic, programmatic checks where a simple function definitively gives the right answer. Examples: field existence, regex matching, JSON schema validation, numeric range checks, type verification.
+
+**Do NOT use manual custom evaluators for semantic quality.** If the check requires _judgment_ about whether content is correct, relevant, complete, or well-written, use an agent evaluator instead. The litmus test: "Could a regex, string match, or comparison operator implement this check perfectly?" If not, it's semantic — use an agent evaluator.
+
+Custom evaluators can be **sync or async functions**. Assign them to module-level variables in `pixie_qa/evaluators.py`:
+
+```python
+from pixie import Evaluation, Evaluable
+
+def my_evaluator(evaluable: Evaluable, *, trace=None) -> Evaluation:
+    score = 1.0 if "expected pattern" in str(evaluable.eval_output) else 0.0
+    return Evaluation(score=score, reasoning="...")
+```
+
+Reference by `filepath:callable_name` in the dataset: `"pixie_qa/evaluators.py:my_evaluator"`.
+
+**Accessing `eval_metadata` and captured data**: Custom evaluators access per-entry metadata and `wrap()` outputs via the `Evaluable` fields:
+
+- `evaluable.eval_metadata` — dict from the entry's `eval_metadata` field (e.g., `{"expected_tool": "endCall"}`)
+- `evaluable.eval_output` — `list[NamedData]` containing ALL `wrap(purpose="output")` and `wrap(purpose="state")` values. Each item has `.name` (str) and `.value` (JsonValue). Use the helper below to look up by name.
+
+```python
+def _get_output(evaluable: Evaluable, name: str) -> Any:
+    """Look up a wrap value by name from eval_output."""
+    for item in evaluable.eval_output:
+        if item.name == name:
+            return item.value
+    return None
+
+def call_ended_check(evaluable: Evaluable, *, trace=None) -> Evaluation:
+    expected = evaluable.eval_metadata.get("expected_call_ended") if evaluable.eval_metadata else None
+    actual = _get_output(evaluable, "call_ended")
+    if expected is None:
+        return Evaluation(score=1.0, reasoning="No expected_call_ended in eval_metadata")
+    match = bool(actual) == bool(expected)
+    return Evaluation(
+        score=1.0 if match else 0.0,
+        reasoning=f"Expected call_ended={expected}, got {actual}",
+    )
+```
+
+### ValidJSON and string expectations conflict
+
+`ValidJSON` treats the dataset entry's `expectation` field as a JSON Schema when present. If your entries use **string** expectations (e.g., for `Factuality`), adding `ValidJSON` as a dataset-level default evaluator will cause failures — it cannot validate a plain string as a JSON Schema. Either apply `ValidJSON` only to entries with object/boolean expectations, or omit it when the dataset relies on string expectations.
+
+## 3c. Produce the evaluator mapping artifact
+
+Write the criterion-to-evaluator mapping to `pixie_qa/03-evaluator-mapping.md`. This artifact bridges between the eval criteria (Step 1c) and the dataset (Step 4).
+
+**CRITICAL**: Use the exact evaluator names as they appear in the `evaluators.md` reference — built-in evaluators use their short name (e.g., `Factuality`, `ClosedQA`), and custom evaluators use `filepath:callable_name` format (e.g., `pixie_qa/evaluators.py:ConciseVoiceStyle`).
+
+### Template
+
+```markdown
+# Evaluator Mapping
+
+## Built-in evaluators used
+
+| Evaluator name | Criterion it covers | Applies to                 |
+| -------------- | ------------------- | -------------------------- |
+| Factuality     | Factual accuracy    | All items                  |
+| ClosedQA       | Answer correctness  | Items with expected_output |
+
+## Agent evaluators
+
+| Evaluator name                             | Criterion it covers          | Applies to | Source file            |
+| ------------------------------------------ | ---------------------------- | ---------- | ---------------------- |
+| pixie_qa/evaluators.py:extraction_accuracy | Content accuracy vs source   | All items  | pixie_qa/evaluators.py |
+| pixie_qa/evaluators.py:noise_handling      | Navigation/boilerplate noise | All items  | pixie_qa/evaluators.py |
+
+## Manual custom evaluators (mechanical checks only)
+
+| Evaluator name                                 | Criterion it covers  | Applies to | Source file            |
+| ---------------------------------------------- | -------------------- | ---------- | ---------------------- |
+| pixie_qa/evaluators.py:required_fields_present | Required field check | All items  | pixie_qa/evaluators.py |
+
+## Applicability summary
+
+- **Dataset-level defaults** (apply to all items): Factuality, pixie_qa/evaluators.py:extraction_accuracy
+- **Item-specific** (apply to subset): ClosedQA (only items with expected_output)
+```
+
+## Output
+
+- Custom evaluator implementations in `pixie_qa/evaluators.py` (if any custom evaluators needed)
+- `pixie_qa/03-evaluator-mapping.md` — the criterion-to-evaluator mapping
+
+---
+
+> **Evaluator selection guide**: See `evaluators.md` for the full built-in evaluator catalog and `create_agent_evaluator` reference.
+>
+> **If you hit an unexpected error** when implementing evaluators (import failures, API mismatch), read `evaluators.md` for the authoritative evaluator reference and `wrap-api.md` for API details before guessing at a fix.
 
 
 ---
@@ -83252,3053 +84661,3 @@ Your goal is to help me create efficient multi-stage Dockerfiles that follow bes
 - Consider parallelization in build steps when possible
 - Set appropriate environment variables like NODE_ENV=production to optimize runtime behavior
 - Use appropriate healthchecks for the application type with the HEALTHCHECK instruction
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/mvvm-toolkit-di/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mvvm-toolkit-di/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mvvm-toolkit-di/SKILL.md
-- **SHA256_FINGERPRINT**: `94232a39aacbdc254a9df1c8e1300cf68024f93a3d3e325f8491a4d7121e2c9c`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.953728+00:00
----
-
-**description**: Wire CommunityToolkit.Mvvm ViewModels into Microsoft.Extensions.DependencyInjection. Covers the .NET Generic Host composition root, constructor injection, service lifetimes (Singleton / Transient / Scoped), IMessenger registration, resolving ViewModels in Views, keyed services, testing seams, and the legacy Ioc.Default escape hatch. Use across WPF, WinUI 3, .NET MAUI, Uno, and Avalonia.
-
-# CommunityToolkit.Mvvm + `Microsoft.Extensions.DependencyInjection`
-
-The MVVM Toolkit deliberately ships **no DI container** — it composes with
-`Microsoft.Extensions.DependencyInjection`, the same container ASP.NET
-Core, Worker services, and the .NET Generic Host use.
-
-> **TL;DR.** Build the service provider once at startup (prefer
-> `Host.CreateDefaultBuilder()`). Register services and ViewModels.
-> Inject through constructors. Avoid `Ioc.Default.GetService<T>()`
-> in user code.
-
----
-
-## When to use this skill
-
-- Standing up the composition root for a new XAML app (WPF, WinUI 3,
-  MAUI, Uno, Avalonia)
-- Choosing service/VM lifetimes
-- Wiring `IMessenger` once and injecting it into `ObservableRecipient`
-  ViewModels
-- Resolving a page's ViewModel without coupling to a service locator
-- Diagnosing "Unable to resolve service for type X while attempting to
-  activate Y"
-
-For source generators and ViewModel patterns see the **`mvvm-toolkit`**
-skill. For Messenger pub/sub see **`mvvm-toolkit-messenger`**.
-
----
-
-## Recommended composition root (Generic Host)
-
-```csharp
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using CommunityToolkit.Mvvm.Messaging;
-
-public partial class App : Application
-{
-    public IHost Host { get; }
-
-    public App()
-    {
-        Host = Microsoft.Extensions.Hosting.Host
-            .CreateDefaultBuilder()
-            .ConfigureServices((_, services) =>
-            {
-                services.AddSingleton<IFilesService, FilesService>();
-                services.AddSingleton<ISettingsService, SettingsService>();
-                services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
-
-                services.AddSingleton<ShellViewModel>();
-                services.AddTransient<ContactViewModel>();
-                services.AddTransient<EditorViewModel>();
-            })
-            .Build();
-    }
-
-    public static T GetService<T>() where T : class =>
-        ((App)Current).Host.Services.GetRequiredService<T>();
-}
-```
-
-Generic Host benefits:
-
-- `appsettings.json` binding via `Microsoft.Extensions.Configuration`
-- Logging via `Microsoft.Extensions.Logging`
-- Hosted services (`IHostedService`) for background work
-- Scope validation in development builds
-
-> WPF and Windows Forms must integrate the host lifetime with the app
-> lifetime — see
-> [Use the .NET Generic Host in a WPF app](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/app-development/how-to-use-host-builder).
-
-### Without Generic Host
-
-When you only need a service container and want zero extra dependencies:
-
-```csharp
-var services = new ServiceCollection();
-services.AddSingleton<IFilesService, FilesService>();
-services.AddTransient<ContactViewModel>();
-ServiceProvider provider = services.BuildServiceProvider();
-```
-
----
-
-## Constructor injection
-
-Inject services and child ViewModels through the constructor:
-
-```csharp
-public sealed partial class ContactViewModel(
-    IFilesService files,
-    IMessenger messenger,
-    ILogger<ContactViewModel> logger)
-    : ObservableRecipient(messenger)
-{
-    [ObservableProperty]
-    private string? name;
-
-    [RelayCommand]
-    private async Task SaveAsync()
-    {
-        logger.LogInformation("Saving {Name}", Name);
-        await files.SaveAsync(Name!);
-    }
-}
-```
-
-Why constructor injection beats a service locator:
-
-- Dependencies are explicit and visible at the call site
-- Unit tests inject fakes/mocks directly
-- The DI container validates the dependency graph at startup
-- Missing registrations throw immediately, not at first use
-
----
-
-## Lifetimes
-
-| Lifetime | Method | Typical use in XAML apps |
-|----------|--------|--------------------------|
-| Singleton | `AddSingleton<T>` | Shell/main-window VM, settings, file/HTTP services, the shared `IMessenger`, app-wide caches |
-| Transient | `AddTransient<T>` | Per-page or per-document ViewModels (a fresh instance every resolve) |
-| Scoped | `AddScoped<T>` | Rarely needed in client apps; useful with explicit `IServiceScope` (e.g., per-window scopes) |
-
-```csharp
-services.AddSingleton<ShellViewModel>();   // 1 instance for app lifetime
-services.AddTransient<NoteViewModel>();    // new instance per resolve
-services.AddScoped<DialogService>();       // 1 per scope (rare)
-```
-
----
-
-## Resolving in a View
-
-Resolve the page's root ViewModel in code-behind, then let it pull its
-own dependencies:
-
-```csharp
-public sealed partial class ContactPage : Page
-{
-    public ContactViewModel ViewModel { get; }
-
-    public ContactPage()
-    {
-        ViewModel = App.GetService<ContactViewModel>();
-        InitializeComponent();
-    }
-}
-```
-
-Bind in XAML with `{x:Bind ViewModel.Xxx}` (compiled bindings) or
-`{Binding Xxx}` against `DataContext`.
-
-For navigation frameworks (WinUI 3 `Frame.Navigate`, MAUI Shell, Prism,
-MVVMCross), let the framework resolve the page and the page resolves its
-ViewModel from DI. Don't `new` ViewModels manually.
-
----
-
-## `IMessenger` registration
-
-Register the messenger you want once, inject `IMessenger` everywhere:
-
-```csharp
-services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
-// or
-services.AddSingleton<IMessenger>(StrongReferenceMessenger.Default);
-```
-
-Then:
-
-```csharp
-public sealed partial class MyViewModel(IMessenger messenger)
-    : ObservableRecipient(messenger) { }
-```
-
-For per-window messengers, register with keyed services or as scoped
-instances and inject into per-window ViewModels.
-
-See the **`mvvm-toolkit-messenger`** skill for the messenger surface area.
-
----
-
-## Keyed services (.NET 8+)
-
-Resolve different implementations of the same interface by key:
-
-```csharp
-services.AddKeyedSingleton<IExporter, CsvExporter>("csv");
-services.AddKeyedSingleton<IExporter, JsonExporter>("json");
-
-public sealed partial class ExportViewModel(
-    [FromKeyedServices("csv")] IExporter csvExporter,
-    [FromKeyedServices("json")] IExporter jsonExporter)
-    : ObservableObject { /* ... */ }
-```
-
----
-
-## Testing seams
-
-Constructor-injected dependencies are trivial to swap in tests. With
-`Moq`:
-
-```csharp
-[Fact]
-public async Task Save_calls_files_service()
-{
-    var files = new Mock<IFilesService>();
-    var messenger = new WeakReferenceMessenger();
-    var logger = NullLogger<ContactViewModel>.Instance;
-
-    var vm = new ContactViewModel(files.Object, messenger, logger)
-    {
-        Name = "Ada"
-    };
-
-    await vm.SaveCommand.ExecuteAsync(null);
-
-    files.Verify(f => f.SaveAsync("Ada"), Times.Once);
-}
-```
-
-If you're mocking `Ioc.Default` or static state, the ViewModel is using a
-service locator — refactor to constructor injection.
-
----
-
-## Legacy: `Ioc.Default`
-
-`CommunityToolkit.Mvvm.DependencyInjection.Ioc` is an escape hatch for
-cases where constructor injection is impossible — XAML-instantiated VMs
-for design-time data, `ValueConverter`s, control templates.
-
-```csharp
-Ioc.Default.ConfigureServices(
-    new ServiceCollection()
-        .AddSingleton<IFilesService, FilesService>()
-        .AddTransient<ContactViewModel>()
-        .BuildServiceProvider());
-
-var files = Ioc.Default.GetRequiredService<IFilesService>();
-```
-
-Treat it as the last resort. Inside ViewModels, services, and any class
-the DI container can construct, prefer constructor injection.
-
----
-
-## Common pitfalls
-
-1. **`Ioc.Default.GetService<T>()` inside a VM constructor.** Hides the
-   dependency, breaks unit tests, prevents startup graph validation.
-2. **Everything `Singleton`.** A "per-document" VM registered as singleton
-   becomes shared state across all documents — subtle data corruption.
-   Use `AddTransient` for per-instance VMs.
-3. **Multiple `BuildServiceProvider()` calls.** Each call is a fresh
-   container — singletons aren't shared. Build once at startup.
-4. **Capturing `IServiceProvider` in long-lived objects.** Indicates a
-   service-locator pattern. Inject the specific dependencies you need.
-5. **No scope validation in development.** Use `Host.CreateDefaultBuilder()`
-   (which sets `ValidateScopes` and `ValidateOnBuild` in development) so
-   registration mistakes fail at startup, not at first use.
-6. **Resolving scoped services from the root provider.** They're
-   effectively promoted to singleton lifetime — the warning is silent
-   without scope validation. Either change the lifetime or resolve from
-   an explicit `IServiceScope`.
-
----
-
-## References
-
-| Topic | File |
-|-------|------|
-| Full deep dive (Generic Host setup, lifetimes, keyed services, testing patterns, legacy Ioc) | [`references/dependency-injection.md`](references/dependency-injection.md) |
-
-External:
-
-- DI overview: <https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection>
-- DI usage: <https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection-usage>
-- MVVM Toolkit Ioc page: <https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/ioc>
-- Generic Host: <https://learn.microsoft.com/en-us/dotnet/core/extensions/generic-host>
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/mvvm-toolkit-di/references/dependency-injection.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mvvm-toolkit-di/references/dependency-injection.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mvvm-toolkit-di/references/dependency-injection.md
-- **SHA256_FINGERPRINT**: `d5a5c3471f30bfa79ae66240f902fff5847bb420e67f55d94ce955d0d5f5fe1d`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.987702+00:00
----
-
-# Dependency injection
-
-The MVVM Toolkit deliberately ships **no DI container of its own** — it
-integrates with `Microsoft.Extensions.DependencyInjection`, the same
-container used by ASP.NET Core, Worker services, and the .NET Generic Host.
-
-> **Default to constructor injection.** Resolve services and child
-> ViewModels through the constructor of the type that needs them. Avoid the
-> service-locator pattern (`Ioc.Default.GetService<T>()`) in user code.
-
----
-
-## Recommended composition root (Generic Host)
-
-```csharp
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-
-public partial class App : Application
-{
-    public IHost Host { get; }
-
-    public App()
-    {
-        Host = Microsoft.Extensions.Hosting.Host
-            .CreateDefaultBuilder()
-            .ConfigureServices((_, services) =>
-            {
-                services.AddSingleton<IFilesService, FilesService>();
-                services.AddSingleton<ISettingsService, SettingsService>();
-                services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
-
-                services.AddSingleton<ShellViewModel>();
-                services.AddTransient<ContactViewModel>();
-                services.AddTransient<EditorViewModel>();
-            })
-            .Build();
-    }
-
-    public static T GetService<T>() where T : class =>
-        ((App)Current).Host.Services.GetRequiredService<T>();
-}
-```
-
-Generic Host benefits:
-
-- `appsettings.json` configuration binding via `Microsoft.Extensions.Configuration`
-- Built-in logging via `Microsoft.Extensions.Logging`
-- Hosted services (`IHostedService`) for background work
-- Scope validation in development builds
-
-> On WPF and Windows Forms, integrate the host lifetime with the
-> application lifetime — see
-> [Use the .NET Generic Host in a WPF app](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/app-development/how-to-use-host-builder).
-
----
-
-## Composition root (no Generic Host)
-
-When you don't need configuration/logging/hosting, build the provider
-directly:
-
-```csharp
-public partial class App : Application
-{
-    public IServiceProvider Services { get; }
-
-    public App()
-    {
-        var services = new ServiceCollection();
-        services.AddSingleton<IFilesService, FilesService>();
-        services.AddTransient<ContactViewModel>();
-        Services = services.BuildServiceProvider();
-    }
-
-    public static T GetService<T>() where T : class =>
-        ((App)Current).Services.GetRequiredService<T>();
-}
-```
-
----
-
-## Constructor injection
-
-Inject services and child ViewModels through the constructor:
-
-```csharp
-public sealed partial class ContactViewModel(
-    IFilesService files,
-    IMessenger messenger,
-    ILogger<ContactViewModel> logger)
-    : ObservableRecipient(messenger)
-{
-    [ObservableProperty]
-    private string? name;
-
-    [RelayCommand]
-    private async Task SaveAsync()
-    {
-        logger.LogInformation("Saving {Name}", Name);
-        await files.SaveAsync(Name!);
-    }
-}
-```
-
-Why constructor injection beats a service locator:
-
-- Dependencies are explicit and visible at the call site.
-- Unit tests inject fakes/mocks without resorting to runtime tricks.
-- The DI container validates the dependency graph at startup
-  (with `BuildServiceProvider(validateScopes: true)` in dev).
-- No hidden runtime failures — missing registrations throw immediately.
-
----
-
-## Lifetimes
-
-| Lifetime | Method | Typical use in XAML apps |
-|----------|--------|--------------------------|
-| Singleton | `AddSingleton<T>` | Shell/main-window VM, settings, file/HTTP services, the shared `IMessenger`, app-wide caches |
-| Transient | `AddTransient<T>` | Per-page or per-document ViewModels (a fresh instance every resolve) |
-| Scoped | `AddScoped<T>` | Rarely needed in client apps; useful when you create explicit `IServiceScope`s (per-window scopes, per-request scopes for embedded HTTP) |
-
-```csharp
-services.AddSingleton<ShellViewModel>();      // 1 instance for app lifetime
-services.AddTransient<NoteViewModel>();        // new instance per resolve
-services.AddScoped<DialogService>();           // 1 per scope (rare)
-```
-
----
-
-## Resolving in a View
-
-Resolve the root ViewModel for the page in code-behind, then let it pull
-its own dependencies:
-
-```csharp
-public sealed partial class ContactPage : Page
-{
-    public ContactViewModel ViewModel { get; }
-
-    public ContactPage()
-    {
-        ViewModel = App.GetService<ContactViewModel>();
-        InitializeComponent();
-    }
-}
-```
-
-Bind in XAML with `{x:Bind ViewModel.Xxx}` (compiled bindings) or
-`{Binding Xxx}` against the `DataContext`.
-
-For navigation frameworks (WinUI 3 `Frame.Navigate`, MAUI Shell, Prism,
-MVVMCross), let the framework resolve the page and the page resolves its
-ViewModel from DI. Avoid creating ViewModels manually.
-
----
-
-## `IMessenger` registration
-
-The toolkit provides two implementations. Register the one you want once,
-and inject `IMessenger` everywhere:
-
-```csharp
-services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
-// or
-services.AddSingleton<IMessenger>(StrongReferenceMessenger.Default);
-```
-
-Then:
-
-```csharp
-public sealed partial class MyViewModel(IMessenger messenger)
-    : ObservableRecipient(messenger) { }
-```
-
-Multiple messengers (e.g., one per window) are also valid — register them
-with keyed services or as scoped instances.
-
----
-
-## Keyed services (.NET 8+)
-
-Useful when you have multiple implementations of the same interface and
-want to choose one by key:
-
-```csharp
-services.AddKeyedSingleton<IExporter, CsvExporter>("csv");
-services.AddKeyedSingleton<IExporter, JsonExporter>("json");
-
-public sealed partial class ExportViewModel(
-    [FromKeyedServices("csv")] IExporter csvExporter,
-    [FromKeyedServices("json")] IExporter jsonExporter)
-    : ObservableObject
-{ /* ... */ }
-```
-
----
-
-## Testing seams
-
-Constructor-injected dependencies are trivial to swap in tests. With
-`Moq` (or `NSubstitute` / `FakeItEasy`):
-
-```csharp
-[Fact]
-public async Task Save_calls_files_service()
-{
-    var files = new Mock<IFilesService>();
-    var messenger = new WeakReferenceMessenger();
-    var logger = NullLogger<ContactViewModel>.Instance;
-
-    var vm = new ContactViewModel(files.Object, messenger, logger)
-    {
-        Name = "Ada"
-    };
-
-    await vm.SaveCommand.ExecuteAsync(null);
-
-    files.Verify(f => f.SaveAsync("Ada"), Times.Once);
-}
-```
-
-If you find yourself needing to mock `Ioc.Default` or static state, the
-ViewModel is using a service locator — refactor to constructor injection
-instead.
-
----
-
-## Legacy: `Ioc.Default`
-
-The toolkit ships `CommunityToolkit.Mvvm.DependencyInjection.Ioc` for cases
-where constructor injection is impossible (e.g., a XAML-instantiated
-ViewModel for design-time data, a `ValueConverter`, a control template).
-
-Setup:
-
-```csharp
-Ioc.Default.ConfigureServices(
-    new ServiceCollection()
-        .AddSingleton<IFilesService, FilesService>()
-        .AddTransient<ContactViewModel>()
-        .BuildServiceProvider());
-```
-
-Resolve:
-
-```csharp
-var files = Ioc.Default.GetRequiredService<IFilesService>();
-```
-
-Treat this as an escape hatch only. Inside ViewModels, services, and any
-class you can pass through DI, prefer constructor injection.
-
----
-
-## Common mistakes
-
-1. **Resolving children from inside a ViewModel constructor via `Ioc`.**
-   Hides the dependency. Inject the child VM (or a factory) through the
-   constructor instead.
-2. **Registering everything as singleton.** A "per-document" ViewModel
-   registered as singleton becomes shared state across all documents — a
-   subtle data-corruption bug. Use `AddTransient` for per-instance VMs.
-3. **Building multiple `ServiceProvider` instances.** Each
-   `BuildServiceProvider()` is a fresh container — singletons aren't
-   shared. Build once at startup, then reuse.
-4. **Capturing the `IServiceProvider` itself in long-lived objects.**
-   Indicates a service-locator pattern. Inject the specific dependencies
-   you need.
-5. **Forgetting to wire scope validation in development.** Use
-   `Host.CreateDefaultBuilder()` (which sets `ValidateScopes` and
-   `ValidateOnBuild` in development) so registration mistakes fail at
-   startup, not at first use.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/mvvm-toolkit-messenger/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mvvm-toolkit-messenger/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mvvm-toolkit-messenger/SKILL.md
-- **SHA256_FINGERPRINT**: `0a43424adb27fa508943f742897fbd09113f1d154eb07c997e66e07cbba6dec0`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.976338+00:00
----
-
-**description**: CommunityToolkit.Mvvm Messenger pub/sub for decoupled communication between ViewModels (or any objects). Covers WeakReferenceMessenger vs StrongReferenceMessenger, IRecipient<TMessage>, RequestMessage<T> / AsyncRequestMessage<T> / CollectionRequestMessage<T>, ValueChangedMessage<T>, channels (tokens), and the ObservableRecipient activation lifecycle. Use across WPF, WinUI 3, .NET MAUI, Uno, and Avalonia.
-
-# CommunityToolkit.Mvvm Messenger
-
-Pub/sub messaging for ViewModels (or any objects) without forcing a shared
-reference graph. Part of `CommunityToolkit.Mvvm` 8.x.
-
-> **TL;DR.** Default to `WeakReferenceMessenger.Default`. Register handlers
-> with the `(recipient, message)` lambda and the `static` modifier so you
-> never capture `this`. Inherit from `ObservableRecipient` and toggle
-> `IsActive` at activation/deactivation to get automatic register/unregister.
-
----
-
-## When to use this skill
-
-- Two or more ViewModels need to react to an event (login, theme change,
-  save, navigation) without holding references to each other
-- A ViewModel needs to ask another VM for a value (request/reply)
-- You're scoping events to a sub-system or window with channel tokens
-- Diagnosing "my handler never fires" or weak-reference recipient lifetime
-  problems
-
-For source generators, base classes, and commands see the **`mvvm-toolkit`**
-skill. For DI wiring (registering an `IMessenger` instance), see
-**`mvvm-toolkit-di`**.
-
----
-
-## Choose an implementation
-
-| Type | When |
-|------|------|
-| `WeakReferenceMessenger.Default` | **Default.** Recipients held weakly — eligible for GC even while registered. Internal trimming runs during full GCs; no manual `Cleanup()` needed. |
-| `StrongReferenceMessenger.Default` | Profiler shows the messenger is hot and allocation matters. Recipients are pinned until you `Unregister`. Forgetting unregistration leaks them. |
-| Custom `IMessenger` instance | Per-window/per-scope (e.g., one messenger per app window). Construct directly, inject via DI. |
-
-`ObservableRecipient`'s parameterless constructor uses
-`WeakReferenceMessenger.Default`. Pass a different `IMessenger` to its
-constructor to override.
-
----
-
-## Define a message
-
-The toolkit ships base classes; any class works.
-
-```csharp
-using CommunityToolkit.Mvvm.Messaging.Messages;
-
-// Single-payload broadcast
-public sealed class LoggedInUserChangedMessage(User user)
-    : ValueChangedMessage<User>(user);
-
-// Custom shape (records are great for this)
-public sealed record ThemeChangedMessage(AppTheme NewTheme);
-
-// Empty signal
-public sealed record RefreshRequestedMessage;
-```
-
----
-
-## Register a recipient
-
-### Lambda style (recommended)
-
-```csharp
-WeakReferenceMessenger.Default.Register<MyViewModel, ThemeChangedMessage>(
-    this,
-    static (recipient, message) => recipient.OnThemeChanged(message.NewTheme));
-```
-
-The `static` modifier prevents accidental closure allocation and keeps
-`this` out of the lambda — use the `recipient` parameter instead.
-
-### `IRecipient<TMessage>` interface style
-
-```csharp
-public sealed class MyViewModel : ObservableRecipient,
-    IRecipient<ThemeChangedMessage>,
-    IRecipient<RefreshRequestedMessage>
-{
-    public void Receive(ThemeChangedMessage message) { /* ... */ }
-    public void Receive(RefreshRequestedMessage message) { /* ... */ }
-}
-```
-
-`ObservableRecipient.OnActivated()` calls `Messenger.RegisterAll(this)`,
-which subscribes every `IRecipient<T>` interface implemented by the type.
-If you're not using `ObservableRecipient`, register manually:
-
-```csharp
-WeakReferenceMessenger.Default.RegisterAll(this);
-```
-
----
-
-## Send a message
-
-```csharp
-WeakReferenceMessenger.Default.Send(new ThemeChangedMessage(AppTheme.Dark));
-
-// Empty payloads use the parameterless overload:
-WeakReferenceMessenger.Default.Send<RefreshRequestedMessage>();
-```
-
----
-
-## Channels (tokens)
-
-Scope messages to a sub-system or window with a token (any equatable
-value — `int`, `string`, `Guid`):
-
-```csharp
-const int LeftPaneChannel = 1;
-
-WeakReferenceMessenger.Default.Register<MyViewModel, RefreshRequestedMessage, int>(
-    this, LeftPaneChannel,
-    static (r, _) => r.RefreshLeft());
-
-WeakReferenceMessenger.Default.Send(new RefreshRequestedMessage(), LeftPaneChannel);
-```
-
-Messages sent without a token use the default shared channel — they are
-**not** delivered to channel-scoped recipients.
-
----
-
-## Request / reply
-
-For ask-style scenarios where a recipient provides a value back to the
-sender, use the `RequestMessage<T>` family.
-
-### Sync request
-
-```csharp
-public sealed class CurrentUserRequest : RequestMessage<User> { }
-
-WeakReferenceMessenger.Default.Register<UserService, CurrentUserRequest>(
-    this,
-    static (r, m) => m.Reply(r.CurrentUser));
-
-User user = WeakReferenceMessenger.Default.Send<CurrentUserRequest>();
-```
-
-The implicit conversion from `CurrentUserRequest` to `User` throws if no
-recipient called `Reply`. Capture the message to check first:
-
-```csharp
-var request = WeakReferenceMessenger.Default.Send<CurrentUserRequest>();
-if (request.HasReceivedResponse)
-    User user = request.Response;
-```
-
-### Async request
-
-```csharp
-public sealed class CurrentUserRequest : AsyncRequestMessage<User> { }
-
-WeakReferenceMessenger.Default.Register<UserService, CurrentUserRequest>(
-    this,
-    static (r, m) => m.Reply(r.GetCurrentUserAsync()));
-
-User user = await WeakReferenceMessenger.Default.Send<CurrentUserRequest>();
-```
-
-### Collection requests (fan-in)
-
-`CollectionRequestMessage<T>` and `AsyncCollectionRequestMessage<T>` collect
-a `Reply` from every responding recipient:
-
-```csharp
-public sealed class OpenDocumentsRequest : CollectionRequestMessage<Document> { }
-
-var docs = WeakReferenceMessenger.Default.Send<OpenDocumentsRequest>();
-foreach (Document doc in docs) { /* ... */ }
-```
-
----
-
-## Lifecycle
-
-Even with `WeakReferenceMessenger`, unregister explicitly when a recipient
-is being torn down — it trims dead entries and improves performance:
-
-```csharp
-WeakReferenceMessenger.Default.Unregister<ThemeChangedMessage>(this);
-WeakReferenceMessenger.Default.Unregister<ThemeChangedMessage, int>(this, LeftPaneChannel);
-WeakReferenceMessenger.Default.UnregisterAll(this);
-```
-
-`ObservableRecipient.OnDeactivated()` does this automatically when
-`IsActive` flips to `false`. Set it from your activation hook:
-
-```csharp
-protected override void OnNavigatedTo(NavigationEventArgs e)
-{
-    base.OnNavigatedTo(e);
-    ViewModel.IsActive = true;
-}
-
-protected override void OnNavigatedFrom(NavigationEventArgs e)
-{
-    ViewModel.IsActive = false;
-    base.OnNavigatedFrom(e);
-}
-```
-
----
-
-## Common pitfalls
-
-1. **Capturing `this` in the lambda.** `(r, m) => OnX(m)` implicitly
-   captures `this`; allocates a closure and confuses lifetime. Always use
-   `(r, m) => r.OnX(m)` with `static`.
-2. **Strong-ref recipients without `Unregister`.** With
-   `StrongReferenceMessenger`, recipients (and their entire object graph)
-   stay pinned forever. Either inherit from `ObservableRecipient`
-   (auto-unregisters in `OnDeactivated`) or call `UnregisterAll(this)`.
-3. **Inherited message types.** A handler registered for `BaseMessage` is
-   **not** invoked for `DerivedMessage : BaseMessage`. Register each
-   concrete type.
-4. **Wrong messenger instance.** Sending via `WeakReferenceMessenger.Default`
-   and registering via an injected per-window messenger means the message
-   never arrives. Use the same `IMessenger` everywhere (typically inject
-   it via `ObservableRecipient(messenger)`).
-5. **`OnActivated` never runs.** `ObservableRecipient` only registers
-   `IRecipient<T>` handlers when `IsActive` flips from `false` to `true`.
-6. **Cross-thread updates.** The messenger is thread-agnostic. If a
-   handler updates UI, marshal manually
-   (`DispatcherQueue.TryEnqueue` / `Dispatcher.BeginInvoke`).
-
----
-
-## Multiple messengers (per-window scoping)
-
-```csharp
-services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default); // app-wide
-services.AddScoped<WindowScopedMessenger>();                       // per-window
-```
-
-Inject the appropriate `IMessenger` into the ViewModel constructor:
-
-```csharp
-public sealed partial class WindowViewModel(IMessenger messenger)
-    : ObservableRecipient(messenger) { }
-```
-
-This isolates broadcasts to a single window — useful for multi-window
-desktop apps (WinUI 3, WPF, MAUI desktop, Avalonia).
-
----
-
-## References
-
-| Topic | File |
-|-------|------|
-| Full deep dive (more channel/lifecycle examples, diagnostics) | [`references/messenger-patterns.md`](references/messenger-patterns.md) |
-
-External:
-
-- Messenger docs: <https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/messenger>
-- `WeakReferenceMessenger` API: <https://learn.microsoft.com/en-us/dotnet/api/communitytoolkit.mvvm.messaging.weakreferencemessenger>
-- Source: <https://github.com/CommunityToolkit/dotnet>
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/mvvm-toolkit-messenger/references/messenger-patterns.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mvvm-toolkit-messenger/references/messenger-patterns.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mvvm-toolkit-messenger/references/messenger-patterns.md
-- **SHA256_FINGERPRINT**: `ee5ab2bbe877d3de9698160c4f2672a09b2addc1d03da5aa860ad3c9373cfbae`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.003516+00:00
----
-
-# Messenger patterns
-
-`CommunityToolkit.Mvvm.Messaging` provides decoupled pub/sub between
-ViewModels (or any objects) without forcing a shared reference graph.
-
-## Choosing an implementation
-
-| Type | When to use |
-|------|------------|
-| `WeakReferenceMessenger.Default` | **Default.** Recipients held weakly — eligible for GC even if still registered. Internal trimming runs during full GCs. No manual `Cleanup()` required. |
-| `StrongReferenceMessenger.Default` | Use when profiling shows the messenger is hot and allocation matters. Recipients are pinned until you `Unregister`. Forgetting to unregister leaks them. |
-| Custom `IMessenger` instance | Per-window/per-scope messengers (e.g., one per app window). Construct directly and inject through DI. |
-
-`ObservableRecipient`'s parameterless constructor uses
-`WeakReferenceMessenger.Default`. Pass a different `IMessenger` to its
-constructor to override.
-
----
-
-## Defining messages
-
-The toolkit ships a few base classes you can inherit from, but any class
-works.
-
-### Plain payload
-
-```csharp
-public sealed record ThemeChangedMessage(AppTheme NewTheme);
-```
-
-### `ValueChangedMessage<T>`
-
-```csharp
-using CommunityToolkit.Mvvm.Messaging.Messages;
-
-public sealed class LoggedInUserChangedMessage(User user)
-    : ValueChangedMessage<User>(user);
-```
-
-Access the payload via `.Value`.
-
-### Empty signal
-
-```csharp
-public sealed record RefreshRequestedMessage;
-```
-
-Useful for "reload now" or "save now" broadcasts where there is no payload.
-
----
-
-## Registering recipients
-
-### Lambda style (recommended)
-
-```csharp
-WeakReferenceMessenger.Default.Register<MyViewModel, ThemeChangedMessage>(
-    this,
-    static (recipient, message) => recipient.OnThemeChanged(message.NewTheme));
-```
-
-The `static` modifier ensures the lambda doesn't capture `this` (or any
-local variable), keeping it allocation-free and preventing accidental strong
-references back to the recipient through closure capture.
-
-### `IRecipient<TMessage>` interface style
-
-```csharp
-public sealed class MyViewModel : ObservableRecipient,
-    IRecipient<ThemeChangedMessage>,
-    IRecipient<RefreshRequestedMessage>
-{
-    public void Receive(ThemeChangedMessage message) { /* ... */ }
-    public void Receive(RefreshRequestedMessage message) { /* ... */ }
-}
-```
-
-`ObservableRecipient.OnActivated()` calls `Messenger.RegisterAll(this)`,
-which subscribes every `IRecipient<T>` interface implemented by the type.
-
-If you're not using `ObservableRecipient`, register manually:
-
-```csharp
-WeakReferenceMessenger.Default.RegisterAll(this);
-```
-
----
-
-## Sending messages
-
-```csharp
-WeakReferenceMessenger.Default.Send(new ThemeChangedMessage(AppTheme.Dark));
-
-// Empty payloads can use the parameterless overload:
-WeakReferenceMessenger.Default.Send<RefreshRequestedMessage>();
-```
-
----
-
-## Channels (tokens)
-
-Send/receive over a named channel to scope messages to a sub-system. The
-token is any equatable value (commonly `int`, `string`, or `Guid`).
-
-```csharp
-const int LeftPaneChannel = 1;
-const int RightPaneChannel = 2;
-
-WeakReferenceMessenger.Default.Register<MyViewModel, RefreshRequestedMessage, int>(
-    this, LeftPaneChannel,
-    static (r, _) => r.RefreshLeft());
-
-WeakReferenceMessenger.Default.Send(new RefreshRequestedMessage(), LeftPaneChannel);
-```
-
-Messages sent without a token use the default shared channel and are
-**not** delivered to channel-scoped recipients.
-
----
-
-## Request / reply
-
-For ask-style scenarios where a recipient should provide a value back to
-the sender, use the `RequestMessage<T>` family.
-
-### Sync request
-
-```csharp
-public sealed class CurrentUserRequest : RequestMessage<User> { }
-
-// Recipient
-WeakReferenceMessenger.Default.Register<UserService, CurrentUserRequest>(
-    this,
-    static (r, m) => m.Reply(r.CurrentUser));
-
-// Caller
-User user = WeakReferenceMessenger.Default.Send<CurrentUserRequest>();
-```
-
-The implicit conversion from `CurrentUserRequest` to `User` throws if no
-recipient called `Reply`. To check first, capture the message:
-
-```csharp
-var request = WeakReferenceMessenger.Default.Send<CurrentUserRequest>();
-if (request.HasReceivedResponse)
-{
-    User user = request.Response;
-}
-```
-
-### Async request
-
-```csharp
-public sealed class CurrentUserRequest : AsyncRequestMessage<User> { }
-
-WeakReferenceMessenger.Default.Register<UserService, CurrentUserRequest>(
-    this,
-    static (r, m) => m.Reply(r.GetCurrentUserAsync()));
-
-User user = await WeakReferenceMessenger.Default.Send<CurrentUserRequest>();
-```
-
-### Collection requests (fan-in)
-
-`CollectionRequestMessage<T>` and `AsyncCollectionRequestMessage<T>` collect
-a `Reply` from every recipient that handles the message:
-
-```csharp
-public sealed class OpenDocumentsRequest : CollectionRequestMessage<Document> { }
-
-var responses = WeakReferenceMessenger.Default.Send<OpenDocumentsRequest>();
-foreach (Document doc in responses) { /* ... */ }
-```
-
----
-
-## Unregistering
-
-Always unregister when a recipient's lifetime ends. With
-`WeakReferenceMessenger`, this is for performance (trimming dead entries);
-with `StrongReferenceMessenger`, it's required to avoid leaks.
-
-```csharp
-WeakReferenceMessenger.Default.Unregister<ThemeChangedMessage>(this);
-WeakReferenceMessenger.Default.Unregister<ThemeChangedMessage, int>(this, LeftPaneChannel);
-WeakReferenceMessenger.Default.UnregisterAll(this);
-```
-
-`ObservableRecipient.OnDeactivated()` unregisters everything for you when
-`IsActive` flips to `false` — set `IsActive = true` in your activation flow
-(e.g., page `OnNavigatedTo`) and `IsActive = false` on tear-down.
-
----
-
-## Lifetime pitfalls
-
-1. **Closure-captured `this`.** Avoid `(r, m) => OnX(m)` lambdas that
-   implicitly capture the enclosing `this`. Use `(r, m) => r.OnX(m)` so the
-   recipient is passed in instead.
-2. **Long-lived strong-ref recipients.** With `StrongReferenceMessenger`,
-   forgetting `UnregisterAll` keeps the recipient (and its entire object
-   graph) alive forever.
-3. **Inherited message types.** A handler registered for `BaseMessage` is
-   **not** invoked for `DerivedMessage : BaseMessage`. Register each
-   concrete type you want to handle.
-4. **Multiple `ObservableRecipient` activations.** Setting `IsActive = true`
-   twice without an intermediate deactivation throws — guard the toggle.
-5. **UI-thread marshalling.** The messenger is thread-agnostic. If a
-   handler updates UI, marshal manually
-   (`DispatcherQueue.TryEnqueue` / `Dispatcher.BeginInvoke`).
-
----
-
-## Multiple messengers
-
-A common architecture is one messenger per window or per scope:
-
-```csharp
-services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);  // app-wide
-services.AddScoped<WindowScopedMessenger>();                        // per-window
-```
-
-Inject the appropriate `IMessenger` into the ViewModel constructor:
-
-```csharp
-public sealed partial class WindowViewModel(IMessenger messenger)
-    : ObservableRecipient(messenger) { /* ... */ }
-```
-
-This isolates broadcasts to a single window — useful for multi-window
-desktop apps (WinUI 3, WPF, MAUI desktop, Avalonia).
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/mvvm-toolkit/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mvvm-toolkit/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mvvm-toolkit/SKILL.md
-- **SHA256_FINGERPRINT**: `486ed1cf9d0bba222942a4836d82efd9a43f31ba08a6d0655f5d856c0419c29d`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.073355+00:00
----
-
-**description**: CommunityToolkit.Mvvm (the MVVM Toolkit) core: source generators ([ObservableProperty], [RelayCommand], [NotifyPropertyChangedFor], [NotifyCanExecuteChangedFor], [NotifyDataErrorInfo]), base classes (ObservableObject / ObservableValidator / ObservableRecipient), commands (RelayCommand / AsyncRelayCommand), and validation. Companion skills: mvvm-toolkit-messenger for pub/sub, mvvm-toolkit-di for Microsoft.Extensions.DependencyInjection wiring. Works across WPF, WinUI 3, MAUI, Uno, and Avalonia.
-
-# CommunityToolkit.Mvvm (core)
-
-Use this skill when authoring or reviewing ViewModels, properties,
-commands, or validation in apps that use `CommunityToolkit.Mvvm` 8.x.
-
-> **Companion skills.** Load **`mvvm-toolkit-messenger`** for `IMessenger`
-> pub/sub patterns. Load **`mvvm-toolkit-di`** for
-> `Microsoft.Extensions.DependencyInjection` integration.
-
-> **Quick recap.** `[ObservableProperty]` on private fields in `partial`
-> classes; `[RelayCommand]` on instance methods; inherit from
-> `ObservableObject` (or `ObservableValidator` for input forms,
-> `ObservableRecipient` when using `IMessenger`).
-
----
-
-## Package & setup
-
-```xml
-<ItemGroup>
-  <PackageReference Include="CommunityToolkit.Mvvm" Version="8.*" />
-</ItemGroup>
-```
-
-Targets: `netstandard2.0`, `netstandard2.1`, `net6.0`+. Works on .NET, .NET
-Framework, Mono. Source generators ship in the same NuGet — no extra
-analyzer reference required.
-
-Namespaces:
-
-```csharp
-using CommunityToolkit.Mvvm.ComponentModel;   // ObservableObject, [ObservableProperty]
-using CommunityToolkit.Mvvm.Input;             // [RelayCommand], RelayCommand, AsyncRelayCommand
-```
-
-> **Universal rule.** Every type that uses `[ObservableProperty]` or
-> `[RelayCommand]` — and every enclosing type, if nested — must be
-> declared `partial`. Without it, the generators emit
-> `MVVMTK0008` / `MVVMTK0042`.
-
----
-
-## Source generators cheat sheet
-
-| Attribute | Applied to | Generates |
-|-----------|-----------|-----------|
-| `[ObservableProperty]` | private field | Public `INotifyPropertyChanged` property + `OnXxxChanging`/`OnXxxChanged` partial-method hooks |
-| `[NotifyPropertyChangedFor(nameof(Other))]` | observable field | Also raises `PropertyChanged` for the listed property |
-| `[NotifyCanExecuteChangedFor(nameof(MyCommand))]` | observable field | Calls `MyCommand.NotifyCanExecuteChanged()` on change |
-| `[NotifyDataErrorInfo]` | observable field on `ObservableValidator` | Calls `ValidateProperty(value)` from the setter |
-| `[NotifyPropertyChangedRecipients]` | observable field on `ObservableRecipient` | `Broadcast(old, new)` after the change |
-| `[RelayCommand]` | instance method | Lazy `RelayCommand` / `AsyncRelayCommand` exposed as `IRelayCommand` / `IAsyncRelayCommand` |
-| `[RelayCommand(CanExecute = nameof(CanX))]` | instance method | Wires `CanExecute` to a method or property |
-| `[RelayCommand(IncludeCancelCommand = true)]` | async method with `CancellationToken` | Also generates `XxxCancelCommand` |
-| `[RelayCommand(AllowConcurrentExecutions = true)]` | async method | Allows queued/parallel invocations (default disables while running) |
-| `[RelayCommand(FlowExceptionsToTaskScheduler = true)]` | async method | Surfaces exceptions via `ExecutionTask` instead of awaiting and rethrowing |
-| `[property: SomeAttr]` | observable field or `[RelayCommand]` method | Forwards `SomeAttr` onto the generated property (e.g., `[JsonIgnore]`) |
-
-**Naming.** Field `name` / `_name` / `m_name` → `Name`. Method `LoadAsync` →
-`LoadCommand` (the `Async` suffix is stripped; a leading `On` is also
-stripped).
-
-See [`references/source-generators.md`](references/source-generators.md) for
-the full attribute reference with generated-code samples.
-
----
-
-## ViewModel patterns
-
-### Simple observable property
-
-```csharp
-public partial class ContactViewModel : ObservableObject
-{
-    [ObservableProperty]
-    private string? name;
-}
-```
-
-### Hooks: `OnXxxChanging` / `OnXxxChanged`
-
-```csharp
-[ObservableProperty]
-private string? name;
-
-partial void OnNameChanged(string? value) =>
-    Logger.LogInformation("Name changed to {Name}", value);
-```
-
-Both single-arg `(value)` and two-arg `(oldValue, newValue)` overloads
-are available. Implement only the ones you need; unimplemented hooks are
-elided by the compiler (zero runtime cost).
-
-### Dependent properties + dependent commands
-
-```csharp
-[ObservableProperty]
-[NotifyPropertyChangedFor(nameof(FullName))]
-[NotifyCanExecuteChangedFor(nameof(SaveCommand))]
-private string? firstName;
-
-[ObservableProperty]
-[NotifyPropertyChangedFor(nameof(FullName))]
-[NotifyCanExecuteChangedFor(nameof(SaveCommand))]
-private string? lastName;
-
-public string FullName => $"{FirstName} {LastName}".Trim();
-```
-
-### Wrapping a non-observable model
-
-```csharp
-public sealed class ObservableUser(User user) : ObservableObject
-{
-    public string Name
-    {
-        get => user.Name;
-        set => SetProperty(user.Name, value, user, (u, n) => u.Name = n);
-    }
-}
-```
-
-Pass a static lambda (no captured state) to keep the call allocation-free.
-
----
-
-## Commands
-
-```csharp
-[RelayCommand]
-private void Refresh() => Items.Reset();
-
-[RelayCommand]
-private async Task LoadAsync()
-{
-    foreach (var item in await service.GetItemsAsync())
-        Items.Add(item);
-}
-
-[RelayCommand(IncludeCancelCommand = true)]
-private async Task DownloadAsync(CancellationToken token)
-{
-    await using var stream = await http.GetStreamAsync(url, token);
-    // ...
-}
-
-[RelayCommand(CanExecute = nameof(CanSave))]
-private Task SaveAsync() => repo.SaveAsync(Name!);
-
-private bool CanSave() => !string.IsNullOrWhiteSpace(Name);
-```
-
-Reach for manual `RelayCommand` / `AsyncRelayCommand` constructors only
-when you must own the command's lifetime explicitly or compose it from
-non-trivial sources. The attribute style covers ~95% of cases.
-
-See [`references/relaycommand-cookbook.md`](references/relaycommand-cookbook.md)
-for sync / async / cancellable / concurrency / error-surfacing recipes.
-
----
-
-## Base class selection
-
-| Base class | Use when |
-|------------|---------|
-| `ObservableObject` | Default. `INotifyPropertyChanged` + `INotifyPropertyChanging` + `SetProperty` overloads + `SetPropertyAndNotifyOnCompletion` for `Task` properties |
-| `ObservableValidator` | The VM needs `INotifyDataErrorInfo` (forms, settings input) |
-| `ObservableRecipient` | The VM sends or receives `IMessenger` messages — see the **`mvvm-toolkit-messenger`** skill |
-
-C# is single-inheritance: `ObservableValidator` and `ObservableRecipient`
-both extend `ObservableObject`, so combining them requires composition
-(e.g., inject `IMessenger` into an `ObservableValidator`).
-
----
-
-## Validation
-
-```csharp
-using System.ComponentModel.DataAnnotations;
-
-public sealed partial class RegistrationViewModel : ObservableValidator
-{
-    [ObservableProperty]
-    [NotifyDataErrorInfo]
-    [Required, MinLength(2), MaxLength(100)]
-    private string? name;
-
-    [ObservableProperty]
-    [NotifyDataErrorInfo]
-    [Required, EmailAddress]
-    private string? email;
-
-    [RelayCommand]
-    private void Submit()
-    {
-        ValidateAllProperties();
-        if (HasErrors) return;
-        // submit...
-    }
-}
-```
-
-Other entry points: `TrySetProperty`, `ValidateProperty(value, name)`,
-`ClearAllErrors()`, `GetErrors(propertyName)`. Custom rules support
-`[CustomValidation]` methods and custom `ValidationAttribute` subclasses.
-
-See [`references/validation.md`](references/validation.md) for the full
-validator surface area.
-
----
-
-## Top pitfalls
-
-1. **Forgetting `partial`.** Class (and every enclosing type) must be
-   `partial`. Compile error `MVVMTK0008` / `MVVMTK0042`.
-2. **PascalCase field name.** `[ObservableProperty] private string Name;`
-   collides with the generated property. Use `name`, `_name`, or `m_name`.
-3. **`async void` on `[RelayCommand]`.** The generator only wraps
-   `Task`-returning methods as `IAsyncRelayCommand`. `async void` becomes
-   a sync `RelayCommand` and exceptions are unobserved. Always return
-   `Task`.
-4. **Forgetting `[NotifyCanExecuteChangedFor]`.** The Save button stays
-   disabled even though `CanSave()` would now return `true`.
-5. **Mutating the same reference held by an `[ObservableProperty]`
-   field.** `EqualityComparer<T>.Default` returns `true`, no notification
-   fires. Replace the instance instead of mutating it.
-
-For the full diagnostic table (`MVVMTK0xxx`) and more pitfalls, see
-[`references/troubleshooting.md`](references/troubleshooting.md).
-
----
-
-## End-to-end mini walkthrough
-
-A two-pane Notes app demonstrating generators + commands +
-`[NotifyCanExecuteChangedFor]`:
-
-```csharp
-public sealed partial class NoteViewModel(INotesService notes,
-    IMessenger messenger) : ObservableRecipient(messenger)
-{
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
-    [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
-    private string? filename;
-
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
-    private string? text;
-
-    [RelayCommand(CanExecute = nameof(CanSave))]
-    private Task SaveAsync()
-    {
-        Messenger.Send(new NoteSavedMessage(Filename!));
-        return notes.SaveAsync(Filename!, Text!);
-    }
-
-    [RelayCommand(CanExecute = nameof(CanDelete))]
-    private Task DeleteAsync() => notes.DeleteAsync(Filename!);
-
-    private bool CanSave() =>
-        !string.IsNullOrWhiteSpace(Filename) && !string.IsNullOrEmpty(Text);
-    private bool CanDelete() => !string.IsNullOrWhiteSpace(Filename);
-}
-```
-
-For the full sample (DI wiring, View code-behind, XAML, unit tests), see
-[`references/end-to-end-walkthrough.md`](references/end-to-end-walkthrough.md).
-
----
-
-## References & companion skills
-
-| Topic | Where |
-|-------|-------|
-| Source generator attribute reference | [`references/source-generators.md`](references/source-generators.md) |
-| RelayCommand recipes | [`references/relaycommand-cookbook.md`](references/relaycommand-cookbook.md) |
-| Validation deep dive | [`references/validation.md`](references/validation.md) |
-| Full Notes-app walkthrough | [`references/end-to-end-walkthrough.md`](references/end-to-end-walkthrough.md) |
-| `MVVMTK0xxx` diagnostics & pitfalls | [`references/troubleshooting.md`](references/troubleshooting.md) |
-| **Messenger pub/sub** | Companion skill: **`mvvm-toolkit-messenger`** |
-| **`Microsoft.Extensions.DependencyInjection` wiring** | Companion skill: **`mvvm-toolkit-di`** |
-
-External sources:
-
-- Toolkit overview: <https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/>
-- WinUI MVVM Toolkit tutorial: <https://learn.microsoft.com/en-us/windows/apps/tutorials/winui-mvvm-toolkit/intro>
-- Source: <https://github.com/CommunityToolkit/dotnet>
-- Samples: <https://github.com/CommunityToolkit/MVVM-Samples>
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/mvvm-toolkit/references/end-to-end-walkthrough.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mvvm-toolkit/references/end-to-end-walkthrough.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mvvm-toolkit/references/end-to-end-walkthrough.md
-- **SHA256_FINGERPRINT**: `9e0dc62526d5d914bd821f73f6fbf73cfa236c0bfaf324def563df702b9bf5a6`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.236073+00:00
----
-
-# End-to-end walkthrough: WinUI 3 Notes app
-
-A minimal Notes app demonstrating the full MVVM Toolkit story:
-`ObservableObject`/`ObservableRecipient`, `[ObservableProperty]`,
-`[RelayCommand]`, `[NotifyCanExecuteChangedFor]`, `WeakReferenceMessenger`,
-and `Microsoft.Extensions.DependencyInjection`.
-
-This walkthrough mirrors the official tutorial at
-<https://learn.microsoft.com/en-us/windows/apps/tutorials/winui-mvvm-toolkit/intro>.
-
-> The same pattern works on WPF, MAUI, Uno, and Avalonia — only the
-> XAML, navigation, and `App` bootstrap differ.
-
----
-
-## Project layout
-
-```
-MyApp/                  ← WinUI 3 app project
-  App.xaml.cs
-  Views/
-    AllNotesPage.xaml
-    NotePage.xaml
-MyApp.Shared/           ← .NET class library — ViewModels + services
-  ViewModels/
-    AllNotesViewModel.cs
-    NoteViewModel.cs
-  Services/
-    INotesService.cs
-    FileSystemNotesService.cs
-  Messages/
-    NoteSavedMessage.cs
-    NoteDeletedMessage.cs
-MyApp.Tests/            ← xUnit / MSTest project — VM unit tests
-```
-
-Putting ViewModels in a separate library is the recommended pattern: the
-library has no UI dependencies, so VMs are unit-testable in isolation.
-
----
-
-## 1. The model
-
-Plain POCO — no toolkit dependencies.
-
-```csharp
-public sealed record NoteSummary(string Filename, string Preview, DateTime LastModified);
-```
-
----
-
-## 2. The service
-
-```csharp
-public interface INotesService
-{
-    Task<IReadOnlyList<NoteSummary>> GetAllAsync();
-    Task<string> LoadAsync(string filename);
-    Task SaveAsync(string filename, string text);
-    Task DeleteAsync(string filename);
-}
-
-public sealed class FileSystemNotesService(string rootFolder) : INotesService
-{
-    public async Task<IReadOnlyList<NoteSummary>> GetAllAsync()
-    {
-        var files = Directory.GetFiles(rootFolder, "*.txt");
-        var summaries = new List<NoteSummary>(files.Length);
-        foreach (var f in files)
-        {
-            var text = await File.ReadAllTextAsync(f);
-            summaries.Add(new NoteSummary(
-                Path.GetFileName(f),
-                text.Length > 60 ? text[..60] : text,
-                File.GetLastWriteTime(f)));
-        }
-        return summaries;
-    }
-
-    public Task<string> LoadAsync(string filename) =>
-        File.ReadAllTextAsync(Path.Combine(rootFolder, filename));
-
-    public Task SaveAsync(string filename, string text) =>
-        File.WriteAllTextAsync(Path.Combine(rootFolder, filename), text);
-
-    public Task DeleteAsync(string filename)
-    {
-        File.Delete(Path.Combine(rootFolder, filename));
-        return Task.CompletedTask;
-    }
-}
-```
-
----
-
-## 3. The messages
-
-```csharp
-public sealed record NoteSavedMessage(string Filename);
-public sealed record NoteDeletedMessage(string Filename);
-```
-
----
-
-## 4. The list view model
-
-```csharp
-using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.Mvvm.Messaging;
-
-public sealed partial class AllNotesViewModel : ObservableRecipient,
-    IRecipient<NoteSavedMessage>,
-    IRecipient<NoteDeletedMessage>
-{
-    private readonly INotesService notes;
-
-    public AllNotesViewModel(INotesService notes, IMessenger messenger)
-        : base(messenger)
-    {
-        this.notes = notes;
-        IsActive = true;   // start listening for messages
-    }
-
-    public ObservableCollection<NoteSummary> Notes { get; } = new();
-
-    [RelayCommand]
-    private async Task LoadAsync()
-    {
-        Notes.Clear();
-        foreach (var n in await notes.GetAllAsync())
-            Notes.Add(n);
-    }
-
-    public void Receive(NoteSavedMessage message) => _ = LoadAsync();
-    public void Receive(NoteDeletedMessage message) => _ = LoadAsync();
-}
-```
-
-`ObservableRecipient`'s `OnActivated` (called when `IsActive` becomes
-`true`) wires up the `IRecipient<T>` handlers automatically.
-
----
-
-## 5. The editor view model
-
-```csharp
-public sealed partial class NoteViewModel : ObservableRecipient
-{
-    private readonly INotesService notes;
-
-    public NoteViewModel(INotesService notes, IMessenger messenger)
-        : base(messenger)
-    {
-        this.notes = notes;
-    }
-
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
-    [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
-    private string? filename;
-
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
-    private string? text;
-
-    [RelayCommand]
-    private async Task LoadAsync(string filename)
-    {
-        Filename = filename;
-        Text = await notes.LoadAsync(filename);
-    }
-
-    [RelayCommand(CanExecute = nameof(CanSave))]
-    private async Task SaveAsync()
-    {
-        await notes.SaveAsync(Filename!, Text!);
-        Messenger.Send(new NoteSavedMessage(Filename!));
-    }
-
-    [RelayCommand(CanExecute = nameof(CanDelete))]
-    private async Task DeleteAsync()
-    {
-        await notes.DeleteAsync(Filename!);
-        Messenger.Send(new NoteDeletedMessage(Filename!));
-        Filename = null;
-        Text = null;
-    }
-
-    private bool CanSave() =>
-        !string.IsNullOrWhiteSpace(Filename) && !string.IsNullOrEmpty(Text);
-
-    private bool CanDelete() => !string.IsNullOrWhiteSpace(Filename);
-}
-```
-
----
-
-## 6. The composition root (`App.xaml.cs`)
-
-```csharp
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using CommunityToolkit.Mvvm.Messaging;
-
-public partial class App : Application
-{
-    public IHost Host { get; }
-
-    public App()
-    {
-        InitializeComponent();
-
-        var notesRoot = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "MyApp", "notes");
-        Directory.CreateDirectory(notesRoot);
-
-        Host = Microsoft.Extensions.Hosting.Host
-            .CreateDefaultBuilder()
-            .ConfigureServices((_, services) =>
-            {
-                services.AddSingleton<INotesService>(_ => new FileSystemNotesService(notesRoot));
-                services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
-
-                services.AddSingleton<AllNotesViewModel>();
-                services.AddTransient<NoteViewModel>();
-            })
-            .Build();
-    }
-
-    public static T GetService<T>() where T : class =>
-        ((App)Current).Host.Services.GetRequiredService<T>();
-}
-```
-
----
-
-## 7. Wire up the views
-
-`AllNotesPage.xaml.cs`:
-
-```csharp
-public sealed partial class AllNotesPage : Page
-{
-    public AllNotesViewModel ViewModel { get; } = App.GetService<AllNotesViewModel>();
-
-    public AllNotesPage()
-    {
-        InitializeComponent();
-    }
-
-    protected override async void OnNavigatedTo(NavigationEventArgs e)
-    {
-        base.OnNavigatedTo(e);
-        await ViewModel.LoadCommand.ExecuteAsync(null);
-    }
-}
-```
-
-`AllNotesPage.xaml`:
-
-```xml
-<Page x:Class="MyApp.Views.AllNotesPage"
-      xmlns:vm="using:MyApp.Shared.ViewModels">
-    <Grid RowDefinitions="Auto,*">
-        <CommandBar>
-            <AppBarButton Icon="Add" Label="New" Click="OnNewClicked"/>
-            <AppBarButton Icon="Refresh" Label="Refresh"
-                          Command="{x:Bind ViewModel.LoadCommand}"/>
-        </CommandBar>
-        <ListView Grid.Row="1"
-                  ItemsSource="{x:Bind ViewModel.Notes}"
-                  ItemClick="OnNoteClicked"
-                  IsItemClickEnabled="True">
-            <ListView.ItemTemplate>
-                <DataTemplate x:DataType="vm:NoteSummary">
-                    <StackPanel>
-                        <TextBlock Text="{x:Bind Filename}" FontWeight="SemiBold"/>
-                        <TextBlock Text="{x:Bind Preview}"
-                                   TextTrimming="CharacterEllipsis"/>
-                    </StackPanel>
-                </DataTemplate>
-            </ListView.ItemTemplate>
-        </ListView>
-    </Grid>
-</Page>
-```
-
-`NotePage.xaml.cs`:
-
-```csharp
-public sealed partial class NotePage : Page
-{
-    public NoteViewModel ViewModel { get; } = App.GetService<NoteViewModel>();
-
-    public NotePage()
-    {
-        InitializeComponent();
-    }
-
-    protected override async void OnNavigatedTo(NavigationEventArgs e)
-    {
-        base.OnNavigatedTo(e);
-        if (e.Parameter is string filename)
-            await ViewModel.LoadCommand.ExecuteAsync(filename);
-        ViewModel.IsActive = true;
-    }
-
-    protected override void OnNavigatedFrom(NavigationEventArgs e)
-    {
-        ViewModel.IsActive = false;
-        base.OnNavigatedFrom(e);
-    }
-}
-```
-
-`NotePage.xaml`:
-
-```xml
-<Page x:Class="MyApp.Views.NotePage">
-    <Grid RowDefinitions="Auto,*,Auto">
-        <TextBox Header="Filename" Text="{x:Bind ViewModel.Filename, Mode=TwoWay}"/>
-        <TextBox Grid.Row="1"
-                 AcceptsReturn="True" TextWrapping="Wrap"
-                 Text="{x:Bind ViewModel.Text, Mode=TwoWay}"/>
-        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
-            <Button Content="Save"  Command="{x:Bind ViewModel.SaveCommand}"/>
-            <Button Content="Delete" Command="{x:Bind ViewModel.DeleteCommand}"/>
-        </StackPanel>
-    </Grid>
-</Page>
-```
-
----
-
-## 8. A representative unit test
-
-```csharp
-using CommunityToolkit.Mvvm.Messaging;
-
-public sealed class NoteViewModelTests
-{
-    private sealed class FakeNotesService : INotesService
-    {
-        public List<(string filename, string text)> Saved { get; } = new();
-        public Task<IReadOnlyList<NoteSummary>> GetAllAsync() => Task.FromResult<IReadOnlyList<NoteSummary>>(Array.Empty<NoteSummary>());
-        public Task<string> LoadAsync(string filename) => Task.FromResult(string.Empty);
-        public Task SaveAsync(string filename, string text)
-        {
-            Saved.Add((filename, text));
-            return Task.CompletedTask;
-        }
-        public Task DeleteAsync(string filename) => Task.CompletedTask;
-    }
-
-    [Fact]
-    public async Task SaveCommand_persists_and_broadcasts()
-    {
-        var notes = new FakeNotesService();
-        var messenger = new WeakReferenceMessenger();
-        string? receivedFilename = null;
-        messenger.Register<NoteSavedMessage>(new object(), (_, m) => receivedFilename = m.Filename);
-
-        var vm = new NoteViewModel(notes, messenger)
-        {
-            Filename = "hello.txt",
-            Text = "world"
-        };
-
-        await vm.SaveCommand.ExecuteAsync(null);
-
-        Assert.Single(notes.Saved);
-        Assert.Equal("hello.txt", notes.Saved[0].filename);
-        Assert.Equal("world", notes.Saved[0].text);
-        Assert.Equal("hello.txt", receivedFilename);
-    }
-}
-```
-
----
-
-## What to internalize from this sample
-
-1. **VMs go in a UI-free class library.** The toolkit's only dependency
-   is `netstandard2.0+`, so VMs are testable without a UI host.
-2. **Constructor injection everywhere.** The composition root knows how
-   to build everything; ViewModels and services receive their
-   dependencies via parameters.
-3. **`IMessenger` is the cross-VM glue.** `WeakReferenceMessenger.Default`
-   is the right default. The list VM listens via `IRecipient<T>`; the
-   editor VM publishes via `Messenger.Send`.
-4. **`[NotifyCanExecuteChangedFor]` keeps Save/Delete buttons in sync**
-   with text input — no manual wiring needed.
-5. **`ObservableRecipient.IsActive`** controls subscription lifetime —
-   set it from `OnNavigatedTo` / `OnNavigatedFrom` (or an equivalent
-   activation hook in your framework).
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/mvvm-toolkit/references/relaycommand-cookbook.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mvvm-toolkit/references/relaycommand-cookbook.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mvvm-toolkit/references/relaycommand-cookbook.md
-- **SHA256_FINGERPRINT**: `4e4852f8d8a078c897f42ffd16e0a287a810348bba2ea0998fd951ad831416ec`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.144232+00:00
----
-
-# RelayCommand cookbook
-
-Recipes for `RelayCommand` / `AsyncRelayCommand` and the `[RelayCommand]`
-generator. Defaults to the generator-attribute style; manual constructor
-patterns are listed at the bottom for advanced cases.
-
----
-
-## Sync command
-
-```csharp
-[RelayCommand]
-private void IncrementCounter() => Counter++;
-```
-
-```xml
-<Button Command="{x:Bind ViewModel.IncrementCounterCommand}" Content="+1"/>
-```
-
-## Sync command with parameter
-
-```csharp
-[RelayCommand]
-private void RemoveItem(Item item) => Items.Remove(item);
-```
-
-```xml
-<Button Command="{x:Bind ViewModel.RemoveItemCommand}"
-        CommandParameter="{x:Bind Item}" Content="Remove"/>
-```
-
-The generator picks `IRelayCommand<Item>` based on the parameter type.
-
-## Sync command with `CanExecute`
-
-```csharp
-[ObservableProperty]
-[NotifyCanExecuteChangedFor(nameof(SubmitCommand))]
-private string? text;
-
-[RelayCommand(CanExecute = nameof(CanSubmit))]
-private void Submit() => service.Submit(Text!);
-
-private bool CanSubmit() => !string.IsNullOrWhiteSpace(Text);
-```
-
-`[NotifyCanExecuteChangedFor]` raises `CanExecuteChanged` automatically
-whenever `Text` changes — without it, the button stays disabled even after
-the user types.
-
----
-
-## Async command
-
-```csharp
-[RelayCommand]
-private async Task LoadAsync()
-{
-    Items.Clear();
-    foreach (var item in await service.GetItemsAsync())
-        Items.Add(item);
-}
-```
-
-Bind the UI to `LoadCommand.IsRunning` to show a spinner:
-
-```xml
-<ProgressRing IsActive="{x:Bind ViewModel.LoadCommand.IsRunning, Mode=OneWay}"/>
-```
-
-## Async command with cancellation
-
-```csharp
-[RelayCommand(IncludeCancelCommand = true)]
-private async Task DownloadAsync(CancellationToken token)
-{
-    try
-    {
-        await using var stream = await http.GetStreamAsync(url, token);
-        // ...
-    }
-    catch (OperationCanceledException)
-    {
-        // Expected — user cancelled.
-    }
-}
-```
-
-```xml
-<Button Command="{x:Bind ViewModel.DownloadCommand}" Content="Download"/>
-<Button Command="{x:Bind ViewModel.DownloadCancelCommand}" Content="Cancel"/>
-```
-
-`DownloadCancelCommand.CanExecute` is automatically wired to
-`DownloadCommand.IsRunning`.
-
-## Async command with concurrency
-
-```csharp
-[RelayCommand(AllowConcurrentExecutions = true)]
-private async Task PingAsync(string host)
-{
-    await pingService.PingAsync(host);
-}
-```
-
-Default (`AllowConcurrentExecutions = false`) reports the command as
-disabled while a previous execution is pending. Set to `true` for
-fire-and-forget patterns where overlapping invocations are safe.
-
-## Async command that surfaces errors to UI
-
-```csharp
-[RelayCommand(FlowExceptionsToTaskScheduler = true)]
-private async Task SyncAsync(CancellationToken token)
-{
-    await syncService.SyncAsync(token);
-}
-```
-
-```xml
-<TextBlock Text="{x:Bind ViewModel.SyncCommand.ExecutionTask.Exception, Mode=OneWay}"/>
-```
-
-Without `FlowExceptionsToTaskScheduler = true`, an uncaught exception in
-`SyncAsync` will crash the app (mirroring sync commands). With it, the
-exception is surfaced through `ExecutionTask` and bubbles to
-`TaskScheduler.UnobservedTaskException`.
-
-## Showing async command status
-
-```xml
-<StackPanel>
-    <ProgressRing IsActive="{x:Bind ViewModel.SyncCommand.IsRunning, Mode=OneWay}"/>
-    <TextBlock Text="{x:Bind ViewModel.SyncCommand.ExecutionTask.Status, Mode=OneWay}"/>
-</StackPanel>
-```
-
-Useful properties on `IAsyncRelayCommand`:
-
-| Property | Type | Purpose |
-|----------|------|---------|
-| `ExecutionTask` | `Task?` | The currently running (or last completed) task |
-| `IsRunning` | `bool` | `true` while a task is in flight |
-| `CanBeCanceled` | `bool` | `true` if the wrapped method takes a `CancellationToken` |
-| `IsCancellationRequested` | `bool` | `true` after `Cancel()` was called for the in-flight task |
-
-Methods:
-
-| Method | Purpose |
-|--------|---------|
-| `Cancel()` | Signals the active `CancellationToken` |
-| `NotifyCanExecuteChanged()` | Re-evaluates `CanExecute` and raises `CanExecuteChanged` |
-
----
-
-## Forwarding attributes to the generated command property
-
-```csharp
-[RelayCommand]
-[property: JsonIgnore]
-[property: Description("Saves the current document")]
-private Task SaveAsync() => repo.SaveAsync(Text!);
-```
-
-The generator emits `SaveCommand` with `[JsonIgnore]` and `[Description]`
-applied — useful when the VM is serialized.
-
----
-
-## Manual `RelayCommand` / `AsyncRelayCommand`
-
-Reach for the manual constructors when you need:
-
-- A command composed from multiple methods or dynamically rebuilt
-- A `CanExecute` predicate built from external observables
-- An ICommand instance held in a field (rare; the generator's lazy property
-  is enough for almost every case)
-
-```csharp
-public sealed class CounterViewModel : ObservableObject
-{
-    public CounterViewModel()
-    {
-        IncrementCommand = new RelayCommand(() => Counter++);
-        DecrementCommand = new RelayCommand(() => Counter--, () => Counter > 0);
-    }
-
-    [ObservableProperty]
-    private int counter;
-
-    public IRelayCommand IncrementCommand { get; }
-    public IRelayCommand DecrementCommand { get; }
-}
-```
-
-```csharp
-public sealed class DownloadViewModel : ObservableObject
-{
-    public DownloadViewModel()
-    {
-        DownloadCommand = new AsyncRelayCommand(DownloadAsync, () => CanDownload);
-    }
-
-    [ObservableProperty]
-    private bool canDownload = true;
-
-    public IAsyncRelayCommand DownloadCommand { get; }
-
-    private async Task DownloadAsync()
-    {
-        CanDownload = false;
-        try { await http.DownloadAsync(); }
-        finally { CanDownload = true; }
-    }
-}
-```
-
-Trigger `CanExecute` re-evaluation manually with
-`SomeCommand.NotifyCanExecuteChanged()`.
-
----
-
-## `Task.WhenAll` from a single command
-
-```csharp
-[RelayCommand]
-private async Task SyncAllAsync(CancellationToken token)
-{
-    var tasks = providers.Select(p => p.SyncAsync(token));
-    await Task.WhenAll(tasks);
-}
-```
-
-If you want individual progress tracking per provider, expose one command
-per provider instead.
-
----
-
-## Common mistakes
-
-1. **`async void` instead of `async Task`.** The generator only wraps
-   `Task`-returning methods as `IAsyncRelayCommand`. `async void` becomes a
-   sync `RelayCommand` and exceptions are unobserved.
-2. **Forgetting `[NotifyCanExecuteChangedFor]`.** The button stays disabled
-   even though `CanX()` would now return `true`.
-3. **Calling `Cancel()` on a non-cancellable command.** Only commands whose
-   wrapped method accepts a `CancellationToken` honor `Cancel()`.
-4. **Catching `OperationCanceledException` and rethrowing as a different
-   type.** Loses cancellation semantics; `ExecutionTask.IsCanceled` will be
-   `false`. Let `OperationCanceledException` propagate (or return).
-5. **Awaiting `IAsyncRelayCommand.ExecuteAsync()` from inside another
-   `[RelayCommand]`.** Prefer calling the underlying method directly to
-   avoid double-wrapping the cancellation/concurrency semantics.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/mvvm-toolkit/references/source-generators.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mvvm-toolkit/references/source-generators.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mvvm-toolkit/references/source-generators.md
-- **SHA256_FINGERPRINT**: `56e1c41d538584b5289d0248caead890f8f35281b81915fbbe479b2346ee621e`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.291031+00:00
----
-
-# Source generators reference
-
-Complete attribute reference for `CommunityToolkit.Mvvm` 8.x source
-generators, with the code each one produces.
-
-> **Universal rule.** Every type that uses one of these attributes — and
-> every enclosing type, if nested — must be declared `partial`. The
-> generators emit a sibling partial class declaration; without `partial`,
-> the compiler reports `MVVMTK0008` / `MVVMTK0042`.
-
----
-
-## `[ObservableProperty]`
-
-Generates an observable property from a private field.
-
-```csharp
-using CommunityToolkit.Mvvm.ComponentModel;
-
-public partial class SampleViewModel : ObservableObject
-{
-    [ObservableProperty]
-    private string? name;
-}
-```
-
-Generated (simplified):
-
-```csharp
-public string? Name
-{
-    get => name;
-    set
-    {
-        if (!EqualityComparer<string?>.Default.Equals(name, value))
-        {
-            string? oldValue = name;
-            OnNameChanging(value);
-            OnNameChanging(oldValue, value);
-            OnPropertyChanging();
-            name = value;
-            OnNameChanged(value);
-            OnNameChanged(oldValue, value);
-            OnPropertyChanged();
-        }
-    }
-}
-
-partial void OnNameChanging(string? value);
-partial void OnNameChanging(string? oldValue, string? newValue);
-partial void OnNameChanged(string? value);
-partial void OnNameChanged(string? oldValue, string? newValue);
-```
-
-### Naming
-
-- Field `name` → property `Name`
-- Field `_name` → property `Name`
-- Field `m_name` → property `Name`
-- Field `Name` (PascalCase) → **error** (collides with generated property)
-
-### Hooks
-
-Implement any subset of the partial methods. Unimplemented hooks are
-elided by the compiler — zero runtime cost.
-
-```csharp
-[ObservableProperty]
-private ChildViewModel? selectedItem;
-
-partial void OnSelectedItemChanging(ChildViewModel? oldValue, ChildViewModel? newValue)
-{
-    if (oldValue is not null) oldValue.IsSelected = false;
-    if (newValue is not null) newValue.IsSelected = true;
-}
-```
-
-The hook methods are `partial` with no body declaration — you cannot add
-an explicit accessibility (no `public`/`private`).
-
----
-
-## `[NotifyPropertyChangedFor(nameof(Other))]`
-
-Raises `PropertyChanged` for additional properties when this field changes.
-Stack multiple attributes for multiple targets.
-
-```csharp
-[ObservableProperty]
-[NotifyPropertyChangedFor(nameof(FullName))]
-[NotifyPropertyChangedFor(nameof(Initials))]
-private string? firstName;
-```
-
-Use it for derived/computed properties:
-
-```csharp
-public string FullName => $"{FirstName} {LastName}";
-public string Initials => $"{FirstName?[0]}{LastName?[0]}";
-```
-
----
-
-## `[NotifyCanExecuteChangedFor(nameof(MyCommand))]`
-
-Calls `MyCommand.NotifyCanExecuteChanged()` when this field changes. The
-target must be an `IRelayCommand` (or `IAsyncRelayCommand`) property.
-
-```csharp
-[ObservableProperty]
-[NotifyCanExecuteChangedFor(nameof(SaveCommand))]
-[NotifyCanExecuteChangedFor(nameof(SubmitCommand))]
-private string? name;
-
-[RelayCommand(CanExecute = nameof(CanSave))]
-private Task SaveAsync() => repo.SaveAsync(Name!);
-
-private bool CanSave() => !string.IsNullOrWhiteSpace(Name);
-```
-
-> **`MVVMTK0016`** is raised if the target is not an accessible
-> `IRelayCommand` property in the same type.
-
----
-
-## `[NotifyDataErrorInfo]`
-
-Only valid in types that inherit from `ObservableValidator`. Adds a
-`ValidateProperty(value)` call inside the generated setter, so DataAnnotation
-validators run on every assignment.
-
-```csharp
-using System.ComponentModel.DataAnnotations;
-
-public partial class RegistrationViewModel : ObservableValidator
-{
-    [ObservableProperty]
-    [NotifyDataErrorInfo]
-    [Required, MinLength(2), MaxLength(100)]
-    private string? name;
-
-    [ObservableProperty]
-    [NotifyDataErrorInfo]
-    [Required, EmailAddress]
-    private string? email;
-}
-```
-
-Only attributes that derive from `ValidationAttribute` are forwarded to the
-generated property. Other attributes are ignored unless you use
-`[property: ]` (see below).
-
----
-
-## `[NotifyPropertyChangedRecipients]`
-
-Only valid in types that inherit from `ObservableRecipient`. Adds a
-`Broadcast(oldValue, newValue)` call after a successful set, sending a
-`PropertyChangedMessage<T>` to all recipients of the active `IMessenger`.
-
-```csharp
-public partial class SelectionViewModel : ObservableRecipient
-{
-    [ObservableProperty]
-    [NotifyPropertyChangedRecipients]
-    private Item? selectedItem;
-}
-```
-
-Subscribers can listen with:
-
-```csharp
-WeakReferenceMessenger.Default.Register<SelectionViewModel, PropertyChangedMessage<Item>>(
-    this,
-    static (r, m) =>
-    {
-        if (m.PropertyName == nameof(SelectionViewModel.SelectedItem))
-            r.Handle(m.NewValue);
-    });
-```
-
----
-
-## `[RelayCommand]`
-
-Generates a lazy `RelayCommand` / `AsyncRelayCommand` from an instance
-method. Exposes it via the `IRelayCommand` / `IAsyncRelayCommand` interface.
-
-```csharp
-[RelayCommand]
-private void Refresh() => Items.Reset();
-```
-
-```csharp
-private RelayCommand? refreshCommand;
-public IRelayCommand RefreshCommand =>
-    refreshCommand ??= new RelayCommand(Refresh);
-```
-
-### Naming
-
-- `Refresh` → `RefreshCommand`
-- `OnRefresh` → `RefreshCommand` (leading `On` stripped)
-- `LoadAsync` → `LoadCommand` (trailing `Async` stripped)
-- `OnLoadAsync` → `LoadCommand` (both stripped)
-
-### Sync with parameter
-
-```csharp
-[RelayCommand]
-private void GreetUser(User user) => Console.WriteLine($"Hello {user.Name}");
-```
-
-Generates `IRelayCommand<User> GreetUserCommand` (a typed command).
-
-### Async without cancellation
-
-```csharp
-[RelayCommand]
-private async Task GreetUserAsync()
-{
-    var user = await users.GetCurrentAsync();
-    Console.WriteLine($"Hello {user.Name}");
-}
-```
-
-Generates `IAsyncRelayCommand GreetUserCommand` backed by
-`AsyncRelayCommand`.
-
-### Async with cancellation
-
-```csharp
-[RelayCommand]
-private async Task GreetUserAsync(CancellationToken token)
-{
-    try
-    {
-        var user = await users.GetCurrentAsync(token);
-        Console.WriteLine($"Hello {user.Name}");
-    }
-    catch (OperationCanceledException) { /* expected */ }
-}
-```
-
-The toolkit propagates a `CancellationToken` to the wrapped method. Calling
-`GreetUserCommand.Cancel()` signals it.
-
-### `IncludeCancelCommand = true`
-
-Generates a paired `XxxCancelCommand` whose `CanExecute` is wired to the
-underlying async command's `IsRunning` state — bind it to a Cancel button:
-
-```csharp
-[RelayCommand(IncludeCancelCommand = true)]
-private async Task DownloadAsync(CancellationToken token) { /* ... */ }
-```
-
-```xml
-<Button Command="{x:Bind ViewModel.DownloadCommand}" Content="Download"/>
-<Button Command="{x:Bind ViewModel.DownloadCancelCommand}" Content="Cancel"/>
-```
-
-### `CanExecute = nameof(MethodOrProperty)`
-
-```csharp
-[RelayCommand(CanExecute = nameof(CanGreetUser))]
-private void GreetUser(User? user) => Console.WriteLine($"Hello {user!.Name}");
-
-private bool CanGreetUser(User? user) => user is not null;
-```
-
-The `CanExecute` member is invoked initially when the command is bound, and
-again every time the command's `NotifyCanExecuteChanged` runs (use
-`[NotifyCanExecuteChangedFor]` to wire that automatically when bound state
-changes).
-
-### `AllowConcurrentExecutions = true`
-
-Default is `false`: while an invocation is pending, the command reports
-itself as not executable. Setting `true` allows queued/parallel invocations.
-
-```csharp
-[RelayCommand(AllowConcurrentExecutions = true)]
-private async Task PingAsync() { /* fire-and-keep-going */ }
-```
-
-When the wrapped method takes a `CancellationToken` and concurrent execution
-is **not** allowed, requesting a new execution while one is pending cancels
-the prior token first.
-
-### `FlowExceptionsToTaskScheduler = true`
-
-Default is await-and-rethrow (exceptions crash the app, mirroring sync
-commands). Setting `true` routes exceptions through `ExecutionTask` and
-`TaskScheduler.UnobservedTaskException` instead — useful when the UI binds
-to `ExecutionTask.Status` to render error states.
-
-```csharp
-[RelayCommand(FlowExceptionsToTaskScheduler = true)]
-private async Task LoadAsync(CancellationToken token) { /* ... */ }
-```
-
----
-
-## `[property: SomeAttribute(...)]`
-
-Forwards an attribute onto the generated property (for either
-`[ObservableProperty]` fields or `[RelayCommand]` methods).
-
-```csharp
-[ObservableProperty]
-[property: JsonRequired]
-[property: JsonPropertyName("name")]
-private string? username;
-
-[RelayCommand]
-[property: JsonIgnore]
-private void GreetUser(User user) { /* ... */ }
-```
-
-Use this for serialization attributes (`[JsonIgnore]`,
-`[JsonPropertyName]`, `[XmlElement]`), data attributes (`[Display(Name=...)]`),
-or any other attribute that needs to live on the property/command instead of
-on the field/method.
-
----
-
-## `[INotifyPropertyChanged]` (class-level)
-
-Use only when you can't inherit from `ObservableObject` (e.g., the type
-already inherits from a different base). Generates the
-`INotifyPropertyChanged` plumbing on the type itself.
-
-```csharp
-using CommunityToolkit.Mvvm.ComponentModel;
-
-[INotifyPropertyChanged]
-public partial class MyControl : UserControl
-{
-    [ObservableProperty]
-    private string? caption;
-}
-```
-
-Prefer `ObservableObject` (or `ObservableValidator` /
-`ObservableRecipient`) inheritance whenever possible. The class-level
-attribute exists primarily for inheritance-locked scenarios such as
-custom controls and platform base types.
-
-There is also `[ObservableObject]` (class-level) for the same purpose if
-you want the full `SetProperty<T>` API surface generated onto the type
-without inheritance.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/mvvm-toolkit/references/troubleshooting.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mvvm-toolkit/references/troubleshooting.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mvvm-toolkit/references/troubleshooting.md
-- **SHA256_FINGERPRINT**: `6acc09c8117cbb119a8f4c944b0bb95c49a40913db57d3ed23eaa0c5440e649b`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.207014+00:00
----
-
-# Troubleshooting
-
-Common errors, diagnostics, and gotchas with `CommunityToolkit.Mvvm` 8.x.
-
----
-
-## Source-generator diagnostics (`MVVMTK0xxx`)
-
-The generators emit numbered diagnostics. The most common ones:
-
-| Code | Meaning | Fix |
-|------|---------|-----|
-| `MVVMTK0008` | The containing type (or an enclosing type) is not `partial` | Add `partial` to the class declaration **and** every enclosing type |
-| `MVVMTK0016` | `[NotifyCanExecuteChangedFor]` target is not an accessible `IRelayCommand` property | Make sure the target is a `[RelayCommand]`-generated command (or a manually declared `IRelayCommand` property) on the same type |
-| `MVVMTK0017` | `[NotifyDataErrorInfo]` used outside `ObservableValidator` | Inherit from `ObservableValidator` or remove the attribute |
-| `MVVMTK0018` | `[NotifyPropertyChangedRecipients]` used outside `ObservableRecipient` | Inherit from `ObservableRecipient` or remove the attribute |
-| `MVVMTK0030` | `[ObservableProperty]` used in a type that does not implement `INotifyPropertyChanged` (and the class-level `[INotifyPropertyChanged]` / `[ObservableObject]` attributes are also missing) | Inherit from `ObservableObject` or apply `[INotifyPropertyChanged]` / `[ObservableObject]` to the type |
-| `MVVMTK0042` | The `[ObservableProperty]` field belongs to a generic type without proper `partial` declarations | Same fix as `MVVMTK0008` (add `partial`) |
-
-Search the full table at:
-<https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/generators/errors/>
-
----
-
-## "Property name collides with field name"
-
-```text
-'SampleViewModel' already contains a definition for 'Name'
-```
-
-You named the field with PascalCase:
-
-```csharp
-[ObservableProperty]
-private string Name;   // ❌ collides with generated property
-```
-
-Use lowerCamel (or prefixed) instead:
-
-```csharp
-[ObservableProperty]
-private string? name;   // ✅ generates Name
-```
-
----
-
-## "Setter never raises `PropertyChanged`"
-
-Possible causes:
-
-1. **Same reference assigned.** The generator uses
-   `EqualityComparer<T>.Default.Equals` to detect changes. For reference
-   types where you mutated the same instance, the comparer returns `true`
-   and notification is skipped. Replace the instance instead of mutating.
-2. **Property set to identical value.** Same value → no notification by
-   design.
-3. **Custom comparer needed.** For value types where default equality is
-   wrong, write the property by hand and call
-   `SetProperty(ref field, value, comparer)`.
-
----
-
-## "ContentDialog throws `InvalidOperationException`" (WinUI 3)
-
-Not a toolkit issue, but commonly hit from `[RelayCommand]` async methods.
-Set `XamlRoot` before calling `ShowAsync()`. See the
-`winui3-migration-guide` skill for details.
-
----
-
-## Async `[RelayCommand]` swallows exceptions
-
-Default behavior: the wrapped task is awaited and the exception is
-rethrown on the synchronization context. If your method is `async void`,
-the generator wraps it as a sync `RelayCommand` and exceptions become
-unobserved. **Always return `Task` from `[RelayCommand]` methods.**
-
-If the UI binds to `ExecutionTask.Exception` to render errors, opt into
-`FlowExceptionsToTaskScheduler = true`:
-
-```csharp
-[RelayCommand(FlowExceptionsToTaskScheduler = true)]
-private async Task LoadAsync(CancellationToken token) { /* ... */ }
-```
-
----
-
-## Cancellation appears to do nothing
-
-- Ensure the wrapped method declares a `CancellationToken` parameter.
-- Pass the token down to the awaited APIs (`HttpClient.GetAsync(url, token)`,
-  `Task.Delay(ms, token)`, etc.).
-- Catch `OperationCanceledException` so the UI doesn't see an error.
-
----
-
-## Messenger handler never fires
-
-Checklist:
-
-1. The recipient is registered for the **exact** message type, not a base
-   type. Inheritance is **not** considered.
-2. The same `IMessenger` instance is used to send and register
-   (`WeakReferenceMessenger.Default` vs an injected per-window messenger).
-3. The token (channel) matches between sender and receiver.
-4. With `WeakReferenceMessenger`, the recipient might already have been
-   garbage-collected. Hold a strong reference somewhere (typically the DI
-   container does this for singleton VMs).
-5. With `ObservableRecipient`, `IsActive` must be `true` — `OnActivated`
-   is what registers the `IRecipient<T>` handlers.
-
----
-
-## `OnActivated` never runs
-
-`ObservableRecipient.OnActivated` is invoked when `IsActive` flips from
-`false` to `true`. If you never set `IsActive = true`, no handlers register.
-Common pattern:
-
-```csharp
-protected override void OnNavigatedTo(NavigationEventArgs e)
-{
-    base.OnNavigatedTo(e);
-    ViewModel.IsActive = true;
-}
-
-protected override void OnNavigatedFrom(NavigationEventArgs e)
-{
-    base.OnNavigatedFrom(e);
-    ViewModel.IsActive = false;
-}
-```
-
----
-
-## Memory leak with `StrongReferenceMessenger`
-
-Strong-ref recipients are pinned until you call `Unregister`. Either:
-
-- Inherit from `ObservableRecipient` (auto-unregisters in `OnDeactivated`).
-- Switch to `WeakReferenceMessenger.Default`.
-- Call `messenger.UnregisterAll(this)` in your dispose / tear-down path.
-
----
-
-## "Cannot inherit from `ObservableValidator` and `ObservableRecipient`"
-
-C# single inheritance — pick one. If you need both:
-
-- Inherit from `ObservableRecipient` (or `ObservableValidator`).
-- Inject `IMessenger` (or implement validation) on the side via
-  composition.
-
-Or use the class-level `[INotifyPropertyChanged]` / `[ObservableObject]`
-attribute on a custom base type that wraps both pieces.
-
----
-
-## DI container can't construct ViewModel
-
-Symptom: `InvalidOperationException` mentioning "Unable to resolve service
-for type 'X' while attempting to activate 'MyViewModel'".
-
-Causes:
-
-- Constructor parameter type wasn't registered. Add `services.AddX(...)`.
-- Multiple ambiguous constructors — the container picks the longest one
-  whose dependencies are all registered. If two constructors qualify, an
-  exception is thrown. Mark one as the canonical constructor or remove the
-  ambiguity.
-- Scoped service injected into a singleton (in dev mode with scope
-  validation). Either change the lifetime or inject `IServiceScopeFactory`
-  and resolve from a scope.
-
----
-
-## XAML cannot resolve namespace
-
-```text
-The type 'local:ContactViewModel' was not found.
-```
-
-XAML namespace mappings need the assembly to be referenced and the
-namespace to match. If the VM lives in a class library, the mapping needs
-the assembly name:
-
-```xml
-xmlns:vm="using:MyApp.Shared.ViewModels;assembly=MyApp.Shared"
-```
-
-(WPF syntax differs slightly: `xmlns:vm="clr-namespace:...;assembly=..."`.)
-
----
-
-## "Design-time data shows nothing"
-
-Design-time XAML editors instantiate the page without your DI container.
-Either:
-
-- Provide a parameterless constructor that bootstraps a design-time VM.
-- Use `d:DataContext="{d:DesignInstance Type=vm:ContactViewModel, IsDesignTimeCreatable=True}"`.
-- Use a separate design-time view model class with hard-coded sample data.
-
----
-
-## More
-
-- All `MVVMTK0xxx` errors:
-  <https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/generators/errors/>
-- Source: <https://github.com/CommunityToolkit/dotnet>
-- Sample app: <https://aka.ms/mvvmtoolkit/samples>
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/mvvm-toolkit/references/validation.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mvvm-toolkit/references/validation.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mvvm-toolkit/references/validation.md
-- **SHA256_FINGERPRINT**: `449631f6b186fe5ab42c5e2e65d2a2e473f6641e8d1823902ceeb9f2ebd27b8e`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.223230+00:00
----
-
-# Validation with `ObservableValidator`
-
-`ObservableValidator` extends `ObservableObject` with `INotifyDataErrorInfo`
-support, integrating with
-`System.ComponentModel.DataAnnotations` validation attributes.
-
----
-
-## Quick start
-
-```csharp
-using System.ComponentModel.DataAnnotations;
-using CommunityToolkit.Mvvm.ComponentModel;
-
-public sealed partial class RegistrationViewModel : ObservableValidator
-{
-    [ObservableProperty]
-    [NotifyDataErrorInfo]
-    [Required]
-    [MinLength(2), MaxLength(100)]
-    private string? name;
-
-    [ObservableProperty]
-    [NotifyDataErrorInfo]
-    [Required, EmailAddress]
-    private string? email;
-
-    [ObservableProperty]
-    [NotifyDataErrorInfo]
-    [Range(13, 120)]
-    private int age;
-
-    [RelayCommand]
-    private void Submit()
-    {
-        ValidateAllProperties();
-        if (HasErrors) return;
-        // submit...
-    }
-}
-```
-
-`[NotifyDataErrorInfo]` makes the generated setter call
-`ValidateProperty(value)` after each successful set, so validation runs as
-the user types.
-
----
-
-## Manual `SetProperty` validation
-
-If you write the property by hand instead of using `[ObservableProperty]`,
-opt into validation with the `bool validate` parameter:
-
-```csharp
-[Required, MinLength(2), MaxLength(100)]
-public string? Name
-{
-    get => name;
-    set => SetProperty(ref name, value, validate: true);
-}
-```
-
----
-
-## `TrySetProperty`
-
-Sometimes you want to set a property only if validation succeeds:
-
-```csharp
-[Required, EmailAddress]
-public string? Email
-{
-    get => email;
-    set
-    {
-        if (TrySetProperty(ref email, value, out IReadOnlyCollection<ValidationResult> errors))
-        {
-            // value passed validation; success
-        }
-        else
-        {
-            // inspect errors
-        }
-    }
-}
-```
-
----
-
-## `ValidateAllProperties()`
-
-Forces validation across every public property in the type that has at
-least one `ValidationAttribute`. Call before submission:
-
-```csharp
-[RelayCommand(CanExecute = nameof(CanSubmit))]
-private void Submit()
-{
-    ValidateAllProperties();
-    if (HasErrors) return;
-    submitter.Submit(this);
-}
-
-private bool CanSubmit() => !HasErrors;
-```
-
-Pair with `[NotifyCanExecuteChangedFor]` on the input fields, plus a
-listener on `ErrorsChanged` (or override `OnErrorsChanged`) to keep the
-button state in sync as the user types.
-
----
-
-## `ValidateProperty(value, propertyName)`
-
-Trigger validation manually for one property — useful when validation of
-property `A` depends on property `B`:
-
-```csharp
-[Range(20, 80)]
-[ObservableProperty]
-private int b;
-
-[Range(10, 100)]
-[GreaterThan(nameof(B))]
-[ObservableProperty]
-private int a;
-
-partial void OnBChanged(int value)
-{
-    // Re-run A's validation since it depends on B.
-    ValidateProperty(A, nameof(A));
-}
-```
-
----
-
-## `ClearAllErrors()`
-
-Reset the error state — common after a successful submit or when resetting
-a form:
-
-```csharp
-[RelayCommand]
-private void Reset()
-{
-    Name = null;
-    Email = null;
-    Age = 0;
-    ClearAllErrors();
-}
-```
-
----
-
-## Custom validation method (`[CustomValidation]`)
-
-```csharp
-[Required, MinLength(3)]
-[CustomValidation(typeof(RegistrationViewModel), nameof(ValidateUsername))]
-[ObservableProperty]
-private string? username;
-
-public static ValidationResult ValidateUsername(string? value, ValidationContext context)
-{
-    var vm = (RegistrationViewModel)context.ObjectInstance;
-    if (vm.userService.IsTaken(value!))
-        return new ValidationResult("Username is already taken.");
-    return ValidationResult.Success!;
-}
-```
-
-The method must be `static` and accept `(value, ValidationContext)`. Use
-`context.ObjectInstance` to reach back into the ViewModel.
-
----
-
-## Custom `ValidationAttribute`
-
-For reusable rules, subclass `ValidationAttribute`:
-
-```csharp
-public sealed class GreaterThanAttribute(string otherPropertyName)
-    : ValidationAttribute
-{
-    public string OtherPropertyName { get; } = otherPropertyName;
-
-    protected override ValidationResult? IsValid(object? value, ValidationContext ctx)
-    {
-        var instance = ctx.ObjectInstance;
-        var other = instance.GetType().GetProperty(OtherPropertyName)?.GetValue(instance);
-        if (((IComparable)value!).CompareTo(other) > 0)
-            return ValidationResult.Success;
-        return new ValidationResult($"Must be greater than {OtherPropertyName}.");
-    }
-}
-```
-
-Apply to the property:
-
-```csharp
-[Range(10, 100)]
-[GreaterThan(nameof(B))]
-[ObservableProperty]
-private int a;
-```
-
----
-
-## Reading errors in the View
-
-`ObservableValidator` implements `INotifyDataErrorInfo`. XAML stacks render
-`ErrorsChanged` automatically when `ValidatesOnNotifyDataErrors=True` (WPF)
-or via control templates (WinUI 3, MAUI). To inspect errors in code:
-
-```csharp
-foreach (ValidationResult result in vm.GetErrors(nameof(vm.Name)))
-{
-    Console.WriteLine(result.ErrorMessage);
-}
-
-// Across all properties
-foreach (ValidationResult result in vm.GetErrors())
-{
-    Console.WriteLine(result.ErrorMessage);
-}
-
-bool any = vm.HasErrors;
-```
-
-Subscribe to changes:
-
-```csharp
-vm.ErrorsChanged += (s, e) =>
-{
-    Debug.WriteLine($"Errors changed for {e.PropertyName}");
-};
-```
-
----
-
-## Tips
-
-- Combine `ValidateAllProperties()` with `[NotifyCanExecuteChangedFor]` so
-  the Submit button reflects validity in real time.
-- Keep validation rules in the ViewModel (or via custom attributes), not
-  in the model — the model should be a plain DTO.
-- For network or async validation (e.g., "is username taken?"), use
-  `[CustomValidation]` calling a synchronous wrapper around an async lookup
-  (or perform the async check separately and surface the result via
-  `AddError(propertyName, ...)`-style helpers if you write your own).
-- `ObservableValidator` cannot also inherit from `ObservableRecipient` —
-  if you need messaging, inject `IMessenger` and call `Send` directly.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/namecheap/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/namecheap/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/namecheap/SKILL.md
-- **SHA256_FINGERPRINT**: `0c10149b263a9544c5c02a31ae052ff33624da82319530d1ad8de49a74859b15`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.232721+00:00
----
-
-**description**: Manage DNS records for domains registered with Namecheap via their API. List domains, view/add/update/remove DNS host entries (A, AAAA, CNAME, MX, TXT, etc.), and guide users through API setup including public IP detection and credential configuration. Use when the user mentions Namecheap, DNS records, domain management, or wants to add/change/remove A records, CNAME records, MX records, or TXT records for their domains.
-
-# Namecheap DNS Management
-
-**UTILITY SKILL** — manages DNS records via the Namecheap API.
-USE FOR: "add DNS record", "update A record", "manage Namecheap domains", "set CNAME", "add MX record", "add TXT record", "list my domains", "show DNS records", "namecheap setup", "configure namecheap API", "what is my public IP"
-DO NOT USE FOR: domain registration/purchase, SSL certificate management, hosting configuration, non-Namecheap DNS providers
-
-## Workflow
-
-### First-time Setup
-
-Before executing any API commands, verify credentials are configured:
-
-1. **Check for existing config** — look for `~/.namecheap-api`
-2. If not configured, guide the user through setup:
-   a. **Show public IP** — run `python3 namecheap.py public-ip` to display the user's public IP
-   b. **Instruct IP whitelisting** — tell the user to go to https://ap.www.namecheap.com/settings/tools/apiaccess/, enable API (select ON), and whitelist the displayed IP
-   c. **Have the user run setup themselves** — ask the user to run `python3 namecheap.py setup` directly **in their own terminal**. The script prompts for the username and reads the API key with a hidden prompt (`getpass`), writes `~/.namecheap-api` with `chmod 600`, and validates the connection. **Never ask the user to paste their API key into the chat, and never log, echo, or display the API key value.** If you cannot run an interactive terminal for the user, instruct them to run `setup` themselves, or to export `NAMECHEAP_API_USER` and `NAMECHEAP_API_KEY` as environment variables in their own shell — rather than collecting the secret via `ask_user`.
-   d. **Confirm** — once the user reports setup succeeded, proceed with DNS operations.
-
-### DNS Operations
-
-Use the `namecheap.py` script (bundled in this skill's directory) for all API interactions. It requires only Python 3 (standard library only — no `pip install` needed) and works the same on macOS, Linux, and Windows:
-
-```bash
-# Show public IP (for setup)
-python3 namecheap.py public-ip
-
-# Run setup flow
-python3 namecheap.py setup
-
-# List domains
-python3 namecheap.py domains.getList
-
-# Get nameservers for a domain (shows if using Namecheap DNS or custom)
-python3 namecheap.py domains.dns.getList --domain example.com
-
-# Get DNS records for a domain
-python3 namecheap.py domains.dns.getHosts --domain example.com
-
-# Add a single record (preserves existing records)
-python3 namecheap.py dns.addHost --domain example.com --type A --name www --address 1.2.3.4 --ttl 1800
-
-# Remove a single record
-python3 namecheap.py dns.removeHost --domain example.com --type A --name www --address 1.2.3.4
-
-# Replace all records from a JSON file
-python3 namecheap.py domains.dns.setHosts --domain example.com --hosts records.json
-
-# Switch to Namecheap default DNS
-python3 namecheap.py domains.dns.setDefault --domain example.com
-
-# Switch to custom nameservers
-python3 namecheap.py domains.dns.setCustom --domain example.com --nameservers ns1.cloudflare.com,ns2.cloudflare.com
-
-# Get email forwarding rules
-python3 namecheap.py domains.dns.getEmailForwarding --domain example.com
-
-# Set email forwarding (single rule)
-python3 namecheap.py domains.dns.setEmailForwarding --domain example.com --mailbox info --forward-to user@gmail.com
-
-# Set email forwarding (from JSON file)
-python3 namecheap.py domains.dns.setEmailForwarding --domain example.com --forwards forwards.json
-
-# Create a child nameserver (glue record)
-python3 namecheap.py domains.ns.create --domain example.com --nameserver ns1.example.com --ip 1.2.3.4
-
-# Delete a child nameserver
-python3 namecheap.py domains.ns.delete --domain example.com --nameserver ns1.example.com
-
-# Get nameserver info
-python3 namecheap.py domains.ns.getInfo --domain example.com --nameserver ns1.example.com
-
-# Update nameserver IP
-python3 namecheap.py domains.ns.update --domain example.com --nameserver ns1.example.com --old-ip 1.2.3.4 --ip 5.6.7.8
-```
-
-### JSON file formats
-
-`domains.dns.setHosts --hosts records.json` expects an array of objects with Namecheap API field names:
-
-```json
-[
-  { "HostName": "@", "RecordType": "A", "Address": "1.2.3.4", "TTL": 1800 },
-  { "HostName": "www", "RecordType": "CNAME", "Address": "@", "TTL": 1800 },
-  { "HostName": "@", "RecordType": "MX", "Address": "mail.example.com.", "TTL": 1800, "MXPref": 10 }
-]
-```
-
-`domains.dns.setEmailForwarding --forwards forwards.json` expects an array of mailbox rules:
-
-```json
-[
-  { "MailBox": "info", "ForwardTo": "team@example.net" },
-  { "MailBox": "sales", "ForwardTo": "owner@example.net" }
-]
-```
-
-## Behavior
-
-- **Always check credentials first.** Before any API operation, verify `~/.namecheap-api` exists and is readable. If not, run the setup flow.
-- **Show current records before modifying.** Before adding or removing records, always fetch and display the current DNS records so the user can confirm the change.
-- **Use `ask_user` to confirm destructive changes.** Before removing records or replacing all records with `setHosts`, confirm with the user.
-- **The Namecheap `setHosts` API replaces ALL records.** Never call `domains.dns.setHosts` directly unless you have fetched all existing records first. Use `dns.addHost` and `dns.removeHost` for safe single-record operations — they handle the fetch-modify-write cycle internally.
-- **Explain TTL in human terms.** When the user asks about TTL, explain that 1800 = 30 minutes, 3600 = 1 hour, etc.
-- **Handle multi-part TLDs.** Domains like `example.co.uk` have SLD=example and TLD=co.uk. The script recognizes a built-in list of common second-level suffixes (e.g. `co.uk`, `com.au`, `co.jp`, `com.br`). This list is best-effort and not a full public-suffix database — if a domain with an unlisted multi-part suffix returns a `2019166` ("Domain not found") error, the SLD/TLD split was likely wrong. In that case, confirm the registered domain with the user and report the limitation.
-
-## Credential Storage
-
-Credentials are stored in `~/.namecheap-api`:
-
-```bash
-NAMECHEAP_API_USER="username"
-NAMECHEAP_API_KEY="api-key-here"
-```
-
-This file must have `600` permissions (owner read/write only). Alternatively, the script reads credentials from the `NAMECHEAP_API_USER` and `NAMECHEAP_API_KEY` environment variables, which take precedence over the file when both are set.
-
-## Supported Record Types
-
-A, AAAA, CNAME, MX, MXE, TXT, URL, URL301, FRAME
-
-## References
-
-See `references/namecheap-api.md` for full API documentation including request/response formats.

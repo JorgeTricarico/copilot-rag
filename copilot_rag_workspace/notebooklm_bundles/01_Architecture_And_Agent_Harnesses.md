@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 01_Architecture_And_Agent_Harnesses
-- **Generado (UTC)**: 2026-12-09T10:29:41.393227+00:00
-- **Total Palabras**: 25,911 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-11T05:34:11.130436+00:00
+- **Total Palabras**: 25,973 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -2007,8 +2007,8 @@ observation, or a user-facing interruption classification.
 # DOCUMENT_SOURCE: microsoft_vscode::src/vs/workbench/contrib/chat/common/plugins/AGENTS_PLUGINS.md
 - **CANONICAL_URL**: https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/chat/common/plugins/AGENTS_PLUGINS.md
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/chat/common/plugins/AGENTS_PLUGINS.md
-- **SHA256_FINGERPRINT**: `07d5786c18bb1ed62bb1136a92881066aa074d1d2f7e379ef9ec705a12348e77`
-- **LAST_VERIFIED_UTC**: 2026-12-05T20:06:04.680384+00:00
+- **SHA256_FINGERPRINT**: `af1b764cf85ad8430743af4ba673c7125529148d4ca53596274037fe23e0ef67`
+- **LAST_VERIFIED_UTC**: 2026-12-11T05:34:07.120661+00:00
 ---
 
 # Agent Plugins Architecture
@@ -2178,7 +2178,7 @@ Orchestrates install and update workflows:
 
 ### Plugin Source Strategies (IPluginSource)
 
-Each `PluginSourceKind` has a strategy that knows how to compute cache paths, provision files, update, and clean up:
+Supported `PluginSourceKind` values have a strategy that knows how to compute cache paths, provision files, update, and clean up. Archive entries are retained for discovery so that Local harness install and content-resolution attempts can report that installation requires the Copilot harness. They have no workbench install or update strategy, and the workbench does not download or extract archives. If a Git marketplace's only entry switches to an archive, Local can still load the existing installation from its on-disk plugin manifest.
 
 | Kind | Provisioning | Cache path |
 |------|-------------|------------|

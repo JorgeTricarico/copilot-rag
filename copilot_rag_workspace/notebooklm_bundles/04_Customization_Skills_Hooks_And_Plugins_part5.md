@@ -1,7 +1,3057 @@
 # COMPENDIO RAG NOTEBOOKLM: 04_Customization_Skills_Hooks_And_Plugins_part5
-- **Generado (UTC)**: 2026-12-08T23:19:34.056266+00:00
-- **Total Palabras**: 446,755 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-11T05:34:11.243104+00:00
+- **Total Palabras**: 446,658 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/mvvm-toolkit-di/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mvvm-toolkit-di/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mvvm-toolkit-di/SKILL.md
+- **SHA256_FINGERPRINT**: `94232a39aacbdc254a9df1c8e1300cf68024f93a3d3e325f8491a4d7121e2c9c`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.953728+00:00
+---
+
+**description**: Wire CommunityToolkit.Mvvm ViewModels into Microsoft.Extensions.DependencyInjection. Covers the .NET Generic Host composition root, constructor injection, service lifetimes (Singleton / Transient / Scoped), IMessenger registration, resolving ViewModels in Views, keyed services, testing seams, and the legacy Ioc.Default escape hatch. Use across WPF, WinUI 3, .NET MAUI, Uno, and Avalonia.
+
+# CommunityToolkit.Mvvm + `Microsoft.Extensions.DependencyInjection`
+
+The MVVM Toolkit deliberately ships **no DI container** — it composes with
+`Microsoft.Extensions.DependencyInjection`, the same container ASP.NET
+Core, Worker services, and the .NET Generic Host use.
+
+> **TL;DR.** Build the service provider once at startup (prefer
+> `Host.CreateDefaultBuilder()`). Register services and ViewModels.
+> Inject through constructors. Avoid `Ioc.Default.GetService<T>()`
+> in user code.
+
+---
+
+## When to use this skill
+
+- Standing up the composition root for a new XAML app (WPF, WinUI 3,
+  MAUI, Uno, Avalonia)
+- Choosing service/VM lifetimes
+- Wiring `IMessenger` once and injecting it into `ObservableRecipient`
+  ViewModels
+- Resolving a page's ViewModel without coupling to a service locator
+- Diagnosing "Unable to resolve service for type X while attempting to
+  activate Y"
+
+For source generators and ViewModel patterns see the **`mvvm-toolkit`**
+skill. For Messenger pub/sub see **`mvvm-toolkit-messenger`**.
+
+---
+
+## Recommended composition root (Generic Host)
+
+```csharp
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using CommunityToolkit.Mvvm.Messaging;
+
+public partial class App : Application
+{
+    public IHost Host { get; }
+
+    public App()
+    {
+        Host = Microsoft.Extensions.Hosting.Host
+            .CreateDefaultBuilder()
+            .ConfigureServices((_, services) =>
+            {
+                services.AddSingleton<IFilesService, FilesService>();
+                services.AddSingleton<ISettingsService, SettingsService>();
+                services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
+
+                services.AddSingleton<ShellViewModel>();
+                services.AddTransient<ContactViewModel>();
+                services.AddTransient<EditorViewModel>();
+            })
+            .Build();
+    }
+
+    public static T GetService<T>() where T : class =>
+        ((App)Current).Host.Services.GetRequiredService<T>();
+}
+```
+
+Generic Host benefits:
+
+- `appsettings.json` binding via `Microsoft.Extensions.Configuration`
+- Logging via `Microsoft.Extensions.Logging`
+- Hosted services (`IHostedService`) for background work
+- Scope validation in development builds
+
+> WPF and Windows Forms must integrate the host lifetime with the app
+> lifetime — see
+> [Use the .NET Generic Host in a WPF app](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/app-development/how-to-use-host-builder).
+
+### Without Generic Host
+
+When you only need a service container and want zero extra dependencies:
+
+```csharp
+var services = new ServiceCollection();
+services.AddSingleton<IFilesService, FilesService>();
+services.AddTransient<ContactViewModel>();
+ServiceProvider provider = services.BuildServiceProvider();
+```
+
+---
+
+## Constructor injection
+
+Inject services and child ViewModels through the constructor:
+
+```csharp
+public sealed partial class ContactViewModel(
+    IFilesService files,
+    IMessenger messenger,
+    ILogger<ContactViewModel> logger)
+    : ObservableRecipient(messenger)
+{
+    [ObservableProperty]
+    private string? name;
+
+    [RelayCommand]
+    private async Task SaveAsync()
+    {
+        logger.LogInformation("Saving {Name}", Name);
+        await files.SaveAsync(Name!);
+    }
+}
+```
+
+Why constructor injection beats a service locator:
+
+- Dependencies are explicit and visible at the call site
+- Unit tests inject fakes/mocks directly
+- The DI container validates the dependency graph at startup
+- Missing registrations throw immediately, not at first use
+
+---
+
+## Lifetimes
+
+| Lifetime | Method | Typical use in XAML apps |
+|----------|--------|--------------------------|
+| Singleton | `AddSingleton<T>` | Shell/main-window VM, settings, file/HTTP services, the shared `IMessenger`, app-wide caches |
+| Transient | `AddTransient<T>` | Per-page or per-document ViewModels (a fresh instance every resolve) |
+| Scoped | `AddScoped<T>` | Rarely needed in client apps; useful with explicit `IServiceScope` (e.g., per-window scopes) |
+
+```csharp
+services.AddSingleton<ShellViewModel>();   // 1 instance for app lifetime
+services.AddTransient<NoteViewModel>();    // new instance per resolve
+services.AddScoped<DialogService>();       // 1 per scope (rare)
+```
+
+---
+
+## Resolving in a View
+
+Resolve the page's root ViewModel in code-behind, then let it pull its
+own dependencies:
+
+```csharp
+public sealed partial class ContactPage : Page
+{
+    public ContactViewModel ViewModel { get; }
+
+    public ContactPage()
+    {
+        ViewModel = App.GetService<ContactViewModel>();
+        InitializeComponent();
+    }
+}
+```
+
+Bind in XAML with `{x:Bind ViewModel.Xxx}` (compiled bindings) or
+`{Binding Xxx}` against `DataContext`.
+
+For navigation frameworks (WinUI 3 `Frame.Navigate`, MAUI Shell, Prism,
+MVVMCross), let the framework resolve the page and the page resolves its
+ViewModel from DI. Don't `new` ViewModels manually.
+
+---
+
+## `IMessenger` registration
+
+Register the messenger you want once, inject `IMessenger` everywhere:
+
+```csharp
+services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
+// or
+services.AddSingleton<IMessenger>(StrongReferenceMessenger.Default);
+```
+
+Then:
+
+```csharp
+public sealed partial class MyViewModel(IMessenger messenger)
+    : ObservableRecipient(messenger) { }
+```
+
+For per-window messengers, register with keyed services or as scoped
+instances and inject into per-window ViewModels.
+
+See the **`mvvm-toolkit-messenger`** skill for the messenger surface area.
+
+---
+
+## Keyed services (.NET 8+)
+
+Resolve different implementations of the same interface by key:
+
+```csharp
+services.AddKeyedSingleton<IExporter, CsvExporter>("csv");
+services.AddKeyedSingleton<IExporter, JsonExporter>("json");
+
+public sealed partial class ExportViewModel(
+    [FromKeyedServices("csv")] IExporter csvExporter,
+    [FromKeyedServices("json")] IExporter jsonExporter)
+    : ObservableObject { /* ... */ }
+```
+
+---
+
+## Testing seams
+
+Constructor-injected dependencies are trivial to swap in tests. With
+`Moq`:
+
+```csharp
+[Fact]
+public async Task Save_calls_files_service()
+{
+    var files = new Mock<IFilesService>();
+    var messenger = new WeakReferenceMessenger();
+    var logger = NullLogger<ContactViewModel>.Instance;
+
+    var vm = new ContactViewModel(files.Object, messenger, logger)
+    {
+        Name = "Ada"
+    };
+
+    await vm.SaveCommand.ExecuteAsync(null);
+
+    files.Verify(f => f.SaveAsync("Ada"), Times.Once);
+}
+```
+
+If you're mocking `Ioc.Default` or static state, the ViewModel is using a
+service locator — refactor to constructor injection.
+
+---
+
+## Legacy: `Ioc.Default`
+
+`CommunityToolkit.Mvvm.DependencyInjection.Ioc` is an escape hatch for
+cases where constructor injection is impossible — XAML-instantiated VMs
+for design-time data, `ValueConverter`s, control templates.
+
+```csharp
+Ioc.Default.ConfigureServices(
+    new ServiceCollection()
+        .AddSingleton<IFilesService, FilesService>()
+        .AddTransient<ContactViewModel>()
+        .BuildServiceProvider());
+
+var files = Ioc.Default.GetRequiredService<IFilesService>();
+```
+
+Treat it as the last resort. Inside ViewModels, services, and any class
+the DI container can construct, prefer constructor injection.
+
+---
+
+## Common pitfalls
+
+1. **`Ioc.Default.GetService<T>()` inside a VM constructor.** Hides the
+   dependency, breaks unit tests, prevents startup graph validation.
+2. **Everything `Singleton`.** A "per-document" VM registered as singleton
+   becomes shared state across all documents — subtle data corruption.
+   Use `AddTransient` for per-instance VMs.
+3. **Multiple `BuildServiceProvider()` calls.** Each call is a fresh
+   container — singletons aren't shared. Build once at startup.
+4. **Capturing `IServiceProvider` in long-lived objects.** Indicates a
+   service-locator pattern. Inject the specific dependencies you need.
+5. **No scope validation in development.** Use `Host.CreateDefaultBuilder()`
+   (which sets `ValidateScopes` and `ValidateOnBuild` in development) so
+   registration mistakes fail at startup, not at first use.
+6. **Resolving scoped services from the root provider.** They're
+   effectively promoted to singleton lifetime — the warning is silent
+   without scope validation. Either change the lifetime or resolve from
+   an explicit `IServiceScope`.
+
+---
+
+## References
+
+| Topic | File |
+|-------|------|
+| Full deep dive (Generic Host setup, lifetimes, keyed services, testing patterns, legacy Ioc) | [`references/dependency-injection.md`](references/dependency-injection.md) |
+
+External:
+
+- DI overview: <https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection>
+- DI usage: <https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection-usage>
+- MVVM Toolkit Ioc page: <https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/ioc>
+- Generic Host: <https://learn.microsoft.com/en-us/dotnet/core/extensions/generic-host>
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/mvvm-toolkit-di/references/dependency-injection.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mvvm-toolkit-di/references/dependency-injection.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mvvm-toolkit-di/references/dependency-injection.md
+- **SHA256_FINGERPRINT**: `d5a5c3471f30bfa79ae66240f902fff5847bb420e67f55d94ce955d0d5f5fe1d`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.987702+00:00
+---
+
+# Dependency injection
+
+The MVVM Toolkit deliberately ships **no DI container of its own** — it
+integrates with `Microsoft.Extensions.DependencyInjection`, the same
+container used by ASP.NET Core, Worker services, and the .NET Generic Host.
+
+> **Default to constructor injection.** Resolve services and child
+> ViewModels through the constructor of the type that needs them. Avoid the
+> service-locator pattern (`Ioc.Default.GetService<T>()`) in user code.
+
+---
+
+## Recommended composition root (Generic Host)
+
+```csharp
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
+public partial class App : Application
+{
+    public IHost Host { get; }
+
+    public App()
+    {
+        Host = Microsoft.Extensions.Hosting.Host
+            .CreateDefaultBuilder()
+            .ConfigureServices((_, services) =>
+            {
+                services.AddSingleton<IFilesService, FilesService>();
+                services.AddSingleton<ISettingsService, SettingsService>();
+                services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
+
+                services.AddSingleton<ShellViewModel>();
+                services.AddTransient<ContactViewModel>();
+                services.AddTransient<EditorViewModel>();
+            })
+            .Build();
+    }
+
+    public static T GetService<T>() where T : class =>
+        ((App)Current).Host.Services.GetRequiredService<T>();
+}
+```
+
+Generic Host benefits:
+
+- `appsettings.json` configuration binding via `Microsoft.Extensions.Configuration`
+- Built-in logging via `Microsoft.Extensions.Logging`
+- Hosted services (`IHostedService`) for background work
+- Scope validation in development builds
+
+> On WPF and Windows Forms, integrate the host lifetime with the
+> application lifetime — see
+> [Use the .NET Generic Host in a WPF app](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/app-development/how-to-use-host-builder).
+
+---
+
+## Composition root (no Generic Host)
+
+When you don't need configuration/logging/hosting, build the provider
+directly:
+
+```csharp
+public partial class App : Application
+{
+    public IServiceProvider Services { get; }
+
+    public App()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IFilesService, FilesService>();
+        services.AddTransient<ContactViewModel>();
+        Services = services.BuildServiceProvider();
+    }
+
+    public static T GetService<T>() where T : class =>
+        ((App)Current).Services.GetRequiredService<T>();
+}
+```
+
+---
+
+## Constructor injection
+
+Inject services and child ViewModels through the constructor:
+
+```csharp
+public sealed partial class ContactViewModel(
+    IFilesService files,
+    IMessenger messenger,
+    ILogger<ContactViewModel> logger)
+    : ObservableRecipient(messenger)
+{
+    [ObservableProperty]
+    private string? name;
+
+    [RelayCommand]
+    private async Task SaveAsync()
+    {
+        logger.LogInformation("Saving {Name}", Name);
+        await files.SaveAsync(Name!);
+    }
+}
+```
+
+Why constructor injection beats a service locator:
+
+- Dependencies are explicit and visible at the call site.
+- Unit tests inject fakes/mocks without resorting to runtime tricks.
+- The DI container validates the dependency graph at startup
+  (with `BuildServiceProvider(validateScopes: true)` in dev).
+- No hidden runtime failures — missing registrations throw immediately.
+
+---
+
+## Lifetimes
+
+| Lifetime | Method | Typical use in XAML apps |
+|----------|--------|--------------------------|
+| Singleton | `AddSingleton<T>` | Shell/main-window VM, settings, file/HTTP services, the shared `IMessenger`, app-wide caches |
+| Transient | `AddTransient<T>` | Per-page or per-document ViewModels (a fresh instance every resolve) |
+| Scoped | `AddScoped<T>` | Rarely needed in client apps; useful when you create explicit `IServiceScope`s (per-window scopes, per-request scopes for embedded HTTP) |
+
+```csharp
+services.AddSingleton<ShellViewModel>();      // 1 instance for app lifetime
+services.AddTransient<NoteViewModel>();        // new instance per resolve
+services.AddScoped<DialogService>();           // 1 per scope (rare)
+```
+
+---
+
+## Resolving in a View
+
+Resolve the root ViewModel for the page in code-behind, then let it pull
+its own dependencies:
+
+```csharp
+public sealed partial class ContactPage : Page
+{
+    public ContactViewModel ViewModel { get; }
+
+    public ContactPage()
+    {
+        ViewModel = App.GetService<ContactViewModel>();
+        InitializeComponent();
+    }
+}
+```
+
+Bind in XAML with `{x:Bind ViewModel.Xxx}` (compiled bindings) or
+`{Binding Xxx}` against the `DataContext`.
+
+For navigation frameworks (WinUI 3 `Frame.Navigate`, MAUI Shell, Prism,
+MVVMCross), let the framework resolve the page and the page resolves its
+ViewModel from DI. Avoid creating ViewModels manually.
+
+---
+
+## `IMessenger` registration
+
+The toolkit provides two implementations. Register the one you want once,
+and inject `IMessenger` everywhere:
+
+```csharp
+services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
+// or
+services.AddSingleton<IMessenger>(StrongReferenceMessenger.Default);
+```
+
+Then:
+
+```csharp
+public sealed partial class MyViewModel(IMessenger messenger)
+    : ObservableRecipient(messenger) { }
+```
+
+Multiple messengers (e.g., one per window) are also valid — register them
+with keyed services or as scoped instances.
+
+---
+
+## Keyed services (.NET 8+)
+
+Useful when you have multiple implementations of the same interface and
+want to choose one by key:
+
+```csharp
+services.AddKeyedSingleton<IExporter, CsvExporter>("csv");
+services.AddKeyedSingleton<IExporter, JsonExporter>("json");
+
+public sealed partial class ExportViewModel(
+    [FromKeyedServices("csv")] IExporter csvExporter,
+    [FromKeyedServices("json")] IExporter jsonExporter)
+    : ObservableObject
+{ /* ... */ }
+```
+
+---
+
+## Testing seams
+
+Constructor-injected dependencies are trivial to swap in tests. With
+`Moq` (or `NSubstitute` / `FakeItEasy`):
+
+```csharp
+[Fact]
+public async Task Save_calls_files_service()
+{
+    var files = new Mock<IFilesService>();
+    var messenger = new WeakReferenceMessenger();
+    var logger = NullLogger<ContactViewModel>.Instance;
+
+    var vm = new ContactViewModel(files.Object, messenger, logger)
+    {
+        Name = "Ada"
+    };
+
+    await vm.SaveCommand.ExecuteAsync(null);
+
+    files.Verify(f => f.SaveAsync("Ada"), Times.Once);
+}
+```
+
+If you find yourself needing to mock `Ioc.Default` or static state, the
+ViewModel is using a service locator — refactor to constructor injection
+instead.
+
+---
+
+## Legacy: `Ioc.Default`
+
+The toolkit ships `CommunityToolkit.Mvvm.DependencyInjection.Ioc` for cases
+where constructor injection is impossible (e.g., a XAML-instantiated
+ViewModel for design-time data, a `ValueConverter`, a control template).
+
+Setup:
+
+```csharp
+Ioc.Default.ConfigureServices(
+    new ServiceCollection()
+        .AddSingleton<IFilesService, FilesService>()
+        .AddTransient<ContactViewModel>()
+        .BuildServiceProvider());
+```
+
+Resolve:
+
+```csharp
+var files = Ioc.Default.GetRequiredService<IFilesService>();
+```
+
+Treat this as an escape hatch only. Inside ViewModels, services, and any
+class you can pass through DI, prefer constructor injection.
+
+---
+
+## Common mistakes
+
+1. **Resolving children from inside a ViewModel constructor via `Ioc`.**
+   Hides the dependency. Inject the child VM (or a factory) through the
+   constructor instead.
+2. **Registering everything as singleton.** A "per-document" ViewModel
+   registered as singleton becomes shared state across all documents — a
+   subtle data-corruption bug. Use `AddTransient` for per-instance VMs.
+3. **Building multiple `ServiceProvider` instances.** Each
+   `BuildServiceProvider()` is a fresh container — singletons aren't
+   shared. Build once at startup, then reuse.
+4. **Capturing the `IServiceProvider` itself in long-lived objects.**
+   Indicates a service-locator pattern. Inject the specific dependencies
+   you need.
+5. **Forgetting to wire scope validation in development.** Use
+   `Host.CreateDefaultBuilder()` (which sets `ValidateScopes` and
+   `ValidateOnBuild` in development) so registration mistakes fail at
+   startup, not at first use.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/mvvm-toolkit-messenger/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mvvm-toolkit-messenger/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mvvm-toolkit-messenger/SKILL.md
+- **SHA256_FINGERPRINT**: `0a43424adb27fa508943f742897fbd09113f1d154eb07c997e66e07cbba6dec0`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.976338+00:00
+---
+
+**description**: CommunityToolkit.Mvvm Messenger pub/sub for decoupled communication between ViewModels (or any objects). Covers WeakReferenceMessenger vs StrongReferenceMessenger, IRecipient<TMessage>, RequestMessage<T> / AsyncRequestMessage<T> / CollectionRequestMessage<T>, ValueChangedMessage<T>, channels (tokens), and the ObservableRecipient activation lifecycle. Use across WPF, WinUI 3, .NET MAUI, Uno, and Avalonia.
+
+# CommunityToolkit.Mvvm Messenger
+
+Pub/sub messaging for ViewModels (or any objects) without forcing a shared
+reference graph. Part of `CommunityToolkit.Mvvm` 8.x.
+
+> **TL;DR.** Default to `WeakReferenceMessenger.Default`. Register handlers
+> with the `(recipient, message)` lambda and the `static` modifier so you
+> never capture `this`. Inherit from `ObservableRecipient` and toggle
+> `IsActive` at activation/deactivation to get automatic register/unregister.
+
+---
+
+## When to use this skill
+
+- Two or more ViewModels need to react to an event (login, theme change,
+  save, navigation) without holding references to each other
+- A ViewModel needs to ask another VM for a value (request/reply)
+- You're scoping events to a sub-system or window with channel tokens
+- Diagnosing "my handler never fires" or weak-reference recipient lifetime
+  problems
+
+For source generators, base classes, and commands see the **`mvvm-toolkit`**
+skill. For DI wiring (registering an `IMessenger` instance), see
+**`mvvm-toolkit-di`**.
+
+---
+
+## Choose an implementation
+
+| Type | When |
+|------|------|
+| `WeakReferenceMessenger.Default` | **Default.** Recipients held weakly — eligible for GC even while registered. Internal trimming runs during full GCs; no manual `Cleanup()` needed. |
+| `StrongReferenceMessenger.Default` | Profiler shows the messenger is hot and allocation matters. Recipients are pinned until you `Unregister`. Forgetting unregistration leaks them. |
+| Custom `IMessenger` instance | Per-window/per-scope (e.g., one messenger per app window). Construct directly, inject via DI. |
+
+`ObservableRecipient`'s parameterless constructor uses
+`WeakReferenceMessenger.Default`. Pass a different `IMessenger` to its
+constructor to override.
+
+---
+
+## Define a message
+
+The toolkit ships base classes; any class works.
+
+```csharp
+using CommunityToolkit.Mvvm.Messaging.Messages;
+
+// Single-payload broadcast
+public sealed class LoggedInUserChangedMessage(User user)
+    : ValueChangedMessage<User>(user);
+
+// Custom shape (records are great for this)
+public sealed record ThemeChangedMessage(AppTheme NewTheme);
+
+// Empty signal
+public sealed record RefreshRequestedMessage;
+```
+
+---
+
+## Register a recipient
+
+### Lambda style (recommended)
+
+```csharp
+WeakReferenceMessenger.Default.Register<MyViewModel, ThemeChangedMessage>(
+    this,
+    static (recipient, message) => recipient.OnThemeChanged(message.NewTheme));
+```
+
+The `static` modifier prevents accidental closure allocation and keeps
+`this` out of the lambda — use the `recipient` parameter instead.
+
+### `IRecipient<TMessage>` interface style
+
+```csharp
+public sealed class MyViewModel : ObservableRecipient,
+    IRecipient<ThemeChangedMessage>,
+    IRecipient<RefreshRequestedMessage>
+{
+    public void Receive(ThemeChangedMessage message) { /* ... */ }
+    public void Receive(RefreshRequestedMessage message) { /* ... */ }
+}
+```
+
+`ObservableRecipient.OnActivated()` calls `Messenger.RegisterAll(this)`,
+which subscribes every `IRecipient<T>` interface implemented by the type.
+If you're not using `ObservableRecipient`, register manually:
+
+```csharp
+WeakReferenceMessenger.Default.RegisterAll(this);
+```
+
+---
+
+## Send a message
+
+```csharp
+WeakReferenceMessenger.Default.Send(new ThemeChangedMessage(AppTheme.Dark));
+
+// Empty payloads use the parameterless overload:
+WeakReferenceMessenger.Default.Send<RefreshRequestedMessage>();
+```
+
+---
+
+## Channels (tokens)
+
+Scope messages to a sub-system or window with a token (any equatable
+value — `int`, `string`, `Guid`):
+
+```csharp
+const int LeftPaneChannel = 1;
+
+WeakReferenceMessenger.Default.Register<MyViewModel, RefreshRequestedMessage, int>(
+    this, LeftPaneChannel,
+    static (r, _) => r.RefreshLeft());
+
+WeakReferenceMessenger.Default.Send(new RefreshRequestedMessage(), LeftPaneChannel);
+```
+
+Messages sent without a token use the default shared channel — they are
+**not** delivered to channel-scoped recipients.
+
+---
+
+## Request / reply
+
+For ask-style scenarios where a recipient provides a value back to the
+sender, use the `RequestMessage<T>` family.
+
+### Sync request
+
+```csharp
+public sealed class CurrentUserRequest : RequestMessage<User> { }
+
+WeakReferenceMessenger.Default.Register<UserService, CurrentUserRequest>(
+    this,
+    static (r, m) => m.Reply(r.CurrentUser));
+
+User user = WeakReferenceMessenger.Default.Send<CurrentUserRequest>();
+```
+
+The implicit conversion from `CurrentUserRequest` to `User` throws if no
+recipient called `Reply`. Capture the message to check first:
+
+```csharp
+var request = WeakReferenceMessenger.Default.Send<CurrentUserRequest>();
+if (request.HasReceivedResponse)
+    User user = request.Response;
+```
+
+### Async request
+
+```csharp
+public sealed class CurrentUserRequest : AsyncRequestMessage<User> { }
+
+WeakReferenceMessenger.Default.Register<UserService, CurrentUserRequest>(
+    this,
+    static (r, m) => m.Reply(r.GetCurrentUserAsync()));
+
+User user = await WeakReferenceMessenger.Default.Send<CurrentUserRequest>();
+```
+
+### Collection requests (fan-in)
+
+`CollectionRequestMessage<T>` and `AsyncCollectionRequestMessage<T>` collect
+a `Reply` from every responding recipient:
+
+```csharp
+public sealed class OpenDocumentsRequest : CollectionRequestMessage<Document> { }
+
+var docs = WeakReferenceMessenger.Default.Send<OpenDocumentsRequest>();
+foreach (Document doc in docs) { /* ... */ }
+```
+
+---
+
+## Lifecycle
+
+Even with `WeakReferenceMessenger`, unregister explicitly when a recipient
+is being torn down — it trims dead entries and improves performance:
+
+```csharp
+WeakReferenceMessenger.Default.Unregister<ThemeChangedMessage>(this);
+WeakReferenceMessenger.Default.Unregister<ThemeChangedMessage, int>(this, LeftPaneChannel);
+WeakReferenceMessenger.Default.UnregisterAll(this);
+```
+
+`ObservableRecipient.OnDeactivated()` does this automatically when
+`IsActive` flips to `false`. Set it from your activation hook:
+
+```csharp
+protected override void OnNavigatedTo(NavigationEventArgs e)
+{
+    base.OnNavigatedTo(e);
+    ViewModel.IsActive = true;
+}
+
+protected override void OnNavigatedFrom(NavigationEventArgs e)
+{
+    ViewModel.IsActive = false;
+    base.OnNavigatedFrom(e);
+}
+```
+
+---
+
+## Common pitfalls
+
+1. **Capturing `this` in the lambda.** `(r, m) => OnX(m)` implicitly
+   captures `this`; allocates a closure and confuses lifetime. Always use
+   `(r, m) => r.OnX(m)` with `static`.
+2. **Strong-ref recipients without `Unregister`.** With
+   `StrongReferenceMessenger`, recipients (and their entire object graph)
+   stay pinned forever. Either inherit from `ObservableRecipient`
+   (auto-unregisters in `OnDeactivated`) or call `UnregisterAll(this)`.
+3. **Inherited message types.** A handler registered for `BaseMessage` is
+   **not** invoked for `DerivedMessage : BaseMessage`. Register each
+   concrete type.
+4. **Wrong messenger instance.** Sending via `WeakReferenceMessenger.Default`
+   and registering via an injected per-window messenger means the message
+   never arrives. Use the same `IMessenger` everywhere (typically inject
+   it via `ObservableRecipient(messenger)`).
+5. **`OnActivated` never runs.** `ObservableRecipient` only registers
+   `IRecipient<T>` handlers when `IsActive` flips from `false` to `true`.
+6. **Cross-thread updates.** The messenger is thread-agnostic. If a
+   handler updates UI, marshal manually
+   (`DispatcherQueue.TryEnqueue` / `Dispatcher.BeginInvoke`).
+
+---
+
+## Multiple messengers (per-window scoping)
+
+```csharp
+services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default); // app-wide
+services.AddScoped<WindowScopedMessenger>();                       // per-window
+```
+
+Inject the appropriate `IMessenger` into the ViewModel constructor:
+
+```csharp
+public sealed partial class WindowViewModel(IMessenger messenger)
+    : ObservableRecipient(messenger) { }
+```
+
+This isolates broadcasts to a single window — useful for multi-window
+desktop apps (WinUI 3, WPF, MAUI desktop, Avalonia).
+
+---
+
+## References
+
+| Topic | File |
+|-------|------|
+| Full deep dive (more channel/lifecycle examples, diagnostics) | [`references/messenger-patterns.md`](references/messenger-patterns.md) |
+
+External:
+
+- Messenger docs: <https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/messenger>
+- `WeakReferenceMessenger` API: <https://learn.microsoft.com/en-us/dotnet/api/communitytoolkit.mvvm.messaging.weakreferencemessenger>
+- Source: <https://github.com/CommunityToolkit/dotnet>
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/mvvm-toolkit-messenger/references/messenger-patterns.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mvvm-toolkit-messenger/references/messenger-patterns.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mvvm-toolkit-messenger/references/messenger-patterns.md
+- **SHA256_FINGERPRINT**: `ee5ab2bbe877d3de9698160c4f2672a09b2addc1d03da5aa860ad3c9373cfbae`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.003516+00:00
+---
+
+# Messenger patterns
+
+`CommunityToolkit.Mvvm.Messaging` provides decoupled pub/sub between
+ViewModels (or any objects) without forcing a shared reference graph.
+
+## Choosing an implementation
+
+| Type | When to use |
+|------|------------|
+| `WeakReferenceMessenger.Default` | **Default.** Recipients held weakly — eligible for GC even if still registered. Internal trimming runs during full GCs. No manual `Cleanup()` required. |
+| `StrongReferenceMessenger.Default` | Use when profiling shows the messenger is hot and allocation matters. Recipients are pinned until you `Unregister`. Forgetting to unregister leaks them. |
+| Custom `IMessenger` instance | Per-window/per-scope messengers (e.g., one per app window). Construct directly and inject through DI. |
+
+`ObservableRecipient`'s parameterless constructor uses
+`WeakReferenceMessenger.Default`. Pass a different `IMessenger` to its
+constructor to override.
+
+---
+
+## Defining messages
+
+The toolkit ships a few base classes you can inherit from, but any class
+works.
+
+### Plain payload
+
+```csharp
+public sealed record ThemeChangedMessage(AppTheme NewTheme);
+```
+
+### `ValueChangedMessage<T>`
+
+```csharp
+using CommunityToolkit.Mvvm.Messaging.Messages;
+
+public sealed class LoggedInUserChangedMessage(User user)
+    : ValueChangedMessage<User>(user);
+```
+
+Access the payload via `.Value`.
+
+### Empty signal
+
+```csharp
+public sealed record RefreshRequestedMessage;
+```
+
+Useful for "reload now" or "save now" broadcasts where there is no payload.
+
+---
+
+## Registering recipients
+
+### Lambda style (recommended)
+
+```csharp
+WeakReferenceMessenger.Default.Register<MyViewModel, ThemeChangedMessage>(
+    this,
+    static (recipient, message) => recipient.OnThemeChanged(message.NewTheme));
+```
+
+The `static` modifier ensures the lambda doesn't capture `this` (or any
+local variable), keeping it allocation-free and preventing accidental strong
+references back to the recipient through closure capture.
+
+### `IRecipient<TMessage>` interface style
+
+```csharp
+public sealed class MyViewModel : ObservableRecipient,
+    IRecipient<ThemeChangedMessage>,
+    IRecipient<RefreshRequestedMessage>
+{
+    public void Receive(ThemeChangedMessage message) { /* ... */ }
+    public void Receive(RefreshRequestedMessage message) { /* ... */ }
+}
+```
+
+`ObservableRecipient.OnActivated()` calls `Messenger.RegisterAll(this)`,
+which subscribes every `IRecipient<T>` interface implemented by the type.
+
+If you're not using `ObservableRecipient`, register manually:
+
+```csharp
+WeakReferenceMessenger.Default.RegisterAll(this);
+```
+
+---
+
+## Sending messages
+
+```csharp
+WeakReferenceMessenger.Default.Send(new ThemeChangedMessage(AppTheme.Dark));
+
+// Empty payloads can use the parameterless overload:
+WeakReferenceMessenger.Default.Send<RefreshRequestedMessage>();
+```
+
+---
+
+## Channels (tokens)
+
+Send/receive over a named channel to scope messages to a sub-system. The
+token is any equatable value (commonly `int`, `string`, or `Guid`).
+
+```csharp
+const int LeftPaneChannel = 1;
+const int RightPaneChannel = 2;
+
+WeakReferenceMessenger.Default.Register<MyViewModel, RefreshRequestedMessage, int>(
+    this, LeftPaneChannel,
+    static (r, _) => r.RefreshLeft());
+
+WeakReferenceMessenger.Default.Send(new RefreshRequestedMessage(), LeftPaneChannel);
+```
+
+Messages sent without a token use the default shared channel and are
+**not** delivered to channel-scoped recipients.
+
+---
+
+## Request / reply
+
+For ask-style scenarios where a recipient should provide a value back to
+the sender, use the `RequestMessage<T>` family.
+
+### Sync request
+
+```csharp
+public sealed class CurrentUserRequest : RequestMessage<User> { }
+
+// Recipient
+WeakReferenceMessenger.Default.Register<UserService, CurrentUserRequest>(
+    this,
+    static (r, m) => m.Reply(r.CurrentUser));
+
+// Caller
+User user = WeakReferenceMessenger.Default.Send<CurrentUserRequest>();
+```
+
+The implicit conversion from `CurrentUserRequest` to `User` throws if no
+recipient called `Reply`. To check first, capture the message:
+
+```csharp
+var request = WeakReferenceMessenger.Default.Send<CurrentUserRequest>();
+if (request.HasReceivedResponse)
+{
+    User user = request.Response;
+}
+```
+
+### Async request
+
+```csharp
+public sealed class CurrentUserRequest : AsyncRequestMessage<User> { }
+
+WeakReferenceMessenger.Default.Register<UserService, CurrentUserRequest>(
+    this,
+    static (r, m) => m.Reply(r.GetCurrentUserAsync()));
+
+User user = await WeakReferenceMessenger.Default.Send<CurrentUserRequest>();
+```
+
+### Collection requests (fan-in)
+
+`CollectionRequestMessage<T>` and `AsyncCollectionRequestMessage<T>` collect
+a `Reply` from every recipient that handles the message:
+
+```csharp
+public sealed class OpenDocumentsRequest : CollectionRequestMessage<Document> { }
+
+var responses = WeakReferenceMessenger.Default.Send<OpenDocumentsRequest>();
+foreach (Document doc in responses) { /* ... */ }
+```
+
+---
+
+## Unregistering
+
+Always unregister when a recipient's lifetime ends. With
+`WeakReferenceMessenger`, this is for performance (trimming dead entries);
+with `StrongReferenceMessenger`, it's required to avoid leaks.
+
+```csharp
+WeakReferenceMessenger.Default.Unregister<ThemeChangedMessage>(this);
+WeakReferenceMessenger.Default.Unregister<ThemeChangedMessage, int>(this, LeftPaneChannel);
+WeakReferenceMessenger.Default.UnregisterAll(this);
+```
+
+`ObservableRecipient.OnDeactivated()` unregisters everything for you when
+`IsActive` flips to `false` — set `IsActive = true` in your activation flow
+(e.g., page `OnNavigatedTo`) and `IsActive = false` on tear-down.
+
+---
+
+## Lifetime pitfalls
+
+1. **Closure-captured `this`.** Avoid `(r, m) => OnX(m)` lambdas that
+   implicitly capture the enclosing `this`. Use `(r, m) => r.OnX(m)` so the
+   recipient is passed in instead.
+2. **Long-lived strong-ref recipients.** With `StrongReferenceMessenger`,
+   forgetting `UnregisterAll` keeps the recipient (and its entire object
+   graph) alive forever.
+3. **Inherited message types.** A handler registered for `BaseMessage` is
+   **not** invoked for `DerivedMessage : BaseMessage`. Register each
+   concrete type you want to handle.
+4. **Multiple `ObservableRecipient` activations.** Setting `IsActive = true`
+   twice without an intermediate deactivation throws — guard the toggle.
+5. **UI-thread marshalling.** The messenger is thread-agnostic. If a
+   handler updates UI, marshal manually
+   (`DispatcherQueue.TryEnqueue` / `Dispatcher.BeginInvoke`).
+
+---
+
+## Multiple messengers
+
+A common architecture is one messenger per window or per scope:
+
+```csharp
+services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);  // app-wide
+services.AddScoped<WindowScopedMessenger>();                        // per-window
+```
+
+Inject the appropriate `IMessenger` into the ViewModel constructor:
+
+```csharp
+public sealed partial class WindowViewModel(IMessenger messenger)
+    : ObservableRecipient(messenger) { /* ... */ }
+```
+
+This isolates broadcasts to a single window — useful for multi-window
+desktop apps (WinUI 3, WPF, MAUI desktop, Avalonia).
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/mvvm-toolkit/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mvvm-toolkit/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mvvm-toolkit/SKILL.md
+- **SHA256_FINGERPRINT**: `486ed1cf9d0bba222942a4836d82efd9a43f31ba08a6d0655f5d856c0419c29d`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.073355+00:00
+---
+
+**description**: CommunityToolkit.Mvvm (the MVVM Toolkit) core: source generators ([ObservableProperty], [RelayCommand], [NotifyPropertyChangedFor], [NotifyCanExecuteChangedFor], [NotifyDataErrorInfo]), base classes (ObservableObject / ObservableValidator / ObservableRecipient), commands (RelayCommand / AsyncRelayCommand), and validation. Companion skills: mvvm-toolkit-messenger for pub/sub, mvvm-toolkit-di for Microsoft.Extensions.DependencyInjection wiring. Works across WPF, WinUI 3, MAUI, Uno, and Avalonia.
+
+# CommunityToolkit.Mvvm (core)
+
+Use this skill when authoring or reviewing ViewModels, properties,
+commands, or validation in apps that use `CommunityToolkit.Mvvm` 8.x.
+
+> **Companion skills.** Load **`mvvm-toolkit-messenger`** for `IMessenger`
+> pub/sub patterns. Load **`mvvm-toolkit-di`** for
+> `Microsoft.Extensions.DependencyInjection` integration.
+
+> **Quick recap.** `[ObservableProperty]` on private fields in `partial`
+> classes; `[RelayCommand]` on instance methods; inherit from
+> `ObservableObject` (or `ObservableValidator` for input forms,
+> `ObservableRecipient` when using `IMessenger`).
+
+---
+
+## Package & setup
+
+```xml
+<ItemGroup>
+  <PackageReference Include="CommunityToolkit.Mvvm" Version="8.*" />
+</ItemGroup>
+```
+
+Targets: `netstandard2.0`, `netstandard2.1`, `net6.0`+. Works on .NET, .NET
+Framework, Mono. Source generators ship in the same NuGet — no extra
+analyzer reference required.
+
+Namespaces:
+
+```csharp
+using CommunityToolkit.Mvvm.ComponentModel;   // ObservableObject, [ObservableProperty]
+using CommunityToolkit.Mvvm.Input;             // [RelayCommand], RelayCommand, AsyncRelayCommand
+```
+
+> **Universal rule.** Every type that uses `[ObservableProperty]` or
+> `[RelayCommand]` — and every enclosing type, if nested — must be
+> declared `partial`. Without it, the generators emit
+> `MVVMTK0008` / `MVVMTK0042`.
+
+---
+
+## Source generators cheat sheet
+
+| Attribute | Applied to | Generates |
+|-----------|-----------|-----------|
+| `[ObservableProperty]` | private field | Public `INotifyPropertyChanged` property + `OnXxxChanging`/`OnXxxChanged` partial-method hooks |
+| `[NotifyPropertyChangedFor(nameof(Other))]` | observable field | Also raises `PropertyChanged` for the listed property |
+| `[NotifyCanExecuteChangedFor(nameof(MyCommand))]` | observable field | Calls `MyCommand.NotifyCanExecuteChanged()` on change |
+| `[NotifyDataErrorInfo]` | observable field on `ObservableValidator` | Calls `ValidateProperty(value)` from the setter |
+| `[NotifyPropertyChangedRecipients]` | observable field on `ObservableRecipient` | `Broadcast(old, new)` after the change |
+| `[RelayCommand]` | instance method | Lazy `RelayCommand` / `AsyncRelayCommand` exposed as `IRelayCommand` / `IAsyncRelayCommand` |
+| `[RelayCommand(CanExecute = nameof(CanX))]` | instance method | Wires `CanExecute` to a method or property |
+| `[RelayCommand(IncludeCancelCommand = true)]` | async method with `CancellationToken` | Also generates `XxxCancelCommand` |
+| `[RelayCommand(AllowConcurrentExecutions = true)]` | async method | Allows queued/parallel invocations (default disables while running) |
+| `[RelayCommand(FlowExceptionsToTaskScheduler = true)]` | async method | Surfaces exceptions via `ExecutionTask` instead of awaiting and rethrowing |
+| `[property: SomeAttr]` | observable field or `[RelayCommand]` method | Forwards `SomeAttr` onto the generated property (e.g., `[JsonIgnore]`) |
+
+**Naming.** Field `name` / `_name` / `m_name` → `Name`. Method `LoadAsync` →
+`LoadCommand` (the `Async` suffix is stripped; a leading `On` is also
+stripped).
+
+See [`references/source-generators.md`](references/source-generators.md) for
+the full attribute reference with generated-code samples.
+
+---
+
+## ViewModel patterns
+
+### Simple observable property
+
+```csharp
+public partial class ContactViewModel : ObservableObject
+{
+    [ObservableProperty]
+    private string? name;
+}
+```
+
+### Hooks: `OnXxxChanging` / `OnXxxChanged`
+
+```csharp
+[ObservableProperty]
+private string? name;
+
+partial void OnNameChanged(string? value) =>
+    Logger.LogInformation("Name changed to {Name}", value);
+```
+
+Both single-arg `(value)` and two-arg `(oldValue, newValue)` overloads
+are available. Implement only the ones you need; unimplemented hooks are
+elided by the compiler (zero runtime cost).
+
+### Dependent properties + dependent commands
+
+```csharp
+[ObservableProperty]
+[NotifyPropertyChangedFor(nameof(FullName))]
+[NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+private string? firstName;
+
+[ObservableProperty]
+[NotifyPropertyChangedFor(nameof(FullName))]
+[NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+private string? lastName;
+
+public string FullName => $"{FirstName} {LastName}".Trim();
+```
+
+### Wrapping a non-observable model
+
+```csharp
+public sealed class ObservableUser(User user) : ObservableObject
+{
+    public string Name
+    {
+        get => user.Name;
+        set => SetProperty(user.Name, value, user, (u, n) => u.Name = n);
+    }
+}
+```
+
+Pass a static lambda (no captured state) to keep the call allocation-free.
+
+---
+
+## Commands
+
+```csharp
+[RelayCommand]
+private void Refresh() => Items.Reset();
+
+[RelayCommand]
+private async Task LoadAsync()
+{
+    foreach (var item in await service.GetItemsAsync())
+        Items.Add(item);
+}
+
+[RelayCommand(IncludeCancelCommand = true)]
+private async Task DownloadAsync(CancellationToken token)
+{
+    await using var stream = await http.GetStreamAsync(url, token);
+    // ...
+}
+
+[RelayCommand(CanExecute = nameof(CanSave))]
+private Task SaveAsync() => repo.SaveAsync(Name!);
+
+private bool CanSave() => !string.IsNullOrWhiteSpace(Name);
+```
+
+Reach for manual `RelayCommand` / `AsyncRelayCommand` constructors only
+when you must own the command's lifetime explicitly or compose it from
+non-trivial sources. The attribute style covers ~95% of cases.
+
+See [`references/relaycommand-cookbook.md`](references/relaycommand-cookbook.md)
+for sync / async / cancellable / concurrency / error-surfacing recipes.
+
+---
+
+## Base class selection
+
+| Base class | Use when |
+|------------|---------|
+| `ObservableObject` | Default. `INotifyPropertyChanged` + `INotifyPropertyChanging` + `SetProperty` overloads + `SetPropertyAndNotifyOnCompletion` for `Task` properties |
+| `ObservableValidator` | The VM needs `INotifyDataErrorInfo` (forms, settings input) |
+| `ObservableRecipient` | The VM sends or receives `IMessenger` messages — see the **`mvvm-toolkit-messenger`** skill |
+
+C# is single-inheritance: `ObservableValidator` and `ObservableRecipient`
+both extend `ObservableObject`, so combining them requires composition
+(e.g., inject `IMessenger` into an `ObservableValidator`).
+
+---
+
+## Validation
+
+```csharp
+using System.ComponentModel.DataAnnotations;
+
+public sealed partial class RegistrationViewModel : ObservableValidator
+{
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [Required, MinLength(2), MaxLength(100)]
+    private string? name;
+
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [Required, EmailAddress]
+    private string? email;
+
+    [RelayCommand]
+    private void Submit()
+    {
+        ValidateAllProperties();
+        if (HasErrors) return;
+        // submit...
+    }
+}
+```
+
+Other entry points: `TrySetProperty`, `ValidateProperty(value, name)`,
+`ClearAllErrors()`, `GetErrors(propertyName)`. Custom rules support
+`[CustomValidation]` methods and custom `ValidationAttribute` subclasses.
+
+See [`references/validation.md`](references/validation.md) for the full
+validator surface area.
+
+---
+
+## Top pitfalls
+
+1. **Forgetting `partial`.** Class (and every enclosing type) must be
+   `partial`. Compile error `MVVMTK0008` / `MVVMTK0042`.
+2. **PascalCase field name.** `[ObservableProperty] private string Name;`
+   collides with the generated property. Use `name`, `_name`, or `m_name`.
+3. **`async void` on `[RelayCommand]`.** The generator only wraps
+   `Task`-returning methods as `IAsyncRelayCommand`. `async void` becomes
+   a sync `RelayCommand` and exceptions are unobserved. Always return
+   `Task`.
+4. **Forgetting `[NotifyCanExecuteChangedFor]`.** The Save button stays
+   disabled even though `CanSave()` would now return `true`.
+5. **Mutating the same reference held by an `[ObservableProperty]`
+   field.** `EqualityComparer<T>.Default` returns `true`, no notification
+   fires. Replace the instance instead of mutating it.
+
+For the full diagnostic table (`MVVMTK0xxx`) and more pitfalls, see
+[`references/troubleshooting.md`](references/troubleshooting.md).
+
+---
+
+## End-to-end mini walkthrough
+
+A two-pane Notes app demonstrating generators + commands +
+`[NotifyCanExecuteChangedFor]`:
+
+```csharp
+public sealed partial class NoteViewModel(INotesService notes,
+    IMessenger messenger) : ObservableRecipient(messenger)
+{
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
+    private string? filename;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    private string? text;
+
+    [RelayCommand(CanExecute = nameof(CanSave))]
+    private Task SaveAsync()
+    {
+        Messenger.Send(new NoteSavedMessage(Filename!));
+        return notes.SaveAsync(Filename!, Text!);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanDelete))]
+    private Task DeleteAsync() => notes.DeleteAsync(Filename!);
+
+    private bool CanSave() =>
+        !string.IsNullOrWhiteSpace(Filename) && !string.IsNullOrEmpty(Text);
+    private bool CanDelete() => !string.IsNullOrWhiteSpace(Filename);
+}
+```
+
+For the full sample (DI wiring, View code-behind, XAML, unit tests), see
+[`references/end-to-end-walkthrough.md`](references/end-to-end-walkthrough.md).
+
+---
+
+## References & companion skills
+
+| Topic | Where |
+|-------|-------|
+| Source generator attribute reference | [`references/source-generators.md`](references/source-generators.md) |
+| RelayCommand recipes | [`references/relaycommand-cookbook.md`](references/relaycommand-cookbook.md) |
+| Validation deep dive | [`references/validation.md`](references/validation.md) |
+| Full Notes-app walkthrough | [`references/end-to-end-walkthrough.md`](references/end-to-end-walkthrough.md) |
+| `MVVMTK0xxx` diagnostics & pitfalls | [`references/troubleshooting.md`](references/troubleshooting.md) |
+| **Messenger pub/sub** | Companion skill: **`mvvm-toolkit-messenger`** |
+| **`Microsoft.Extensions.DependencyInjection` wiring** | Companion skill: **`mvvm-toolkit-di`** |
+
+External sources:
+
+- Toolkit overview: <https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/>
+- WinUI MVVM Toolkit tutorial: <https://learn.microsoft.com/en-us/windows/apps/tutorials/winui-mvvm-toolkit/intro>
+- Source: <https://github.com/CommunityToolkit/dotnet>
+- Samples: <https://github.com/CommunityToolkit/MVVM-Samples>
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/mvvm-toolkit/references/end-to-end-walkthrough.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mvvm-toolkit/references/end-to-end-walkthrough.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mvvm-toolkit/references/end-to-end-walkthrough.md
+- **SHA256_FINGERPRINT**: `9e0dc62526d5d914bd821f73f6fbf73cfa236c0bfaf324def563df702b9bf5a6`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.236073+00:00
+---
+
+# End-to-end walkthrough: WinUI 3 Notes app
+
+A minimal Notes app demonstrating the full MVVM Toolkit story:
+`ObservableObject`/`ObservableRecipient`, `[ObservableProperty]`,
+`[RelayCommand]`, `[NotifyCanExecuteChangedFor]`, `WeakReferenceMessenger`,
+and `Microsoft.Extensions.DependencyInjection`.
+
+This walkthrough mirrors the official tutorial at
+<https://learn.microsoft.com/en-us/windows/apps/tutorials/winui-mvvm-toolkit/intro>.
+
+> The same pattern works on WPF, MAUI, Uno, and Avalonia — only the
+> XAML, navigation, and `App` bootstrap differ.
+
+---
+
+## Project layout
+
+```
+MyApp/                  ← WinUI 3 app project
+  App.xaml.cs
+  Views/
+    AllNotesPage.xaml
+    NotePage.xaml
+MyApp.Shared/           ← .NET class library — ViewModels + services
+  ViewModels/
+    AllNotesViewModel.cs
+    NoteViewModel.cs
+  Services/
+    INotesService.cs
+    FileSystemNotesService.cs
+  Messages/
+    NoteSavedMessage.cs
+    NoteDeletedMessage.cs
+MyApp.Tests/            ← xUnit / MSTest project — VM unit tests
+```
+
+Putting ViewModels in a separate library is the recommended pattern: the
+library has no UI dependencies, so VMs are unit-testable in isolation.
+
+---
+
+## 1. The model
+
+Plain POCO — no toolkit dependencies.
+
+```csharp
+public sealed record NoteSummary(string Filename, string Preview, DateTime LastModified);
+```
+
+---
+
+## 2. The service
+
+```csharp
+public interface INotesService
+{
+    Task<IReadOnlyList<NoteSummary>> GetAllAsync();
+    Task<string> LoadAsync(string filename);
+    Task SaveAsync(string filename, string text);
+    Task DeleteAsync(string filename);
+}
+
+public sealed class FileSystemNotesService(string rootFolder) : INotesService
+{
+    public async Task<IReadOnlyList<NoteSummary>> GetAllAsync()
+    {
+        var files = Directory.GetFiles(rootFolder, "*.txt");
+        var summaries = new List<NoteSummary>(files.Length);
+        foreach (var f in files)
+        {
+            var text = await File.ReadAllTextAsync(f);
+            summaries.Add(new NoteSummary(
+                Path.GetFileName(f),
+                text.Length > 60 ? text[..60] : text,
+                File.GetLastWriteTime(f)));
+        }
+        return summaries;
+    }
+
+    public Task<string> LoadAsync(string filename) =>
+        File.ReadAllTextAsync(Path.Combine(rootFolder, filename));
+
+    public Task SaveAsync(string filename, string text) =>
+        File.WriteAllTextAsync(Path.Combine(rootFolder, filename), text);
+
+    public Task DeleteAsync(string filename)
+    {
+        File.Delete(Path.Combine(rootFolder, filename));
+        return Task.CompletedTask;
+    }
+}
+```
+
+---
+
+## 3. The messages
+
+```csharp
+public sealed record NoteSavedMessage(string Filename);
+public sealed record NoteDeletedMessage(string Filename);
+```
+
+---
+
+## 4. The list view model
+
+```csharp
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
+
+public sealed partial class AllNotesViewModel : ObservableRecipient,
+    IRecipient<NoteSavedMessage>,
+    IRecipient<NoteDeletedMessage>
+{
+    private readonly INotesService notes;
+
+    public AllNotesViewModel(INotesService notes, IMessenger messenger)
+        : base(messenger)
+    {
+        this.notes = notes;
+        IsActive = true;   // start listening for messages
+    }
+
+    public ObservableCollection<NoteSummary> Notes { get; } = new();
+
+    [RelayCommand]
+    private async Task LoadAsync()
+    {
+        Notes.Clear();
+        foreach (var n in await notes.GetAllAsync())
+            Notes.Add(n);
+    }
+
+    public void Receive(NoteSavedMessage message) => _ = LoadAsync();
+    public void Receive(NoteDeletedMessage message) => _ = LoadAsync();
+}
+```
+
+`ObservableRecipient`'s `OnActivated` (called when `IsActive` becomes
+`true`) wires up the `IRecipient<T>` handlers automatically.
+
+---
+
+## 5. The editor view model
+
+```csharp
+public sealed partial class NoteViewModel : ObservableRecipient
+{
+    private readonly INotesService notes;
+
+    public NoteViewModel(INotesService notes, IMessenger messenger)
+        : base(messenger)
+    {
+        this.notes = notes;
+    }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
+    private string? filename;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    private string? text;
+
+    [RelayCommand]
+    private async Task LoadAsync(string filename)
+    {
+        Filename = filename;
+        Text = await notes.LoadAsync(filename);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSave))]
+    private async Task SaveAsync()
+    {
+        await notes.SaveAsync(Filename!, Text!);
+        Messenger.Send(new NoteSavedMessage(Filename!));
+    }
+
+    [RelayCommand(CanExecute = nameof(CanDelete))]
+    private async Task DeleteAsync()
+    {
+        await notes.DeleteAsync(Filename!);
+        Messenger.Send(new NoteDeletedMessage(Filename!));
+        Filename = null;
+        Text = null;
+    }
+
+    private bool CanSave() =>
+        !string.IsNullOrWhiteSpace(Filename) && !string.IsNullOrEmpty(Text);
+
+    private bool CanDelete() => !string.IsNullOrWhiteSpace(Filename);
+}
+```
+
+---
+
+## 6. The composition root (`App.xaml.cs`)
+
+```csharp
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using CommunityToolkit.Mvvm.Messaging;
+
+public partial class App : Application
+{
+    public IHost Host { get; }
+
+    public App()
+    {
+        InitializeComponent();
+
+        var notesRoot = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "MyApp", "notes");
+        Directory.CreateDirectory(notesRoot);
+
+        Host = Microsoft.Extensions.Hosting.Host
+            .CreateDefaultBuilder()
+            .ConfigureServices((_, services) =>
+            {
+                services.AddSingleton<INotesService>(_ => new FileSystemNotesService(notesRoot));
+                services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
+
+                services.AddSingleton<AllNotesViewModel>();
+                services.AddTransient<NoteViewModel>();
+            })
+            .Build();
+    }
+
+    public static T GetService<T>() where T : class =>
+        ((App)Current).Host.Services.GetRequiredService<T>();
+}
+```
+
+---
+
+## 7. Wire up the views
+
+`AllNotesPage.xaml.cs`:
+
+```csharp
+public sealed partial class AllNotesPage : Page
+{
+    public AllNotesViewModel ViewModel { get; } = App.GetService<AllNotesViewModel>();
+
+    public AllNotesPage()
+    {
+        InitializeComponent();
+    }
+
+    protected override async void OnNavigatedTo(NavigationEventArgs e)
+    {
+        base.OnNavigatedTo(e);
+        await ViewModel.LoadCommand.ExecuteAsync(null);
+    }
+}
+```
+
+`AllNotesPage.xaml`:
+
+```xml
+<Page x:Class="MyApp.Views.AllNotesPage"
+      xmlns:vm="using:MyApp.Shared.ViewModels">
+    <Grid RowDefinitions="Auto,*">
+        <CommandBar>
+            <AppBarButton Icon="Add" Label="New" Click="OnNewClicked"/>
+            <AppBarButton Icon="Refresh" Label="Refresh"
+                          Command="{x:Bind ViewModel.LoadCommand}"/>
+        </CommandBar>
+        <ListView Grid.Row="1"
+                  ItemsSource="{x:Bind ViewModel.Notes}"
+                  ItemClick="OnNoteClicked"
+                  IsItemClickEnabled="True">
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="vm:NoteSummary">
+                    <StackPanel>
+                        <TextBlock Text="{x:Bind Filename}" FontWeight="SemiBold"/>
+                        <TextBlock Text="{x:Bind Preview}"
+                                   TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+    </Grid>
+</Page>
+```
+
+`NotePage.xaml.cs`:
+
+```csharp
+public sealed partial class NotePage : Page
+{
+    public NoteViewModel ViewModel { get; } = App.GetService<NoteViewModel>();
+
+    public NotePage()
+    {
+        InitializeComponent();
+    }
+
+    protected override async void OnNavigatedTo(NavigationEventArgs e)
+    {
+        base.OnNavigatedTo(e);
+        if (e.Parameter is string filename)
+            await ViewModel.LoadCommand.ExecuteAsync(filename);
+        ViewModel.IsActive = true;
+    }
+
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        ViewModel.IsActive = false;
+        base.OnNavigatedFrom(e);
+    }
+}
+```
+
+`NotePage.xaml`:
+
+```xml
+<Page x:Class="MyApp.Views.NotePage">
+    <Grid RowDefinitions="Auto,*,Auto">
+        <TextBox Header="Filename" Text="{x:Bind ViewModel.Filename, Mode=TwoWay}"/>
+        <TextBox Grid.Row="1"
+                 AcceptsReturn="True" TextWrapping="Wrap"
+                 Text="{x:Bind ViewModel.Text, Mode=TwoWay}"/>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
+            <Button Content="Save"  Command="{x:Bind ViewModel.SaveCommand}"/>
+            <Button Content="Delete" Command="{x:Bind ViewModel.DeleteCommand}"/>
+        </StackPanel>
+    </Grid>
+</Page>
+```
+
+---
+
+## 8. A representative unit test
+
+```csharp
+using CommunityToolkit.Mvvm.Messaging;
+
+public sealed class NoteViewModelTests
+{
+    private sealed class FakeNotesService : INotesService
+    {
+        public List<(string filename, string text)> Saved { get; } = new();
+        public Task<IReadOnlyList<NoteSummary>> GetAllAsync() => Task.FromResult<IReadOnlyList<NoteSummary>>(Array.Empty<NoteSummary>());
+        public Task<string> LoadAsync(string filename) => Task.FromResult(string.Empty);
+        public Task SaveAsync(string filename, string text)
+        {
+            Saved.Add((filename, text));
+            return Task.CompletedTask;
+        }
+        public Task DeleteAsync(string filename) => Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task SaveCommand_persists_and_broadcasts()
+    {
+        var notes = new FakeNotesService();
+        var messenger = new WeakReferenceMessenger();
+        string? receivedFilename = null;
+        messenger.Register<NoteSavedMessage>(new object(), (_, m) => receivedFilename = m.Filename);
+
+        var vm = new NoteViewModel(notes, messenger)
+        {
+            Filename = "hello.txt",
+            Text = "world"
+        };
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        Assert.Single(notes.Saved);
+        Assert.Equal("hello.txt", notes.Saved[0].filename);
+        Assert.Equal("world", notes.Saved[0].text);
+        Assert.Equal("hello.txt", receivedFilename);
+    }
+}
+```
+
+---
+
+## What to internalize from this sample
+
+1. **VMs go in a UI-free class library.** The toolkit's only dependency
+   is `netstandard2.0+`, so VMs are testable without a UI host.
+2. **Constructor injection everywhere.** The composition root knows how
+   to build everything; ViewModels and services receive their
+   dependencies via parameters.
+3. **`IMessenger` is the cross-VM glue.** `WeakReferenceMessenger.Default`
+   is the right default. The list VM listens via `IRecipient<T>`; the
+   editor VM publishes via `Messenger.Send`.
+4. **`[NotifyCanExecuteChangedFor]` keeps Save/Delete buttons in sync**
+   with text input — no manual wiring needed.
+5. **`ObservableRecipient.IsActive`** controls subscription lifetime —
+   set it from `OnNavigatedTo` / `OnNavigatedFrom` (or an equivalent
+   activation hook in your framework).
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/mvvm-toolkit/references/relaycommand-cookbook.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mvvm-toolkit/references/relaycommand-cookbook.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mvvm-toolkit/references/relaycommand-cookbook.md
+- **SHA256_FINGERPRINT**: `4e4852f8d8a078c897f42ffd16e0a287a810348bba2ea0998fd951ad831416ec`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.144232+00:00
+---
+
+# RelayCommand cookbook
+
+Recipes for `RelayCommand` / `AsyncRelayCommand` and the `[RelayCommand]`
+generator. Defaults to the generator-attribute style; manual constructor
+patterns are listed at the bottom for advanced cases.
+
+---
+
+## Sync command
+
+```csharp
+[RelayCommand]
+private void IncrementCounter() => Counter++;
+```
+
+```xml
+<Button Command="{x:Bind ViewModel.IncrementCounterCommand}" Content="+1"/>
+```
+
+## Sync command with parameter
+
+```csharp
+[RelayCommand]
+private void RemoveItem(Item item) => Items.Remove(item);
+```
+
+```xml
+<Button Command="{x:Bind ViewModel.RemoveItemCommand}"
+        CommandParameter="{x:Bind Item}" Content="Remove"/>
+```
+
+The generator picks `IRelayCommand<Item>` based on the parameter type.
+
+## Sync command with `CanExecute`
+
+```csharp
+[ObservableProperty]
+[NotifyCanExecuteChangedFor(nameof(SubmitCommand))]
+private string? text;
+
+[RelayCommand(CanExecute = nameof(CanSubmit))]
+private void Submit() => service.Submit(Text!);
+
+private bool CanSubmit() => !string.IsNullOrWhiteSpace(Text);
+```
+
+`[NotifyCanExecuteChangedFor]` raises `CanExecuteChanged` automatically
+whenever `Text` changes — without it, the button stays disabled even after
+the user types.
+
+---
+
+## Async command
+
+```csharp
+[RelayCommand]
+private async Task LoadAsync()
+{
+    Items.Clear();
+    foreach (var item in await service.GetItemsAsync())
+        Items.Add(item);
+}
+```
+
+Bind the UI to `LoadCommand.IsRunning` to show a spinner:
+
+```xml
+<ProgressRing IsActive="{x:Bind ViewModel.LoadCommand.IsRunning, Mode=OneWay}"/>
+```
+
+## Async command with cancellation
+
+```csharp
+[RelayCommand(IncludeCancelCommand = true)]
+private async Task DownloadAsync(CancellationToken token)
+{
+    try
+    {
+        await using var stream = await http.GetStreamAsync(url, token);
+        // ...
+    }
+    catch (OperationCanceledException)
+    {
+        // Expected — user cancelled.
+    }
+}
+```
+
+```xml
+<Button Command="{x:Bind ViewModel.DownloadCommand}" Content="Download"/>
+<Button Command="{x:Bind ViewModel.DownloadCancelCommand}" Content="Cancel"/>
+```
+
+`DownloadCancelCommand.CanExecute` is automatically wired to
+`DownloadCommand.IsRunning`.
+
+## Async command with concurrency
+
+```csharp
+[RelayCommand(AllowConcurrentExecutions = true)]
+private async Task PingAsync(string host)
+{
+    await pingService.PingAsync(host);
+}
+```
+
+Default (`AllowConcurrentExecutions = false`) reports the command as
+disabled while a previous execution is pending. Set to `true` for
+fire-and-forget patterns where overlapping invocations are safe.
+
+## Async command that surfaces errors to UI
+
+```csharp
+[RelayCommand(FlowExceptionsToTaskScheduler = true)]
+private async Task SyncAsync(CancellationToken token)
+{
+    await syncService.SyncAsync(token);
+}
+```
+
+```xml
+<TextBlock Text="{x:Bind ViewModel.SyncCommand.ExecutionTask.Exception, Mode=OneWay}"/>
+```
+
+Without `FlowExceptionsToTaskScheduler = true`, an uncaught exception in
+`SyncAsync` will crash the app (mirroring sync commands). With it, the
+exception is surfaced through `ExecutionTask` and bubbles to
+`TaskScheduler.UnobservedTaskException`.
+
+## Showing async command status
+
+```xml
+<StackPanel>
+    <ProgressRing IsActive="{x:Bind ViewModel.SyncCommand.IsRunning, Mode=OneWay}"/>
+    <TextBlock Text="{x:Bind ViewModel.SyncCommand.ExecutionTask.Status, Mode=OneWay}"/>
+</StackPanel>
+```
+
+Useful properties on `IAsyncRelayCommand`:
+
+| Property | Type | Purpose |
+|----------|------|---------|
+| `ExecutionTask` | `Task?` | The currently running (or last completed) task |
+| `IsRunning` | `bool` | `true` while a task is in flight |
+| `CanBeCanceled` | `bool` | `true` if the wrapped method takes a `CancellationToken` |
+| `IsCancellationRequested` | `bool` | `true` after `Cancel()` was called for the in-flight task |
+
+Methods:
+
+| Method | Purpose |
+|--------|---------|
+| `Cancel()` | Signals the active `CancellationToken` |
+| `NotifyCanExecuteChanged()` | Re-evaluates `CanExecute` and raises `CanExecuteChanged` |
+
+---
+
+## Forwarding attributes to the generated command property
+
+```csharp
+[RelayCommand]
+[property: JsonIgnore]
+[property: Description("Saves the current document")]
+private Task SaveAsync() => repo.SaveAsync(Text!);
+```
+
+The generator emits `SaveCommand` with `[JsonIgnore]` and `[Description]`
+applied — useful when the VM is serialized.
+
+---
+
+## Manual `RelayCommand` / `AsyncRelayCommand`
+
+Reach for the manual constructors when you need:
+
+- A command composed from multiple methods or dynamically rebuilt
+- A `CanExecute` predicate built from external observables
+- An ICommand instance held in a field (rare; the generator's lazy property
+  is enough for almost every case)
+
+```csharp
+public sealed class CounterViewModel : ObservableObject
+{
+    public CounterViewModel()
+    {
+        IncrementCommand = new RelayCommand(() => Counter++);
+        DecrementCommand = new RelayCommand(() => Counter--, () => Counter > 0);
+    }
+
+    [ObservableProperty]
+    private int counter;
+
+    public IRelayCommand IncrementCommand { get; }
+    public IRelayCommand DecrementCommand { get; }
+}
+```
+
+```csharp
+public sealed class DownloadViewModel : ObservableObject
+{
+    public DownloadViewModel()
+    {
+        DownloadCommand = new AsyncRelayCommand(DownloadAsync, () => CanDownload);
+    }
+
+    [ObservableProperty]
+    private bool canDownload = true;
+
+    public IAsyncRelayCommand DownloadCommand { get; }
+
+    private async Task DownloadAsync()
+    {
+        CanDownload = false;
+        try { await http.DownloadAsync(); }
+        finally { CanDownload = true; }
+    }
+}
+```
+
+Trigger `CanExecute` re-evaluation manually with
+`SomeCommand.NotifyCanExecuteChanged()`.
+
+---
+
+## `Task.WhenAll` from a single command
+
+```csharp
+[RelayCommand]
+private async Task SyncAllAsync(CancellationToken token)
+{
+    var tasks = providers.Select(p => p.SyncAsync(token));
+    await Task.WhenAll(tasks);
+}
+```
+
+If you want individual progress tracking per provider, expose one command
+per provider instead.
+
+---
+
+## Common mistakes
+
+1. **`async void` instead of `async Task`.** The generator only wraps
+   `Task`-returning methods as `IAsyncRelayCommand`. `async void` becomes a
+   sync `RelayCommand` and exceptions are unobserved.
+2. **Forgetting `[NotifyCanExecuteChangedFor]`.** The button stays disabled
+   even though `CanX()` would now return `true`.
+3. **Calling `Cancel()` on a non-cancellable command.** Only commands whose
+   wrapped method accepts a `CancellationToken` honor `Cancel()`.
+4. **Catching `OperationCanceledException` and rethrowing as a different
+   type.** Loses cancellation semantics; `ExecutionTask.IsCanceled` will be
+   `false`. Let `OperationCanceledException` propagate (or return).
+5. **Awaiting `IAsyncRelayCommand.ExecuteAsync()` from inside another
+   `[RelayCommand]`.** Prefer calling the underlying method directly to
+   avoid double-wrapping the cancellation/concurrency semantics.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/mvvm-toolkit/references/source-generators.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mvvm-toolkit/references/source-generators.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mvvm-toolkit/references/source-generators.md
+- **SHA256_FINGERPRINT**: `56e1c41d538584b5289d0248caead890f8f35281b81915fbbe479b2346ee621e`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.291031+00:00
+---
+
+# Source generators reference
+
+Complete attribute reference for `CommunityToolkit.Mvvm` 8.x source
+generators, with the code each one produces.
+
+> **Universal rule.** Every type that uses one of these attributes — and
+> every enclosing type, if nested — must be declared `partial`. The
+> generators emit a sibling partial class declaration; without `partial`,
+> the compiler reports `MVVMTK0008` / `MVVMTK0042`.
+
+---
+
+## `[ObservableProperty]`
+
+Generates an observable property from a private field.
+
+```csharp
+using CommunityToolkit.Mvvm.ComponentModel;
+
+public partial class SampleViewModel : ObservableObject
+{
+    [ObservableProperty]
+    private string? name;
+}
+```
+
+Generated (simplified):
+
+```csharp
+public string? Name
+{
+    get => name;
+    set
+    {
+        if (!EqualityComparer<string?>.Default.Equals(name, value))
+        {
+            string? oldValue = name;
+            OnNameChanging(value);
+            OnNameChanging(oldValue, value);
+            OnPropertyChanging();
+            name = value;
+            OnNameChanged(value);
+            OnNameChanged(oldValue, value);
+            OnPropertyChanged();
+        }
+    }
+}
+
+partial void OnNameChanging(string? value);
+partial void OnNameChanging(string? oldValue, string? newValue);
+partial void OnNameChanged(string? value);
+partial void OnNameChanged(string? oldValue, string? newValue);
+```
+
+### Naming
+
+- Field `name` → property `Name`
+- Field `_name` → property `Name`
+- Field `m_name` → property `Name`
+- Field `Name` (PascalCase) → **error** (collides with generated property)
+
+### Hooks
+
+Implement any subset of the partial methods. Unimplemented hooks are
+elided by the compiler — zero runtime cost.
+
+```csharp
+[ObservableProperty]
+private ChildViewModel? selectedItem;
+
+partial void OnSelectedItemChanging(ChildViewModel? oldValue, ChildViewModel? newValue)
+{
+    if (oldValue is not null) oldValue.IsSelected = false;
+    if (newValue is not null) newValue.IsSelected = true;
+}
+```
+
+The hook methods are `partial` with no body declaration — you cannot add
+an explicit accessibility (no `public`/`private`).
+
+---
+
+## `[NotifyPropertyChangedFor(nameof(Other))]`
+
+Raises `PropertyChanged` for additional properties when this field changes.
+Stack multiple attributes for multiple targets.
+
+```csharp
+[ObservableProperty]
+[NotifyPropertyChangedFor(nameof(FullName))]
+[NotifyPropertyChangedFor(nameof(Initials))]
+private string? firstName;
+```
+
+Use it for derived/computed properties:
+
+```csharp
+public string FullName => $"{FirstName} {LastName}";
+public string Initials => $"{FirstName?[0]}{LastName?[0]}";
+```
+
+---
+
+## `[NotifyCanExecuteChangedFor(nameof(MyCommand))]`
+
+Calls `MyCommand.NotifyCanExecuteChanged()` when this field changes. The
+target must be an `IRelayCommand` (or `IAsyncRelayCommand`) property.
+
+```csharp
+[ObservableProperty]
+[NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+[NotifyCanExecuteChangedFor(nameof(SubmitCommand))]
+private string? name;
+
+[RelayCommand(CanExecute = nameof(CanSave))]
+private Task SaveAsync() => repo.SaveAsync(Name!);
+
+private bool CanSave() => !string.IsNullOrWhiteSpace(Name);
+```
+
+> **`MVVMTK0016`** is raised if the target is not an accessible
+> `IRelayCommand` property in the same type.
+
+---
+
+## `[NotifyDataErrorInfo]`
+
+Only valid in types that inherit from `ObservableValidator`. Adds a
+`ValidateProperty(value)` call inside the generated setter, so DataAnnotation
+validators run on every assignment.
+
+```csharp
+using System.ComponentModel.DataAnnotations;
+
+public partial class RegistrationViewModel : ObservableValidator
+{
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [Required, MinLength(2), MaxLength(100)]
+    private string? name;
+
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [Required, EmailAddress]
+    private string? email;
+}
+```
+
+Only attributes that derive from `ValidationAttribute` are forwarded to the
+generated property. Other attributes are ignored unless you use
+`[property: ]` (see below).
+
+---
+
+## `[NotifyPropertyChangedRecipients]`
+
+Only valid in types that inherit from `ObservableRecipient`. Adds a
+`Broadcast(oldValue, newValue)` call after a successful set, sending a
+`PropertyChangedMessage<T>` to all recipients of the active `IMessenger`.
+
+```csharp
+public partial class SelectionViewModel : ObservableRecipient
+{
+    [ObservableProperty]
+    [NotifyPropertyChangedRecipients]
+    private Item? selectedItem;
+}
+```
+
+Subscribers can listen with:
+
+```csharp
+WeakReferenceMessenger.Default.Register<SelectionViewModel, PropertyChangedMessage<Item>>(
+    this,
+    static (r, m) =>
+    {
+        if (m.PropertyName == nameof(SelectionViewModel.SelectedItem))
+            r.Handle(m.NewValue);
+    });
+```
+
+---
+
+## `[RelayCommand]`
+
+Generates a lazy `RelayCommand` / `AsyncRelayCommand` from an instance
+method. Exposes it via the `IRelayCommand` / `IAsyncRelayCommand` interface.
+
+```csharp
+[RelayCommand]
+private void Refresh() => Items.Reset();
+```
+
+```csharp
+private RelayCommand? refreshCommand;
+public IRelayCommand RefreshCommand =>
+    refreshCommand ??= new RelayCommand(Refresh);
+```
+
+### Naming
+
+- `Refresh` → `RefreshCommand`
+- `OnRefresh` → `RefreshCommand` (leading `On` stripped)
+- `LoadAsync` → `LoadCommand` (trailing `Async` stripped)
+- `OnLoadAsync` → `LoadCommand` (both stripped)
+
+### Sync with parameter
+
+```csharp
+[RelayCommand]
+private void GreetUser(User user) => Console.WriteLine($"Hello {user.Name}");
+```
+
+Generates `IRelayCommand<User> GreetUserCommand` (a typed command).
+
+### Async without cancellation
+
+```csharp
+[RelayCommand]
+private async Task GreetUserAsync()
+{
+    var user = await users.GetCurrentAsync();
+    Console.WriteLine($"Hello {user.Name}");
+}
+```
+
+Generates `IAsyncRelayCommand GreetUserCommand` backed by
+`AsyncRelayCommand`.
+
+### Async with cancellation
+
+```csharp
+[RelayCommand]
+private async Task GreetUserAsync(CancellationToken token)
+{
+    try
+    {
+        var user = await users.GetCurrentAsync(token);
+        Console.WriteLine($"Hello {user.Name}");
+    }
+    catch (OperationCanceledException) { /* expected */ }
+}
+```
+
+The toolkit propagates a `CancellationToken` to the wrapped method. Calling
+`GreetUserCommand.Cancel()` signals it.
+
+### `IncludeCancelCommand = true`
+
+Generates a paired `XxxCancelCommand` whose `CanExecute` is wired to the
+underlying async command's `IsRunning` state — bind it to a Cancel button:
+
+```csharp
+[RelayCommand(IncludeCancelCommand = true)]
+private async Task DownloadAsync(CancellationToken token) { /* ... */ }
+```
+
+```xml
+<Button Command="{x:Bind ViewModel.DownloadCommand}" Content="Download"/>
+<Button Command="{x:Bind ViewModel.DownloadCancelCommand}" Content="Cancel"/>
+```
+
+### `CanExecute = nameof(MethodOrProperty)`
+
+```csharp
+[RelayCommand(CanExecute = nameof(CanGreetUser))]
+private void GreetUser(User? user) => Console.WriteLine($"Hello {user!.Name}");
+
+private bool CanGreetUser(User? user) => user is not null;
+```
+
+The `CanExecute` member is invoked initially when the command is bound, and
+again every time the command's `NotifyCanExecuteChanged` runs (use
+`[NotifyCanExecuteChangedFor]` to wire that automatically when bound state
+changes).
+
+### `AllowConcurrentExecutions = true`
+
+Default is `false`: while an invocation is pending, the command reports
+itself as not executable. Setting `true` allows queued/parallel invocations.
+
+```csharp
+[RelayCommand(AllowConcurrentExecutions = true)]
+private async Task PingAsync() { /* fire-and-keep-going */ }
+```
+
+When the wrapped method takes a `CancellationToken` and concurrent execution
+is **not** allowed, requesting a new execution while one is pending cancels
+the prior token first.
+
+### `FlowExceptionsToTaskScheduler = true`
+
+Default is await-and-rethrow (exceptions crash the app, mirroring sync
+commands). Setting `true` routes exceptions through `ExecutionTask` and
+`TaskScheduler.UnobservedTaskException` instead — useful when the UI binds
+to `ExecutionTask.Status` to render error states.
+
+```csharp
+[RelayCommand(FlowExceptionsToTaskScheduler = true)]
+private async Task LoadAsync(CancellationToken token) { /* ... */ }
+```
+
+---
+
+## `[property: SomeAttribute(...)]`
+
+Forwards an attribute onto the generated property (for either
+`[ObservableProperty]` fields or `[RelayCommand]` methods).
+
+```csharp
+[ObservableProperty]
+[property: JsonRequired]
+[property: JsonPropertyName("name")]
+private string? username;
+
+[RelayCommand]
+[property: JsonIgnore]
+private void GreetUser(User user) { /* ... */ }
+```
+
+Use this for serialization attributes (`[JsonIgnore]`,
+`[JsonPropertyName]`, `[XmlElement]`), data attributes (`[Display(Name=...)]`),
+or any other attribute that needs to live on the property/command instead of
+on the field/method.
+
+---
+
+## `[INotifyPropertyChanged]` (class-level)
+
+Use only when you can't inherit from `ObservableObject` (e.g., the type
+already inherits from a different base). Generates the
+`INotifyPropertyChanged` plumbing on the type itself.
+
+```csharp
+using CommunityToolkit.Mvvm.ComponentModel;
+
+[INotifyPropertyChanged]
+public partial class MyControl : UserControl
+{
+    [ObservableProperty]
+    private string? caption;
+}
+```
+
+Prefer `ObservableObject` (or `ObservableValidator` /
+`ObservableRecipient`) inheritance whenever possible. The class-level
+attribute exists primarily for inheritance-locked scenarios such as
+custom controls and platform base types.
+
+There is also `[ObservableObject]` (class-level) for the same purpose if
+you want the full `SetProperty<T>` API surface generated onto the type
+without inheritance.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/mvvm-toolkit/references/troubleshooting.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mvvm-toolkit/references/troubleshooting.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mvvm-toolkit/references/troubleshooting.md
+- **SHA256_FINGERPRINT**: `6acc09c8117cbb119a8f4c944b0bb95c49a40913db57d3ed23eaa0c5440e649b`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.207014+00:00
+---
+
+# Troubleshooting
+
+Common errors, diagnostics, and gotchas with `CommunityToolkit.Mvvm` 8.x.
+
+---
+
+## Source-generator diagnostics (`MVVMTK0xxx`)
+
+The generators emit numbered diagnostics. The most common ones:
+
+| Code | Meaning | Fix |
+|------|---------|-----|
+| `MVVMTK0008` | The containing type (or an enclosing type) is not `partial` | Add `partial` to the class declaration **and** every enclosing type |
+| `MVVMTK0016` | `[NotifyCanExecuteChangedFor]` target is not an accessible `IRelayCommand` property | Make sure the target is a `[RelayCommand]`-generated command (or a manually declared `IRelayCommand` property) on the same type |
+| `MVVMTK0017` | `[NotifyDataErrorInfo]` used outside `ObservableValidator` | Inherit from `ObservableValidator` or remove the attribute |
+| `MVVMTK0018` | `[NotifyPropertyChangedRecipients]` used outside `ObservableRecipient` | Inherit from `ObservableRecipient` or remove the attribute |
+| `MVVMTK0030` | `[ObservableProperty]` used in a type that does not implement `INotifyPropertyChanged` (and the class-level `[INotifyPropertyChanged]` / `[ObservableObject]` attributes are also missing) | Inherit from `ObservableObject` or apply `[INotifyPropertyChanged]` / `[ObservableObject]` to the type |
+| `MVVMTK0042` | The `[ObservableProperty]` field belongs to a generic type without proper `partial` declarations | Same fix as `MVVMTK0008` (add `partial`) |
+
+Search the full table at:
+<https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/generators/errors/>
+
+---
+
+## "Property name collides with field name"
+
+```text
+'SampleViewModel' already contains a definition for 'Name'
+```
+
+You named the field with PascalCase:
+
+```csharp
+[ObservableProperty]
+private string Name;   // ❌ collides with generated property
+```
+
+Use lowerCamel (or prefixed) instead:
+
+```csharp
+[ObservableProperty]
+private string? name;   // ✅ generates Name
+```
+
+---
+
+## "Setter never raises `PropertyChanged`"
+
+Possible causes:
+
+1. **Same reference assigned.** The generator uses
+   `EqualityComparer<T>.Default.Equals` to detect changes. For reference
+   types where you mutated the same instance, the comparer returns `true`
+   and notification is skipped. Replace the instance instead of mutating.
+2. **Property set to identical value.** Same value → no notification by
+   design.
+3. **Custom comparer needed.** For value types where default equality is
+   wrong, write the property by hand and call
+   `SetProperty(ref field, value, comparer)`.
+
+---
+
+## "ContentDialog throws `InvalidOperationException`" (WinUI 3)
+
+Not a toolkit issue, but commonly hit from `[RelayCommand]` async methods.
+Set `XamlRoot` before calling `ShowAsync()`. See the
+`winui3-migration-guide` skill for details.
+
+---
+
+## Async `[RelayCommand]` swallows exceptions
+
+Default behavior: the wrapped task is awaited and the exception is
+rethrown on the synchronization context. If your method is `async void`,
+the generator wraps it as a sync `RelayCommand` and exceptions become
+unobserved. **Always return `Task` from `[RelayCommand]` methods.**
+
+If the UI binds to `ExecutionTask.Exception` to render errors, opt into
+`FlowExceptionsToTaskScheduler = true`:
+
+```csharp
+[RelayCommand(FlowExceptionsToTaskScheduler = true)]
+private async Task LoadAsync(CancellationToken token) { /* ... */ }
+```
+
+---
+
+## Cancellation appears to do nothing
+
+- Ensure the wrapped method declares a `CancellationToken` parameter.
+- Pass the token down to the awaited APIs (`HttpClient.GetAsync(url, token)`,
+  `Task.Delay(ms, token)`, etc.).
+- Catch `OperationCanceledException` so the UI doesn't see an error.
+
+---
+
+## Messenger handler never fires
+
+Checklist:
+
+1. The recipient is registered for the **exact** message type, not a base
+   type. Inheritance is **not** considered.
+2. The same `IMessenger` instance is used to send and register
+   (`WeakReferenceMessenger.Default` vs an injected per-window messenger).
+3. The token (channel) matches between sender and receiver.
+4. With `WeakReferenceMessenger`, the recipient might already have been
+   garbage-collected. Hold a strong reference somewhere (typically the DI
+   container does this for singleton VMs).
+5. With `ObservableRecipient`, `IsActive` must be `true` — `OnActivated`
+   is what registers the `IRecipient<T>` handlers.
+
+---
+
+## `OnActivated` never runs
+
+`ObservableRecipient.OnActivated` is invoked when `IsActive` flips from
+`false` to `true`. If you never set `IsActive = true`, no handlers register.
+Common pattern:
+
+```csharp
+protected override void OnNavigatedTo(NavigationEventArgs e)
+{
+    base.OnNavigatedTo(e);
+    ViewModel.IsActive = true;
+}
+
+protected override void OnNavigatedFrom(NavigationEventArgs e)
+{
+    base.OnNavigatedFrom(e);
+    ViewModel.IsActive = false;
+}
+```
+
+---
+
+## Memory leak with `StrongReferenceMessenger`
+
+Strong-ref recipients are pinned until you call `Unregister`. Either:
+
+- Inherit from `ObservableRecipient` (auto-unregisters in `OnDeactivated`).
+- Switch to `WeakReferenceMessenger.Default`.
+- Call `messenger.UnregisterAll(this)` in your dispose / tear-down path.
+
+---
+
+## "Cannot inherit from `ObservableValidator` and `ObservableRecipient`"
+
+C# single inheritance — pick one. If you need both:
+
+- Inherit from `ObservableRecipient` (or `ObservableValidator`).
+- Inject `IMessenger` (or implement validation) on the side via
+  composition.
+
+Or use the class-level `[INotifyPropertyChanged]` / `[ObservableObject]`
+attribute on a custom base type that wraps both pieces.
+
+---
+
+## DI container can't construct ViewModel
+
+Symptom: `InvalidOperationException` mentioning "Unable to resolve service
+for type 'X' while attempting to activate 'MyViewModel'".
+
+Causes:
+
+- Constructor parameter type wasn't registered. Add `services.AddX(...)`.
+- Multiple ambiguous constructors — the container picks the longest one
+  whose dependencies are all registered. If two constructors qualify, an
+  exception is thrown. Mark one as the canonical constructor or remove the
+  ambiguity.
+- Scoped service injected into a singleton (in dev mode with scope
+  validation). Either change the lifetime or inject `IServiceScopeFactory`
+  and resolve from a scope.
+
+---
+
+## XAML cannot resolve namespace
+
+```text
+The type 'local:ContactViewModel' was not found.
+```
+
+XAML namespace mappings need the assembly to be referenced and the
+namespace to match. If the VM lives in a class library, the mapping needs
+the assembly name:
+
+```xml
+xmlns:vm="using:MyApp.Shared.ViewModels;assembly=MyApp.Shared"
+```
+
+(WPF syntax differs slightly: `xmlns:vm="clr-namespace:...;assembly=..."`.)
+
+---
+
+## "Design-time data shows nothing"
+
+Design-time XAML editors instantiate the page without your DI container.
+Either:
+
+- Provide a parameterless constructor that bootstraps a design-time VM.
+- Use `d:DataContext="{d:DesignInstance Type=vm:ContactViewModel, IsDesignTimeCreatable=True}"`.
+- Use a separate design-time view model class with hard-coded sample data.
+
+---
+
+## More
+
+- All `MVVMTK0xxx` errors:
+  <https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/generators/errors/>
+- Source: <https://github.com/CommunityToolkit/dotnet>
+- Sample app: <https://aka.ms/mvvmtoolkit/samples>
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/mvvm-toolkit/references/validation.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mvvm-toolkit/references/validation.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mvvm-toolkit/references/validation.md
+- **SHA256_FINGERPRINT**: `449631f6b186fe5ab42c5e2e65d2a2e473f6641e8d1823902ceeb9f2ebd27b8e`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.223230+00:00
+---
+
+# Validation with `ObservableValidator`
+
+`ObservableValidator` extends `ObservableObject` with `INotifyDataErrorInfo`
+support, integrating with
+`System.ComponentModel.DataAnnotations` validation attributes.
+
+---
+
+## Quick start
+
+```csharp
+using System.ComponentModel.DataAnnotations;
+using CommunityToolkit.Mvvm.ComponentModel;
+
+public sealed partial class RegistrationViewModel : ObservableValidator
+{
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [Required]
+    [MinLength(2), MaxLength(100)]
+    private string? name;
+
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [Required, EmailAddress]
+    private string? email;
+
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [Range(13, 120)]
+    private int age;
+
+    [RelayCommand]
+    private void Submit()
+    {
+        ValidateAllProperties();
+        if (HasErrors) return;
+        // submit...
+    }
+}
+```
+
+`[NotifyDataErrorInfo]` makes the generated setter call
+`ValidateProperty(value)` after each successful set, so validation runs as
+the user types.
+
+---
+
+## Manual `SetProperty` validation
+
+If you write the property by hand instead of using `[ObservableProperty]`,
+opt into validation with the `bool validate` parameter:
+
+```csharp
+[Required, MinLength(2), MaxLength(100)]
+public string? Name
+{
+    get => name;
+    set => SetProperty(ref name, value, validate: true);
+}
+```
+
+---
+
+## `TrySetProperty`
+
+Sometimes you want to set a property only if validation succeeds:
+
+```csharp
+[Required, EmailAddress]
+public string? Email
+{
+    get => email;
+    set
+    {
+        if (TrySetProperty(ref email, value, out IReadOnlyCollection<ValidationResult> errors))
+        {
+            // value passed validation; success
+        }
+        else
+        {
+            // inspect errors
+        }
+    }
+}
+```
+
+---
+
+## `ValidateAllProperties()`
+
+Forces validation across every public property in the type that has at
+least one `ValidationAttribute`. Call before submission:
+
+```csharp
+[RelayCommand(CanExecute = nameof(CanSubmit))]
+private void Submit()
+{
+    ValidateAllProperties();
+    if (HasErrors) return;
+    submitter.Submit(this);
+}
+
+private bool CanSubmit() => !HasErrors;
+```
+
+Pair with `[NotifyCanExecuteChangedFor]` on the input fields, plus a
+listener on `ErrorsChanged` (or override `OnErrorsChanged`) to keep the
+button state in sync as the user types.
+
+---
+
+## `ValidateProperty(value, propertyName)`
+
+Trigger validation manually for one property — useful when validation of
+property `A` depends on property `B`:
+
+```csharp
+[Range(20, 80)]
+[ObservableProperty]
+private int b;
+
+[Range(10, 100)]
+[GreaterThan(nameof(B))]
+[ObservableProperty]
+private int a;
+
+partial void OnBChanged(int value)
+{
+    // Re-run A's validation since it depends on B.
+    ValidateProperty(A, nameof(A));
+}
+```
+
+---
+
+## `ClearAllErrors()`
+
+Reset the error state — common after a successful submit or when resetting
+a form:
+
+```csharp
+[RelayCommand]
+private void Reset()
+{
+    Name = null;
+    Email = null;
+    Age = 0;
+    ClearAllErrors();
+}
+```
+
+---
+
+## Custom validation method (`[CustomValidation]`)
+
+```csharp
+[Required, MinLength(3)]
+[CustomValidation(typeof(RegistrationViewModel), nameof(ValidateUsername))]
+[ObservableProperty]
+private string? username;
+
+public static ValidationResult ValidateUsername(string? value, ValidationContext context)
+{
+    var vm = (RegistrationViewModel)context.ObjectInstance;
+    if (vm.userService.IsTaken(value!))
+        return new ValidationResult("Username is already taken.");
+    return ValidationResult.Success!;
+}
+```
+
+The method must be `static` and accept `(value, ValidationContext)`. Use
+`context.ObjectInstance` to reach back into the ViewModel.
+
+---
+
+## Custom `ValidationAttribute`
+
+For reusable rules, subclass `ValidationAttribute`:
+
+```csharp
+public sealed class GreaterThanAttribute(string otherPropertyName)
+    : ValidationAttribute
+{
+    public string OtherPropertyName { get; } = otherPropertyName;
+
+    protected override ValidationResult? IsValid(object? value, ValidationContext ctx)
+    {
+        var instance = ctx.ObjectInstance;
+        var other = instance.GetType().GetProperty(OtherPropertyName)?.GetValue(instance);
+        if (((IComparable)value!).CompareTo(other) > 0)
+            return ValidationResult.Success;
+        return new ValidationResult($"Must be greater than {OtherPropertyName}.");
+    }
+}
+```
+
+Apply to the property:
+
+```csharp
+[Range(10, 100)]
+[GreaterThan(nameof(B))]
+[ObservableProperty]
+private int a;
+```
+
+---
+
+## Reading errors in the View
+
+`ObservableValidator` implements `INotifyDataErrorInfo`. XAML stacks render
+`ErrorsChanged` automatically when `ValidatesOnNotifyDataErrors=True` (WPF)
+or via control templates (WinUI 3, MAUI). To inspect errors in code:
+
+```csharp
+foreach (ValidationResult result in vm.GetErrors(nameof(vm.Name)))
+{
+    Console.WriteLine(result.ErrorMessage);
+}
+
+// Across all properties
+foreach (ValidationResult result in vm.GetErrors())
+{
+    Console.WriteLine(result.ErrorMessage);
+}
+
+bool any = vm.HasErrors;
+```
+
+Subscribe to changes:
+
+```csharp
+vm.ErrorsChanged += (s, e) =>
+{
+    Debug.WriteLine($"Errors changed for {e.PropertyName}");
+};
+```
+
+---
+
+## Tips
+
+- Combine `ValidateAllProperties()` with `[NotifyCanExecuteChangedFor]` so
+  the Submit button reflects validity in real time.
+- Keep validation rules in the ViewModel (or via custom attributes), not
+  in the model — the model should be a plain DTO.
+- For network or async validation (e.g., "is username taken?"), use
+  `[CustomValidation]` calling a synchronous wrapper around an async lookup
+  (or perform the async check separately and surface the result via
+  `AddError(propertyName, ...)`-style helpers if you write your own).
+- `ObservableValidator` cannot also inherit from `ObservableRecipient` —
+  if you need messaging, inject `IMessenger` and call `Send` directly.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/namecheap/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/namecheap/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/namecheap/SKILL.md
+- **SHA256_FINGERPRINT**: `0c10149b263a9544c5c02a31ae052ff33624da82319530d1ad8de49a74859b15`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.232721+00:00
+---
+
+**description**: Manage DNS records for domains registered with Namecheap via their API. List domains, view/add/update/remove DNS host entries (A, AAAA, CNAME, MX, TXT, etc.), and guide users through API setup including public IP detection and credential configuration. Use when the user mentions Namecheap, DNS records, domain management, or wants to add/change/remove A records, CNAME records, MX records, or TXT records for their domains.
+
+# Namecheap DNS Management
+
+**UTILITY SKILL** — manages DNS records via the Namecheap API.
+USE FOR: "add DNS record", "update A record", "manage Namecheap domains", "set CNAME", "add MX record", "add TXT record", "list my domains", "show DNS records", "namecheap setup", "configure namecheap API", "what is my public IP"
+DO NOT USE FOR: domain registration/purchase, SSL certificate management, hosting configuration, non-Namecheap DNS providers
+
+## Workflow
+
+### First-time Setup
+
+Before executing any API commands, verify credentials are configured:
+
+1. **Check for existing config** — look for `~/.namecheap-api`
+2. If not configured, guide the user through setup:
+   a. **Show public IP** — run `python3 namecheap.py public-ip` to display the user's public IP
+   b. **Instruct IP whitelisting** — tell the user to go to https://ap.www.namecheap.com/settings/tools/apiaccess/, enable API (select ON), and whitelist the displayed IP
+   c. **Have the user run setup themselves** — ask the user to run `python3 namecheap.py setup` directly **in their own terminal**. The script prompts for the username and reads the API key with a hidden prompt (`getpass`), writes `~/.namecheap-api` with `chmod 600`, and validates the connection. **Never ask the user to paste their API key into the chat, and never log, echo, or display the API key value.** If you cannot run an interactive terminal for the user, instruct them to run `setup` themselves, or to export `NAMECHEAP_API_USER` and `NAMECHEAP_API_KEY` as environment variables in their own shell — rather than collecting the secret via `ask_user`.
+   d. **Confirm** — once the user reports setup succeeded, proceed with DNS operations.
+
+### DNS Operations
+
+Use the `namecheap.py` script (bundled in this skill's directory) for all API interactions. It requires only Python 3 (standard library only — no `pip install` needed) and works the same on macOS, Linux, and Windows:
+
+```bash
+# Show public IP (for setup)
+python3 namecheap.py public-ip
+
+# Run setup flow
+python3 namecheap.py setup
+
+# List domains
+python3 namecheap.py domains.getList
+
+# Get nameservers for a domain (shows if using Namecheap DNS or custom)
+python3 namecheap.py domains.dns.getList --domain example.com
+
+# Get DNS records for a domain
+python3 namecheap.py domains.dns.getHosts --domain example.com
+
+# Add a single record (preserves existing records)
+python3 namecheap.py dns.addHost --domain example.com --type A --name www --address 1.2.3.4 --ttl 1800
+
+# Remove a single record
+python3 namecheap.py dns.removeHost --domain example.com --type A --name www --address 1.2.3.4
+
+# Replace all records from a JSON file
+python3 namecheap.py domains.dns.setHosts --domain example.com --hosts records.json
+
+# Switch to Namecheap default DNS
+python3 namecheap.py domains.dns.setDefault --domain example.com
+
+# Switch to custom nameservers
+python3 namecheap.py domains.dns.setCustom --domain example.com --nameservers ns1.cloudflare.com,ns2.cloudflare.com
+
+# Get email forwarding rules
+python3 namecheap.py domains.dns.getEmailForwarding --domain example.com
+
+# Set email forwarding (single rule)
+python3 namecheap.py domains.dns.setEmailForwarding --domain example.com --mailbox info --forward-to user@gmail.com
+
+# Set email forwarding (from JSON file)
+python3 namecheap.py domains.dns.setEmailForwarding --domain example.com --forwards forwards.json
+
+# Create a child nameserver (glue record)
+python3 namecheap.py domains.ns.create --domain example.com --nameserver ns1.example.com --ip 1.2.3.4
+
+# Delete a child nameserver
+python3 namecheap.py domains.ns.delete --domain example.com --nameserver ns1.example.com
+
+# Get nameserver info
+python3 namecheap.py domains.ns.getInfo --domain example.com --nameserver ns1.example.com
+
+# Update nameserver IP
+python3 namecheap.py domains.ns.update --domain example.com --nameserver ns1.example.com --old-ip 1.2.3.4 --ip 5.6.7.8
+```
+
+### JSON file formats
+
+`domains.dns.setHosts --hosts records.json` expects an array of objects with Namecheap API field names:
+
+```json
+[
+  { "HostName": "@", "RecordType": "A", "Address": "1.2.3.4", "TTL": 1800 },
+  { "HostName": "www", "RecordType": "CNAME", "Address": "@", "TTL": 1800 },
+  { "HostName": "@", "RecordType": "MX", "Address": "mail.example.com.", "TTL": 1800, "MXPref": 10 }
+]
+```
+
+`domains.dns.setEmailForwarding --forwards forwards.json` expects an array of mailbox rules:
+
+```json
+[
+  { "MailBox": "info", "ForwardTo": "team@example.net" },
+  { "MailBox": "sales", "ForwardTo": "owner@example.net" }
+]
+```
+
+## Behavior
+
+- **Always check credentials first.** Before any API operation, verify `~/.namecheap-api` exists and is readable. If not, run the setup flow.
+- **Show current records before modifying.** Before adding or removing records, always fetch and display the current DNS records so the user can confirm the change.
+- **Use `ask_user` to confirm destructive changes.** Before removing records or replacing all records with `setHosts`, confirm with the user.
+- **The Namecheap `setHosts` API replaces ALL records.** Never call `domains.dns.setHosts` directly unless you have fetched all existing records first. Use `dns.addHost` and `dns.removeHost` for safe single-record operations — they handle the fetch-modify-write cycle internally.
+- **Explain TTL in human terms.** When the user asks about TTL, explain that 1800 = 30 minutes, 3600 = 1 hour, etc.
+- **Handle multi-part TLDs.** Domains like `example.co.uk` have SLD=example and TLD=co.uk. The script recognizes a built-in list of common second-level suffixes (e.g. `co.uk`, `com.au`, `co.jp`, `com.br`). This list is best-effort and not a full public-suffix database — if a domain with an unlisted multi-part suffix returns a `2019166` ("Domain not found") error, the SLD/TLD split was likely wrong. In that case, confirm the registered domain with the user and report the limitation.
+
+## Credential Storage
+
+Credentials are stored in `~/.namecheap-api`:
+
+```bash
+NAMECHEAP_API_USER="username"
+NAMECHEAP_API_KEY="api-key-here"
+```
+
+This file must have `600` permissions (owner read/write only). Alternatively, the script reads credentials from the `NAMECHEAP_API_USER` and `NAMECHEAP_API_KEY` environment variables, which take precedence over the file when both are set.
+
+## Supported Record Types
+
+A, AAAA, CNAME, MX, MXE, TXT, URL, URL301, FRAME
+
+## References
+
+See `references/namecheap-api.md` for full API documentation including request/response formats.
 
 
 ---
@@ -53949,520 +56999,6 @@ If your project uses Vite, you may need to allow the symlinked path in `server.f
 
 
 ---
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/sap-cloud-integration/README.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/sap-cloud-integration/README.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/sap-cloud-integration/README.md
-- **SHA256_FINGERPRINT**: `1d29ca6ff44ac723cc591af540491567361d21a5e496a4dfd4728e788dbead06`
-- **LAST_VERIFIED_UTC**: 2026-11-13T05:49:49.084356+00:00
----
-
-# sap-cloud-integration skill
-
-CPI runtime knowledge for GitHub Copilot: Groovy script API usage, header and property scope across JMS and ProcessDirect, Exception Subprocess status behavior, JMS retry and idempotency patterns, and an MPL-error-to-root-cause map for SFTP, HTTP/OAuth, IDoc, OData, SOAP, AS2, and Cloud Connector.
-
-## Install
-
-Copy the whole `sap-cloud-integration` folder, including `references/`, into your project's `.github/skills/` folder or your personal skills folder. Copilot loads `SKILL.md` when a request matches its description and reads the references it routes to.
-
-## Provenance and maintenance
-
-- Written and reviewed by Rameshkumar Varanganti, SAP integration architect (20+ years with SAP PI/PO and SAP Integration Suite).
-- Baseline: SAP Cloud Integration on the Cloud Foundry environment (Integration Suite), current as of November 2026. Neo-environment differences are not covered.
-- Each behavior claim is cross-checked against the SAP Help Portal source in [SAP-docs/btp-integration-suite](https://github.com/SAP-docs/btp-integration-suite); see [references/sap-documentation-index.md](references/sap-documentation-index.md). Report corrections as issues in the source repository.
-
-## Evaluation scenarios
-
-Each scenario compares a capable model without this skill against the same model with it. "Skill-specific" means the point comes from CPI runtime behavior documented in `references/`, not from general engineering practice.
-
-| # | Prompt | Skill-specific points the answer must contain |
-|---|---|---|
-| 1 | "My Exception Subprocess catches the HTTP error, builds an error JSON, and ends with an End event. Support says failed messages don't show up as failed. Why?" | A Message End event in the Exception Subprocess makes the MPL status Completed; use Error or Escalation End; set `CamelHttpResponseCode` for a synchronous caller |
-| 2 | "iFlow A sets property `targetSystem`, then sends to iFlow B over JMS. In B the property is empty. Fix it." | Properties are not propagated over ProcessDirect and are not stored in JMS unless *Transfer Exchange Properties* is on (not recommended; 4 MB limit for headers plus properties); pass as a header or in the body |
-| 3 | "Write a Groovy script that logs the full payload for every message to the MPL." | Gate the attachment with an externalized `LOG_PAYLOAD` flag and cap it with `getBodySize()`; 1 GB/24 h tenant attachment limit; `addCustomHeaderProperty` for searchable keys; no secrets or PII |
-| 4 | "IDoc from CPI to S/4HANA arrives with status 56." | Start from the status long text; control record vs. WE20 as the most common cause; 56 vs. 51 distinction |
-| 5 | "In the Exception Subprocess I need the receiver's HTTP status and error body." | `CamelExceptionCaught`; `AhcOperationFailedException` with `getStatusCode()` / `getResponseBody()`; compare by class name |
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/sap-cloud-integration/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/sap-cloud-integration/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/sap-cloud-integration/SKILL.md
-- **SHA256_FINGERPRINT**: `a2ceeb7ea6ef89cd71564ad1f6aee354cfa6b77a17ff938bb4e9e7a825501e58`
-- **LAST_VERIFIED_UTC**: 2026-11-13T05:49:49.080848+00:00
----
-
-**description**: SAP Cloud Integration (CPI, part of SAP Integration Suite) runtime-specific guidance for building and troubleshooting iFlows. Use when writing or reviewing CPI Groovy scripts, choosing headers vs. exchange properties, designing exception subprocesses, JMS retry, idempotency or data store patterns, or diagnosing adapter errors (SFTP, HTTP/OAuth, SOAP, IDoc, OData, AS2, Cloud Connector) from Message Processing Log (MPL) text. Not for SAP PI/PO, ABAP development, or generic Java/Groovy outside CPI.
-
-# SAP Cloud Integration (CPI)
-
-This skill supplies CPI runtime behavior that general models often get wrong: what survives a JMS or ProcessDirect hop, how End events change the monitored status, which Camel and `SAP_` headers the runtime reads, how scripts should touch large payloads, and how specific adapter error texts map to root causes.
-
-## Required references
-
-Read the matching reference before answering. Resolve paths relative to this file.
-
-| Task | Read first |
-|---|---|
-| Write, review, or optimize a Groovy script | [references/groovy-scripting.md](references/groovy-scripting.md) |
-| Decide header vs. property, write Simple expressions, use `SAP_`/`Camel` names | [references/headers-properties-expressions.md](references/headers-properties-expressions.md) |
-| Exception subprocess, End events, retry, JMS, idempotency, data store | [references/error-handling-reliability.md](references/error-handling-reliability.md) |
-| Diagnose an MPL error or adapter failure | [references/adapter-troubleshooting.md](references/adapter-troubleshooting.md) |
-| Need SAP's own wording, a field not covered here, or a source link for the user | [references/sap-documentation-index.md](references/sap-documentation-index.md) |
-
-## Rules that change the answer
-
-1. **Exchange properties stay inside one iFlow.** They are not propagated over ProcessDirect. They are not stored in a JMS queue unless the JMS receiver's *Transfer Exchange Properties* option is on, which SAP does not recommend because of size limits. Pass what a downstream iFlow needs as a header or in the body. Headers that leave the tenant must not carry secrets.
-2. **An Exception Subprocess that ends with a Message End event reports the message as Completed.** Use an Error End event when the failure must stay visible in monitoring. For synchronous senders, also set `CamelHttpResponseCode`.
-3. **Check `message.getBodySize()` before reading a body with `getBody(String)`.** Treat `-1` (size unknown) as too large. For large payloads, use a streaming parser or a streaming splitter. Line-by-line reading only helps for line-delimited formats; minified JSON or XML is often a single line. Never attach payloads to the MPL unconditionally: gate attachments behind an externalized flag and cap their size. Tenants can write at most 1 GB of MPL attachments per 24 hours.
-4. **Use `SAP_ApplicationID` for business keys.** It makes messages searchable in Monitor. Do not build custom correlation stores for this.
-5. **Reliable delivery needs JMS (or a data store) for retry, and duplicate protection on the receiver side.** An Idempotent Process Call skips messages already processed successfully, but if a receiver commits and the acknowledgment is lost, a retry can still duplicate the effect (at least once). A failed synchronous call is not redelivered by the runtime; the caller must retry. To stop retrying after N attempts, route on `SAPJMSRetries`. The JMS sender sets it only for *Non-Exclusive* queues.
-6. **Read credentials through the Security Material APIs** (`SecureStoreService`), never from externalized parameters or headers. Trust a server certificate chain only after verifying its fingerprints against an independent source, never just because a TLS test returned it, and never disable certificate validation as a fix.
-7. **Diagnose from the exact MPL text.** Separate evidence (error text, HTTP status, step ID) from hypotheses, and give one concrete check per hypothesis (Connectivity Test, trace, keystore entry, Cloud Connector log).
-
-## Output contract
-
-- Code is complete and runnable in a CPI Script step: imports, null handling, guarded `messageLog`.
-- Generated code contains no author names, credits, or promotional URLs.
-- Say which iFlow step the code or setting belongs to and what to configure there (adapter field, End event, externalized parameter).
-- Include test steps for the tenant (trace level, expected MPL status and properties).
-- End with *Static analysis — not tested on a tenant* unless the user confirms a successful test run on their tenant; deployment alone is not enough.
-- If a field name, limit, or behavior is not in these references and you are unsure, say so and point to the matching page in [references/sap-documentation-index.md](references/sap-documentation-index.md). Do not invent adapter fields, headers, or SAP Note numbers.
-- Before designing a new integration between SAP products, check SAP Business Accelerator Hub for prepackaged integration content and SAP Architecture Center for a reference architecture. Extend standard content rather than rebuilding it.
-
-## Authoritative sources
-
-- SAP Integration Suite documentation: https://help.sap.com/docs/integration-suite (overview: https://help.sap.com/docs/integration-suite/sap-integration-suite/what-is-sap-integration-suite)
-- Markdown source of the same documentation, for searching its text only: https://github.com/SAP-docs/btp-integration-suite
-- Prepackaged integration content: https://api.sap.com/integrations/discoverintegrations
-- Reference architectures: https://architecture.learning.sap.com/
-
-When you cite a source to the user, link the public SAP page (SAP Help Portal, SAP Business Accelerator Hub, SAP Architecture Center, or another official SAP site), not the GitHub Markdown source. When these sources and this skill disagree, the SAP documentation wins. Tell the user about the difference.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/sap-cloud-integration/references/adapter-troubleshooting.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/sap-cloud-integration/references/adapter-troubleshooting.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/sap-cloud-integration/references/adapter-troubleshooting.md
-- **SHA256_FINGERPRINT**: `9ae2ae64479e461566b4a1c34b43a06ea7e8d25453a6b7959325e8c3b42df1f7`
-- **LAST_VERIFIED_UTC**: 2026-11-13T05:49:49.081900+00:00
----
-
-# Adapter troubleshooting: MPL text → cause → check
-
-Always start from the exact error text and the failing step in the MPL. Give the user one concrete check per likely cause, most likely first.
-
-## Cloud Connector (any on-premise target)
-
-| Symptom | Likely cause | Check |
-|---|---|---|
-| Error says no Cloud Connector is connected, or a connection or timeout error to a virtual host | Cloud Connector offline, wrong subaccount, or Location ID mismatch | Cloud Connector UI: connected subaccount and Location ID; the adapter's **Location ID** field matches |
-| HTTP 403 or 404 from an on-premise target only through CPI | Path not exposed in Cloud Connector **Access Control** | Add the resource path (with "path and all sub-paths" if needed) for the virtual host |
-| Works in Postman on the network, fails from CPI | Adapter **Proxy Type** not set to On-Premise, or virtual host/port used incorrectly | Adapter uses the virtual host and port defined in Cloud Connector, not the internal host |
-
-## SFTP
-
-| MPL text contains | Likely cause | Check |
-|---|---|---|
-| `Auth fail` | Client authentication rejected: wrong user, wrong key or password alias, public key not installed for that user, or an unsupported key type | Security Material alias and type; ask the server admin which user and key fingerprint were presented |
-| `reject HostKey` / host key changed | Server host key missing from or outdated in **known_hosts** | **Monitor → Connectivity Tests → SSH**: fetch the host key, verify the fingerprint with the server owner, update known_hosts. Never disable host key checking. |
-| `No such file` / `Permission denied` | Wrong directory, chroot path differences (absolute vs. relative), or missing rights for read/delete/rename | Connectivity Test with the same user and directory; post-processing needs write or delete rights |
-| Sender polls but picks nothing up | File name pattern mismatch, files already recorded in the idempotent repository ("Keep File and Mark as Processed"), or another node holds the lock | Pattern and case; idempotent repository entries; post-processing option |
-
-## HTTP, OAuth, and certificates
-
-| Symptom | Likely cause | Check |
-|---|---|---|
-| 401 from receiver | Wrong credential or OAuth2 artifact, wrong token URL or scope, client authentication method mismatch (body vs. Basic header) | Deployed OAuth2 Client Credentials artifact; request a token with the same settings in a test tool |
-| 403 with a CSRF message from SAP Gateway | Target requires an `X-CSRF-Token`. The HTTP adapter does not fetch it; the OData adapter can (CSRF Protected) | Use the OData adapter, or Request-Reply `GET` with `X-CSRF-Token: Fetch`, then send the token and session cookie |
-| Client gets 403 calling a CPI endpoint | Caller lacks the role for the Process Integration Runtime instance (`ESBMessaging.send` or a custom role), or **CSRF Protected** is enabled on the HTTPS sender | Service key or role collection of the caller; the sender's CSRF setting |
-| Client gets 404 calling a CPI endpoint | Address path wrong, iFlow not deployed or started, or path changed | Monitor → Manage Integration Content → endpoint URL |
-| `PKIX path building failed` / SSL handshake error | Server CA chain not trusted by the tenant | Run **Monitor → Connectivity Tests → TLS** to see the chain the server presents. **Do not trust it on that basis alone.** See *Trusting a server certificate chain* below |
-| `AhcOperationFailedException ... status code 400` with no obvious payload problem | The receiver rejects the SAP monitoring headers the runtime adds | Set exchange property `SAP_DisableMonitoringHeaders` = `true` in a Content Modifier right before the HTTP receiver |
-| Wrong target called after a dynamic URL | `CamelHttpUri` or the address expression resolved differently than expected | MPL property `RealDestinationUrl` shows the URL actually used |
-| 413, or a timeout on a large call | Payload above the target's limit, or receiver adapter timeout too low | Target limits; adapter **Timeout**; consider splitting or async |
-
-### Trusting a server certificate chain
-
-What a server presents during a TLS test is unauthenticated input: a misconfigured proxy or an attacker in the path can present its own chain. Importing it lets the tenant trust an impersonated receiver.
-
-1. Identify the issuing CA from the TLS test result (issuer names and SHA-256 fingerprints).
-2. Get the root and any intermediate certificates **from an independent source**: the CA's official repository, or the receiver's owner over a separate, trusted channel. Compare the SHA-256 fingerprints with what the test showed.
-3. Only then upload them to the tenant Keystore. Use the TLS test's *Add to keystore* or *Download* options only after the fingerprints match.
-4. Trust CA certificates, not the server's own (leaf) certificate. Pin a leaf or self-signed certificate only as a deliberate, documented decision agreed with the receiver's owner, and track its expiry.
-5. Never switch off server certificate validation in a receiver adapter to work around the error. Unselecting *Validate Server Certificate* in the TLS test is for diagnosis only.
-6. After the upload, run the TLS test again with validation on, then retest the iFlow.
-
-## IDoc
-
-| Direction | Required setup | Typical failure |
-|---|---|---|
-| S/4HANA/ECC → CPI (IDoc sender) | SM59 type **G** connection to the CPI endpoint path; WE21 port of type **XML HTTP** using it; WE20 partner profile | Port or RFC destination points to the wrong path, or client certificate/basic authentication not configured in SM59 |
-| CPI → S/4HANA/ECC (IDoc receiver) | Endpoint `/sap/bc/srt/idoc?sap-client=<client>`; SICF service active; IDoc SOAP inbound registered in transaction **SRTIDOC** | IDoc status **56** ("IDoc with errors added"): read the status long text in WE02/WE05 first. The most common cause is a control record (`EDI_DC40` sender partner, partner type, port, message type) that does not match an active WE20 inbound partner profile. Status **51**: passed to the application but not posted; check the application error, not CPI |
-
-## OData
-
-- Errors arrive as `OsciException`. Read the OData error payload from the body inside the Exception Subprocess.
-- For large reads, use **Process in Pages** and `$select`, rather than one unrestricted query.
-- For `$batch` with the **OData V2 receiver**, select *Enable Batch Processing* and send an **XML** body in the adapter's `batchParts` format. The adapter builds the multipart HTTP request itself, so do not build raw multipart content for it. A read batch looks like this (SAP example):
-
-  ```xml
-  <batchParts>
-      <batchQueryPart>
-          <method>GET</method>
-          <uri>Products</uri>
-      </batchQueryPart>
-      <batchQueryPart>
-          <method>GET</method>
-          <uri>CustomerReviews</uri>
-      </batchQueryPart>
-  </batchParts>
-  ```
-
-  The *Resource Path* field is still mandatory with batch processing. For create/update/delete operations, use the adapter's change set structure described on SAP's *Configure the OData V2 Receiver Adapter* page. Inspect each part of the response, because one operation can fail while others succeed.
-- Build a raw `multipart/mixed` batch body only when calling the OData service through the **HTTP** receiver adapter.
-
-## SOAP
-
-- One-way (fire-and-forget) SOAP sender calls return HTTP 202 and do not report later processing errors to the caller. Use Request-Reply when the caller needs the outcome.
-- WS-Security errors usually mean a mismatched policy: signing or encryption expected but not configured, a certificate alias missing in the keystore, or a timestamp/clock skew.
-
-## AS2
-
-- Partner rejects the message or MDN: AS2-From/AS2-To IDs, signing and encryption certificate aliases, or the MIC algorithm differ from what was agreed.
-- Asynchronous MDN never arrives: the partner cannot reach the MDN endpoint, or the MDN URL or authentication is wrong.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/sap-cloud-integration/references/error-handling-reliability.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/sap-cloud-integration/references/error-handling-reliability.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/sap-cloud-integration/references/error-handling-reliability.md
-- **SHA256_FINGERPRINT**: `9af19e129f4629517a78971ea7454cdc3424b32e418b9c31f0215010494f4d38`
-- **LAST_VERIFIED_UTC**: 2026-11-13T05:49:49.145875+00:00
----
-
-# Error handling and reliable delivery
-
-## Exception Subprocess and monitored status
-
-| How the Exception Subprocess ends | Status in Monitor | Synchronous sender receives |
-|---|---|---|
-| End (Message End) event | **Completed** | The current body, with HTTP 200 unless `CamelHttpResponseCode` is set |
-| Error End event | **Failed** | An error response |
-| Escalation End event | **Escalated** | An error response |
-| No Exception Subprocess | **Failed** | An error response containing the exception |
-
-Rules:
-
-- Ending with an End event after "handling" an error makes the message Completed in monitoring. If you choose this deliberately (for example, to return a custom error to the caller), set the exchange property `SAP_MessageProcessingLogCustomStatus` (for example `LowPrio`) so support can filter these messages by **Custom Status**. Otherwise end with Error End or Escalation End.
-- For a synchronous HTTP sender that must return a business error, build the error body, set `CamelHttpResponseCode` (for example 400, 422, or 502), and decide deliberately which End event to use.
-- Inspect the cause in a script through `message.getProperty('CamelExceptionCaught')`:
-
-```groovy
-def ex = message.getProperty('CamelExceptionCaught')
-if (ex?.getClass()?.getCanonicalName() == 'org.apache.camel.component.ahc.AhcOperationFailedException') {
-    message.setProperty('httpStatus', ex.getStatusCode())
-    message.setProperty('httpStatusText', ex.getStatusText())
-    message.setProperty('httpErrorBody', ex.getResponseBody())   // the receiver's error payload
-}
-```
-
-  - HTTP receiver failures surface as `AhcOperationFailedException`, which carries the status code and response body.
-  - OData V2 receiver failures surface as `com.sap.gateway.core.ip.component.odata.exception.OsciException`. `ex.getRequestUri()` gives the failing request, and the service's error payload is in the message body inside the subprocess.
-  - Compare by class name, as shown, which is also how SAP's own script examples do it. Importing adapter-internal classes can break when the runtime is updated.
-
-## Delivery guarantees
-
-| Need | Pattern |
-|---|---|
-| Caller waits for the result | Synchronous Request-Reply. The message is not persisted for redelivery: if processing fails, the caller gets an error and must retry (SAP: *Sender Handles Retry*), so the receiver call must be safe to repeat. Some receiver adapters retry the connection within the same call; the flow keeps its worker resources until a response arrives or those retries are exhausted, so keep sender timeouts longer than the total receiver retry time. |
-| Fire-and-forget with retry | iFlow A: sender → **JMS receiver** (queue), returns immediately. iFlow B: **JMS sender** → processing → receiver. The JMS sender retries failed messages. |
-| Skip reprocessing of messages already processed successfully | **Idempotent Process Call** around the receiver call, with a stable business key as Message ID (`${header.SAP_ApplicationID}` or a payload key). It records **successful** processing and skips (or flags) later duplicates with the same ID. |
-| Hold data between runs or for later reprocessing | **Data Store** Write/Get/Select/Delete with an explicit Entry ID |
-
-**Limit of the Idempotent Process Call.** It cannot guarantee duplicate-free effects at a receiver that is not idempotent. If the receiver commits but its response or acknowledgment is lost, CPI records no success, and the retry calls the receiver again. SAP describes the resulting quality of service as *at least once*. For true no-duplicate behavior, the receiver must detect duplicates itself (for example by a unique business key or message ID it stores), or you must reconcile with the receiver before retrying an uncertain outcome.
-
-## JMS retry details
-
-- On the JMS sender, configure the retry interval, exponential backoff, and maximum retry interval. Without a stop condition, a permanently failing message retries until it expires.
-- The JMS sender cannot be configured to stop after a fixed number of retries. For *Non-Exclusive* queues, it sets `SAPJMSRetries`. Add an Exception Subprocess that calls a Local Integration Process which checks `${header.SAPJMSRetries} > 'N'`. After N attempts it writes the message to a data store or an error queue, raises an alert, and ends successfully, so the queue drains. (For the XI adapter with a data store, use `SAP_DataStoreRetries`.)
-- Reading from a queue with the JMS sender starts a JMS transaction automatically; a failed message stays in the queue and is retried. You do not need *Required for JMS* for that.
-- Set **Transaction Handling = Required for JMS** when the process **writes** to JMS queues (JMS receiver) and those writes must commit or roll back together, for example JMS sends after a Splitter or in a reusable subprocess. Since Integration Process version 1.2, the default is *Not Required*.
-- Do not expect JDBC (data store) and JMS work to commit atomically together. If one commits and the other fails, the message is retried and can be duplicated (SAP *Transaction Handling Guidelines*).
-- Queues and JMS storage are limited per tenant, and the limits depend on the service plan. Check **Monitor → Manage Stores → Message Queues** before adding queues. Delete unused queues.
-- Use the **Dead-Letter Queue** option for poison messages that crash processing, so they do not block the queue. Then monitor and reprocess them from Manage Stores.
-
-## Data store details
-
-- Data stores live in the tenant database. Keep entries small, give them a deterministic Entry ID, and delete them after successful processing.
-- On **Write**, set the expiration period and alerting threshold deliberately. Do not rely on defaults for business data.
-- **Overwrite Existing Message** must be enabled when the same Entry ID can be written again. Otherwise the second write fails.
-- A Global data store is visible to all iFlows on the tenant. A Local one is visible only to the iFlow that wrote it.
-
-## Monitoring
-
-- Set `SAP_ApplicationID` and custom header properties so support can find messages by business key.
-- Trace log level expires after 10 minutes by default and switches back to the previous level. Enable it to reproduce one problem. Do not leave Debug on for high-volume flows.
-- Route alerts through SAP Alert Notification service or SAP Cloud ALM rather than custom email steps in every iFlow.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/sap-cloud-integration/references/groovy-scripting.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/sap-cloud-integration/references/groovy-scripting.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/sap-cloud-integration/references/groovy-scripting.md
-- **SHA256_FINGERPRINT**: `e5c1b9841f3c25bf1a4881ad6233a16dccf9b41338b41a003372c8cf918afdd7`
-- **LAST_VERIFIED_UTC**: 2026-11-13T05:49:49.159048+00:00
----
-
-# Groovy scripting in SAP Cloud Integration
-
-## Script contract
-
-```groovy
-import com.sap.gateway.ip.core.customdev.util.Message
-
-def Message processData(Message message) {
-    // work on the message
-    return message
-}
-```
-
-- The Script step calls `processData` by default. Another function name can be set in the step's **Script Function** field.
-- `messageLogFactory` is available as a binding. Get the log with `messageLogFactory.getMessageLog(message)` and null-check it.
-- Shared code belongs in a **Script Collection** that iFlows reference. Do not copy the same script into many iFlows.
-- Scripts run concurrently for different messages. Keep them stateless: no static mutable fields and no caching between calls.
-
-## Body access
-
-| Call | Behavior | Use when |
-|---|---|---|
-| `message.getBody(java.io.Reader)` | Streams the body | Large or unknown-size payloads; line or record processing |
-| `message.getBody(java.io.InputStream)` | Streams raw bytes | Binary, or passing the stream on unchanged |
-| `message.getBodySize()` | Returns the body size in bytes **without** converting the body. Returns `-1` when the body type cannot report its size: treat that as unknown and too large | Before any full read: decide whether `getBody(String)` is safe |
-| `message.getBody(String)` | Loads the whole payload into memory as a String; SAP warns that String or `byte[]` conversion of large bodies can cause out-of-memory failures on the worker | Small payloads only (configuration, tokens, short JSON), after a size check |
-| `message.setBody(x)` | Accepts String, byte[], or InputStream | Prefer a stream for large output |
-
-For large XML, split with a **General/Iterating Splitter with Streaming enabled** before the script, or parse with StAX. `XmlSlurper` and `XmlParser` both build the whole document in memory.
-
-Reading a `Reader` line by line (`eachLine`) bounds memory **only for line-delimited formats with bounded lines** (CSV, flat files). Minified JSON or XML is often a single line, so `eachLine` then loads the whole payload. Use a streaming parser or a streaming splitter for those.
-
-## Headers and properties
-
-```groovy
-def orderId  = message.getHeader('X-Order-Id', String)   // typed header read
-def headers  = message.getHeaders()                      // Map, includes Camel* and SAP_* names
-def retry    = message.getProperty('retryCount')         // exchange property
-message.setHeader('SAP_ApplicationID', orderId)          // searchable in Monitor
-message.setProperty('targetSystem', 'S4P')               // stays inside this iFlow run
-```
-
-See [headers-properties-expressions.md](headers-properties-expressions.md) for scope rules.
-
-## Message Processing Log (MPL)
-
-```groovy
-def log = messageLogFactory.getMessageLog(message)
-if (log != null) {
-    log.setStringProperty('OrderId', orderId)              // shown in the MPL properties
-    log.addCustomHeaderProperty('OrderId', orderId)        // searchable via Custom Header Properties
-    if (message.getProperty('logPayload') == 'true') {     // property set from an externalized parameter
-        long maxBytes = (message.getProperty('logPayloadMaxBytes') ?: '102400') as long  // externalized cap, default 100 KB
-        long size = message.getBodySize()                  // no body conversion; -1 = size unknown
-        if (size >= 0 && size <= maxBytes) {
-            log.addAttachmentAsString('Request', message.getBody(String), 'text/plain')
-        } else {
-            String reason = size < 0 ? 'Body size unknown' : "Body is ${size} bytes; limit is ${maxBytes}"
-            log.setStringProperty('PayloadNotLogged', reason)
-        }
-    }
-}
-```
-
-- MPL attachments are stored in the tenant database and are kept with the log. A tenant can write at most **1 GB of MPL attachments per 24 hours**; after that, attachments are no longer stored, for any iFlow, until usage drops below the limit. Gate attachments behind a flag that a Content Modifier sets from an externalized parameter (for example `{{LOG_PAYLOAD}}`), and cap their size with `getBodySize()` (for example `{{LOG_PAYLOAD_MAX_BYTES}}`). Do not write attachments in short-interval retry loops.
-- Never attach or log credentials, tokens, or personal data.
-- `addCustomHeaderProperty` is the right tool for values support teams search on (order ID, file name, partner). Use `setStringProperty` for diagnostic detail.
-
-## Security material and value mapping
-
-```groovy
-import com.sap.it.api.ITApiFactory
-import com.sap.it.api.securestore.SecureStoreService
-import com.sap.it.api.securestore.UserCredential
-import com.sap.it.api.mapping.ValueMappingApi
-
-def secureStore = ITApiFactory.getService(SecureStoreService.class, null)
-UserCredential cred = secureStore.getUserCredential('S4_TECH_USER')   // alias deployed in Security Material
-String user = cred.getUsername()
-String pwd  = new String(cred.getPassword())                           // char[]; do not log it
-
-def vm = ITApiFactory.getService(ValueMappingApi.class, null)
-def target = vm.getMappedValue('S4', 'Plant', '1000', 'WMS', 'Site')   // returns null when no entry exists
-```
-
-- Handle a `null` value-mapping result explicitly: fail with a clear message or apply a documented default.
-- Credentials come only from deployed Security Material aliases, never from externalized parameters or headers.
-
-## Errors
-
-- Throwing an exception sends the message to the Exception Subprocess, if one is modeled. The text becomes `${exception.message}`.
-- Use a clear, actionable message, for example `IllegalStateException("Header X-Order-Id is missing; check the sender Allowed Header(s) setting")`.
-- Do not swallow exceptions and return the message unchanged. The MPL then shows Completed for a failed message.
-
-## Avoid
-
-- `System.out.println`. Output does not appear in the MPL; use `messageLog`.
-- `Thread.sleep` or polling loops. Use JMS retry or a Timer start instead.
-- Outbound HTTP calls from a script. Use a Request-Reply step with a receiver adapter so security material, Cloud Connector, and monitoring apply.
-- Building XML or JSON with string concatenation. Use `groovy.xml.MarkupBuilder` / `StreamingMarkupBuilder` or `groovy.json.JsonOutput` / `JsonBuilder`.
-
-## Template: validate a header, set monitoring keys, record body size
-
-```groovy
-import com.sap.gateway.ip.core.customdev.util.Message
-
-def Message processData(Message message) {
-    String orderId = message.getHeader('X-Order-Id', String)?.trim()
-    if (!orderId) {
-        throw new IllegalArgumentException("Required header 'X-Order-Id' is missing or blank.")
-    }
-    message.setHeader('SAP_ApplicationID', orderId)
-
-    long size = message.getBodySize()                     // no body conversion; -1 = size unknown
-    message.setProperty('bodySize', size)
-
-    def log = messageLogFactory.getMessageLog(message)
-    if (log != null) {
-        log.addCustomHeaderProperty('OrderId', orderId)
-        log.setStringProperty('BodySizeBytes', size.toString())
-    }
-    return message
-}
-```
-
-Downstream steps can route on `${property.bodySize}`, for example sending large or unknown-size (`-1`) payloads to a streaming splitter.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/sap-cloud-integration/references/headers-properties-expressions.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/sap-cloud-integration/references/headers-properties-expressions.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/sap-cloud-integration/references/headers-properties-expressions.md
-- **SHA256_FINGERPRINT**: `e0c6aec3dfdf5e50e1191622d6d5ddb34c32f7bbc9fd777b2322ce35f736948a`
-- **LAST_VERIFIED_UTC**: 2026-11-13T05:49:49.159786+00:00
----
-
-# Headers, exchange properties, and expressions
-
-## Scope: what survives where
-
-| Crossing | Headers | Exchange properties | Body |
-|---|---|---|---|
-| Steps inside one integration process | Yes | Yes | Yes |
-| Local Integration Process call | Yes | Yes | Yes |
-| ProcessDirect (iFlow → iFlow) | Yes | **No** (only `SAP_SAPPASSPORT` is propagated) | Yes |
-| JMS receiver → queue → JMS sender | Yes, simple-typed values only (strings, primitives) | **No**, unless *Transfer Exchange Properties* is selected on the JMS receiver. SAP does not recommend it. | Yes |
-| HTTP receiver adapter | **No custom headers by default.** Only the headers listed in *Request Headers* (pipe-separated, or `*` for all) | Never | Yes |
-| Sender adapter → iFlow | Only headers listed in *Runtime Configuration → Allowed Header(s)* (plus adapter-specific ones) | n/a | Yes |
-
-Consequences:
-
-- Pass values a downstream iFlow needs (after ProcessDirect or JMS) as headers or in the body. Rebuild properties after the hop.
-- Headers and exchange properties saved to a JMS queue must not exceed **4 MB in total**. Keep large values in the body or a data store.
-- HTTP-based receivers can reject calls with large headers; the limit typically ranges from 4 to 16 KB depending on the receiver. Delete headers that should not go out with a Content Modifier before the receiver call.
-- An HTTP header from a sender that "disappears" is usually missing from *Allowed Header(s)*. SAP warns against `*` there, because the iFlow then processes headers you do not control.
-- Keep secrets out of headers. Headers can leave the tenant through receiver adapters.
-- An HTTP receiver that returns **400** for no obvious reason may be rejecting the SAP monitoring headers the runtime adds. Set the exchange property `SAP_DisableMonitoringHeaders` to `true` in a Content Modifier right before the call.
-
-## Names the runtime reads or sets
-
-| Name | Type | Purpose |
-|---|---|---|
-| `SAP_ApplicationID` | Header | Business key shown as **Application Message ID** and searchable in Monitor |
-| `SAP_Sender`, `SAP_Receiver`, `SAP_MessageType` | Header | Shown in the MPL; filterable in monitoring |
-| `SAP_MessageProcessingLogCustomStatus` | Property | Custom status text displayed for the message in Monitor |
-| `CamelHttpResponseCode` | Header | Status returned by an HTTP receiver call. On a synchronous HTTP sender, set it to control the status code returned to the caller |
-| `CamelHttpUri`, `CamelHttpPath`, `CamelHttpQuery`, `CamelHttpMethod` | Header | Request details on HTTP sender; dynamic target overrides on receiver. The URL actually called appears in the MPL property `RealDestinationUrl` |
-| `Content-Type` | Header | Media type sent by HTTP-based receivers |
-| `CamelFileName` | Header | File name on SFTP/File sender; target file name on SFTP receiver when set |
-| `CamelExceptionCaught` | Property | The exception object inside an Exception Subprocess |
-| `CamelSplitIndex`, `CamelSplitSize`, `CamelSplitComplete` | Property | Position within a splitter run |
-| `SAPJMSRetries` | Header | Retry count set by the JMS sender, for *Non-Exclusive* queues only |
-| `SAP_DataStoreRetries` | Header | Retry count when the XI adapter uses a data store as temporary storage |
-
-Confirm the exact semantics of any name not listed here in the SAP Help Portal before relying on it.
-
-## Simple expressions (Content Modifier, Router, adapter fields)
-
-| Expression | Meaning |
-|---|---|
-| `${header.Name}` | Header value |
-| `${property.Name}` | Exchange property value |
-| `${in.body}` | Current body (loads it into memory; avoid for large payloads) |
-| `${date:now:yyyy-MM-dd'T'HH:mm:ss}` | Current timestamp, Java date format |
-| `${exception.message}`, `${exception.stacktrace}` | Inside an Exception Subprocess |
-| `{{PARAM}}` | Externalized parameter, resolved at deployment |
-
-- Router conditions use either XML (XPath) or Non-XML (Simple) syntax, chosen per Router step. Do not mix them.
-- In a Content Modifier, a value of type **XPath** needs a **Data Type** (for example `java.lang.String`). Namespaced XPath needs the prefix declared in the iFlow's **Namespace Mapping** runtime property.
-- Externalize anything that differs per environment: URLs, aliases, directories, flags such as `LOG_PAYLOAD`. Keep the iFlow transportable.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/sap-cloud-integration/references/sap-documentation-index.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/sap-cloud-integration/references/sap-documentation-index.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/sap-cloud-integration/references/sap-documentation-index.md
-- **SHA256_FINGERPRINT**: `a4d94c6c8c8685e8b257c4447718f13ae07a80cbc1d4ad835c577578c360ca9a`
-- **LAST_VERIFIED_UTC**: 2026-11-13T05:49:49.176098+00:00
----
-
-# SAP documentation index
-
-Use these pages to confirm details, quote SAP's wording, or give the user a source. **When you give the user a link, use a public SAP page**: the SAP Help Portal, SAP Business Accelerator Hub, or SAP Architecture Center links below, or another official SAP site. Do not link the GitHub Markdown source. The links in *Cloud Integration pages behind this skill* use each page's stable SAP topic ID, the same form SAP uses in its own cross-references; the entry points are top-level pages.
-
-## Entry points
-
-| Source | Use for |
-|---|---|
-| [SAP Integration Suite documentation](https://help.sap.com/docs/integration-suite) | Official documentation for all capabilities |
-| [What is SAP Integration Suite](https://help.sap.com/docs/integration-suite/sap-integration-suite/what-is-sap-integration-suite) | Capability overview and terminology |
-| [SAP-docs/btp-integration-suite](https://github.com/SAP-docs/btp-integration-suite) | Markdown source of the Help Portal, for searching the text only (for example with the `web` tool); link users to the Help Portal page instead |
-| [SAP Business Accelerator Hub: integrations](https://api.sap.com/integrations/discoverintegrations) | Prepackaged integration content to reuse or extend before building from scratch |
-| [SAP Architecture Center](https://architecture.learning.sap.com/) | Reference architectures for SAP BTP and integration patterns |
-
-## Cloud Integration pages behind this skill
-
-| Topic | SAP page |
-|---|---|
-| Header vs. exchange property scope, header size limits | [About Headers and Exchange Properties](https://help.sap.com/docs/integration-suite/sap-integration-suite/about-headers-and-exchange-properties-0974c4f3c9304694a66bcb77dc275c64) |
-| Headers and properties set by the runtime (`SAP_*`, `Camel*`, `SAPJMSRetries`) | [Headers and Exchange Properties Provided by the Integration Framework](https://help.sap.com/docs/integration-suite/sap-integration-suite/headers-and-exchange-properties-provided-by-the-integration-framework-d0fcb0988f034e889f611c6e36d43ad5) |
-| Allowed Header(s), log level | [Specify the Runtime Configuration](https://help.sap.com/docs/integration-suite/sap-integration-suite/specify-the-runtime-configuration-0c1c96e50ff340869090469d260976f3) |
-| Exception Subprocess with End event (Completed + custom status) | [Variant: Exception Subprocess with End Event](https://help.sap.com/docs/integration-suite/sap-integration-suite/variant-exception-subprocess-with-end-event-5f7b1c7c00f54339bc039ecd3c398a32) |
-| Exception Subprocess with Error End event (Failed) | [Variant: Exception Subprocess with Error End Event](https://help.sap.com/docs/integration-suite/sap-integration-suite/variant-exception-subprocess-with-error-end-event-35262c9e300f4592b54b66db60ac5232) |
-| Exception Subprocess with Escalation End event (Escalated) | [Variant: Exception Subprocess with Escalation End Event](https://help.sap.com/docs/integration-suite/sap-integration-suite/variant-exception-subprocess-with-escalation-end-event-5649cde1d7e549bbb22a4869b1ac0ab2) |
-| HTTP receiver error details in a script | [Script Example for Exception Handling in HTTP Receiver](https://help.sap.com/docs/integration-suite/sap-integration-suite/script-example-for-exception-handling-in-http-receiver-a443efe1d5d2403fb95ee9def1a672d4) |
-| OData V2 receiver error details in a script | [Script Example for Exception Handling in OData V2 Receiver Adapter](https://help.sap.com/docs/integration-suite/sap-integration-suite/script-example-for-exception-handling-in-odata-v2-receiver-adapter-361c5e87ffff45aea5b23c67c8e02189) |
-| HTTP receiver *Request Headers* | [HTTP Receiver Adapter](https://help.sap.com/docs/integration-suite/sap-integration-suite/http-receiver-adapter-2da452effb764b3bb28f8e0a2f5bd480) |
-| JMS receiver, *Transfer Exchange Properties* | [Configure the JMS Receiver Adapter](https://help.sap.com/docs/integration-suite/sap-integration-suite/configure-the-jms-receiver-adapter-79edc04c91574a6bb8c15ae3e1a27b03) |
-| JMS sender retry, `SAPJMSRetries` | [Configure the JMS Sender Adapter](https://help.sap.com/docs/integration-suite/sap-integration-suite/configure-the-jms-sender-adapter-161791b8cb98485ba00d81efa4197a49) |
-| JMS queue, size, and header limits | [JMS Resource Limits and Optimizing their Usage](https://help.sap.com/docs/integration-suite/sap-integration-suite/jms-resource-limits-and-optimizing-their-usage-4857054e3f194ae6a7ed93a52002d556) |
-| Which side retries: sender vs. Cloud Integration | [Sender Handles Retry](https://help.sap.com/docs/integration-suite/sap-integration-suite/sender-handles-retry-48b120a03f524f9d9f4d497f392b46da), [SAP Integration Suite Handles Retry](https://help.sap.com/docs/integration-suite/sap-integration-suite/sap-integration-suite-handles-retry-035a1c917b6149558c3d03f7d02d7b55) |
-| Retry and timeouts for synchronous HTTP senders; receiver adapter connection retries | [Apply the Retry Pattern in the Sender Applications](https://help.sap.com/docs/integration-suite/sap-integration-suite/apply-the-retry-pattern-in-the-sender-applications-0e27ac963308474f941436565d76de6b) |
-| Transaction Handling options and defaults | [Define Transaction Handling](https://help.sap.com/docs/integration-suite/sap-integration-suite/define-transaction-handling-2a5d4bc3b5da46df84b26ac96450587b), [Define Proper Transaction Handling](https://help.sap.com/docs/integration-suite/sap-integration-suite/define-proper-transaction-handling-1c3196315d5a46a293d350b73dc2ccd5) |
-| JMS transaction started by the JMS sender; JDBC/JMS combination risks | [Transaction Handling Characteristics and Restrictions](https://help.sap.com/docs/integration-suite/sap-integration-suite/transaction-handling-characteristics-and-restrictions-2388efb12dfd4c6ca2473e8c7c730efc), [Transaction Handling Guidelines](https://help.sap.com/docs/integration-suite/sap-integration-suite/transaction-handling-guidelines-52e3f6760a4c46f7a423c43cf5656d75) |
-| Data store vs. variables vs. JMS | [Data Storages](https://help.sap.com/docs/integration-suite/sap-integration-suite/data-storages-31efe35bdf65422a8df18a08c4e4160f) |
-| Idempotent Process Call | [Define Idempotent Process Call](https://help.sap.com/docs/integration-suite/sap-integration-suite/define-idempotent-process-call-84c85d753dcd4400a440fb1915899b72) |
-| Duplicate risk when the receiver is not idempotent (at least once) | [Receiver Isn't Idempotent](https://help.sap.com/docs/integration-suite/sap-integration-suite/receiver-isn-t-idempotent-5955d3fa4f0944609454faa291d85694) |
-| OData V2 batch requests (XML `batchParts` body) | [Perform OData Batch Requests](https://help.sap.com/docs/integration-suite/sap-integration-suite/perform-odata-batch-requests-b0372d4d1c0745cbadadbfb6b094ea51), [Configure the OData V2 Receiver Adapter](https://help.sap.com/docs/integration-suite/sap-integration-suite/configure-the-odata-v2-receiver-adapter-c5c2e38e0c87472e996dfda04920bfc4) |
-| MPL properties, attachments, custom header properties | [Add Information to the Message Processing Log](https://help.sap.com/docs/integration-suite/sap-integration-suite/add-information-to-the-message-processing-log-e8e928373b66488b8d78fb5a314b8a9e) |
-| Message API in scripts (`getBodySize()`, OOM warning for String conversion) | [Read and Modify Message Header, Message Body, and Exchange Properties](https://help.sap.com/docs/integration-suite/sap-integration-suite/read-and-modify-message-header-message-body-and-exchange-properties-5822f320823040af915c54a379463547) |
-| MPL attachment limit (1 GB per 24 hours) | [Message Processing Log Text View](https://help.sap.com/docs/integration-suite/sap-integration-suite/message-processing-log-text-view-718309ae651b452ea750b3abe2297a7b) |
-| Script guidelines | [General Scripting Guidelines](https://help.sap.com/docs/integration-suite/sap-integration-suite/general-scripting-guidelines-fcbf0f20059a4ffba7dfda7d28830ccd) |
-| Value mapping from scripts | [Access Value Mappings in Scripts](https://help.sap.com/docs/integration-suite/sap-integration-suite/access-value-mappings-in-scripts-12536ee29f7547bf9fb177b4350309b4) |
-| SSH connectivity test, host keys | [SSH Connectivity Tests](https://help.sap.com/docs/integration-suite/sap-integration-suite/ssh-connectivity-tests-da7dfd0f1fce401d99bca63e2de5bde1) |
-| TLS connectivity test, server certificate chain, *Add to keystore* | [TLS Connectivity Tests](https://help.sap.com/docs/integration-suite/sap-integration-suite/tls-connectivity-tests-03bbb5da16854f5aaf4ad4a26014c8a7) |
-| Adapter error catalog (incl. `SAP_DisableMonitoringHeaders`) | [Troubleshooting Adapters](https://help.sap.com/docs/integration-suite/sap-integration-suite/troubleshooting-adapters-b7a3906a083f44da86fde70e81d7bb97) |
-| HTTP status error catalog with SAP Notes | [Troubleshooting HTTP Error Catalog](https://help.sap.com/docs/integration-suite/sap-integration-suite/troubleshooting-http-error-catalog-069b461074a14d7b8cb2e2e273ac67db) |
-
-
----
 # DOCUMENT_SOURCE: github_awesome-copilot::skills/scaffolding-oracle-to-postgres-migration-test-project/SKILL.md
 - **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/scaffolding-oracle-to-postgres-migration-test-project/SKILL.md
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/scaffolding-oracle-to-postgres-migration-test-project/SKILL.md
@@ -75402,693 +77938,3 @@ Although sidecars are NOT separate diagram nodes, they DO appear in STRIDE analy
 - The component heading notes which pods they are co-located in
 - Threats related to intra-pod communication (localhost bypass, shared namespace) go under the **primary container's** component section
 - **Pod Co-location** line in STRIDE template: list co-located sidecars (e.g., "MISE Sidecar, Dapr Sidecar")
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/threat-model-analyst/references/incremental-orchestrator.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/threat-model-analyst/references/incremental-orchestrator.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/threat-model-analyst/references/incremental-orchestrator.md
-- **SHA256_FINGERPRINT**: `301b81a1fd9e9904a86da0703f5eb1e3cb738f4bcbb256c02526e726fece6b18`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:51.230371+00:00
----
-
-# Incremental Orchestrator — Threat Model Update Workflow
-
-This file contains the complete orchestration logic for performing an **incremental threat model analysis** — generating a new threat model report that builds on an existing baseline report. It is invoked when the user requests an updated analysis and a prior `threat-model-*` folder exists.
-
-**Key difference from single analysis (`orchestrator.md`):** Instead of discovering components from scratch, this workflow inherits the old report's component inventory, IDs, and conventions. It then verifies each item against the current code and discovers new items.
-
-## ⚡ Context Budget — Read Files Selectively
-
-**Phase 1 (setup + change detection):** Read this file (`incremental-orchestrator.md`) only. The old `threat-inventory.json` provides the structural skeleton — no need to read other skill files yet.
-**Phase 2 (report generation):** Read `orchestrator.md` (for mandatory rules 1–34), `output-formats.md`, `diagram-conventions.md` — plus the relevant skeleton from `skeletons/` before writing each file. See the incremental-specific rules below.
-**Phase 3 (verification):** Delegate to a sub-agent with `verification-checklist.md` (all 9 phases, including Phase 8 for comparison HTML).
-
----
-
-## When to Use This Workflow
-
-Use incremental analysis when ALL of these conditions are met:
-1. The user's request involves updating, re-running, or refreshing a threat model
-2. A prior `threat-model-*` folder exists in the repository with a valid `threat-inventory.json`
-3. The user provides or implies both: a baseline report folder AND a target commit (defaults to HEAD)
-
-**Trigger examples:**
-- "Update the threat model using threat-model-20260309-174425 as the baseline"
-- "Run an incremental threat model analysis against the previous report"
-- "What changed security-wise since the last threat model?"
-- "Refresh the threat model for the latest commit"
-
-**NOT this workflow:**
-- First-time analysis (no baseline) → use `orchestrator.md`
-- "Analyze the security of this repo" with no mention of a prior report → use `orchestrator.md`
-
----
-
-## Inputs
-
-| Input | Source | Required? |
-|-------|--------|-----------|
-| Baseline report folder | Path to `threat-model-*` directory | Yes |
-| Baseline `threat-inventory.json` | `{baseline_folder}/threat-inventory.json` | Yes |
-| Baseline commit SHA | From `{baseline_folder}/0-assessment.md` Report Metadata | Yes |
-| Target commit | User-provided SHA or defaults to HEAD | Yes (default: HEAD) |
-
----
-
-**⛔ Sub-Agent Governance applies to ALL phases.** See `orchestrator.md` Sub-Agent Governance section. Sub-agents are READ-ONLY helpers — they NEVER call `create_file` for report files.
-
-## Phase 0: Setup & Validation
-
-1. **Record start time:**
-   ```
-   Get-Date -Format "yyyy-MM-dd HH:mm:ss" -AsUTC
-   ```
-   Store as `START_TIME`.
-
-2. **Gather git info:**
-   ```
-   git remote get-url origin
-   git branch --show-current
-   git rev-parse --short HEAD
-   hostname
-   ```
-
-3. **Validate inputs:**
-   - Confirm baseline folder exists: `Test-Path {baseline_folder}/threat-inventory.json`
-   - Read baseline commit SHA from `0-assessment.md`: search for `| Git Commit |` row
-   - Confirm target commit is resolvable: `git rev-parse {target_sha}`
-   - **Get commit dates:** `git log -1 --format="%ai" {baseline_sha}` and `git log -1 --format="%ai" {target_sha}` — NOT today's date
-   - **Get code change counts** (for HTML metrics bar):
-     ```
-     git rev-list --count {baseline_sha}..{target_sha}
-     git log --oneline --merges --grep="Merged PR" {baseline_sha}..{target_sha} | wc -l
-     ```
-     Store as `COMMIT_COUNT` and `PR_COUNT`.
-
-4. **Baseline code access — reuse or create worktree:**
-   ```
-   # Check for existing worktree
-   git worktree list
-
-   # If a worktree for baseline_sha exists → reuse it
-   # Verify: git -C {worktree_path} rev-parse HEAD
-
-   # If not → create one:
-   git worktree add ../baseline-{baseline_sha_short} {baseline_sha}
-   ```
-   Store the worktree path as `BASELINE_WORKTREE` for old-code verification in later phases.
-
-5. **Create output folder:**
-   ```
-   threat-model-{YYYYMMDD-HHmmss}/
-   ```
-
----
-
-## Phase 1: Load Old Report Skeleton
-
-Read the baseline `threat-inventory.json` and extract the structural skeleton:
-
-```
-From threat-inventory.json, load:
-  - components[]  → all component IDs, types, boundaries, source_files, fingerprints
-  - flows[]       → all flow IDs, from/to, protocols
-  - boundaries[]  → all boundary IDs, contains lists
-  - threats[]     → all threat IDs, component mappings, stride categories, tiers
-  - findings[]    → all finding IDs, titles, severities, CWEs, component mappings
-  - metrics       → totals for validation
-
-Store as the "inherited inventory" — the structural foundation.
-```
-
-**Do NOT read the full prose** from the old report's markdown files yet. Only load structured data. Read old report prose on-demand when:
-- Verifying if a specific code pattern was previously analyzed
-- Resolving ambiguity about a component's role or classification
-- Historical context needed for a finding status decision
-
----
-
-## Phase 2: Per-Component Change Detection
-
-For each component in the inherited inventory, determine its change status:
-
-```
-For EACH component in inherited inventory:
-
-  1. Check source_files existence at target commit:
-     git ls-tree {target_sha} -- {each source_file}
-
-  2. If ALL source files missing:
-     → change_status = "removed"
-     → Mark all linked threats as "removed_with_component"
-     → Mark all linked findings as "removed_with_component"
-
-  3. If source files exist, check for changes:
-     git diff --stat {baseline_sha} {target_sha} -- {source_files}
-
-     If NO changes → change_status = "unchanged"
-
-     If changes exist, check if security-relevant:
-       Read the diff: git diff {baseline_sha} {target_sha} -- {source_files}
-       Look for changes in:
-       - Auth/credential patterns (tokens, passwords, certificates)
-       - Network/API surface (new endpoints, changed listeners, port bindings)
-       - Input validation (sanitization, parsing, deserialization)
-       - Command execution patterns (shell exec, process spawn)
-       - Config values (TLS settings, CORS, security headers)
-       - Dependencies (new packages, version changes)
-
-       If security-relevant → change_status = "modified"
-       If cosmetic only (whitespace, comments, logging, docs) → change_status = "unchanged"
-
-  4. If files moved or renamed:
-     git log --follow --diff-filter=R {baseline_sha}..{target_sha} -- {source_files}
-     → change_status = "restructured"
-     → Update source_file references to new paths
-```
-
-**Record the classification for every component** — this drives all downstream decisions.
-
----
-
-## Phase 3: Scan for New Components
-
-```
-1. Enumerate source directories/files at {target_sha} that are NOT referenced
-   by any existing component's source_files or source_directories.
-   Focus on: new top-level directories, new *Service.cs/*Agent.cs/*Server.cs classes,
-   new Helm deployments, new API controllers.
-
-2. Apply the same component discovery rules from orchestrator.md:
-   - Class-anchored naming (PascalCase from actual class names)
-   - Component eligibility criteria (crosses trust boundary or handles security data)
-   - Same naming procedure (primary class → script → config → directory → technology)
-
-3. For each candidate new component:
-   - Verify it didn't exist at baseline: git ls-tree {baseline_sha} -- {path}
-   - If it existed at baseline → this is a "missed component" from the old analysis
-     → Add to Needs Verification section with note: "Component existed at baseline
-       but was not in the previous analysis. May indicate an analysis gap."
-   - If genuinely new (files didn't exist at baseline):
-     → change_status = "new"
-     → Assign a new component ID following the same PascalCase naming rules
-     → Full STRIDE analysis will be performed in Phase 4
-```
-
----
-
-## Phase 4: Generate Report Files
-
-Now generate all report files. **Read the relevant skill files before starting:**
-- `orchestrator.md` — mandatory rules 1–34 apply to all report files
-- `output-formats.md` — templates and format rules
-- `diagram-conventions.md` — diagram colors and styles
-- **Before writing EACH file, read the corresponding skeleton from `skeletons/skeleton-*.md`** — copy VERBATIM and fill `[FILL]` placeholders
-
-**⛔ SUB-AGENT GOVERNANCE (MANDATORY — prevents the dual-folder bug):** The parent agent owns ALL file creation. Sub-agents are READ-ONLY helpers that search code, gather context, and run verification — they NEVER call `create_file` for report files. See the full Sub-Agent Governance rules in `orchestrator.md`. The ONLY exception is `threat-inventory.json` delegation for large repos — and even then, the sub-agent prompt must include the exact output file path and explicit instruction to write ONLY that one file.
-
-**⛔ CRITICAL: The incremental report is a STANDALONE report.** Someone reading it without the old report must understand the complete security posture. Status annotations ([STILL PRESENT], [FIXED], [NEW CODE], etc.) are additions on top of complete content — not replacements for it.
-
-### 4a. 0.1-architecture.md
-
-- **Read `skeletons/skeleton-architecture.md` first** — use as structural template
-- Copy the old report's component structure as your starting template
-- **Unchanged components:** Regenerate description using the current code (not copy-paste from old report). Same ID, same conventions.
-- **Modified components:** Update description to reflect code changes. Add annotation: `[MODIFIED — security-relevant changes detected]`
-- **New components:** Add with annotation: `[NEW]`
-- **Removed components:** Add with annotation: `[REMOVED]` and brief note
-- Tech stack, deployment model: update if changed, otherwise carry forward
-
-  ⛔ **DEPLOYMENT CLASSIFICATION IS MANDATORY (even in incremental mode):**
-  The `0.1-architecture.md` MUST contain:
-  1. `**Deployment Classification:** \`[VALUE]\`` line (e.g., `K8S_SERVICE`, `LOCALHOST_DESKTOP`)
-  2. `### Component Exposure Table` with columns: Component, Listens On, Auth Required, Reachability, Min Prerequisite, Derived Tier
-  If the baseline had these, carry them forward and update for new/modified components.
-  If the baseline did NOT have these, **derive them from code NOW** — they are required for all subsequent steps.
-  **DO NOT proceed to Step 4b without these two elements in place.**
-
-- Scenarios: keep old scenarios, add new ones for new functionality
-- All standard `0.1-architecture.md` rules from `output-formats.md` apply
-
-### 4b. 1.1-threatmodel.mmd (DFD)
-
-- **Read `skeletons/skeleton-dfd.md` and `skeletons/skeleton-summary-dfd.md` first**
-- Start from the old DFD's logical layout
-- **Same node IDs** for carried-forward components (critical for ID stability)
-- **New components:** Add with distinctive styling — use `classDef newComponent fill:#d4edda,stroke:#28a745,stroke-width:3px`
-- **Removed components:** Show as dashed with gray fill — use `classDef removedComponent fill:#e9ecef,stroke:#6c757d,stroke-width:1px,stroke-dasharray:5`
-- **Same flow IDs** for unchanged flows
-- **New flows:** New IDs continuing the sequence
-- All standard DFD rules from `diagram-conventions.md` apply (flowchart LR, color palette, etc.)
-
-  ⛔ **POST-DFD GATE:** After creating `1.1-threatmodel.mmd`, count elements and boundaries. If elements > 15 OR boundaries > 4 → create `1.2-threatmodel-summary.mmd` using `skeleton-summary-dfd.md` NOW. Do NOT proceed to Step 4c until the decision is made.
-
-### 4c. 1-threatmodel.md
-
-- **Read `skeletons/skeleton-threatmodel.md` first** — use table structure
-- Element table: all old elements + new elements, with an added `Status` column
-  - Values: `Unchanged`, `Modified`, `New`, `Removed`, `Restructured`
-- Flow table: all old flows + new flows, with `Status` column
-- Boundary table: inherited boundaries + any new ones
-- If `1.2-threatmodel-summary.mmd` was generated, include `## Summary View` section with the summary diagram and mapping table
-- All standard table rules from `output-formats.md` apply
-
-### 4d. 2-stride-analysis.md
-
-- **Read `skeletons/skeleton-stride-analysis.md` first** — use Summary table and per-component structure
-
-**⛔ CRITICAL REMINDERS FOR INCREMENTAL STRIDE (these rules from `orchestrator.md` apply identically here):**
-1. **The "A" in STRIDE-A is ALWAYS "Abuse"** (business logic abuse, workflow manipulation, feature misuse). NEVER use "Authorization" as the STRIDE-A category name. This applies to threat ID suffixes (T01.A), N/A justification labels, and all prose. Authorization issues fall under Elevation of Privilege (E), not the A category.
-2. **The `## Summary` table MUST appear at the TOP of the file**, immediately after `## Exploitability Tiers`, BEFORE any individual component sections. Use this EXACT structure at the top:
-
-```markdown
-# STRIDE-A Threat Analysis
-
-## Exploitability Tiers
-| Tier | Label | Prerequisites | Assignment Rule |
-|------|-------|---------------|----------------|
-| **Tier 1** | Direct Exposure | `None` | Exploitable by unauthenticated external attacker with NO prior access. |
-| **Tier 2** | Conditional Risk | Single prerequisite | Requires exactly ONE form of access. |
-| **Tier 3** | Defense-in-Depth | Multiple prerequisites or infrastructure access | Requires significant prior breach or multiple combined prerequisites. |
-
-## Summary
-| Component | Link | S | T | R | I | D | E | A | Total | T1 | T2 | T3 | Risk |
-|-----------|------|---|---|---|---|---|---|---|-------|----|----|----|------|
-
----
-## [First Component Name]
-```
-
-3. **STRIDE categories may produce 0, 1, 2, 3+ threats** per component. Do NOT cap at 1 threat per category. Components with rich security surfaces should typically have 2-4 threats per relevant category. If every STRIDE cell in the Summary table is 0 or 1, the analysis is too shallow — go back and identify additional threat vectors. The Summary table columns reflect actual threat counts.
-4. **⛔ PREREQUISITE FLOOR CHECK (per threat):** Before assigning a prerequisite to any threat, look up the component's `Min Prerequisite` and `Derived Tier` in the Component Exposure Table (`0.1-architecture.md`). The threat's prerequisite MUST be ≥ the component's floor. The threat's tier MUST be ≥ the component's derived tier. Use the canonical prerequisite→tier mapping from `analysis-principles.md`. Prerequisites MUST use only canonical values: `None`, `Authenticated User`, `Privileged User`, `Internal Network`, `Local Process Access`, `Host/OS Access`, `Admin Credentials`, `Physical Access`, `{Component} Compromise`. ⛔ `Application Access` and `Host Access` are FORBIDDEN.
-
-**⛔ HEADING ANCHOR RULE (applies to ALL output files):** ALL `##` and `###` headings in every output file must be PLAIN text — NO status tags (`[Existing]`, `[Fixed]`, `[Partial]`, `[New]`, `[Removed]`, or any old-style tags) in heading text. Tags break markdown anchor links and pollute table-of-contents. Place status annotations on the FIRST LINE of the section/finding body instead:
-- ✅ `## KmsPluginProvider` with first line `> **[New]** Component added in this release.`
-- ✅ `### FIND-01: Missing Auth Check` with first line `> **[Existing]**`
-- ❌ `## KmsPluginProvider [New]` (breaks `#kmspluginprovider` anchor)
-- ❌ `### FIND-01: Missing Auth Check [Existing]` (pollutes heading)
-
-This rule applies to: `0.1-architecture.md`, `2-stride-analysis.md`, `3-findings.md`, `1-threatmodel.md`.
-
-For each component, the STRIDE analysis approach depends on its change status:
-
-| Component Status | STRIDE Approach |
-|-----------------|-----------------|
-| **Unchanged** | Carry forward all threat entries from old report with `[STILL PRESENT]` annotation. Re-verify each threat's mitigation status against current code. |
-| **Modified** | Re-analyze the component with access to the diff. For each old threat: determine if `still_present`, `fixed`, `mitigated`, or `modified`. Discover new threats from the code changes → classify as `new_in_modified`. |
-| **New** | Full fresh STRIDE-A analysis (same as single-analysis mode). All threats classified as `new_code`. |
-| **Removed** | Section header with note: "Component removed — all threats resolved with `removed_with_component` status." |
-
-**Threat ID continuity:**
-- Old threats keep their original IDs (e.g., T01.S, T02.T)
-- New threats continue the sequence from the old report's highest threat number
-- NEVER reassign or reuse an old threat ID
-
-**N/A categories (from §3.7 of PRD):**
-- Each component gets all 7 STRIDE-A categories addressed
-- Non-applicable categories: `N/A — {1-sentence justification}`
-- N/A entries do NOT count toward threat totals
-
-**Status annotation format in STRIDE tables:**
-Add a `Change` column to each threat table row with one of:
-- `Existing` — threat exists in current code, same as before (includes threats with minor detail changes)
-- `Fixed` — vulnerability was remediated (cite the specific code change)
-- `New` — threat from a new component, code change, or previously unidentified
-- `Removed` — component was removed
-
-⛔ POST-STEP CHECK: After writing the Change column for ALL threats, verify:
-  1. Every threat row has exactly one of: Existing, Fixed, New, Removed
-  2. No old-style tags: Still Present, New (Code), New (Modified), Previously Unidentified
-  3. Fixed threats cite the specific code change
-
-### 4e. 3-findings.md
-
-⛔ **BEFORE WRITING ANY FINDING — Re-read `skeletons/skeleton-findings.md` NOW.**
-The skeleton defines the EXACT structure for each finding block, including the mandatory `**Prerequisite basis:**` line in the `#### Evidence` section. Every finding — whether [Existing], [New], [Fixed], or [Partial] — MUST follow this skeleton structure.
-
-⛔ **DEPLOYMENT CONTEXT GATE (FAIL-CLOSED) — applies to ALL findings (new and carried-forward):**
-Read `0.1-architecture.md` Deployment Classification and Component Exposure Table.
-If classification is `LOCALHOST_DESKTOP` or `LOCALHOST_SERVICE`:
-- ZERO findings may have `Exploitation Prerequisites` = `None` → fix to `Local Process Access` or `Host/OS Access`
-- ZERO findings may be in `## Tier 1` → downgrade to T2/T3
-- ZERO CVSS vectors may use `AV:N` unless component has `Reachability = External`
-For ALL classifications:
-- Each finding's prerequisite MUST be ≥ its component's `Min Prerequisite` from the exposure table
-- Each finding's tier MUST be ≥ its component's `Derived Tier`
-- **EVERY finding's `#### Evidence` section MUST start with a `**Prerequisite basis:**` line** citing the specific code/config that determines the prerequisite (e.g., "ClusterIP service, no Ingress — Internal Only per Exposure Table"). This applies to [Existing] findings too — re-derive from current code.
-- Prerequisites MUST use only canonical values. ⛔ `Application Access` and `Host Access` are FORBIDDEN.
-
-For each old finding, verify against the current code:
-
-| Situation | change_status | Action |
-|-----------|---------------|--------|
-| Code unchanged, vulnerability intact | `still_present` | Carry forward with `> **[Existing]**` on first line of body |
-| Code changed to fix the vulnerability | `fixed` | Mark with `> **[Fixed]**`, cite the specific code change |
-| Code changed partially | `partially_mitigated` | Mark with `> **[Partial]**`, explain what changed and what remains |
-| Component removed entirely | `removed_with_component` | Mark with `> **[Removed]**` |
-
-For new findings:
-
-| Situation | change_status | Label |
-|-----------|---------------|-------|
-| New component, new vulnerability | `new_code` | `> **[New]**` |
-| Existing component, vulnerability introduced by code change | `new_in_modified` | `> **[New]**` — cite the specific change |
-| Existing component, vulnerability was in old code but missed | `previously_unidentified` | `> **[New]**` — verify against baseline worktree |
-
-**Finding ID continuity:**
-- Old findings keep their original IDs (FIND-01 through FIND-N)
-- New findings continue the sequence: FIND-N+1, FIND-N+2, ...
-- No gaps, no duplicates
-- Fixed findings are retained but annotated — they are NOT removed from the report
-- **Document order**: Findings are sorted by Tier (1→2→3), then by severity (Critical→Important→Moderate→Low), then by CVSS descending — same as standalone analysis. Because old IDs are preserved, the ID numbers may NOT be numerically ascending in the document. This is acceptable in incremental mode — ID stability for cross-report tracing takes precedence over sequential ordering. The `### FIND-XX:` headings will appear in tier/severity order, not ID order.
-
-**Previously-unidentified verification procedure:**
-1. Identify the finding's component and evidence files
-2. Read the same files at the baseline commit: `cat {BASELINE_WORKTREE}/{file_path}`
-3. If the vulnerability pattern exists in the old code → `previously_unidentified`
-4. If the vulnerability pattern does NOT exist in the old code → `new_in_modified`
-
-### 4f. threat-inventory.json
-
-- **Read `skeletons/skeleton-inventory.md` first** — use exact field names and schema structure
-
-Same schema as single analysis, with additional fields:
-
-```json
-{
-  "schema_version": "1.1",
-  "incremental": true,
-  "baseline_report": "threat-model-20260309-174425",
-  "baseline_commit": "2dd84ab",
-  "target_commit": "abc1234",
-
-  "components": [
-    {
-      "id": "McpHost",
-      "change_status": "unchanged",
-      ...existing fields...
-    }
-  ],
-
-  "threats": [
-    {
-      "id": "T01.S",
-      "change_status": "still_present",
-      ...existing fields...
-    }
-  ],
-
-  "findings": [
-    {
-      "id": "FIND-01",
-      "change_status": "still_present",
-      ...existing fields...
-    }
-  ],
-
-  "metrics": {
-    ...existing fields...,
-    "status_summary": {
-      "components": {
-        "unchanged": 15,
-        "modified": 2,
-        "new": 1,
-        "removed": 1,
-        "restructured": 0
-      },
-      "threats": {
-        "still_present": 80,
-        "fixed": 5,
-        "mitigated": 3,
-        "new_code": 10,
-        "new_in_modified": 4,
-        "previously_unidentified": 2,
-        "removed_with_component": 8
-      },
-      "findings": {
-        "still_present": 12,
-        "fixed": 2,
-        "partially_mitigated": 1,
-        "new_code": 3,
-        "new_in_modified": 2,
-        "previously_unidentified": 1,
-        "removed_with_component": 1
-      }
-    }
-  }
-}
-```
-
-### 4g. 0-assessment.md
-
-- **Read `skeletons/skeleton-assessment.md` first** — use section order and table structures
-
-Standard assessment sections (all 7 mandatory) plus incremental-specific sections:
-
-**Standard sections (same as single analysis):**
-1. Report Files
-2. Executive Summary (with `> **Note on threat counts:**` blockquote)
-3. Action Summary (with `### Quick Wins`)
-4. Analysis Context & Assumptions (with `### Needs Verification` and `### Finding Overrides`)
-5. References Consulted
-6. Report Metadata
-7. Classification Reference (static table copied from skeleton)
-
-**Additional incremental sections (insert between Action Summary and Analysis Context):**
-
-```markdown
-## Change Summary
-
-### Component Changes
-| Status | Count | Components |
-|--------|-------|------------|
-| Unchanged | X | ComponentA, ComponentB, ... |
-| Modified | Y | ComponentC, ... |
-| New | Z | ComponentD, ... |
-| Removed | W | ComponentE, ... |
-
-### Threat Status
-| Status | Count |
-|--------|-------|
-| Still Present | X |
-| Fixed | Y |
-| New (Code) | Z |
-| New (Modified) | M |
-| Previously Unidentified | W |
-| Removed with Component | V |
-
-### Finding Status
-| Status | Count |
-|--------|-------|
-| Still Present | X |
-| Fixed | Y |
-| Partially Mitigated | P |
-| New (Code) | Z |
-| New (Modified) | M |
-| Previously Unidentified | W |
-| Removed with Component | V |
-
-### Risk Direction
-[Improving / Worsening / Stable] — [1-2 sentence justification based on status distribution]
-
----
-
-## Previously Unidentified Issues
-
-These vulnerabilities were present in the baseline code at commit `{baseline_sha}` but were not identified in the prior analysis:
-
-| Finding | Title | Component | Evidence |
-|---------|-------|-----------|----------|
-| FIND-XX | [title] | [component] | Baseline code at `{file}:{line}` |
-```
-
-**Report Metadata additions:**
-```markdown
-| Baseline Report | `{baseline_folder}` |
-| Baseline Commit | `{baseline_sha}` (`{baseline_commit_date}` — run `git log -1 --format="%cs" {baseline_sha}`) |
-| Target Commit | `{target_sha}` (`{target_commit_date}` — run `git log -1 --format="%cs" {target_sha}`) |
-| Baseline Worktree | `{worktree_path}` |
-| Analysis Mode | `Incremental` |
-```
-
-### 4h. incremental-comparison.html
-
-- **Read `skeletons/skeleton-incremental-html.md` first** — use 8-section structure and CSS variables
-
-Generate a self-contained HTML file that visualizes the comparison. All data comes from the `change_status` fields already computed in `threat-inventory.json`.
-
-**Structure:**
-
-```html
-
-<div class="header">
-  <div class="report-badge">INCREMENTAL THREAT MODEL COMPARISON</div>
-  <h1>{{repo_name}}</h1>
-</div>
-<div class="comparison-cards">
-  <div class="compare-card baseline">
-    <div class="card-label">BASELINE</div>
-    <div class="card-hash">{{baseline_sha}}</div>
-    <div class="card-date">{{baseline_commit_date from git log}}</div>
-    <div class="risk-badge">{{old_risk_rating}}</div>
-  </div>
-  <div class="compare-arrow">→</div>
-  <div class="compare-card target">
-    <div class="card-label">TARGET</div>
-    <div class="card-hash">{{target_sha}}</div>
-    <div class="card-date">{{target_commit_date from git log}}</div>
-    <div class="risk-badge">{{new_risk_rating}}</div>
-  </div>
-  <div class="compare-card trend">
-    <div class="card-label">TREND</div>
-    <div class="trend-direction">{{Improving|Worsening|Stable}}</div>
-    <div class="trend-duration">{{N months}}</div>
-  </div>
-</div>
-
-<div class="metrics-bar">
-  Components: {{old_count}} → {{new_count}} (±N)
-  Trust Boundaries: {{old_boundaries}} → {{new_boundaries}} (±N)
-  Threats: {{old_count}} → {{new_count}} (±N)
-  Findings: {{old_count}} → {{new_count}} (±N)
-  Code Changes: {{COMMIT_COUNT}} commits, {{PR_COUNT}} PRs
-</div>
-
-<div class="status-cards">
-
-</div>
-
-<table class="component-grid">
-
-</table>
-
-<div class="status-breakdown">
-
-</div>
-
-<table class="stride-heatmap">
-  <thead>
-    <tr>
-      <th>Component</th>
-      <th>S</th><th>T</th><th>R</th><th>I</th><th>D</th><th>E</th><th>A</th>
-      <th>Total</th>
-      <th class="divider"></th>
-      <th>T1</th><th>T2</th><th>T3</th>
-    </tr>
-  </thead>
-  <tbody>
-
-  </tbody>
-</table>
-
-<div class="needs-verification">
-
-</div>
-
-<div class="footer">
-  Model: {{model}} | Duration: {{duration}}
-  Baseline: {{baseline_folder}} at {{baseline_sha}}
-  Generated: {{timestamp}}
-</div>
-```
-
-**Styling rules:**
-- Self-contained: ALL CSS in inline `<style>` block. No CDN links.
-- Color conventions: green (#28a745) = fixed, red (#dc3545) = new vulnerability, amber (#fd7e14) = previously unidentified, gray (#6c757d) = still present, blue (#2171b5) = modified
-- Print-friendly: include `@media print` styles
-- Use the same CSS color conventions defined above for visual consistency
-
----
-
-## Phase 5: Verification
-
-### 5a. Standard Verification
-
-Run the standard `verification-checklist.md` (Phases 0–9) against the new report. The incremental report must pass ALL standard quality checks since it is a standalone report. Delegate to a sub-agent with the **output folder absolute path** so it can read the report files.
-
-### 5b. Incremental Verification
-
-After standard verification passes, run the incremental-specific checks from `experiment-history/mode-c-verification-suite.md` (Phases 1–9, 33 checks). These verify:
-- Structural continuity (every old item accounted for)
-- Code-verified status accuracy (e.g., "fixed" actually verified against code diff)
-- Previously-unidentified classification (verified against baseline worktree)
-- DFD consistency (old nodes present, new nodes distinguished)
-- Standalone quality (no dangling references to old report)
-- Comparison summary accuracy (counts match inventory)
-- Needs Verification completeness
-- Edge cases (merges, splits, rewrites)
-- Metrics/JSON integrity
-
-### 5c. Correction Workflow
-
-1. Collect all PASS/FAIL results
-2. For each FAIL → apply the check's "Fail remediation" action
-3. Re-run failed checks to confirm they pass
-4. After 2 correction attempts, escalate remaining failures to Needs Verification
-5. Record end time and generate execution summary
-
----
-
-## ⛔ Rules Specific to Incremental Analysis
-
-These rules supplement (not replace) the 34 mandatory rules from `orchestrator.md`:
-
-### Rule I1: Old Report Assessment Judgments Are Preserved
-
-When the new analysis would assign a different TMT category, component type, tier, or threat relevance than the old report → preserve the old report's value. Log the disagreement in Needs Verification with:
-- Old value
-- New analysis's proposed value
-- 1-2 sentence reasoning
-- What the user should check
-
-**Exception:** Factual corrections (file paths, git metadata, arithmetic) are corrected silently and noted in Report Metadata.
-
-### Rule I2: No Silent Overrides
-
-The report body uses the OLD value for assessment judgments. Disagreements go to Needs Verification. The user must explicitly confirm any reclassification.
-
-### Rule I3: Previously-Unidentified Must Be Verified
-
-Every `previously_unidentified` classification MUST include evidence from the baseline worktree. The analyst must actually read the old code at the cited file/line and confirm the vulnerability pattern existed. No guessing based on "it's probably been there."
-
-### Rule I4: Fixed Must Be Code-Verified
-
-Every `fixed` classification MUST cite the specific code change that addressed the vulnerability. Generic statements like "the team fixed this" are not acceptable — show the diff.
-
-### Rule I5: new_in_modified Requires Change Attribution
-
-Every `new_in_modified` finding MUST identify the specific code change that introduced the vulnerability. Cite the diff hunk, new function, new config value, or new dependency that created the issue.
-
-### Rule I6: Do Not Delete Baseline Worktree
-
-The baseline worktree may be reused by future incremental analyses. Do NOT run `git worktree remove` on it. The worktree path is recorded in Report Metadata for reference.
-
-### Rule I7: Change Status Consistency
-
-A component's `change_status` must be consistent with its threats' and findings' statuses:
-- `unchanged` component → its threats should be `still_present` (or `previously_unidentified` for newly discovered threats in unchanged code)
-- `removed` component → ALL its threats/findings must be `removed_with_component`
-- `modified` component → at least one threat should be `modified`, `fixed`, or `new_in_modified`
-- `new` component → ALL its threats must be `new_code`
-
-### Rule I8: Carry Forward, Don't Copy
-
-"Carry forward" means regenerating a threat/finding entry that says the same thing — NOT literally copy-pasting old report text. The regenerated entry should:
-- Use the same ID
-- Reference current file paths (even if unchanged)
-- Be phrased in present tense about the current code
-- Include the `[STILL PRESENT]` annotation
-
----
-
-## Summary: Phase-by-Phase Checklist
-
-| Phase | Action | Success Criteria |
-|-------|--------|-----------------|
-| 0 | Setup, validate inputs, worktree | All inputs exist, worktree accessible |
-| 1 | Load old inventory skeleton | All arrays populated, metrics match |
-| 2 | Per-component change detection | Every component has a `change_status` |
-| 3 | Scan for new components | New components identified, missed components flagged |
-| 4 | Generate all report files | 8-9 files written to output folder |
-| 5 | Verification (standard + incremental) | All checks pass or escalated to Needs Verification |
