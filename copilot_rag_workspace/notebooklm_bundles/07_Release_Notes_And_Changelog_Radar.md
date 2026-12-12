@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 07_Release_Notes_And_Changelog_Radar
-- **Generado (UTC)**: 2026-12-11T05:34:11.273801+00:00
-- **Total Palabras**: 21,816 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-12T05:30:25.741456+00:00
+- **Total Palabras**: 21,856 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -1759,8 +1759,8 @@ https://github.com/microsoft/vscode/pull/352403
 # DOCUMENT_SOURCE: vscode_insiders::endgame-plan_352793
 - **CANONICAL_URL**: https://github.com/microsoft/vscode/issues/352793
 - **RAW_SOURCE_URL**: https://github.com/microsoft/vscode/issues/352793
-- **SHA256_FINGERPRINT**: `9b67943674eec5dc3e2e8c9294fc3b7fd9bb54a43cdcdaec1427941730750515`
-- **LAST_VERIFIED_UTC**: 2026-12-11T05:34:11.129226+00:00
+- **SHA256_FINGERPRINT**: `5f37963429abdcaf40c9b3d41844f5c3c24371a33e2743bb51a1b2b530ed1df1`
+- **LAST_VERIFIED_UTC**: 2026-12-12T05:30:25.565853+00:00
 ---
 
 # VS Code Insiders Roadmap: 1.151.0 Endgame
@@ -1788,13 +1788,18 @@ https://github.com/microsoft/vscode/pull/352403
 `@endgame-champ`:
 - [x] Unpin the previous endgame plan from the [VS Code issue tracker](https://github.com/microsoft/vscode/issues)
 - [x] Pin this endgame plan in the [VS Code issue tracker](https://github.com/microsoft/vscode/issues)
-- [ ] Assign TPIs
-  - [ ] Create TPI's for all verification needed bugs. Visit `Testing and Verification` on tools site, and generate groupings, then create TPIs. The TPI section below  will update with all of the generated items.
-- [ ] Pause automatic releases (this also ensures chat-pre-release isn't released) after 10am. ([Pipeline Link](https://dev.azure.com/monacotools/Monaco/_build?definitionId=383))
-- [ ] Run the [Start Endgame](https://dev.azure.com/monacotools/Monaco/_build?definitionId=730) pipeline. It replaces the workflow below, which can no longer sign in to Azure. It pushes the version bump and endgame notebook branches but doesn't open their PRs: open them from the links it adds under this task, enable auto-merge, and get them approved.
-- [ ] ~~Run the [Start Endgame](https://github.com/microsoft/vscode-engineering/actions/workflows/start-endgame.yml) workflow~~
+- [x] Assign TPIs
+  - [x] Create TPI's for all verification needed bugs. Visit `Testing and Verification` on tools site, and generate groupings, then create TPIs. The TPI section below  will update with all of the generated items.
+- [x] Pause automatic releases (this also ensures chat-pre-release isn't released) after 10am. ([Pipeline Link](https://dev.azure.com/monacotools/Monaco/_build?definitionId=383))
+- [x] Run the [Start Endgame](https://dev.azure.com/monacotools/Monaco/_build?definitionId=730) pipeline. It replaces the workflow below, which can no longer sign in to Azure. It pushes the version bump and endgame notebook branches but doesn't open their PRs: open them from the links it adds under this task, enable auto-merge, and get them approved.
+
+  - Open these PRs, enable auto-merge, and get them reviewed and merged Monday morning so Insiders picks up the next milestone version:
+    - [x] Version bump (`microsoft/vscode`): [open the PR](https://github.com/microsoft/vscode/compare/main...automation/bump-version-1.152.0?quick_pull=1&title=Bump%20version%20to%201.152.0&body=Automated%20version%20bump%20after%20release%20branch%20creation.%0A%0A1.151.0%20%E2%86%92%201.152.0%20(copilot%200.79.0%20%E2%86%92%200.80.0)%0A%0A**How%20this%20bump%20was%20generated%3A**%0A-%20The%20edits%20of%20%60scripts%2Fvscode-version-bump%2Fbump-version-fields.ts%60%20in%20microsoft%2Fvscode-engineering%2C%20which%20only%20change%20the%20version%20values%0A%0ATriggered%20by%20%5Bpipeline%20run%5D(https%3A%2F%2Fdev.azure.com%2Fmonacotools%2FMonaco%2F_build%2Fresults%3FbuildId%3D508675))
+    - [x] Endgame notebook milestone bump (`microsoft/vscode`): [open the PR](https://github.com/microsoft/vscode/compare/main...automation/update-endgame-notebooks-1.151?quick_pull=1&title=Update%20endgame%20notebook%20milestones%20to%201.151.0&body=Automated%20milestone%20update%20for%20endgame%20notebooks.%0A%0AUpdated%20milestone%20to%201.151.0%20in%3A%0A-%20%60.vscode%2Fnotebooks%2Fendgame.github-issues%60%0A-%20%60.vscode%2Fnotebooks%2Fmy-endgame.github-issues%60%0A%0ATriggered%20by%20%5Bpipeline%20run%5D(https%3A%2F%2Fdev.azure.com%2Fmonacotools%2FMonaco%2F_build%2Fresults%3FbuildId%3D508675))
+
+- [x] ~~Run the [Start Endgame](https://github.com/microsoft/vscode-engineering/actions/workflows/start-endgame.yml) workflow~~
   - ~~If you need to run these steps manually, see the [Branching guide](https://github.com/microsoft/vscode-internalbacklog/blob/main/guidelines/endgame-guide.md#branching).~~
-- [ ] In absence of the tech writer, follow the steps in the [website endgame issue](https://github.com/microsoft/vscode-website/wiki#performing-a-weekly-release)
+- [x] ~~In absence of the tech writer, follow the steps in the [website endgame issue](https://github.com/microsoft/vscode-website/wiki#performing-a-weekly-release)~~ Confirmed with @ntrogh that he will be driving this.
 
 # Friday (Dec 11) morning (Redmond and Zurich)
 
@@ -2491,11 +2496,25 @@ Legend of annotations:
 # DOCUMENT_SOURCE: web::github_changelog_copilot_rss
 - **CANONICAL_URL**: https://github.blog/changelog/label/copilot/feed/
 - **RAW_SOURCE_URL**: https://github.blog/changelog/label/copilot/feed/
-- **SHA256_FINGERPRINT**: `06db5f41131cacb2920810dc05fa372995a852150c646d467b0351e3c2096f59`
-- **LAST_VERIFIED_UTC**: 2026-12-11T05:34:09.437449+00:00
+- **SHA256_FINGERPRINT**: `ffa7c7c4c9180c2bb12bf35a7fbede27d5b5fdffe35f3e00b5e492a12898ee6e`
+- **LAST_VERIFIED_UTC**: 2026-12-12T05:30:23.509588+00:00
 ---
 
 # GitHub Copilot Official Changelog Feed
+
+## GPT-6.3 Astra in GitHub Copilot
+- **Date**: Sat, 12 Dec 2026 00:36:06 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-11-gpt-6-3-astra-in-github-copilot/
+
+GPT-6.3 Astra, OpenAI's latest Astra model, is now generally available in GitHub Copilot. It is designed for agentic coding, long-running tasks, and terminal work. In early testing, GPT-6.3 Astra sol...
+The post GPT-6.3 Astra in GitHub Copilot appeared first on The GitHub Blog .
+
+## Improvements to GitHub Copilot usage reporting
+- **Date**: Sat, 12 Dec 2026 00:11:13 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-11-two-fixes-to-copilot-usage-reporting-ga/
+
+We fixed a bug that counted Copilot code review as Copilot cloud agent activity. We also changed how code review sessions are counted, so each review now counts once. You may see lower cloud agent co...
+The post Improvements to GitHub Copilot usage reporting appeared first on The GitHub Blog .
 
 ## Issue statuses and repository boards preview improvements
 - **Date**: Thu, 10 Dec 2026 19:43:04 +0000
@@ -2552,17 +2571,3 @@ The post Work with Word, Excel and PowerPoint files in the GitHub Copilot app ap
 
 You can now choose which comment severities GitHub Copilot code review posts on your pull requests, using a new repository setting.
 The post Severity filters for GitHub Copilot code review appeared first on The GitHub Blog .
-
-## Dependabot self-hosted runners will require Docker 23+
-- **Date**: Tue, 08 Dec 2026 22:21:55 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-08-dependabot-will-require-docker-v23-or-higher-ga/
-
-Starting February 1, 2027, Dependabot updates on self-hosted runners using Docker will require Docker Engine 23.0.0 or higher (released February 2023). If you manually pull Dependabot images for an a...
-The post Dependabot self-hosted runners will require Docker 23+ appeared first on The GitHub Blog .
-
-## Dependabot alerts now pause on inactive repositories
-- **Date**: Tue, 08 Dec 2026 21:56:45 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-08-dependabot-alerts-on-inactive-repos-on-github-com-move-to-cold-storage-ga/
-
-GitHub now turns off Dependabot alerts on most repositories with no activity in the past year. Their existing alerts are archived, not deleted, and you can restore them at any time. With vulnerabilit...
-The post Dependabot alerts now pause on inactive repositories appeared first on The GitHub Blog .

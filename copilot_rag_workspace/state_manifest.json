@@ -1,6 +1,6 @@
 {
   "schema_version": "2.1",
-  "last_sync_utc": "2026-12-11T05:34:11.279903+00:00",
+  "last_sync_utc": "2026-12-12T05:30:25.753893+00:00",
   "total_documents": 2165,
   "documents": {
     "anthropics_skills::README.md": {
@@ -21546,10 +21546,10 @@
       "source_url": "https://raw.githubusercontent.com/github/docs/main/content/copilot/reference/copilot-cli-reference/cli-command-reference.md",
       "canonical_web_url": "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "b5af55b6cfbf504f0db9ce6ac9364ed5f65bb4ce",
-      "content_sha256": "486db7087e78d24a0066bbc2936a7ef9754b83fdf8deca4cd3a2fcae4c786629",
-      "word_count": 24010,
-      "last_updated_utc": "2026-12-11T05:34:05.103569+00:00",
+      "git_blob_sha": "7c4547fd1c47ed9036babb289ad5ea0b6b3500ba",
+      "content_sha256": "fba2fafff80fcbe3ecb81b6cef743e380480aecfecafc1e211752d89f3b8c089",
+      "word_count": 24079,
+      "last_updated_utc": "2026-12-12T05:30:21.121378+00:00",
       "local_clean_path": "clean_sources/github_docs__content_copilot_reference_copilot-cli-reference_cli-command-reference.md"
     },
     "github_docs::content/copilot/reference/copilot-cli-reference/cli-config-dir-reference.md": {
@@ -21557,10 +21557,10 @@
       "source_url": "https://raw.githubusercontent.com/github/docs/main/content/copilot/reference/copilot-cli-reference/cli-config-dir-reference.md",
       "canonical_web_url": "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "2465f70fd9395eb758ed4e1a16d66938f81ad2ee",
-      "content_sha256": "8eca22a8f7f930e584ac32dff8a6581ebf8f602eb59d9f22dde732c928f8381b",
-      "word_count": 15241,
-      "last_updated_utc": "2026-12-08T23:19:28.470229+00:00",
+      "git_blob_sha": "f51deac0df05291959bdc1d7df1952ac4d0edfe0",
+      "content_sha256": "1dbae5b870726d43d12b8389863f8d551439f937d25e79bb45eacdc793bca4c8",
+      "word_count": 15281,
+      "last_updated_utc": "2026-12-12T05:30:21.098888+00:00",
       "local_clean_path": "clean_sources/github_docs__content_copilot_reference_copilot-cli-reference_cli-config-dir-reference.md"
     },
     "github_docs::content/copilot/reference/copilot-cli-reference/cli-plugin-reference.md": {
@@ -21601,10 +21601,10 @@
       "source_url": "https://raw.githubusercontent.com/github/docs/main/content/copilot/reference/hooks-reference.md",
       "canonical_web_url": "https://docs.github.com/en/copilot/reference/hooks-reference",
       "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
-      "git_blob_sha": "993e9e557e36c349882847562ec1220a03b6cfd1",
-      "content_sha256": "41f1fc237f6da322501a690d4a86ef855f006b578b1901107806f8a8ad2070fa",
-      "word_count": 7252,
-      "last_updated_utc": "2026-11-21T06:20:14.606744+00:00",
+      "git_blob_sha": "4094b4a0c886c85430d8152cbefa0105513fc9b1",
+      "content_sha256": "b483bc386e7f6cf46ca005c17d1db38175198653a8d674478deb2221791d02dc",
+      "word_count": 7286,
+      "last_updated_utc": "2026-12-12T05:30:21.123556+00:00",
       "local_clean_path": "clean_sources/github_docs__content_copilot_reference_hooks-reference.md"
     },
     "langgraph::add-memory": {
@@ -21613,9 +21613,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/add-memory",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "106000ec0ea3c56da35c895390a7cd23dce3703f87d19214cce7b01323391ea5",
-      "word_count": 9432,
-      "last_updated_utc": "2026-12-03T14:46:38.385418+00:00",
+      "content_sha256": "2787f4d65dc90a9812788686f3fe774b09195fd883f1fad195d0630c27e66cd2",
+      "word_count": 9253,
+      "last_updated_utc": "2026-12-12T05:30:24.278214+00:00",
       "local_clean_path": "clean_sources/langgraph__add-memory.md"
     },
     "langgraph::agentic-rag": {
@@ -21668,9 +21668,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-js",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "c760da696bff9e1d9af52fec6e7639b0b7d694df2bb1b891e344bb89ead7312d",
-      "word_count": 15753,
-      "last_updated_utc": "2026-12-11T05:34:10.103055+00:00",
+      "content_sha256": "fb513fddbe93271a3f719bea2a3b76f76f157f874134bf310efec9c17b5c59d7",
+      "word_count": 16038,
+      "last_updated_utc": "2026-12-12T05:30:24.559208+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-js.md"
     },
     "langgraph::changelog-py": {
@@ -21679,9 +21679,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-py",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "c760da696bff9e1d9af52fec6e7639b0b7d694df2bb1b891e344bb89ead7312d",
-      "word_count": 15753,
-      "last_updated_utc": "2026-12-11T05:34:09.858486+00:00",
+      "content_sha256": "fb513fddbe93271a3f719bea2a3b76f76f157f874134bf310efec9c17b5c59d7",
+      "word_count": 16038,
+      "last_updated_utc": "2026-12-12T05:30:24.341604+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-py.md"
     },
     "langgraph::checkpointers": {
@@ -21712,9 +21712,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/deploy",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "85db9deec2c16a6de9efa47acfa3dac4923e49baebb7eed3585df26f814321e9",
-      "word_count": 597,
-      "last_updated_utc": "2026-11-16T21:47:48.708950+00:00",
+      "content_sha256": "8ad946f4e396261e85276f013cde46504c951d9c2307d174adb21cd812977ebd",
+      "word_count": 591,
+      "last_updated_utc": "2026-12-12T05:30:24.316460+00:00",
       "local_clean_path": "clean_sources/langgraph__deploy.md"
     },
     "langgraph::errors_GRAPH_RECURSION_LIMIT": {
@@ -21789,9 +21789,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/event-streaming",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "ee4323e3362f6a8cf9620c47e2296634b29533b88b0e03ceb469936b87016e4e",
-      "word_count": 2748,
-      "last_updated_utc": "2026-11-24T22:07:15.569259+00:00",
+      "content_sha256": "ce03cdfef6e5feee21faf1834145b90da6bee31236c141fe8715f459672d4da7",
+      "word_count": 2799,
+      "last_updated_utc": "2026-12-12T05:30:24.378988+00:00",
       "local_clean_path": "clean_sources/langgraph__event-streaming.md"
     },
     "langgraph::fault-tolerance": {
@@ -21811,9 +21811,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/frontend/custom-stream-channels",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "77416d2272671fb5ccd864df01159a6344db66b08f8e4f63415f000e6bc8017d",
-      "word_count": 1375,
-      "last_updated_utc": "2026-10-24T03:56:04.912824+00:00",
+      "content_sha256": "6e5d8a31f64bc41a4c531661f5d10679bae644d1bb05b01437b82918112d8e53",
+      "word_count": 1312,
+      "last_updated_utc": "2026-12-12T05:30:24.385382+00:00",
       "local_clean_path": "clean_sources/langgraph__frontend_custom-stream-channels.md"
     },
     "langgraph::frontend_graph-execution": {
@@ -21822,9 +21822,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/frontend/graph-execution",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "c15c634e2ea6fc3c598f56d5a18a38cf490ab17decef2d8d3afc091494501ce4",
-      "word_count": 1720,
-      "last_updated_utc": "2026-10-24T03:56:04.882771+00:00",
+      "content_sha256": "00ede12ff78950abf7566b3799800d3a3ad07555de3d9f133d872bffeb36130b",
+      "word_count": 1590,
+      "last_updated_utc": "2026-12-12T05:30:24.390829+00:00",
       "local_clean_path": "clean_sources/langgraph__frontend_graph-execution.md"
     },
     "langgraph::frontend_overview": {
@@ -21833,9 +21833,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/frontend/overview",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "ce69ba407681db64b8fe42ea5eeb1ac7a0202eb1d6f8e1e403818f4a72a5f0fd",
-      "word_count": 651,
-      "last_updated_utc": "2026-10-31T04:48:47.218664+00:00",
+      "content_sha256": "03efc0a80ea67218617dd5a14729793b111c2c65ceca830ab8f225af2827f577",
+      "word_count": 665,
+      "last_updated_utc": "2026-12-12T05:30:24.397015+00:00",
       "local_clean_path": "clean_sources/langgraph__frontend_overview.md"
     },
     "langgraph::functional-api": {
@@ -21877,9 +21877,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/interrupts",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "641ae624a904776a2c59f6b0ef7d9787ec7ec799d3989e8fb6377b22d4a779e8",
-      "word_count": 5553,
-      "last_updated_utc": "2026-12-04T13:14:17.640019+00:00",
+      "content_sha256": "08c52c1878c6436f450ce381cb1e1ece21d7bd96ed54d7a9a154b69e5919a12c",
+      "word_count": 5483,
+      "last_updated_utc": "2026-12-12T05:30:24.419293+00:00",
       "local_clean_path": "clean_sources/langgraph__interrupts.md"
     },
     "langgraph::local-server": {
@@ -21954,9 +21954,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/sql-agent",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "0870bd099de7a4b927304aeebc901549897028490565e16d4425cece311c4f69",
-      "word_count": 3413,
-      "last_updated_utc": "2026-11-13T19:24:36.364928+00:00",
+      "content_sha256": "144c546c3dd06bd7436f67fd47008243304288405e436e8c4198643183f97a5e",
+      "word_count": 3388,
+      "last_updated_utc": "2026-12-12T05:30:24.461580+00:00",
       "local_clean_path": "clean_sources/langgraph__sql-agent.md"
     },
     "langgraph::stores": {
@@ -21976,9 +21976,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/streaming",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "4737e94d4c3665be00ec040e9325402d454a7071d7fada853cec753958ab717f",
-      "word_count": 5163,
-      "last_updated_utc": "2026-12-02T10:26:57.273773+00:00",
+      "content_sha256": "84b083efe3bd68d6972bf4c1257b7e01c22e46a817d517e438536eea9c55fff0",
+      "word_count": 5164,
+      "last_updated_utc": "2026-12-12T05:30:24.478275+00:00",
       "local_clean_path": "clean_sources/langgraph__streaming.md"
     },
     "langgraph::studio": {
@@ -22053,9 +22053,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/use-subgraphs",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "973e56722494c70c8ac8a60e6bc42839b6b83191f3a58084e078bb5c6dfee696",
-      "word_count": 4338,
-      "last_updated_utc": "2026-12-02T10:26:57.327780+00:00",
+      "content_sha256": "c071f28dc7612584ff642265771e4e808cf8a4d9755939d22271a0578f09d46b",
+      "word_count": 4271,
+      "last_updated_utc": "2026-12-12T05:30:24.587498+00:00",
       "local_clean_path": "clean_sources/langgraph__use-subgraphs.md"
     },
     "langgraph::use-time-travel": {
@@ -23725,9 +23725,9 @@
       "canonical_web_url": "https://github.com/microsoft/vscode/issues/352793",
       "bundle_name": "07_Release_Notes_And_Changelog_Radar",
       "git_blob_sha": null,
-      "content_sha256": "9b67943674eec5dc3e2e8c9294fc3b7fd9bb54a43cdcdaec1427941730750515",
-      "word_count": 807,
-      "last_updated_utc": "2026-12-11T05:34:11.129226+00:00",
+      "content_sha256": "5f37963429abdcaf40c9b3d41844f5c3c24371a33e2743bb51a1b2b530ed1df1",
+      "word_count": 850,
+      "last_updated_utc": "2026-12-12T05:30:25.565853+00:00",
       "local_clean_path": "clean_sources/vscode_insiders__endgame-plan_352793.md"
     },
     "vscode_insiders::iteration-plan_271045": {
@@ -23802,9 +23802,9 @@
       "canonical_web_url": "https://github.blog/changelog/label/copilot/feed/",
       "bundle_name": "07_Release_Notes_And_Changelog_Radar",
       "git_blob_sha": null,
-      "content_sha256": "06db5f41131cacb2920810dc05fa372995a852150c646d467b0351e3c2096f59",
-      "word_count": 653,
-      "last_updated_utc": "2026-12-11T05:34:09.437449+00:00",
+      "content_sha256": "ffa7c7c4c9180c2bb12bf35a7fbede27d5b5fdffe35f3e00b5e492a12898ee6e",
+      "word_count": 650,
+      "last_updated_utc": "2026-12-12T05:30:23.509588+00:00",
       "local_clean_path": "clean_sources/web__github_changelog_copilot_rss.md"
     },
     "web::vscode_api_contribution_points": {

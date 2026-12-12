@@ -6,9 +6,15 @@
 
 > Stream LangGraph runs with typed projections for messages, state, subgraphs, output, and extensions.
 
-Event streaming is an in-process streaming model for LangGraph application code. It returns a run stream object that can be consumed in multiple ways at the same time.
+> [!WARNING]
+>
+> Event streaming is deprecated, and a future release will remove it. To move to `stream()` and stream modes, see [Move from event streaming to stream()](https://docs.langchain.com/oss/python/migrate/event-streaming.md).
 
-## Quickstart
+This page documents the deprecated in-process event streaming API for reference while you migrate. For new work, use `stream()` and stream modes: see [Streaming](https://docs.langchain.com/oss/python/langgraph/streaming.md) and [Move from event streaming to stream()](https://docs.langchain.com/oss/python/migrate/event-streaming.md).
+
+Event streaming returns a run stream object that can be consumed in multiple ways at the same time.
+
+## Basic usage
 
 ```py theme={"theme":{"light":"catppuccin-latte","dark":"catppuccin-mocha"}}
 stream = graph.stream_events({
@@ -107,7 +113,7 @@ for subgraph in stream.subgraphs:
 
 `subgraph.graph_name` is the `name` of the compiled graph or agent. A named agent dispatched from a tool (for example, a `create_agent(name=...)` invoked through the Deep Agents `task` tool) surfaces here under that name, and the `lifecycle` event that opens the scope carries a `cause` linking back to the dispatching tool call. See [Lifecycle](#lifecycle) for more information.
 
-For product-specific streams, see [Deep Agents streaming](https://docs.langchain.com/oss/python/deepagents/event-streaming.md) for subagent streams and [LangChain agent streaming](https://docs.langchain.com/oss/python/langchain/streaming.md) for tool calls and middleware events.
+For product-specific streams, see [Deep Agents streaming](https://docs.langchain.com/oss/python/deepagents/event-streaming) for subagent streams and [LangChain agent streaming](https://docs.langchain.com/oss/python/langchain/streaming.md) for tool calls and middleware events.
 
 ## Stream state
 
@@ -523,8 +529,8 @@ for tool_call in stream.tool_calls:
 
 LangGraph defines the streaming primitives. For using streaming with LangChain or Deep Agents, review the relevant product docs:
 
-* [LangChain agent streaming](https://docs.langchain.com/oss/python/langchain/event-streaming.md) covers ReAct-style agent messages, tool calls, and middleware updates.
-* [Deep Agents streaming](https://docs.langchain.com/oss/python/deepagents/event-streaming.md) covers subagents, nested messages, and subagent tool calls.
+* [LangChain agent streaming](https://docs.langchain.com/oss/python/langchain/event-streaming) covers ReAct-style agent messages, tool calls, and middleware updates.
+* [Deep Agents streaming](https://docs.langchain.com/oss/python/deepagents/event-streaming) covers subagents, nested messages, and subagent tool calls.
 * [LangChain frontend patterns](https://docs.langchain.com/oss/python/langchain/frontend/overview.md) and [LangGraph frontend patterns](https://docs.langchain.com/oss/python/langgraph/frontend/overview.md) show UI use cases built on top of streamed state.
 * [LangSmith Streaming API](https://docs.langchain.com/langsmith/streaming.md) covers streaming against a graph deployed behind an Agent Server.
 

@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 04_Customization_Skills_Hooks_And_Plugins_part6
-- **Generado (UTC)**: 2026-12-11T05:34:11.262703+00:00
-- **Total Palabras**: 139,201 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-12T05:30:25.727399+00:00
+- **Total Palabras**: 139,235 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -13919,8 +13919,8 @@ Xquik is an independent third-party service. Not affiliated with X Corp. "Twitte
 # DOCUMENT_SOURCE: github_docs::content/copilot/reference/hooks-reference.md
 - **CANONICAL_URL**: https://docs.github.com/en/copilot/reference/hooks-reference
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/docs/main/content/copilot/reference/hooks-reference.md
-- **SHA256_FINGERPRINT**: `41f1fc237f6da322501a690d4a86ef855f006b578b1901107806f8a8ad2070fa`
-- **LAST_VERIFIED_UTC**: 2026-11-21T06:20:14.606744+00:00
+- **SHA256_FINGERPRINT**: `b483bc386e7f6cf46ca005c17d1db38175198653a8d674478deb2221791d02dc`
+- **LAST_VERIFIED_UTC**: 2026-12-12T05:30:21.123556+00:00
 ---
 
 **title**: GitHub Copilot hooks reference
@@ -14816,6 +14816,7 @@ Several events accept an optional `matcher` regex on each hook entry that filter
 | `glob` | Find files by pattern. |
 | `grep` | Search file contents. |
 | `powershell` | Execute shell commands (Windows). Does not appear under cloud agent (Linux sandbox). |
+| `run_program` | Run a program that calls other tools. Hooks also run for each tool call that the program makes. Copilot CLI only, when [copilot.copilot_ptc] is turned on. See [Programmatic Tool Calling](https://docs.github.com/en/copilot/concepts/prompting-and-context/programmatic-tool-calling#programs-and-hooks). |
 | `task` | Run subagent tasks. |
 | `view` | Read file contents. |
 | `web_fetch` | Fetch web pages. |

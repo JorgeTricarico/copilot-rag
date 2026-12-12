@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 05_Workflows_Planning_And_Remote_AHP
-- **Generado (UTC)**: 2026-12-11T05:34:11.269802+00:00
-- **Total Palabras**: 178,373 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-12T05:30:25.736528+00:00
+- **Total Palabras**: 178,482 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -273,8 +273,8 @@ For a complete list of slash commands for Copilot CLI, see [Cli Command Referenc
 # DOCUMENT_SOURCE: github_docs::content/copilot/reference/copilot-cli-reference/cli-command-reference.md
 - **CANONICAL_URL**: https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/docs/main/content/copilot/reference/copilot-cli-reference/cli-command-reference.md
-- **SHA256_FINGERPRINT**: `486db7087e78d24a0066bbc2936a7ef9754b83fdf8deca4cd3a2fcae4c786629`
-- **LAST_VERIFIED_UTC**: 2026-12-11T05:34:05.103569+00:00
+- **SHA256_FINGERPRINT**: `fba2fafff80fcbe3ecb81b6cef743e380480aecfecafc1e211752d89f3b8c089`
+- **LAST_VERIFIED_UTC**: 2026-12-12T05:30:21.121378+00:00
 ---
 
 **title**: GitHub Copilot CLI command reference
@@ -1175,6 +1175,7 @@ The `--available-tools` and `--excluded-tools` options support these values:
 | `ask_user` | Ask the user a question |
 | `glob` | Find files matching patterns |
 | `grep` (or `rg`) | Search for text in files |
+| `run_program` | Run a program that calls other tools. Available only when [copilot.copilot_ptc] is turned on. See [Programmatic Tool Calling](https://docs.github.com/en/copilot/concepts/prompting-and-context/programmatic-tool-calling). |
 | `skill` | Invoke custom skills |
 | `web_fetch` | Fetch and parse web content |
 
@@ -1512,6 +1513,8 @@ Your account's Copilot MCP policy also applies to trusted first-party servers, e
 | `WorkIQ` | Hosted MCP server associated with a Microsoft Entra account. | Discovered after you sign in with a Microsoft Entra account. Disabled by default. See [Account-derived WorkIQ](#account-derived-workiq). |
 | `browser-use` | Browser interaction through a bundled plugin. | Available in CLI versions that include the plugin. Disabled by default. Install the browser extension, enable the plugin with `/plugin`, and start a new session. The legacy server name is `github-copilot-browser`. See [Browser Use](https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/browser-use). |
 | `computer-use` | Desktop application interaction through a bundled plugin. | Available for local sessions on macOS, Windows, and Linux. Disabled by default. Enable it with `/computer on`. On macOS, Accessibility and Screen Recording permissions are required. See [Computer Use](https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/computer-use). |
+
+The `computer-use` server is not available on Alpine Linux (musl libc). On supported Linux desktops, it enables the desktop's accessibility setting and leaves it enabled, and launches applications through XWayland when using Wayland. When run as root on Linux, it starts Chromium browsers without their browser sandbox.
 
 Managed settings can prevent you from enabling a server or its plugin.
 
@@ -2128,8 +2131,8 @@ OTel is off by default with zero overhead. It activates when any of the followin
 # DOCUMENT_SOURCE: github_docs::content/copilot/reference/copilot-cli-reference/cli-config-dir-reference.md
 - **CANONICAL_URL**: https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/docs/main/content/copilot/reference/copilot-cli-reference/cli-config-dir-reference.md
-- **SHA256_FINGERPRINT**: `8eca22a8f7f930e584ac32dff8a6581ebf8f602eb59d9f22dde732c928f8381b`
-- **LAST_VERIFIED_UTC**: 2026-12-08T23:19:28.470229+00:00
+- **SHA256_FINGERPRINT**: `1dbae5b870726d43d12b8389863f8d551439f937d25e79bb45eacdc793bca4c8`
+- **LAST_VERIFIED_UTC**: 2026-12-12T05:30:21.098888+00:00
 ---
 
 **title**: GitHub Copilot CLI configuration directory
@@ -2913,6 +2916,7 @@ Only settings with a public description can be changed with `/settings KEY VALUE
 | `permissions.disableBypassPermissionsMode` | `string` | — | Set to `"disable"` to block all allow-all options (`--allow-all-tools`, `--allow-all-paths`, `--allow-all-urls`, `--allow-all`, `--yolo`). This setting does not block [copilot.assisted_permissions], which are controlled separately. Set to `"allow-auto-only"` to block full allow-all escalation while still permitting `/allow-all auto`. Unrecognized values are treated as an alias of `"disable"` and a warning is written to the log. See [Cli Command Reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference#restricting-the-allow-all-options). |
 | `pinnedPrompts` | `boolean` | `true` | Pin the current section's user prompt just below the top bar while scrolling the timeline, so it stays clear which request the visible output belongs to. CLI UI only—has no effect on prompts sent to the model. |
 | `powershellFlags` | `string[]` | `["-NoProfile", "-NoLogo"]` | Flags passed to PowerShell on startup. On Windows, the CLI prefers PowerShell 7+ (`pwsh`) and falls back to Windows PowerShell (`powershell.exe`) when `pwsh` is unavailable. Windows only. |
+| `programmaticToolCalling` | `boolean` | `false` | Turn on [copilot.copilot_ptc], which lets Copilot call tools from a short program that it writes. Takes effect after you restart Copilot CLI. Can't be set in repository settings. See [Programmatic Tool Calling](https://docs.github.com/en/copilot/concepts/prompting-and-context/programmatic-tool-calling). |
 | `proxyKerberosServicePrincipal` | `string` | unset | Service principal name (SPN) for Kerberos/Negotiate proxy authentication, overriding the derived `HTTP/<proxy-host>`. |
 | `proxyUrl` | `string` | unset | Proxy URL for HTTP(S) requests (for example, `http://proxy.corp.example:3128`). Must use an `http`, `https`, or SOCKS scheme, include a host, and use a port from 1 to 65535. Invalid values are rejected when saved. Overridden by the `HTTP_PROXY` or `HTTPS_PROXY` environment variables (any casing). |
 | `remoteSessions` | `boolean` | `false` | Enable remote control by default for interactive sessions when remote control is available. Use `/remote on` or `/remote off` to change remote control for the current session. This is separate from the `remoteExport` setting for session syncing. |
