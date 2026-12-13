@@ -1,5 +1,12 @@
 # GitHub Copilot Official Changelog Feed
 
+## Decision models in GitHub Copilot
+- **Date**: Sat, 12 Dec 2026 20:14:56 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-12-decision-models-in-github-copilot-cli-and-sdk/
+
+You can now programmatically use decision models in public preview across the Copilot SDK and all clients.
+The post Decision models in GitHub Copilot appeared first on The GitHub Blog .
+
 ## GPT-6.3 Astra in GitHub Copilot
 - **Date**: Sat, 12 Dec 2026 00:36:06 +0000
 - **URL**: https://blog.github.com/changelog/2026-12-11-gpt-6-3-astra-in-github-copilot/
@@ -62,10 +69,3 @@ The post Image generation in GitHub Copilot is generally available appeared firs
 
 Not all your work happens in code, and now you can work with Word, Excel, and PowerPoint files without leaving the GitHub Copilot app. Draft a product plan, build a release presentation, or analyze p...
 The post Work with Word, Excel and PowerPoint files in the GitHub Copilot app appeared first on The GitHub Blog .
-
-## Severity filters for GitHub Copilot code review
-- **Date**: Wed, 09 Dec 2026 22:36:10 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-09-filter-comments-by-severity-in-copilot-code-review-ga/
-
-You can now choose which comment severities GitHub Copilot code review posts on your pull requests, using a new repository setting.
-The post Severity filters for GitHub Copilot code review appeared first on The GitHub Blog .

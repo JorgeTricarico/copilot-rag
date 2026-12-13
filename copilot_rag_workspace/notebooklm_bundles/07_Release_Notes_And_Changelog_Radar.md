@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 07_Release_Notes_And_Changelog_Radar
-- **Generado (UTC)**: 2026-12-12T05:30:25.741456+00:00
-- **Total Palabras**: 21,856 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-13T04:06:13.766742+00:00
+- **Total Palabras**: 21,847 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -1759,8 +1759,8 @@ https://github.com/microsoft/vscode/pull/352403
 # DOCUMENT_SOURCE: vscode_insiders::endgame-plan_352793
 - **CANONICAL_URL**: https://github.com/microsoft/vscode/issues/352793
 - **RAW_SOURCE_URL**: https://github.com/microsoft/vscode/issues/352793
-- **SHA256_FINGERPRINT**: `5f37963429abdcaf40c9b3d41844f5c3c24371a33e2743bb51a1b2b530ed1df1`
-- **LAST_VERIFIED_UTC**: 2026-12-12T05:30:25.565853+00:00
+- **SHA256_FINGERPRINT**: `96b5215376bd850c5eeeaf0aa8d429c68235dfb7e5c1398ca2bbf201553012bc`
+- **LAST_VERIFIED_UTC**: 2026-12-13T04:06:13.765201+00:00
 ---
 
 # VS Code Insiders Roadmap: 1.151.0 Endgame
@@ -1820,7 +1820,7 @@ https://github.com/microsoft/vscode/pull/352403
 - Release notes written
 
 `@endgame-champ`:
-- [ ] Build and release Insiders from `release/<x.y>` branch so we can finish verification. ([Pipeline Link](https://dev.azure.com/monacotools/Monaco/_build?definitionId=111))
+- [x] Build and release Insiders from `release/<x.y>` branch so we can finish verification. ([Pipeline Link](https://dev.azure.com/monacotools/Monaco/_build?definitionId=111))
 - [ ] Build stable from `release/<x.y>` branch (do not release) so that the Zurich team would have a build to release given no candidates. ([Pipline Link](https://dev.azure.com/monacotools/Monaco/_build?definitionId=111))
 
 # Monday (Dec 14) by noon CET
@@ -2496,11 +2496,18 @@ Legend of annotations:
 # DOCUMENT_SOURCE: web::github_changelog_copilot_rss
 - **CANONICAL_URL**: https://github.blog/changelog/label/copilot/feed/
 - **RAW_SOURCE_URL**: https://github.blog/changelog/label/copilot/feed/
-- **SHA256_FINGERPRINT**: `ffa7c7c4c9180c2bb12bf35a7fbede27d5b5fdffe35f3e00b5e492a12898ee6e`
-- **LAST_VERIFIED_UTC**: 2026-12-12T05:30:23.509588+00:00
+- **SHA256_FINGERPRINT**: `5f479fc090e32ba1052292927be91eedb2c347a48ea7b4ed035d44d4edc4b21c`
+- **LAST_VERIFIED_UTC**: 2026-12-13T04:06:10.937503+00:00
 ---
 
 # GitHub Copilot Official Changelog Feed
+
+## Decision models in GitHub Copilot
+- **Date**: Sat, 12 Dec 2026 20:14:56 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-12-decision-models-in-github-copilot-cli-and-sdk/
+
+You can now programmatically use decision models in public preview across the Copilot SDK and all clients.
+The post Decision models in GitHub Copilot appeared first on The GitHub Blog .
 
 ## GPT-6.3 Astra in GitHub Copilot
 - **Date**: Sat, 12 Dec 2026 00:36:06 +0000
@@ -2564,10 +2571,3 @@ The post Image generation in GitHub Copilot is generally available appeared firs
 
 Not all your work happens in code, and now you can work with Word, Excel, and PowerPoint files without leaving the GitHub Copilot app. Draft a product plan, build a release presentation, or analyze p...
 The post Work with Word, Excel and PowerPoint files in the GitHub Copilot app appeared first on The GitHub Blog .
-
-## Severity filters for GitHub Copilot code review
-- **Date**: Wed, 09 Dec 2026 22:36:10 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-09-filter-comments-by-severity-in-copilot-code-review-ga/
-
-You can now choose which comment severities GitHub Copilot code review posts on your pull requests, using a new repository setting.
-The post Severity filters for GitHub Copilot code review appeared first on The GitHub Blog .
