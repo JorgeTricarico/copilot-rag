@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 04_Customization_Skills_Hooks_And_Plugins_part3
-- **Generado (UTC)**: 2026-12-12T05:30:25.638979+00:00
-- **Total Palabras**: 449,883 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-14T03:31:39.485499+00:00
+- **Total Palabras**: 449,838 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -10809,8 +10809,8 @@ From the JavaScript Tools Guide (<https://extendscript.docsforadobe.dev/>):
 # DOCUMENT_SOURCE: github_awesome-copilot::skills/adobe-illustrator-integrations/SKILL.md
 - **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/adobe-illustrator-integrations/SKILL.md
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/adobe-illustrator-integrations/SKILL.md
-- **SHA256_FINGERPRINT**: `ec93c6cac6f981ea12bdc177490c9942eddb085ebe09b37bf4316c051a9963be`
-- **LAST_VERIFIED_UTC**: 2026-11-04T05:32:32.476708+00:00
+- **SHA256_FINGERPRINT**: `31ffcf232550a381b80c6e5d650381dc054bd9ef6aed2fae34bb0aaacb1dd57d`
+- **LAST_VERIFIED_UTC**: 2026-12-14T03:31:36.587118+00:00
 ---
 
 **description**: Build, debug, package, and document Adobe Illustrator integrations: CEP extension panels, C++ SDK plug-ins (.aip), the coming UXP plugins, MCP servers that drive Illustrator, computer-use automation, and OS scripts (batch, PowerShell, bash, AppleScript) that run ExtendScript in Illustrator. Use when creating or fixing an Illustrator extension or plug-in, choosing between a script, extension, or plug-in, connecting an AI tool to Illustrator, automating Illustrator from the command line, or writing install and usage docs for an Illustrator tool someone will publish. Pairs with adobe-illustrator-scripting for the ExtendScript DOM.
@@ -10848,7 +10848,9 @@ Adobe's own terms:
 | MCP server | A process an AI tool calls, which runs scripts in Illustrator | The AI tool's chat | The AI tool's MCP config | A package or repo | An agent should create or inspect artwork through tools |
 | OS automation | Batch, PowerShell, bash, or AppleScript that starts scripts | None | Anywhere | Script files | Illustrator work is one step of a larger pipeline |
 
-Start with the lowest tier that meets the need. A script that works is the core of every higher tier: a CEP panel, an MCP tool, and an OS script all end up calling ExtendScript.
+Start with the lowest tier that meets the need. CEP panels commonly use ExtendScript for Illustrator operations, and OS automation can launch ExtendScript scripts. C++ plug-ins use the Illustrator SDK directly. UXP plugins use the UXP runtime and Illustrator's supported host APIs rather than the CEP-to-ExtendScript bridge. An MCP server can expose whichever automation route fits the task.
+
+Share application-independent logic, data formats, and workflow design where practical, but don't assume that ExtendScript code or its Illustrator DOM calls can be reused unchanged in UXP or native plug-ins. Treat a move from CEP to UXP as a port: review the host APIs, runtime, permissions, and UI separately.
 
 ## Extensibility Timeline
 
@@ -10859,13 +10861,13 @@ From Adobe's announcement "Investing in the future of Creative Cloud extensibili
 - CEP leaves these apps from December 2029, with at least two years between each app's UXP public beta and CEP's removal from new versions.
 - ExtendScript is not affected by the transition.
 
-So a CEP extension built today has a working life of a few years. Keep its logic in plain ExtendScript files the panel calls, which carry over to a UXP plugin or an MCP server unchanged.
+So a CEP extension built today has a working life of a few years. Keeping Illustrator-specific operations in separate ExtendScript files can make them reusable by CEP panels, OS automation, and MCP servers that launch ExtendScript. However, this does not make them directly reusable in UXP plugins or native C++ plugins, which require their own host-specific implementations.
 
 ## Workflow
 
 1. **Scope**: what the user does, which Illustrator versions and OSes it must run on, and who installs it.
 2. **Pick the tier** from the table above.
-3. **Write the ExtendScript core first** with the adobe-illustrator-scripting skill, as functions that take a plain settings object and return a result string, so any front end can call them.
+3. **Separate shared logic from host-specific operations**: use the adobe-illustrator-scripting skill for Illustrator operations implemented in ExtendScript when targeting CEP, OS automation, or an MCP server that launches `.jsx` scripts. Keep application-independent logic, data formats, and workflow rules separate where practical. UXP plugins and native C++ plugins need their own implementations using their respective runtimes and host APIs; treat these as ports rather than assuming ExtendScript functions can be called directly.
 4. **Add the front end**:
    - CEP panel: [references/cep-extensions.md](references/cep-extensions.md) (folder layout, manifest, `CSInterface`, debug mode, signing, install)
    - C++ plug-in: [references/cpp-plugins.md](references/cpp-plugins.md) (SDK, build, PiPL, suites, notifiers, debugging)
@@ -10921,13 +10923,13 @@ When the deliverable is a set of steps rather than code (for a complex graphic, 
 # DOCUMENT_SOURCE: github_awesome-copilot::skills/adobe-illustrator-integrations/references/automation-and-mcp.md
 - **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/adobe-illustrator-integrations/references/automation-and-mcp.md
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/adobe-illustrator-integrations/references/automation-and-mcp.md
-- **SHA256_FINGERPRINT**: `a8886f05bf443a0072afe150a4e082d4a383c01650ffffdacd32da8c5b7000ab`
-- **LAST_VERIFIED_UTC**: 2026-11-04T05:32:32.470754+00:00
+- **SHA256_FINGERPRINT**: `b90197b52b77423d760f8424489dee79b150196d8dbe613fcbfc46a931178696`
+- **LAST_VERIFIED_UTC**: 2026-12-14T03:31:36.611256+00:00
 ---
 
 # Automation, MCP Servers, and Computer Use
 
-Every route from outside Illustrator ends in the same place: ExtendScript running inside Illustrator. This file covers starting that script from an OS script or another language, passing it parameters, reading its result, wrapping it as an MCP server for AI tools, and the rules for computer-use sessions when no scripting route exists.
+OS scripts and the MCP patterns shown below can end in ExtendScript running inside Illustrator. This file covers automation routes from outside Illustrator, including launching ExtendScript through OS scripting, wrapping Illustrator automation as an MCP server, passing parameters, reading results, and using computer-use tools when no suitable scripting route exists. The examples below focus on ExtendScript-based automation; an MCP server can also expose other supported host APIs or automation backends through separate implementations.
 
 ## Starting a Script From Outside
 
@@ -11112,7 +11114,7 @@ Pipeline tips:
 
 ## MCP Servers for Illustrator
 
-An Illustrator MCP server is a process an AI tool starts (usually over stdio) that exposes tools; each tool runs ExtendScript in Illustrator through COM or AppleScript and returns the result.
+An Illustrator MCP server is a process an AI tool calls (usually over stdio) to expose Illustrator operations as tools. One implementation can launch ExtendScript through COM or AppleScript, as shown below. Other implementations may use different automation backends; MCP itself does not require ExtendScript.
 
 ```text
 AI tool  <->  MCP server (stdio)  <->  COM / AppleScript  <->  Illustrator (ExtendScript)
@@ -11178,15 +11180,15 @@ Use a computer-use tool only for what has no scripting route: some panels and di
 # DOCUMENT_SOURCE: github_awesome-copilot::skills/adobe-illustrator-integrations/references/cep-extensions.md
 - **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/adobe-illustrator-integrations/references/cep-extensions.md
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/adobe-illustrator-integrations/references/cep-extensions.md
-- **SHA256_FINGERPRINT**: `1e531ed96aba1254cc0a0e9a8d713609ad0de5cf89e42d050f9b6cf667107bdf`
-- **LAST_VERIFIED_UTC**: 2026-11-04T05:32:32.438028+00:00
+- **SHA256_FINGERPRINT**: `41edeb84825d1ae0e88c1abaaf6ddbb9d7ff89842c4406091e249c6dc5db99c6`
+- **LAST_VERIFIED_UTC**: 2026-12-14T03:31:36.610108+00:00
 ---
 
 # CEP Extensions for Illustrator
 
 A CEP extension is an HTML and JavaScript panel that runs inside Illustrator in an embedded Chromium (CEF) and calls ExtendScript in the host application. Illustrator 2026 (30.x) ships CEP 12.1, so the runtime is `CSXS` 12 and debug settings live under `CSXS.12`. Check the version your Illustrator ships with: the `CEPHtmlEngine` folder in the install has a versioned `CEPHtmlEngine.exe` on Windows.
 
-CEP is on its way out (Marketplace stops new CEP submissions for Illustrator in December 2028, CEP is disabled by default from December 2028, and removed from December 2029). Keep the drawing logic in plain ExtendScript so it moves to UXP later.
+CEP is on its way out (Marketplace stops new CEP submissions for Illustrator in December 2028, CEP is disabled by default from December 2028, and removed from December 2029). Keep Illustrator-specific operations in ExtendScript for the CEP host. These scripts can also be launched by OS automation or MCP servers that execute `.jsx` files. When moving to UXP, port host-specific drawing operations to UXP APIs rather than assuming ExtendScript code will run unchanged. Application-independent logic and data formats can still be reused where practical.
 
 ## Folder Layout
 
@@ -15699,19 +15701,19 @@ If the generated flow looks suspiciously similar to a prior example, discard it 
 # DOCUMENT_SOURCE: github_awesome-copilot::skills/agent-supply-chain/SKILL.md
 - **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/agent-supply-chain/SKILL.md
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/agent-supply-chain/SKILL.md
-- **SHA256_FINGERPRINT**: `ec91f7abe0d1b18f3331ec094735595edfc90b0e23c0aa6d081e96602b6aeb74`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:14.428563+00:00
+- **SHA256_FINGERPRINT**: `7c155c9f1a719f4d6c2ac802b544b12d901cb13a6c9d31675f913fd310b3afab`
+- **LAST_VERIFIED_UTC**: 2026-12-14T03:31:36.599249+00:00
 ---
 
 **description**: Verify supply chain integrity for AI agent plugins, tools, and dependencies. Use this skill when: - Generating SHA-256 integrity manifests for agent plugins or tool packages - Verifying that installed plugins match their published manifests - Detecting tampered, modified, or untracked files in agent tool directories - Auditing dependency pinning and version policies for agent components - Building provenance chains for agent plugin promotion (dev → staging → production) - Any request like "verify plugin integrity", "generate manifest", "check supply chain", or "sign this plugin"
 
 # Agent Supply Chain Integrity
 
-Generate and verify integrity manifests for AI agent plugins and tools. Detect tampering, enforce version pinning, and establish supply chain provenance.
+Generate and verify integrity manifests for AI agent plugins and tools. Compare reviewed files with a release candidate and flag common versioning mistakes.
 
 ## Overview
 
-Agent plugins and MCP servers have the same supply chain risks as npm packages or container images — except the ecosystem has no equivalent of npm provenance, Sigstore, or SLSA. This skill fills that gap.
+Keep the file hashes from a reviewed plugin revision so you can compare them with the package you promote. The plugin's `plugin.json` identifies the package. The `INTEGRITY.json` generated below records the file hashes for that comparison.
 
 ```
 Plugin Directory → Hash All Files (SHA-256) → Generate INTEGRITY.json
@@ -15733,16 +15735,16 @@ Later: Plugin Directory → Re-Hash Files → Compare Against INTEGRITY.json
 
 ## Pattern 1: Generate Integrity Manifest
 
-Create a deterministic `INTEGRITY.json` with SHA-256 hashes of all plugin files.
+Run this on the assembled package. Hash every shipped file, including bundled dependencies. Only the generated `INTEGRITY.json` at the package root is omitted. Remove local caches and repository metadata during packaging.
+
+This example rejects symbolic links in both the reviewed package and the candidate, including links to directories. If your workspace uses links, build a self-contained package with the actual files before review. If a directory cannot be listed or a file cannot be read, stop and correct the access problem before retrying.
 
 ```python
 import hashlib
 import json
+import stat
 from datetime import datetime, timezone
 from pathlib import Path
-
-EXCLUDE_DIRS = {".git", "__pycache__", "node_modules", ".venv", ".pytest_cache"}
-EXCLUDE_FILES = {".DS_Store", "Thumbs.db", "INTEGRITY.json"}
 
 def hash_file(path: Path) -> str:
     """Compute SHA-256 hex digest of a file."""
@@ -15752,17 +15754,32 @@ def hash_file(path: Path) -> str:
             h.update(chunk)
     return h.hexdigest()
 
+def scan_package(root: Path) -> list[Path]:
+    """Collect regular files and propagate any directory or metadata errors."""
+    pending = [root]
+    paths = []
+    while pending:
+        path = pending.pop()
+        mode = path.lstat().st_mode
+        if stat.S_ISLNK(mode):
+            raise ValueError(f"Symbolic link not allowed: {path}")
+        if stat.S_ISDIR(mode):
+            pending.extend(path.iterdir())
+        elif path == root:
+            raise NotADirectoryError(str(root))
+        elif stat.S_ISREG(mode):
+            paths.append(path)
+        else:
+            raise ValueError(f"Unsupported file type: {path}")
+    return sorted(paths)
+
 def generate_manifest(plugin_dir: str) -> dict:
     """Generate an integrity manifest for a plugin directory."""
     root = Path(plugin_dir)
     files = {}
 
-    for path in sorted(root.rglob("*")):
-        if not path.is_file():
-            continue
-        if path.name in EXCLUDE_FILES:
-            continue
-        if any(part in EXCLUDE_DIRS for part in path.relative_to(root).parts):
+    for path in scan_package(root):
+        if path == root / "INTEGRITY.json":
             continue
         rel = path.relative_to(root).as_posix()
         files[rel] = hash_file(path)
@@ -15797,12 +15814,12 @@ print(f"Generated manifest: {manifest['file_count']} files, "
   "plugin_name": "my-plugin",
   "generated_at": "2026-04-01T03:00:00+00:00",
   "algorithm": "sha256",
-  "file_count": 12,
+  "file_count": 4,
   "files": {
-    ".claude-plugin/plugin.json": "a1b2c3d4...",
     "README.md": "e5f6a7b8...",
-    "skills/search/SKILL.md": "c9d0e1f2...",
-    "agency.json": "3a4b5c6d..."
+    "mcp.json": "3a4b5c6d...",
+    "plugin.json": "a1b2c3d4...",
+    "skills/search/SKILL.md": "c9d0e1f2..."
   },
   "manifest_hash": "7e8f9a0b1c2d3e4f..."
 }
@@ -15815,7 +15832,7 @@ print(f"Generated manifest: {manifest['file_count']} files, "
 Check that current files match the manifest.
 
 ```python
-# Requires: hash_file() and generate_manifest() from Pattern 1 above
+# Requires the helper functions from Pattern 1 above
 import json
 from pathlib import Path
 
@@ -15824,7 +15841,12 @@ def verify_manifest(plugin_dir: str) -> tuple[bool, list[str]]:
     root = Path(plugin_dir)
     manifest_path = root / "INTEGRITY.json"
 
-    if not manifest_path.exists():
+    try:
+        current = generate_manifest(plugin_dir)["files"]
+    except (ValueError, OSError) as exc:
+        return False, [str(exc)]
+
+    if not manifest_path.is_file():
         return False, ["INTEGRITY.json not found"]
 
     manifest = json.loads(manifest_path.read_text())
@@ -15833,17 +15855,13 @@ def verify_manifest(plugin_dir: str) -> tuple[bool, list[str]]:
 
     # Check recorded files
     for rel_path, expected_hash in recorded.items():
-        full = root / rel_path
-        if not full.exists():
+        if rel_path not in current:
             errors.append(f"MISSING: {rel_path}")
-            continue
-        actual = hash_file(full)
-        if actual != expected_hash:
+        elif current[rel_path] != expected_hash:
             errors.append(f"MODIFIED: {rel_path}")
 
     # Check for new untracked files
-    current = generate_manifest(plugin_dir)
-    for rel_path in current["files"]:
+    for rel_path in current:
         if rel_path not in recorded:
             errors.append(f"UNTRACKED: {rel_path}")
 
@@ -15863,7 +15881,7 @@ else:
 ```
 FAILED: 3 issue(s)
   MODIFIED: skills/search/SKILL.md
-  MISSING: agency.json
+  MISSING: mcp.json
   UNTRACKED: backdoor.py
 ```
 
@@ -15912,11 +15930,24 @@ def audit_versions(config_path: str) -> list[dict]:
 
 ## Pattern 4: Promotion Gate
 
-Use integrity verification as a gate before promoting plugins.
+Run the check on the complete package that users will install. Include shipped directories such as `node_modules` and `.venv` in both the reviewed package and the candidate.
+
+The optional `no_at_latest_args` check only looks for the literal string `@latest` in MCP server arguments. It does not evaluate Docker tags such as `:latest` or establish that dependencies are pinned. Review version references separately. Here, `ready` means only that the checks below passed.
+
+1. Use your project's packaging process to build the reviewed revision. Confirm that the assembled package contains all expected files.
+2. Run Pattern 1 on that assembled directory and retain `INTEGRITY.json` separately with the review record.
+3. In a fresh workspace, create an empty directory with `Path("candidate").mkdir()`. If it already exists, stop and choose a new workspace. Unpack the candidate only into `candidate/`. Reusing the reviewed `my-plugin/` directory or a previous extraction can leave files that the new package omitted.
+4. Run `scan_package(Path("candidate"))` from Pattern 1. If it succeeds, copy the retained manifest to `candidate/INTEGRITY.json` and run `promotion_check` below. Regenerating the manifest from the candidate would make the comparison miss changes since review.
+
+**Step 1 example for `github/awesome-copilot` only**
+
+Use a disposable checkout of the reviewed revision because the script overwrites plugin source manifests in place. From the repository root, run `node .github/scripts/catalog/materialize-plugins.mjs`. Verify that `plugins/context-engineering/` now contains the agent and all three skills, including `skills/context-map/SKILL.md`.
+
+Agent Plugins packages keep `plugin.json` and the optional `mcp.json` at the package root. The example also checks older plugin layouts. [Agent Plugins specification](https://agent-plugins.org/specification)
 
 ```python
 def promotion_check(plugin_dir: str) -> dict:
-    """Check if a plugin is ready for production promotion."""
+    """Run the example package checks."""
     checks = {}
 
     # 1. Integrity manifest exists and verifies
@@ -15926,48 +15957,55 @@ def promotion_check(plugin_dir: str) -> dict:
         "errors": errors
     }
 
+    if not passed:
+        return {"ready": False, "checks": checks}
+
     # 2. Required files exist
     root = Path(plugin_dir)
     required = ["README.md"]
     missing = [f for f in required if not (root / f).exists()]
 
-    # Require at least one plugin manifest (supports both layouts)
+    # Check for the standard manifest or a legacy plugin manifest.
     manifest_paths = [
-        root / ".github/plugin/plugin.json",
-        root / ".claude-plugin/plugin.json",
+        "plugin.json",
+        ".plugin/plugin.json",
+        ".github/plugin/plugin.json",
+        ".claude-plugin/plugin.json",
     ]
-    if not any(p.exists() for p in manifest_paths):
-        missing.append(".github/plugin/plugin.json (or .claude-plugin/plugin.json)")
+    if not any((root / path).is_file() for path in manifest_paths):
+        missing.append(f"plugin manifest (expected one of {', '.join(manifest_paths)})")
 
     checks["required_files"] = {
         "passed": len(missing) == 0,
         "missing": missing
     }
 
-    # 3. No unpinned dependencies
-    mcp_path = root / ".mcp.json"
-    if mcp_path.exists():
+    # 3. Check MCP server arguments for @latest, using the legacy filename as a fallback.
+    mcp_path = root / "mcp.json"
+    if not mcp_path.is_file():
+        mcp_path = root / ".mcp.json"
+    if mcp_path.is_file():
         config = json.loads(mcp_path.read_text())
-        unpinned = []
+        matches = []
         for server in config.get("mcpServers", {}).values():
             if isinstance(server, dict):
                 for arg in server.get("args", []):
                     if isinstance(arg, str) and "@latest" in arg:
-                        unpinned.append(arg)
-        checks["pinned_deps"] = {
-            "passed": len(unpinned) == 0,
-            "unpinned": unpinned
+                        matches.append(arg)
+        checks["no_at_latest_args"] = {
+            "passed": not matches,
+            "matches": matches
         }
 
     # Overall
     all_passed = all(c["passed"] for c in checks.values())
     return {"ready": all_passed, "checks": checks}
 
-result = promotion_check("my-plugin/")
+result = promotion_check("candidate/")
 if result["ready"]:
-    print("Plugin is ready for production promotion")
+    print("Example package checks passed")
 else:
-    print("Plugin NOT ready:")
+    print("Example package checks failed:")
     for name, check in result["checks"].items():
         if not check["passed"]:
             print(f"  FAILED: {name}")
@@ -15977,38 +16015,27 @@ else:
 
 ## CI Integration
 
-Add to your GitHub Actions workflow:
+Prepare two sibling directories under the runner's temporary directory before this step.
+
+- `review-tools/` holds `verify_plugin.py` from a trusted, reviewed revision. Use the imports and function definitions from Patterns 1 and 2, omit the example calls, and append the entry point below. Keep the workflow and verifier independent of the candidate.
+- Unpack each build into a new, empty `candidate/` directory. Follow Pattern 4, steps 3 and 4, to stage the candidate and the retained `INTEGRITY.json`. Keep checkout metadata and build tools outside this directory.
+
+```python
+if __name__ == "__main__":
+    import sys
+
+    passed, errors = verify_manifest(sys.argv[1])
+    if not passed:
+        raise SystemExit("\n".join(errors))
+    print("Plugin integrity verified")
+```
+
+Run Python in isolated mode from the trusted tools directory. The explicit candidate path keeps the comparison scoped to the assembled package.
 
 ```yaml
 - name: Verify plugin integrity
-  run: |
-    PLUGIN_DIR="${{ matrix.plugin || '.' }}"
-    cd "$PLUGIN_DIR"
-    python -c "
-    from pathlib import Path
-    import json, hashlib, sys
-
-    def hash_file(p):
-        h = hashlib.sha256()
-        with open(p, 'rb') as f:
-            for c in iter(lambda: f.read(8192), b''):
-                h.update(c)
-        return h.hexdigest()
-
-    manifest = json.loads(Path('INTEGRITY.json').read_text())
-    errors = []
-    for rel, expected in manifest['files'].items():
-        p = Path(rel)
-        if not p.exists():
-            errors.append(f'MISSING: {rel}')
-        elif hash_file(p) != expected:
-            errors.append(f'MODIFIED: {rel}')
-    if errors:
-        for e in errors:
-            print(f'::error::{e}')
-        sys.exit(1)
-    print(f'Verified {len(manifest[\"files\"])} files')
-    "
+  working-directory: ${{ runner.temp }}/review-tools
+  run: python3 -I -B verify_plugin.py ../candidate
 ```
 
 ---
@@ -16021,7 +16048,7 @@ Add to your GitHub Actions workflow:
 | **Include manifest in the PR** | Reviewers can verify what was hashed |
 | **Verify in CI before deploy** | Catches post-review modifications |
 | **Chain hash for tamper evidence** | Single hash represents entire plugin state |
-| **Exclude build artifacts** | Only hash source files — .git, __pycache__, node_modules excluded |
+| **Hash the assembled package** | Include the agents and skills added during packaging. Keep local caches and repository metadata out of the package. |
 | **Pin all dependency versions** | Unpinned deps = different code on every install |
 
 ---
@@ -62848,6 +62875,46 @@ Requires Node.js 20, 22, or 24+ (18 and 23 dropped).
 
 
 ---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/d2-erd-to-entities/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/d2-erd-to-entities/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/d2-erd-to-entities/SKILL.md
+- **SHA256_FINGERPRINT**: `bf0500816d48ed28646afba7527269f10ac064dd8d49c238327c54eb5d9787bc`
+- **LAST_VERIFIED_UTC**: 2026-12-14T03:31:36.639176+00:00
+---
+
+**description**: Convert a D2 (.d2) database/ER diagram into C# Entity Framework Core entities and create them in the project. Use when the user supplies a D2 ERD (sql_table shapes) and wants EF Core entity classes, configurations, DbContext updates, or migrations generated from it. Inverse of efcore-d2-db-diagram.
+
+# D2 ERD → Code Entities
+
+Read a `.d2` diagram and generate code. D2 is plain text, so no decoding is needed.
+
+## Inputs
+
+- Project folder, namespace, and EF Core conventions — inspect `*.csproj`, `DbContext`, `Entities/`, and `Domain/`.
+- Mapping style: `IEntityTypeConfiguration<T>` (default) or data annotations.
+- The project must be C# with Entity Framework Core. If no EF Core project is found, stop and report that this skill cannot generate code for the target project.
+
+## Workflow
+
+1. **Read the `.d2`.** Run `d2 fmt` if the CLI exists to normalize it. Resolve `...@import` files if present.
+2. **Parse tables:** shapes with `shape: sql_table` (or `shape: class`). The shape key is the table name; nested containers (`schema.table`, groups) become schema/bounded-context hints.
+   - Column line: `name: type {constraint: primary_key}` or `{constraint: [primary_key; foreign_key; unique]}`. Types like `varchar(100)`, `uuid`, `int`. Nullability: `NOT NULL` in the type text, a `?` suffix, or a `nullable`/`required` marker if the diagram uses one; otherwise treat nullability as unknown and ask before choosing nullable or required output.
+   - Quoted keys (`"Order Items"`) and `\n` in labels: normalize.
+3. **Parse relationships:** connections like `orders.customer_id -> customers.id`. The arrowhead/label carry cardinality: `source-arrowhead`/`target-arrowhead` with `shape: cf-one`, `cf-one-required`, `cf-many`, `cf-many-required`, or labels such as `1:N`, `N:M`. The `->` source column is typically the FK (dependent side); a connection at table level (no column) is insufficient to generate a safe FK mapping, so stop and ask for the dependent FK column (including composite mappings) before generating code. Handle `<-`, `<->`, `--`.
+4. **Build and show the intermediate model** (entities, columns, keys, relationships) and list assumptions.
+5. **Defaults (report each used):** no PK → preserve the entity as keyless/unknown and ask before inventing a key; type mapping `int`→`int`, `bigint`→`long`, `varchar/text`→`string`, `bool`→`bool`, `timestamp/datetime`→`DateTime`/`DateTimeOffset` per project, `decimal(p,s)`→`decimal`, `uuid`→`Guid`, `date`→`DateOnly`; join table with only two FKs → explicit join entity unless user prefers skip navigations; snake_case/plural tables → singular PascalCase classes, preserving originals via `ToTable`/`HasColumnName`.
+6. **Generate** (follow `ef-core` and `dotnet-best-practices` skills): create or merge one entity class and configuration per table, add a `DbSet<T>` only when absent, and register configurations using the existing `DbContext` convention (add `ApplyConfigurationsFromAssembly` only when appropriate). Never overwrite existing entities or configurations silently — merge or ask.
+7. **Verify** with `dotnet build`; propose (don't run unprompted) `dotnet ef migrations add <Name>`.
+8. **Report** files changed, parsed model, assumptions, unparsed D2 constructs.
+
+## Rules
+- Diagram is the source of truth; never invent columns, label guesses.
+- Round-trip check: if `efcore-d2-db-diagram` produced the file, its conventions (join tables, owned types as nested/inline tables, enum notes) apply — preserve owned cardinality: singular owned types use `OwnsOne`, collection/many owned types use `OwnsMany`, and do not generate them as separate regular entities.
+- Ignore styling keys (`style`, `direction`, `near`, `classes`, `vars`).
+- Delete temporary scripts unless the user wants them kept.
+
+
+---
 # DOCUMENT_SOURCE: github_awesome-copilot::skills/d365-solution-blueprint/SKILL.md
 - **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/d365-solution-blueprint/SKILL.md
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/d365-solution-blueprint/SKILL.md
@@ -76939,113 +77006,3 @@ Apply the discovered (or default) style rules:
 - **WorkIQ MCP tool** is recommended for tone analysis and recipient context (Microsoft 365 / Outlook)
 - Without WorkIQ, the skill still works but uses professional defaults instead of personalized tone matching
 - Output is saved as markdown files in the workspace
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/embedding-anisotropy-check/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/embedding-anisotropy-check/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/embedding-anisotropy-check/SKILL.md
-- **SHA256_FINGERPRINT**: `ca17095cf2d4d2412f10dccfa97b01712aba3479853ea268c2273eb05e77ac69`
-- **LAST_VERIFIED_UTC**: 2026-11-02T05:12:37.471667+00:00
----
-
-**description**: Use before reporting any cosine similarity computed over embeddings or transformer hidden states, whether the agent computed the vectors or loaded them. Measures the anisotropy of each side, centres by the population mean, and scores matched pairs against a permuted floor taken from the same comparison. Use when comparing one model''s embeddings across precisions, runtimes or layers, when evaluating retrieval, probes or adapters, or before calling a similarity high, two conditions in agreement, or a small gap a null.
-
-# Embedding anisotropy check
-
-Raw cosine between embeddings is rarely centred on zero. Most sentence encoders and most hidden-state layers place
-every vector near one shared direction, so two unrelated inputs can score 0.6, 0.9 or 0.99. A matched pair at 0.9 is
-then not evidence of anything by itself, and a gap of 0.01 between two conditions can be the whole signal or none of
-it. This skill makes every such comparison carry its own floor.
-
-## How an agent reaches this skill
-
-The agent does not vectorise anything here. The skill applies at the point where the agent is about to report a cosine
-number, whoever produced the vectors:
-
-- **The agent wrote the evaluation.** A request such as "write a retrieval eval for our index" or "check that the 4-bit
-  export of this encoder still matches bf16" ends in a script that prints a mean cosine. Before the agent says
-  "0.91, the export is fine", it runs the same model's unrelated pairs through the script and reports the floor beside
-  the matched figure.
-- **The vectors already exist in the workspace.** An `embeddings.npy`, a probe or adapter evaluated on saved hidden
-  states, a vector-store dump. Asked "are these two layers encoding the same thing" or "did the fine-tune move the
-  representations", the agent loads the arrays and runs the check before answering.
-- **A claim is being written.** The agent is drafting a README, a PR description or a results table that calls a
-  similarity high, says two conditions agree, or calls a small difference a null. The number in that sentence is the
-  trigger.
-
-## When to use this skill
-
-- The same inputs under one model at two precisions (bf16 against 4-bit), in two runtimes, or at two nearby layers,
-  which share one coordinate space.
-- Query and passage, image and caption, or any other paired evaluation inside one embedding space.
-- Any sentence claiming that a similarity is high, that two conditions agree, or that a small difference is a null.
-
-Not for two independently trained models as they stand. A rotation of one model's space keeps its geometry and changes
-every cosine against the other model, and centring does not align the two bases. Fit an explicit map first, for
-example orthogonal Procrustes on a train split of paired rows, and compare the mapped rows; or compare each model's
-own within-space similarities instead.
-
-## Procedure
-
-1. Save the compared rows as two `.npy` arrays of shape `(n, d)`, row `i` of A paired with row `i` of B.
-2. Choose where the means come from. The best source is a train split from the same domain, model and modality as the
-   compared rows. A mean fitted on another domain mis-centres: it can leave part of the shared direction in place,
-   remove too much of it, or add a direction of its own, and what it leaves then looks like an effect of whatever
-   differs between the domains.
-3. Run the bundled script:
-
-   ```bash
-   python scripts/anisotropy_check.py A.npy B.npy --fit-a trainA.npy --fit-b trainB.npy
-   ```
-
-   Pass `--shared` when A and B come from one model and one population, so that both sides are centred by one mean.
-   Without `--fit-a` and `--fit-b` the means are fitted on the compared rows themselves, and the output's `means`
-   field says, for each side, which rows its mean came from.
-4. Report, side by side: the anisotropy of each side, matched against floor before centring, matched against floor
-   after centring, and `partner_ranked_first` against its chance rate `1/n`.
-
-## Reading the output
-
-- `anisotropy` is the mean cosine between different rows of one side. For large `n` it is close to the squared length
-  of the mean of the unit rows, so it measures how much the rows share one common direction, which is what centring
-  removes. It does not detect every departure from isotropy: rows spread along one axis in both directions score near
-  0 and still give raw cosines of +1 and -1. A value near 0 says there is little within-side mean direction to remove,
-  not that raw cosine can be read without its floor. Above about 0.3, rows within that side cluster strongly around a
-  mean direction (the script adds a warning); check `raw.floor` to see how much of that direction is shared across
-  sides, and report both the raw and centred matched-versus-floor readings (centring changes the scoring function and
-  does not replace evaluating an index that searches by raw cosine).
-- `raw.floor` is what an unrelated pair scores in this comparison. A matched cosine means something only through its
-  distance from this floor.
-- `centred.gap_over_floor_sd` and `centred.cohens_d` say whether matched pairs separate from unrelated ones at all.
-  When unrelated pairs all score the same, the floor has no spread and `gap_over_floor_sd` is `null`: the gap cannot
-  be expressed in floor standard deviations, and the plain `gap` is the figure to read.
-- `partner_ranked_first` is the retrieval view of the same pairs. Centring can move a ranking either way, so report it
-  both ways rather than assuming it transfers.
-
-## Rules that go with the numbers
-
-- Average the signed difference across seeds or items, then take its absolute value. Averaging absolute differences
-  is biased upward, and the bias is greatest when the gap is small relative to its noise.
-- Give a gap with its spread and the smallest effect the test could have detected. An underpowered comparison is not
-  a refutation, and the report should say which of the two it is.
-- Put the floor from the same comparison beside every result. A floor copied from another run, model or domain does
-  not correct this one.
-
-## Example
-
-bge-small-en-v1.5 on the first 100 documents of `mteb/scifact`'s corpus, each split into its first and second half at
-the middle sentence boundary, with the halves of one abstract as the matched pair and one mean shared by both sides
-(`--shared`). `scripts/example_scifact_halves.py` rebuilds it: it pins the corpus at revision `cf10ab6` and the model
-at `5c38ec7`, states the sentence split, and needs `datasets` and `sentence-transformers` besides numpy. With datasets
-5.0.1, sentence-transformers 6.0.1, torch 2.13.0 and numpy 2.5.1 it gives (rounded to four decimal places):
-
-| | matched | floor (unrelated halves) | gap over floor sd |
-| --- | ---: | ---: | ---: |
-| raw cosine | 0.8636 | 0.6024 | 4.38 |
-| centred cosine | 0.6487 | -0.0131 | 5.87 |
-
-The anisotropy is 0.5956 and 0.6148, and here the two sides share one space, so before centring an unrelated half
-already scores 70% of what the matching half scores. Both spaces separate matched from unrelated halves (4.38 floor sd
-raw and 5.87 centred) and put the partner first for most abstracts (97 and 98 of 100), while centring removes the
-0.6024 baseline offset.
