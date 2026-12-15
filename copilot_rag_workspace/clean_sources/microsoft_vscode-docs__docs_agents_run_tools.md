@@ -134,7 +134,7 @@ The agent can use the integrated browser in VS Code or drive an external browser
 
 ### Coordinate work across sessions
 
-In Copilot and [product.prodname_anthropic_claude_short] sessions, agents can create new sessions, inspect their status and recent context, and send follow-up messages. These tools are also available with the [experimental [product.prodname_openai_codex_short] integration](/docs/agents/run/agent-harnesses.md#codex).
+In Copilot, [product.prodname_anthropic_claude_short], and [[product.prodname_openai_codex_short]](/docs/agents/run/agent-harnesses.md#codex) Agent Host sessions, agents can create new sessions, inspect their status and recent context, and send follow-up messages.
 
 Tell the agent how the work relates to your current task and where it should run:
 
@@ -161,6 +161,14 @@ Sending a message can start work in another session. Review the target and reque
 The experimental ``chat.agentHost.agentOrchestrationLimits`` setting defaults to `on`. It limits session and chat creation, messaging within a sliding one-hour window, and recursive creation depth. Reaching a limit doesn't interrupt work already running.
 
 Setting it to `off` removes these limits without changing approval requirements or input validation. Changes apply without restarting the Agent Host.
+
+### Chain tool calls with programmatic tool calling (Experimental)
+
+By default, the agent returns to the language model after every tool call. To reduce round trips and context noise on multi-step tool workflows, turn on ``chat.copilot.programmaticToolCalling.enabled`` (off by default) in User settings.
+
+In new and resumed Copilot harness sessions, this setting offers the `run_program` tool so the agent can write and run a short JavaScript program locally in a restricted environment to chain dependent calls, loop over items, and filter large outputs before returning only the final result to the model. Every tool call made by the program still follows your normal [approvals and permissions](/docs/agents/run/approvals.md), hooks, and [sandbox settings](/docs/agents/run/agent-sandboxing.md).
+
+Learn more in [Programmatic tool calling for GitHub Copilot](https://docs.github.com/copilot/concepts/prompting-and-context/programmatic-tool-calling).
 
 ## Control desktop applications
 

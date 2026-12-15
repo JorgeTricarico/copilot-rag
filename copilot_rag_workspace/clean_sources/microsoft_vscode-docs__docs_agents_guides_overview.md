@@ -69,7 +69,7 @@ To reproduce a defect with a regression test, see [Debug and fix a bug](/docs/ag
 |---|---|---|
 | [Adapt agents to your project](/docs/agents/guides/customize-copilot-guide.md) | Add project instructions for a convention the agent keeps missing, then compare the result on the same task. | Your repository. Works with Copilot, [product.prodname_anthropic_claude_short], or [product.prodname_openai_codex_short]. |
 | [Set up a context engineering workflow](/docs/agents/guides/context-engineering-guide.md) | Combine custom instructions, Agent Skills, and planning and TDD custom agents for repeatable feature delivery. | Your repository, Copilot in the Chat view or Agents window. |
-| [Run independent tasks in parallel](/docs/agents/guides/delegate-two-tasks.md) | Work in separate Git worktrees, review each result, then integrate and retest. Complete one agent task first. | Your Git repository with tests, Copilot in the Agents window. |
+| [Work on tasks in parallel](/docs/agents/guides/parallel-agent-tasks.md) | Choose the right interface and isolation for parallel work in one repository or across multiple projects. Complete one agent task first. | One or more Git repositories with tests, Copilot in the Agents window or Chat view. |
 | [Continue a cloud session in your terminal](/docs/agents/cloud-continuity-tutorial.md) `feature(cloud-sessions)` | Explore a repository in the cloud, then continue the same session in your terminal. | Your private repository, cloud session access, and Copilot CLI. |
 
 ## Improve results and recover

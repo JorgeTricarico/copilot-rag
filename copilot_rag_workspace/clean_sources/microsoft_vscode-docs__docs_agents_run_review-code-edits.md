@@ -185,7 +185,7 @@ The agent reads your comments, makes the requested edits, and resolves each comm
 
 `feature(agents-window-pr-comments)`
 
-In the Agents window, publish review comments to a session's open [product.prodname_github] pull request when it uses the Copilot or Claude harness, or the [experimental Codex integration](/docs/agents/run/agent-harnesses.md#codex).
+In the Agents window, publish review comments to a session's open [product.prodname_github] pull request when it uses the Copilot, Claude, or [Codex](/docs/agents/run/agent-harnesses.md#codex) harness.
 
 1. Enable the ``chat.experimental.agentsWindowPRComments`` setting.
 
@@ -223,6 +223,12 @@ You can also enter `/rubber-duck <question>`, such as `/rubber-duck What edge ca
 > Rubber Duck requires a Claude or GPT model in the main session and an available complementary model. The additional model pass adds latency and model usage.
 
 Learn more about the [Rubber Duck agent](https://docs.github.com/en/copilot/concepts/agents/copilot-cli/rubber-duck).
+
+### Detect secrets with security review (Preview)
+
+When running an agentic security review with `/security-review` in [Copilot harness sessions](/docs/agents/run/agent-harnesses.md#copilot), enable ``chat.copilot.securityReview.secretDetection.enabled`` (off by default) to also scan for credentials without a recognizable token format, such as passwords, using [product.prodname_github]'s secret detection model.
+
+The setting applies to new and resumed sessions and requires preview features to be allowed by your organization. Secret detection consumes AI credits under the Secret Protection AI Credit SKU. Learn more about [secret scanning](https://docs.github.com/code-security/concepts/secret-security/secret-scanning).
 
 ## Undo changes at the right scope
 
@@ -299,6 +305,6 @@ For Local harness sessions, use ``chat.editing.autoAcceptDelay`` to automaticall
 
 ## Related resources
 
-* [Delegate two tasks without mixing their changes](/docs/agents/guides/delegate-two-tasks.md)
+* [Work on tasks in parallel with agents](/docs/agents/guides/parallel-agent-tasks.md)
 * [Agent sessions](/docs/agents/run/sessions/manage-sessions.md)
 * [Security considerations for using AI in VS Code](/docs/agents/run/security.md)

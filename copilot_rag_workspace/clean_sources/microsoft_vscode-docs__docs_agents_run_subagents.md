@@ -154,7 +154,7 @@ Ask [product.prodname_anthropic_claude_short] to delegate a focused task, or let
 
 See [Claude subagents](https://code.claude.com/docs/en/sub-agents) for native configuration and behavior, and [the harness setup guide](/docs/agents/run/agent-harnesses.md#claude) for the integration in VS Code.
 
-Ask [product.prodname_openai_codex_short] to delegate independent tasks and collect their results. It uses provider-native subagents and configuration. See [Codex subagents](https://developers.openai.com/codex/multi-agent) and the [experimental direct integration](/docs/agents/run/agent-harnesses.md#codex) for availability and setup.
+Ask [product.prodname_openai_codex_short] to delegate independent tasks and collect their results. It uses provider-native subagents and configuration. See [Codex subagents](https://developers.openai.com/codex/multi-agent) and the [Codex harness setup guide](/docs/agents/run/agent-harnesses.md#codex) for availability and setup.
 
 Provider documentation also covers CLI workflows. Commands and configuration options can differ in VS Code. [product.prodname_anthropic_claude_short] and [product.prodname_openai_codex_short] are unavailable when [Copilot enterprise-managed settings apply](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability), unless your administrator permits them.
 

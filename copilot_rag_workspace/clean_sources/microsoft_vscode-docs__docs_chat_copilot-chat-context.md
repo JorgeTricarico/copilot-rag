@@ -1,8 +1,8 @@
-**MetaDescription**: Add files, folders, images, [product.prodname_github] items, browser content, and debug sessions as context to AI prompts in Visual Studio Code.
+**MetaDescription**: Add files, folders, images, browser content, debug sessions, and test results as context to AI prompts in VS Code.
 
 # Add context to chat
 
-Providing relevant context helps the AI give more accurate responses. Add files, folders, editor selections, images, [product.prodname_github] items, web URLs, browser content, and debug sessions directly to your prompt when you want the AI to consider specific details.
+Providing relevant context helps the AI give more accurate responses. Add files, folders, editor selections, images, [product.prodname_github] items, web URLs, browser content, debug sessions, and test results directly to your prompt when you want the AI to consider specific details.
 
 > [!NOTE]
 > Unless otherwise noted, the features on this page work in [Copilot harness sessions](/docs/agents/run/agent-harnesses.md#copilot) across both the [Chat view](/docs/agents/run/chat-view.md) and the [Agents window](/docs/agents/run/agents-window.md). For context pickers that apply only to the deprecated Local harness, see [Local harness context options (Deprecated)](#local-harness-context-options-deprecated).
@@ -140,6 +140,18 @@ In the [Chat view](/docs/agents/run/chat-view.md), attach an active debug sessio
 Attaching a debug session sends a point-in-time snapshot of the session state, call stack, breakpoints, watch expressions, loaded variables, and recent **Debug Console** output. It doesn't give the agent live debugger control. Review attached debug context for secrets or sensitive values before sending.
 
 When you're paused at the point of failure, [check a root-cause hypothesis with an agent](/docs/agents/guides/fix-a-bug-with-agents.md) using the snapshot before asking for a fix.
+
+## Add test results context
+
+In editor-window [Chat view](/docs/agents/run/chat-view.md) sessions (including Remote - SSH, WSL, Dev Containers, and Remote - Tunnels windows), attach structured test results or failures to help the agent investigate test failures and coverage gaps:
+
+* **From the chat input:** Select **Add Context** (`+`) > **Test Results** after running tests in VS Code, then pick an individual failing test, all failing tests from the latest run, or a recent test run summary (including pass, fail, skip, and coverage summaries).
+
+* **From Testing views and the editor:** Right-click a test or result in **Test Explorer**, **Test Results**, **Failure Peek**, or the **editor gutter** and select **Add to Chat**. This attaches the test result chip and file location and focuses the chat input without sending, so you can write your own diagnosis or fix prompt.
+
+Select an attached test result chip to navigate to the test file or **Test Results** view, or hover over it for a quick preview. Review attached test output for secrets or sensitive data before sending. Test result attachments aren't supported in standalone remote agent host sessions or cloud sessions.
+
+Learn how to diagnose failures and review test assertions in [Test existing code with AI](/docs/agents/guides/test-code-with-ai.md#3-investigate-failing-tests).
 
 ## Local harness context options (Deprecated)
 

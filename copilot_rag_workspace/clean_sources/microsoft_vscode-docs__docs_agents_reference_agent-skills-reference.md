@@ -21,7 +21,7 @@ The following table gives a supported project and personal location for each har
 
 ### Codex
 
-To reuse repository skills with [product.prodname_openai_codex], [configure the experimental Codex integration](/docs/agents/run/agent-harnesses.md#codex). In addition to native `.agents/skills/` discovery, this integration discovers workspace skills in `.github/skills/` before your first prompt, without additional skill-location configuration.
+In addition to native `.agents/skills/` discovery, the built-in [[product.prodname_openai_codex] integration](/docs/agents/run/agent-harnesses.md#codex) discovers workspace skills in `.github/skills/` before your first prompt, without additional skill-location configuration.
 
 If skills in `.github/skills/` have duplicate names across workspace roots, the primary root takes precedence.
 
@@ -154,7 +154,7 @@ Agent Skills is an open standard that enables portability across different AI ag
 * **GitHub Copilot in VS Code**: Available in chat and agent mode
 * **GitHub Copilot CLI**: Accessible when working in the terminal
 * **GitHub Copilot app**: Available in the dedicated desktop experience
-* **[product.prodname_openai_codex] integration (Experimental)**: Discovers workspace skills in `.github/skills/` after you [set up the integration](/docs/agents/run/agent-harnesses.md#codex)
+* **[product.prodname_openai_codex] integration**: Discovers workspace skills in `.github/skills/` when using the [built-in Agent Host integration](/docs/agents/run/agent-harnesses.md#codex)
 
 Learn more about the Agent Skills standard at [agentskills.io](https://agentskills.io).
 

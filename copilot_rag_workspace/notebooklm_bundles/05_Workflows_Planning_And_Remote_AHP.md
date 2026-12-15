@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 05_Workflows_Planning_And_Remote_AHP
-- **Generado (UTC)**: 2026-12-12T05:30:25.736528+00:00
-- **Total Palabras**: 178,482 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-15T09:48:06.490701+00:00
+- **Total Palabras**: 181,114 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -4267,8 +4267,8 @@ If the evidence does not change, restore the previous configuration and investig
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/agent-troubleshooting/faq.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/agent-troubleshooting/faq
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/agent-troubleshooting/faq.md
-- **SHA256_FINGERPRINT**: `7021fe1f3fd95d2302f4c57b1e7c825cc0d2f6fdf95f2fa4c613ffd035d5dfc6`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:35.903208+00:00
+- **SHA256_FINGERPRINT**: `bf030d0267030b5634b9109db47d0e73865b47db569098aec14795277aab2e62`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.333729+00:00
 ---
 
 **MetaDescription**: Find answers about GitHub Copilot access, usage, chat, agents, inline suggestions, and troubleshooting in Visual Studio Code.
@@ -4476,7 +4476,7 @@ No. When a session supports both interfaces, opening it in either one keeps the 
 
 ### Is picking up a session the same as syncing its history?
 
-No, [local session discovery](/docs/agents/run/sessions/manage-sessions.md#view-sessions-from-other-applications) lets you continue supported sessions from another application on your machine, while [history sync](/docs/agents/run/sessions/session-history.md) `feature(session-sync)` makes recorded session data available through your [product.prodname_github] account. Sync is subject to your settings and organization policies and does not by itself provide control over a running agent. For live access from another device, use [[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) `feature(github-environments)` or [SSH or dev tunnels](/docs/agents/run/remote-agent-sessions.md#choose-how-to-connect). The session's host must remain running and reachable.
+No, [local session discovery](/docs/agents/run/sessions/manage-sessions.md#view-sessions-from-other-applications) lets you continue supported sessions from another application on your machine, while [history sync](/docs/agents/run/sessions/session-history.md) `feature(session-sync)` makes recorded session data available through your [product.prodname_github] account. Sync is subject to your settings and organization policies and does not by itself provide control over a running agent. For live access from another device, use [[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) or [SSH or dev tunnels](/docs/agents/run/remote-agent-sessions.md#choose-how-to-connect). The session's host must remain running and reachable.
 
 ## Troubleshooting and feedback
 
@@ -5031,8 +5031,8 @@ You have explored a repository in VS Code and continued the same cloud-hosted ta
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/add-a-feature.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/add-a-feature
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/add-a-feature.md
-- **SHA256_FINGERPRINT**: `744d57022501288c98913de69ab84daaea9786e7e479a7981f4b3ebc454de440`
-- **LAST_VERIFIED_UTC**: 2026-12-04T13:14:13.439889+00:00
+- **SHA256_FINGERPRINT**: `7c52abc639c40c5e92b90560997c6d04a6eb38ff8c7bd7fe57d42e9519bb0b74`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.512373+00:00
 ---
 
 **MetaDescription**: Add a feature to an existing project with an agent in VS Code, from planning with /plan to reviewing and testing changes.
@@ -5146,7 +5146,7 @@ You now have a reviewed, tested feature whose plan, code edits, and verification
 ## Next steps
 
 * [Adapt agents to your project with instructions and skills](/docs/agents/guides/customize-copilot-guide.md).
-* [Run independent tasks in separate worktrees](/docs/agents/guides/delegate-two-tasks.md).
+* [Run independent tasks in parallel](/docs/agents/guides/parallel-agent-tasks.md).
 
 
 ---
@@ -5319,8 +5319,8 @@ For browser capabilities, session isolation, and privacy controls, see [Use brow
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/choose-a-model.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/choose-a-model
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/choose-a-model.md
-- **SHA256_FINGERPRINT**: `58d44aa48435ab818f23c40577802802f4730e867b7877bbe66d2fe624864ae3`
-- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:48.662669+00:00
+- **SHA256_FINGERPRINT**: `2cc8bff47f43d8817c4a3c6be407fec51e6af56c2c8ff918c5719274dbb30c24`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.542157+00:00
 ---
 
 **MetaDescription**: Decide when to use Copilot Fusion, Auto, or an individual model, and compare models on coding tasks to balance quality, time, and cost.
@@ -5372,7 +5372,7 @@ Start with the recommended configuration. See [Fusion setup and effort levels](/
 
 Review the result as you would any AI-generated change. If it meets your needs within your time and credit budget, keep using that approach. Fusion's additional model calls can use more time and AI credits. Compare alternatives if the extra work isn't helping.
 
-If you already prefer different models for recurring tasks, [create a model router](/docs/agent-customization/automatic-model-selection.md#use-model-routers) `feature(model-routers)` instead. Routers use your own model choices and routing criteria, with optional guidance for each kind of work. Model routers are available in VS Code Insiders for Copilot harness sessions.
+If you already prefer different models for recurring tasks, [create a model router](/docs/agent-customization/automatic-model-selection.md#use-model-routers) `feature(model-routers)` instead. Routers use your own model choices and routing criteria, with optional guidance for each kind of work. Model routers are available for Copilot harness sessions on desktop when you enable ``chat.copilot.modelRouter.enabled``.
 
 ## Choose an individual model
 
@@ -6089,253 +6089,6 @@ Keep useful customizations in version control with their supporting files, and u
 
 
 ---
-# DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/delegate-two-tasks.md
-- **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/delegate-two-tasks
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/delegate-two-tasks.md
-- **SHA256_FINGERPRINT**: `4441b425d0afd2cb9e8fb7d7b7eaca349e4c2af58ad4b2f6dcc8102f6048639c`
-- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:48.757627+00:00
----
-
-**MetaDescription**: Delegate two independent agent tasks in VS Code, review isolated changes, and integrate and test the result.
-
-# Delegate two tasks without mixing their changes
-
-When two coding tasks are independent, you can assign each to an agent and let both run while you review their progress. Separate conversations keep instructions focused, but they don't necessarily keep file changes separate.
-
-In this guide, you choose two changes in your own repository, run them in separate Git worktrees, review each result, and integrate and retest the combined change. You define the tasks and their acceptance criteria first, then use them throughout the workflow. No sample project is required.
-
-## Prerequisites
-
-**Project:** Your Git repository with tests. **Harness:** Copilot. **Interface:** Agents window or Chat view (Insiders with editor worktrees).
-
-To follow this guide, you need:
-
-* Visual Studio Code with [AI features set up](/docs/setup/copilot.md).
-* Access to the Copilot harness in either the [Agents window](/docs/agents/run/agents-window.md) or the [Chat view](/docs/agents/run/chat-view.md). The editor workflow requires VS Code Insiders with [editor worktree support](/docs/agents/run/chat-view.md#work-in-separate-worktrees) `feature(editor-worktrees)` enabled.
-* A local Git repository with at least one commit, a working development environment, and existing tests.
-* Experience completing a single agent-assisted task. If you're new to agents, start with the [agents quickstart](/docs/agents/quickstart.md).
-
-## 1. Separate the work
-
-Choose two small changes from your backlog and label them **task A** and **task B**. Each task must be implementable and testable against the current code, without waiting for the other task.
-
-Create a brief for each task with the following details. You use these briefs to write the delegation prompts and review the results.
-
-| Detail | What to record |
-|---|---|
-| Outcome | The observable change you want, such as an input that must produce a particular result. |
-| Allowed files | The implementation and test files the agent can edit. |
-| Acceptance criteria | The behavior or test results that prove the task is complete. |
-| Behavior to preserve | Existing behavior that must remain unchanged. |
-| Out of scope | Files and changes the agent must avoid, including the other task's implementation. |
-| Validation | Existing test commands and any manual checks needed to verify the result. |
-
-For example, a parsing fix in a utility and a validation-message change in an unrelated form might be independent. These are examples of task boundaries, not features your project needs. Choose work that matters in your repository.
-
-Compare the two briefs before you continue:
-
-1. Check that each task has a distinct set of files and can be validated on its own.
-1. Identify shared files that neither task should change, such as dependency manifests, API contracts, generated files, and shared styles.
-1. Check whether either task depends on the other's output. If so, choose a different pair or complete the prerequisite first.
-
-Different files don't always mean independent work. If both tasks need a new API response shape, complete and validate that shared change first. Don't ask two agents to design it independently.
-
-**Check your task definitions:** You should be able to explain what success looks like for each task without referring to work the other agent will do.
-
-## 2. Choose isolation
-
-Choose where the agents can make changes before you send the prompts:
-
-| Work arrangement | Appropriate use | File isolation |
-|---|---|---|
-| Nested sessions | Related questions or coordinated work that can share edits. | Nested sessions use the parent's folder or worktree by default. Supported nested sessions can use a different folder or a separate worktree. |
-| Separate sessions using the same folder | Read-only investigation alongside implementation, or tasks you run one at a time. | Conversations are separate, but both sessions can edit the same working files. |
-| Separate sessions, each with a new worktree | Independent implementation tasks you want to review and integrate separately. | Each task has its own working files and branch. Integration can still produce conflicts. |
-
-For this walkthrough, use **two separate sessions**, each with **New Worktree** selected. Creating another chat or forking a conversation does not, by itself, create another worktree.
-
-> [!CAUTION]
-> Worktrees isolate working files, not the agent's access to your machine or external services. Use a trusted repository, choose a permission level for each session, and review the [permission and sandboxing controls](/docs/agents/run/approvals.md) before proceeding. Worktree sessions support manual approvals and don't require **Allow all**, which skips tool approval prompts.
-
-For isolation choices and requirements shared by both interfaces, see [Work with agents in worktrees](/docs/agents/run/worktrees.md#choose-folder-or-worktree-isolation).
-
-## 3. Prepare and delegate
-
-Start both tasks from the same known-good commit so that you can review each result against the same baseline.
-
-1. In your primary workspace, commit the changes that both tasks need. Commit or stash unrelated work, including untracked files you want to preserve. Confirm that the working tree is clean:
-
-    ```shell
-    git status --short
-    ```
-
-    No output means there are no tracked or untracked changes to account for. Ignored files aren't included.
-
-1. Run the existing tests for both task areas. Resolve baseline failures before you start.
-
-1. In the primary editor workspace, check out the branch you want both tasks to start from. Run **Git: Create Branch** from the Command Palette and enter `integrate-agent-tasks`, or another unused branch name. This creates and checks out a branch for the combined change.
-
-    Use this integration branch as the base for both worktree sessions. If you later use **Merge Changes** in the Agents window, it merges each session back into its configured base branch, not an arbitrary destination chosen later.
-
-1. Record the integration branch name and starting commit:
-
-    ```shell
-    git branch --show-current
-    git rev-parse HEAD
-    ```
-
-    Keep the integration branch checked out in your primary workspace. Don't add changes to it until you reach the integration steps.
-
-1. Start a separate session for task A in your preferred interface, and choose **Copilot** as the **Session Target**:
-
-    | Interface | Start the session |
-    |---|---|
-    | Agents window | Select **New Session**, then select your local project folder. Follow the [session setup steps](/docs/agents/run/agents-window.md#start-an-agent-session). |
-    | Chat view `feature(editor-worktrees)` | Open the original project folder and select **New Chat**. Follow the [editor worktree setup steps](/docs/agents/run/chat-view.md#work-in-separate-worktrees). |
-
-1. Select **New Worktree** and choose the recorded integration branch as the base branch. Don't assume the default selection matches your current branch.
-
-    If your editor layout doesn't offer a base-branch picker, start the session in the Agents window with the required branch. After sending the first prompt, you can [continue that session in the Chat view](/docs/agents/run/sessions/manage-sessions.md#continue-between-the-chat-view-and-agents-window).
-
-1. Fill in the following prompt template from task A's brief, then submit it. Replace every angle-bracket placeholder with the task's details and your repository's commands. For dependency setup, use your project's normal procedure for a new checkout.
-
-    ```prompt
-    Implement <task-name>.
-    Outcome: <expected-outcome>
-    Base commit: <starting-commit>
-
-    Before editing, verify that git rev-parse HEAD matches the base commit.
-    If it doesn't match, stop and report the difference.
-
-    Limit edits to <allowed-implementation-and-test-files>.
-    Acceptance criteria: <acceptance-criteria>
-    Preserve this existing behavior: <behavior-to-preserve>
-    Out of scope: <files-and-changes-to-avoid>
-    Add or update tests for the acceptance criteria.
-    If the task requires edits outside this scope, stop and explain the dependency.
-
-    Use <dependency-setup-command> if this worktree needs dependencies, then run <validation-commands>.
-    Do not commit, merge, push, deploy, or modify external services.
-    Finish with the changed files, validation commands and results, any manual checks still needed, and unresolved concerns.
-    ```
-
-1. Create a separate session for task B in the same project. In the Chat view, first use **Folder Location** to return to the original folder, then select **New Chat**. In the Agents window, select **New Session**. Choose the same harness and integration branch as the base, and select **New Worktree** again. Don't add a chat to the first session.
-
-1. Fill in a second copy of the template from task B's brief and submit it to the new session. Use task B's outcome, scope, and validation commands, not task A's. Keep the same base commit.
-
-Use your project's normal setup procedure in each worktree, and provide only configuration that is safe for the agent to access. Don't copy production credentials. For dependency and ignored-file options, see [Prepare a worktree](/docs/agents/run/worktrees.md#prepare-a-worktree).
-
-**Check your setup:** Confirm that the two sessions report different worktree paths and branches, but the same starting commit. Run `git worktree list` in your primary workspace to check the paths and branches. If both tasks are using the same directory, stop them and correct the isolation before they continue.
-
-In the Agents window, hover over each session to compare its **Worktree** and **Branch**. These example tasks share a workspace but use separate worktrees:
-
-| README task | Quarterly-total task |
-|---|---|
-| ![Screenshot showing the README task's session details with its isolated worktree path and branch.](../images/delegate-two-tasks/agents-readme-worktree-2026112301.png) | ![Screenshot showing the quarterly-total task's session details with a different isolated worktree path and branch.](../images/delegate-two-tasks/agents-totals-worktree-2026112301.png) |
-
-## 4. Monitor both tasks
-
-Use the sessions list to track each task's status. Select a session to inspect its conversation and changes:
-
-* In the Agents window, use the **Changes** view.
-* In the Chat view, opening the task's chat switches the editor to its worktree. Check **Folder Location** and use Source Control to inspect its changes.
-
-Confirm which session and worktree are active before sending feedback or running commands. In the editor, existing terminals keep their working directories when the folder changes. Open a new terminal or check its directory first. For running tasks and debug sessions, review the [location-switching caveats](/docs/agents/run/chat-view.md#switch-between-your-folder-and-worktrees).
-
-To prioritize tasks waiting for input or review, [triage sessions with Inbox mode](/docs/agents/run/sessions/organize-sessions.md#triage-sessions-with-inbox-mode).
-
-> [!TIP]
-> In the Agents window, drag sessions to arrange them side by side and compare their progress and changes.
-
-Check each task after its first meaningful change:
-
-* Is it editing only the agreed files?
-* Is it following the acceptance criteria?
-* Is it waiting for your answer, a required confirmation, or a running command?
-* Did setup or testing fail before the agent could validate the change?
-
-If a task starts changing files outside its brief, send a focused correction to that task's session. Replace the placeholders with the specific boundary and the evidence you need:
-
-```prompt
-Keep <out-of-scope-files-or-behavior> unchanged. Stop expanding the scope. Explain why <allowed-files> are insufficient for <expected-outcome>, and wait for my decision before editing more files.
-```
-
-If either task discovers a shared dependency, pause the affected work. Decide whether to complete that dependency first or assign the shared change to one task and run the dependent work afterward.
-
-Separate worktrees can still share ports, databases, and other external resources. Use separate test resources or run those checks one at a time. For an agent that drifts or repeats failures, follow [Get an agent back on track](/docs/agents/guides/get-agent-back-on-track.md).
-
-## 5. Review each result separately
-
-A completed response is a handoff for review, not proof that the task is correct. Review task A and task B independently before combining them.
-
-1. Select the task's session. In the Agents window, open **Changes** and select the branch changeset. In the editor, confirm the worktree in **Folder Location** and review Source Control changes. Inspect all changes, including added tests and new files, rather than only the most recent response.
-1. Compare the changes with the task's brief. Check that every acceptance criterion is met, the required existing behavior is preserved, and there are no unrelated edits.
-1. Inspect the test output. Verify that the expected tests ran and that a setup failure or skipped test wasn't reported as success.
-1. Run the validation commands and complete the manual checks from the brief in that session's worktree. In the Agents window, select **Terminal** in the session activity bar. In the editor, open a new integrated terminal after switching to the task's worktree. Confirm its working directory before running commands.
-1. Send revisions to the same session, then review the revised diff and rerun the affected checks.
-1. When the result is ready, review `git status --short` in the worktree for unintended or untracked files. In the editor, [stage the intended files and commit](/docs/sourcecontrol/staging-commits.md). In the Agents window, [commit the session changes](/docs/agents/run/agents-window.md#commit-changes) after preserving unrelated work and running the required checks.
-1. Record the session branch name and commit. Keep the session available until integration is validated.
-
-Inspect the expected results in the tests, not only whether the tests pass. The assertions should demonstrate the outcome in the task's brief, rather than repeat assumptions from the implementation.
-
-For the full diff and feedback procedures, see [review agent changes](/docs/agents/run/review-code-edits.md#review-changes-by-comparing-diffs).
-
-## 6. Integrate and retest
-
-Merge each reviewed session branch into the integration branch in your primary workspace. Keep the task commits separate so that you can identify each result in the combined history. Choose one integration method:
-
-* **From the editor**: Return to the original folder with **Folder Location** and open a new terminal. With the integration branch checked out, run `git merge --no-ff <session-branch>` using the actual reviewed branch name. This method also works for sessions created in the Agents window.
-* **From the Agents window**: Select the session, open **Changes**, select the branch changeset, and use **Merge Changes**.
-
-> [!NOTE]
-> **Merge Changes** is available for worktree sessions with changes and no associated pull request for the session branch. It commits any uncommitted worktree changes before merging. Review all changes first, even if you already committed the task's result. If the session branch has a pull request, use that pull request's review and merge workflow instead.
-
-If either merge fails, follow [the recovery steps](#if-a-merge-fails) before continuing.
-
-1. Confirm that both sessions have stopped editing, that both results are committed, and that your primary working tree is clean.
-1. In the primary editor workspace, confirm that the integration branch is checked out. **Merge Changes** requires the parent repository to be on the session's configured base branch. If you switched branches, switch back before proceeding. In the editor workflow, don't reopen a worktree chat while running integration commands: it changes the editor's folder location.
-1. Merge task A's reviewed branch using your chosen method. Wait for the merge to complete before you continue.
-1. Return to the primary workspace and run task A's validation commands on the integration branch. If they fail, resolve the failure and commit any fix before you add task B. Confirm that the working tree is clean again.
-1. Merge task B's reviewed branch using the same method. Wait for the merge to complete before you continue.
-1. In the primary workspace, review the combined diff against the starting commit you recorded. Confirm that both reviewed changes are present and that conflict resolution hasn't removed either task's behavior or tests.
-1. Run both targeted test sets and the project's relevant integration checks on the combined branch. Include the existing build, type check, or lint checks required by your project's contribution workflow.
-1. Exercise both changed behaviors from the destination workspace, using the manual checks in the task briefs:
-
-    * Confirm task A's expected outcome with task B's changes present.
-    * Confirm task B's expected outcome with task A's changes present.
-    * Check the existing behavior that both briefs require you to preserve.
-
-Passing tests in each worktree doesn't prove the combined change works. If integration introduces a failure, investigate it on the destination branch where both changes are present. Commit any follow-up fix and rerun the affected checks.
-
-### If a merge fails
-
-Read the error before you retry. If the primary workspace has uncommitted changes or the wrong branch checked out, correct that state first.
-
-If Git reports conflicts, open the primary workspace, inspect both versions, and preserve both tasks' requirements. Don't accept one side wholesale to make the conflict disappear. [Resolve the conflicts](/docs/sourcecontrol/merge-conflicts.md) and complete that merge before you run tests or start the next merge. A failed merge can leave the session's work committed even though integration didn't complete.
-
-Integrate one task at a time and follow the same validation steps after resolving a failure. Don't also apply a successfully merged task through another integration action.
-
-## 7. Finish the workflow
-
-Before you mark either session done, confirm:
-
-* Each task stayed within its agreed scope, or you explicitly approved a scope change.
-* You reviewed and committed each result separately.
-* Both results are present on the intended destination branch.
-* The combined tests and manual checks pass.
-* Any integration fixes are committed.
-
-Continue with your team's normal pull request or review process. Only then [archive the sessions or mark them done](/docs/agents/run/sessions/manage-sessions.md#archive-sessions) in the interface you use. Don't delete a session or its worktree while it contains work that hasn't been preserved.
-
-You now have one tested change assembled from two independently reviewed tasks, with each task's history retained.
-
-## Related resources
-
-* [Manage agent sessions](/docs/agents/run/sessions/manage-sessions.md)
-* [Git branches and worktrees](/docs/sourcecontrol/branches-worktrees.md)
-
-
----
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/explore-a-codebase.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/explore-a-codebase
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/explore-a-codebase.md
@@ -6447,8 +6200,8 @@ When you can locate the implementation, explain its key paths and edge cases, an
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/fix-a-bug-with-agents.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/fix-a-bug-with-agents
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/fix-a-bug-with-agents.md
-- **SHA256_FINGERPRINT**: `baea3a35cfe515db0faa3fba4d42b1b20c09ab0eaeadaac6d9f913d4f47aedda`
-- **LAST_VERIFIED_UTC**: 2026-12-10T02:40:33.423890+00:00
+- **SHA256_FINGERPRINT**: `86d5c41d3f0a3f850fbefdd743da1d3e3f8cc5bfe8c1fb225e883c4ecc09003c`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.557274+00:00
 ---
 
 **MetaDescription**: Debug and fix a bug or runtime failure in VS Code by pairing an AI agent with the debugger, runtime tools, and regression tests.
@@ -6476,7 +6229,7 @@ Start by gathering concrete output from the failing behavior instead of describi
 
 | Evidence source | How to share it in the Chat view |
 |-----------------|---------------------------------------------------------------|
-| Failing test in Test Explorer | Ask the agent to run the relevant test file or test name directly with the built-in **Run tests** tool so it receives the results automatically. If you already ran tests in VS Code, the agent can inspect failure details from the most recent run with the **Test failures** tool, or you can hover over a failed test in Test Explorer and select **Fix Test Failure**. |
+| Failing test in Test Explorer | Select **Add Context** (`+`) > **Test Results** in chat to attach failing tests or recent runs, or right-click a test or result in **Test Explorer**, **Test Results**, **Failure Peek**, or the **editor gutter** and select **Add to Chat** (without auto-sending). You can also ask the agent to run tests with the built-in **Run tests** tool, inspect recent failures with **Test failures**, or select **Fix Test Failure** (sparkle icon or editor Quick Fix) to send the failure directly to chat. Learn more about [adding test results context](/docs/chat/copilot-chat-context.md#add-test-results-context). |
 | Running or paused debug session | Start debugging and select **Add Context** (`+`) > **Debug Session** to attach an active session snapshot, or right-click a session in **CALL STACK** or a variable, scope, or watch expression in **VARIABLES** or **WATCH** and select **Add to Chat**. Learn more about [adding debug session context](/docs/chat/copilot-chat-context.md#add-debug-session-context). |
 | Failing command or test script | Run the command directly in chat with a leading `!` (for example, `!npm test`), which adds stdout, stderr, and the exit status to the transcript without calling the agent. Alternatively, ask the agent to run the reproduction command under **Manual permissions**. Learn more about [running terminal commands from chat](/docs/chat/chat-overview.md#run-terminal-commands-from-chat). |
 | Stack trace, terminal output, or Debug Console output | Copy and paste the relevant error output directly into the chat prompt. Large pasted blocks attach cleanly as text context. |
@@ -7695,8 +7448,8 @@ Use these measurements as an optimization loop:
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/overview.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/overview
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/overview.md
-- **SHA256_FINGERPRINT**: `d2dd2712be3b78e9d6ee7af934629df586509289fce681ca1f40a1629c5298ff`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.198769+00:00
+- **SHA256_FINGERPRINT**: `d909c7a7ff457d536e7fd67958dd73af19952ddf26f98123ca78aa511b9607c9`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.666014+00:00
 ---
 
 **MetaDescription**: Find agent tutorials and guides for VS Code by task, from a first app to testing and project workflows.
@@ -7770,7 +7523,7 @@ To reproduce a defect with a regression test, see [Debug and fix a bug](/docs/ag
 |---|---|---|
 | [Adapt agents to your project](/docs/agents/guides/customize-copilot-guide.md) | Add project instructions for a convention the agent keeps missing, then compare the result on the same task. | Your repository. Works with Copilot, [product.prodname_anthropic_claude_short], or [product.prodname_openai_codex_short]. |
 | [Set up a context engineering workflow](/docs/agents/guides/context-engineering-guide.md) | Combine custom instructions, Agent Skills, and planning and TDD custom agents for repeatable feature delivery. | Your repository, Copilot in the Chat view or Agents window. |
-| [Run independent tasks in parallel](/docs/agents/guides/delegate-two-tasks.md) | Work in separate Git worktrees, review each result, then integrate and retest. Complete one agent task first. | Your Git repository with tests, Copilot in the Agents window. |
+| [Work on tasks in parallel](/docs/agents/guides/parallel-agent-tasks.md) | Choose the right interface and isolation for parallel work in one repository or across multiple projects. Complete one agent task first. | One or more Git repositories with tests, Copilot in the Agents window or Chat view. |
 | [Continue a cloud session in your terminal](/docs/agents/cloud-continuity-tutorial.md) `feature(cloud-sessions)` | Explore a repository in the cloud, then continue the same session in your terminal. | Your private repository, cloud session access, and Copilot CLI. |
 
 ## Improve results and recover
@@ -7800,6 +7553,173 @@ Start with a bounded task: [explore the codebase](/docs/agents/guides/explore-a-
 * [Best practices for using AI](/docs/agents/best-practices.md): scope tasks, provide relevant context, and verify results.
 
 * [Troubleshoot AI features](/docs/agents/agent-troubleshooting/troubleshooting.md): diagnose setup, sign-in, connection, and other technical issues.
+
+
+---
+# DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/parallel-agent-tasks.md
+- **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/parallel-agent-tasks
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/parallel-agent-tasks.md
+- **SHA256_FINGERPRINT**: `4c2a14efee1025a74c43c3908ddc98e2e081bd7a8d519b82b041608a8bc2bd0d`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.662773+00:00
+---
+
+**MetaDescription**: Run parallel agent tasks in VS Code on the same project or across repositories using worktrees and sessions.
+
+# Work on tasks in parallel with agents
+
+Developers work in parallel in different ways. Sometimes you want an agent to fix a bug in the same repository while you build a feature, and sometimes you are juggling tasks across a backend API and a frontend app. Each situation calls for a different interface and file-isolation strategy.
+
+In this guide, you choose the right parallel workflow for your situation, then walk through two common patterns: running independent tasks in the same project and coordinating sessions across different projects. You can apply these steps to your own repositories.
+
+## Prerequisites
+
+**Project:** One or more local Git repositories with tests. **Harness:** Copilot. **Interface:** Agents window or Chat view.
+
+* Visual Studio Code with [AI features set up](/docs/setup/copilot.md).
+* Local Git repositories with at least one commit and working test commands.
+* Experience completing a single agent task. If you are new to agents, start with the [agents quickstart](/docs/agents/quickstart.md).
+* For worktrees in the editor window, VS Code Insiders with [editor worktree support](/docs/agents/run/chat-view.md#work-in-separate-worktrees) `feature(editor-worktrees)` enabled.
+
+## Choose your parallel workflow
+
+Before starting parallel tasks, decide whether the work happens in one repository or across multiple repositories, and whether you plan to edit code hands-on while agents run.
+
+| Situation | Best interface | File isolation | Typical outcome |
+|---|---|---|---|
+| Coding hands-on while an agent handles a side task in the same repo | Editor and [Chat view](/docs/agents/run/chat-view.md) | **New Worktree** `feature(editor-worktrees)` if both edit files; same folder if the agent is read-only | Review in Source Control, then commit or open a pull request |
+| Delegating multiple independent tasks in the same repo (for example, a bug fix and a feature) | [Agents window](/docs/agents/run/agents-window.md), or [Chat view](/docs/agents/run/chat-view.md) using its **Sessions** list | **New Worktree** per session | Open separate pull requests, or merge into a shared branch |
+| Juggling independent tasks across different repositories | [Agents window](/docs/agents/run/agents-window.md) | Separate repositories (optionally **New Worktree** to keep each main checkout clean) | Review and ship per repository |
+| Coordinating a change that spans two repositories (for example, API and web client) | [Agents window](/docs/agents/run/agents-window.md) | [Multi-folder session or saved workspace](/docs/agents/run/agents-window.md#work-across-multiple-folders-and-workspaces) `feature(agents-window-workspaces)` | Review diffs per repository and coordinate pull requests |
+
+Separate chats do not automatically isolate files. Two conversations using the same folder can overwrite each other's edits. For related questions or exploratory side-tasks on the same change, stay in one folder or use nested sessions. For concurrent code changes in the same repository, use a separate Git worktree for each task.
+
+For isolation details, ignored-file copying, and worktree requirements, see [Work with agents in worktrees](/docs/agents/run/worktrees.md).
+
+## Work in parallel on the same project
+
+This pattern fits when you have two independent changes in one repository that touch different files and can be tested on their own.
+
+Consider a Node.js task-tracker API (`team-tasks-api`) with two sprint items:
+
+* **Bug fix:** Filtering by `dueBefore` excludes tasks due on that exact date (`<` instead of `<=`), isolated to `src/filters.js` and `test/filters.test.js`.
+* **Feature:** Add a `GET /tasks/export?format=csv` endpoint, isolated to a new export helper, its route in `src/server.js`, and new export tests.
+
+Before starting, make sure both tasks are genuinely independent. If two tasks both require a new shared schema or API response shape, complete that shared change first and commit it so both worktrees start from the same baseline.
+
+### Option A: Delegate both tasks in the Agents window
+
+Use the Agents window when you want to delegate multiple tasks, monitor them side by side, and review diffs without switching your main editor workspace.
+
+1. Commit any baseline changes in your repository so each new worktree starts from a clean, tested commit.
+
+1. Open the [Agents window](/docs/agents/run/agents-window.md#open-the-agents-window) and select **New Session**.
+
+1. Select **This Computer** and your repository folder, then choose **New Worktree** and select the base branch (for example, `main`).
+
+1. Enter a clear, scoped prompt for the bug fix and press ``Alt+Enter`` to start the session in the background while keeping focus in the composer:
+
+    ```prompt
+    Fix the dueBefore date filter in src/filters.js so tasks due on the exact
+    dueBefore date are included (inclusive comparison). Add a regression test
+    in test/filters.test.js and run npm test. Keep changes scoped to filtering
+    and do not modify server routes.
+    ```
+
+1. In the same composer, confirm **New Worktree** and the same base branch are selected, then submit the second task:
+
+    ```prompt
+    Add a GET /tasks/export?format=csv endpoint that exports filtered tasks as
+    CSV with columns id,title,assignee,status,priority,dueDate. Put CSV
+    formatting in a separate helper module, add unit and HTTP tests, and run
+    npm test. Do not change existing filtering logic in src/filters.js.
+    ```
+
+1. Monitor both sessions in the sessions list, or drag one session beside the other to compare progress side by side.
+
+![Screenshot of the Agents window showing two parallel worktree sessions for team-tasks-api open side by side in split view.](../images/parallel-agent-tasks/same-project-worktrees-2026121401.png)
+
+### Option B: Work in the editor and Chat view
+
+Use the main editor window and [Chat view](/docs/agents/run/chat-view.md) when you prefer to stay in your editor alongside your debugger, terminals, and extensions. You can edit one task hands-on while an agent runs another in the background, or delegate multiple independent tasks for the same repository and switch between them from the **Sessions** list.
+
+1. Open your repository in VS Code.
+
+1. In the Chat view, select **New Chat** (`+`), choose **New Worktree** `feature(editor-worktrees)` before sending your first prompt, and submit your first delegated task (for example, the `dueBefore` bug fix prompt above).
+
+1. To run a second delegated task in parallel, return to your original folder with **Folder Location**, select **New Chat** (`+`), choose **New Worktree** again, and submit the second task (for example, the CSV export prompt). Or keep your primary folder open to code hands-on while the first session runs.
+
+1. Use the **Sessions** list at the top or side of the Chat view to monitor progress and switch back and forth between tasks. Selecting a session switches the editor's **Folder Location** to that session's worktree so you can inspect its files, run tests, and review its Source Control diffs directly.
+
+> [!NOTE]
+> Switching sessions in the editor changes the active folder location, but existing integrated terminals keep their original working directories. Open a new terminal or check the working directory before running commands. For more details, see [switch between your folder and worktrees](/docs/agents/run/chat-view.md#switch-between-your-folder-and-worktrees) and [customize the sessions list layout](/docs/agents/run/chat-view.md#sessions-list-layout).
+
+### Review and ship the changes
+
+A completed response is a handoff for review, not proof that the change is ready. Review each worktree independently before integrating:
+
+1. Inspect the full diff for each task. In the Agents window, open **Changes** and select the **Branch** changeset. In the editor, switch to the task's worktree and inspect Source Control.
+1. Check that each task stayed within its intended files and that tests assert the expected behavior.
+1. Run the project's tests in each worktree's terminal (**Terminal** in the Agents window activity bar, or a new integrated terminal in the editor).
+1. Commit the reviewed changes on each worktree branch.
+
+Choose how to finish based on how the two tasks relate:
+
+* **Ship separate pull requests (most common for independent tasks):** Publish or open a pull request from each worktree branch. Independent bug fixes and features are easier to review, test in CI, and revert when they ship separately.
+* **Combine onto one branch (when both tasks belong to one change):** Check out your target branch in the primary workspace and merge one worktree branch at a time using **Merge Changes** in the Agents window or `git merge --no-ff <session-branch>` in the editor terminal. After both merges complete, rerun the full test suite on the combined branch. Passing tests in isolated worktrees do not guarantee the combined branch works.
+
+If a merge reports conflicts, resolve them in the primary workspace without discarding either task's requirements, complete the merge, and retest before merging the second branch. See [resolve merge conflicts](/docs/sourcecontrol/merge-conflicts.md) for details.
+
+## Work in parallel across different projects
+
+Many parallel workflows span separate repositories rather than one codebase. For example, while an agent fixes the `dueBefore` bug in `team-tasks-api`, you might delegate a UI improvement in a separate frontend repository (`team-tasks-web`):
+
+* **API repository (`team-tasks-api`):** Fix the inclusive `dueBefore` date filter and add regression tests.
+* **Web repository (`team-tasks-web`):** Add a `/` keyboard shortcut to focus the task search input (ignoring keypresses while typing in an input) and add an `aria-live="polite"` status update for the empty state.
+
+Use the [Agents window](/docs/agents/run/agents-window.md) for cross-project work. The Chat view only shows sessions for the current editor workspace, so juggling multiple repositories there requires switching between separate editor windows.
+
+### Start and organize cross-project sessions
+
+1. Open the Agents window and start a session in `team-tasks-api` with the date-filter prompt. Use **Branch** if the repository's working tree is dedicated to this task, or **New Worktree** to keep your main checkout untouched.
+
+1. Select **New Session**, switch the workspace picker to `team-tasks-web`, and submit the frontend task:
+
+    ```prompt
+    Add a "/" keyboard shortcut in src/app.js that focuses the #task-search
+    input when focus is not already inside an input or textarea. Add
+    aria-live="polite" to the empty-state message in index.html, extract the
+    shortcut guard into src/search.js with unit tests in test/search.test.js,
+    and run npm test.
+    ```
+
+1. Organize the sessions list so you can track both projects without losing context:
+
+    * **Group by workspace:** Select **Filter Sessions** > **Grouping** > **Workspace** to see sessions under each repository.
+    * **Group by initiative:** Right-click a session and select **Create Group** to keep related cross-repo sessions together (for example, `Sprint 12`).
+    * **Triage with Inbox mode:** Turn on [Inbox mode](/docs/agents/run/sessions/organize-sessions.md#triage-sessions-with-inbox-mode) `feature(sessions-list-inbox)` to surface only sessions waiting for a permission approval, an answer, or your review while other sessions stay in **Working**.
+
+![Screenshot of the Agents window showing parallel sessions across team-tasks-api and team-tasks-web in the Sessions list, with the team-tasks-web worktree session open.](../images/parallel-agent-tasks/cross-project-sessions-2026121401.png)
+
+1. Select each session as it finishes to review its **Changes** diff and run checks in that session's **Terminal**. Confirm which session is highlighted as active before sending follow-up instructions or running commands.
+
+1. Commit and open a pull request per repository, then archive or mark each session done once its branch is preserved.
+
+### When cross-repository changes depend on each other
+
+If a frontend change depends on a new field or endpoint from the backend repository, do not run both edits blind in isolated sessions. Either land the API contract change first, or use a single [multi-folder session or saved workspace](/docs/agents/run/agents-window.md#work-across-multiple-folders-and-workspaces) `feature(agents-window-workspaces)` in the Agents window so the agent can inspect both repositories together.
+
+## Keep parallel sessions on track
+
+* **Keep scope clear in the prompt:** State which files or modules a task should change and which areas to leave alone. If an agent starts editing outside that scope, stop it and send a focused correction rather than letting two sessions collide. For recovery patterns, see [Get an agent back on track](/docs/agents/guides/get-agent-back-on-track.md).
+* **Watch shared runtime resources:** Separate worktrees and separate repositories still share local ports, databases, and external services. Run integration tests that bind the same port one at a time, or configure separate ports.
+* **Set appropriate permissions:** Worktrees isolate working files, not the agent's access to your machine or external services. Review [permission levels and approvals](/docs/agents/run/approvals.md) and [agent sandboxing](/docs/agents/run/agent-sandboxing.md) before running concurrent sessions.
+* **Clean up finished worktrees:** Archive completed sessions and periodically run **Chat: Open Worktree Cleanup** to reclaim disk space while keeping branches intact. See [clean up session worktrees](/docs/agents/run/worktrees.md#clean-up-session-worktrees).
+
+## Related resources
+
+* [Work with agents in worktrees](/docs/agents/run/worktrees.md)
+* [Organize and triage agent sessions](/docs/agents/run/sessions/organize-sessions.md)
+* [Review AI-generated code edits](/docs/agents/run/review-code-edits.md)
 
 
 ---
@@ -8299,8 +8219,8 @@ You finish with cleaner, better-scoped modules and concrete evidence from checks
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/review-pull-request.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/review-pull-request
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/review-pull-request.md
-- **SHA256_FINGERPRINT**: `7feccc1ce5f61c15f7f6c0cbfc79e60710300c43ff1a319dd41c7760884eb17c`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.217954+00:00
+- **SHA256_FINGERPRINT**: `92248105ca9c5e81bf57c3ee7fac7dfe59356cf36990de966c97f7f105412814`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.725742+00:00
 ---
 
 **MetaDescription**: Review a pull request, address reviewer comments, and fix failing CI checks with an agent in VS Code.
@@ -8425,170 +8345,232 @@ Before pushing updates to the pull request branch, verify the final state yourse
 
 * [Review and revert agent changes](/docs/agents/run/review-code-edits.md) for inline diff feedback, checkpoints, and undo controls.
 * [Work with pull requests in the Agents window](/docs/agents/run/agents-window.md#work-with-pull-requests) for creating pull requests and configuring [copilot.agent_merge].
-* [Delegate two tasks without mixing their changes](/docs/agents/guides/delegate-two-tasks.md) to run parallel worktrees and integrate the combined result.
+* [Work on tasks in parallel with agents](/docs/agents/guides/parallel-agent-tasks.md) to run parallel worktrees or coordinate sessions across projects.
 
 
 ---
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/test-code-with-ai.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/test-code-with-ai
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/test-code-with-ai.md
-- **SHA256_FINGERPRINT**: `da33ebe0190223b805c147ed4a578ae9b4cb781c7c86b5b3e11b81a4c192702d`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.214141+00:00
+- **SHA256_FINGERPRINT**: `232e6405bab3ba77034afe162e846438a397de446b65e8f1ea65e28cddfdca87`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.762509+00:00
 ---
 
-**MetaDescription**: Add and run tests for existing code with AI in Visual Studio Code, then review assertions, failures, and coverage.
+**MetaDescription**: Add tests for existing code and diagnose failing tests with an agent in VS Code, using Test Explorer, coverage, and diff review.
 
 # Test existing code with AI
 
-Adding tests to an existing project involves more than generating test code. You need to identify which behavior matters, follow the project's conventions, and verify that the assertions catch incorrect results.
+Adding reliable tests to an existing codebase involves more than generating test code. You need to target the right behavior, isolate external dependencies without mocking away the logic under test, separate real bugs from test setup issues, and verify that assertions actually catch regressions.
 
-This guide shows you how to use an agent in Visual Studio Code to add tests for existing code, run them, investigate failures, and review the result. Start with one function or module, then expand coverage after you validate the first set of tests.
+In this guide, you pair an agent in the [Chat view](/docs/agents/run/chat-view.md) with Visual Studio Code's built-in testing tools, test coverage, and test result attachments to cover recent changes, close coverage gaps, and investigate failing tests in your own repository.
 
-The walkthrough uses the Copilot harness in the Chat view to collaborate over code in the current workspace. To compare this approach with assigning higher-level tasks in the Agents window, see [Choose how you work](/docs/agents/overview.md#choose-how-you-work).
+The walkthrough uses the Copilot harness in the Chat view so you can work alongside your editor and Test Explorer. To compare this approach with delegating higher-level tasks in the Agents window, see [Choose how you work](/docs/agents/overview.md#choose-how-you-work).
+
+<video src="images/test-code-with-ai/test-code-with-ai-demo-2026121001.mp4" title="Video showing testing existing code in the Chat view: running coverage in Test Explorer, attaching Test Results to propose test cases, adding tests without changing production code to expose a bug, handing off the failing test via Add to Chat to fix it, reviewing the Working Set diff, and verifying updated coverage." controls muted></video>
 
 ## Prerequisites
 
 **Project:** Your repository. **Harness:** Copilot. **Interface:** Chat view.
 
 * [Set up GitHub Copilot](/docs/setup/copilot.md).
-* Open an existing project in VS Code.
-* Install the project's dependencies and any runtime needed to run its tests.
+* Open a trusted repository in VS Code with its dependencies and test runtime installed.
+* Commit or stash unrelated work and create a [development branch](/docs/sourcecontrol/branches-worktrees.md) before making edits.
+* Review the [recommended security baseline](/docs/agents/run/security.md#recommended-security-baseline) before letting an agent run commands on an existing repository.
+* Install a [testing extension](/docs/debugtest/testing.md#extensions-for-testing) for your language or framework. Without a testing extension, or in isolated Git worktrees, standalone remote agent host sessions, and cloud sessions, the agent runs your project's test command in the shell instead.
 
-A testing extension is optional for running tests in the terminal. To discover and run tests in the Test Explorer, install an appropriate [testing extension](/docs/debugtest/testing.md#extensions-for-testing).
+## Choose your starting point
 
-## Identify the testing setup
+You don't need to follow every step in order. Start from the situation you have right now:
 
-Reuse the project's framework and test conventions instead of introducing a new test runner. This helps new tests work with existing test commands and avoids adding a second setup to maintain.
+| Your goal | Where to start |
+|-----------|----------------|
+| Cover uncommitted changes or a branch before opening a pull request | Start at [Scope what to test and agree on cases](#1-scope-what-to-test-and-agree-on-cases) and ask the agent to inspect your Git diff or branch. |
+| Close coverage gaps on an under-tested module | Start at [Scope what to test and agree on cases](#1-scope-what-to-test-and-agree-on-cases) using Test Explorer coverage or the agent's coverage run. |
+| Diagnose or fix a failing test | Jump to [Investigate failing tests](#3-investigate-failing-tests) to hand off the failure from Testing UI to chat. |
+| Explore an unfamiliar repository or set up tests from scratch | Start with [Check the testing setup (optional)](#check-the-testing-setup-optional). |
 
-Match the runtime or interpreter, working directory, environment setup, and runner options to the project's usual test run. An agent's terminal command doesn't necessarily use the same configuration as Test Explorer.
+## Check the testing setup (optional)
 
-1. Open the Chat view (``Shortcut: workbench.action.chat.open``), start a new chat, and select **Copilot** as the **Session Target** and **Agent** from the agent picker.
+Skip this section if you already know how your project runs tests and your current suite passes.
 
-1. Ask the agent to inspect the project before making changes:
+If you're working in an unfamiliar repository or haven't run tests recently, establish the test command and baseline first so you can separate pre-existing failures from new ones:
+
+1. Open the [Chat view](/docs/agents/run/chat-view.md) (``Shortcut: workbench.action.chat.open``), start a new chat, and keep **Copilot** as the **Session Target**, **Agent** as the role, and **Manual permissions** enabled.
+
+1. Ask the agent to inspect the existing setup before changing files:
 
     ```prompt
-    Inspect this project's testing setup. Identify the test framework,
-    where tests belong, and the commands for running a single test file
-    and the related suite. Include the runtime or interpreter, working
-    directory, required environment setup, and runner options.
-    Find an existing test that demonstrates the project's naming,
-    assertions, and mocking conventions.
-    Do not edit files or install dependencies.
+    Inspect how this project runs tests. Identify the framework, test file
+    locations, and commands for a single test file, related suite, and
+    coverage. Point to one existing test file that shows our naming,
+    assertion, and mocking conventions. Do not edit files or install
+    dependencies.
     ```
 
-1. Confirm that the identified commands use the intended environment and test selection, then ask the agent to run the relevant existing tests as a baseline. Record any failures so you can distinguish them from failures introduced by new tests.
+1. Run the relevant existing tests as a baseline and note any pre-existing failures. You can run them in Test Explorer, ask the agent to run them, or run a command directly in chat with a leading `!` (for example, `!npm test -- path/to/file.test.ts`) to capture stdout, stderr, and the exit status without calling the agent.
 
-If the project has no tests, ask the agent to propose a framework and a minimal setup first. Review the proposal before asking it to install dependencies or change configuration.
+If the project has no test framework yet, ask the agent to propose a minimal setup and review it before installing dependencies or changing configuration.
 
-If tests pass in Test Explorer but fail in the agent's terminal, compare the environment, runner options, and selected tests before changing assertions or implementation code. Provide a known working command and the failure output to help the agent isolate the difference.
+If tests pass in Test Explorer but fail in the agent's terminal, compare the runtime version, working directory, environment variables, and runner flags before modifying tests or production code.
+
+## 1. Scope what to test and agree on cases
+
+Keep the scope to one changed area or module at a time so every test case is fast to review. Open the [Chat view](/docs/agents/run/chat-view.md) (``Shortcut: workbench.action.chat.open``) with **Copilot** as the **Session Target** and **Agent** as the role.
 
 > [!TIP]
-> To reuse your testing conventions and safeguards across sessions, see [Make the workflow repeatable](#make-the-workflow-repeatable).
+> If you plan to run tests and coverage repeatedly, consider switching from **Manual permissions** to [**[copilot.assisted_permissions_caps]**](/docs/agents/run/approvals.md#permission-levels) so routine test runs proceed without interrupting you while higher-risk commands still ask for confirmation.
 
-## Define the behavior to test
+1. Identify the behavior that lacks tests:
 
-Choose a small scope and describe its expected behavior. A focused set of tests is easier to review for missing cases and incorrect assumptions. Include the source file and a representative existing test as [context in your prompt](/docs/chat/chat-overview.md#add-context-to-your-prompts) so the agent can follow the project's patterns.
+    * **From recent changes:** Ask the agent to inspect your uncommitted changes or current branch with Git (or attach a pull request with **Add Context** (`+`) > **Pull Request**) and list changed branches or edge cases that don't have tests yet.
+    * **From coverage in chat:** In a local workspace with a testing extension that supports coverage, ask the agent to run the existing tests with coverage on your target files and summarize uncovered branches.
+    * **From Test Explorer coverage:** Run tests with coverage in Test Explorer, inspect uncovered lines in the **Test Coverage** view or the inline gutter overlay (``Shortcut: testing.toggleInlineCoverage``), and attach the run summary with **Add Context** (`+`) > **Test Results**. Learn more about [adding test results context](/docs/chat/copilot-chat-context.md#add-test-results-context).
 
-Use requirements or documented behavior to define expected results. Asking the agent to infer every expectation from the implementation risks generating tests that preserve an existing bug.
+1. Attach the target source files and one representative existing test as [context in your prompt](/docs/chat/copilot-chat-context.md#add-files-and-folders-as-context) (for example, `#filterPosts.ts`, `#postService.ts`, and an existing `.test.ts` file) so the agent reuses your project's helpers and structure.
 
-For example, if your project has a username validator with the following requirements, adapt this prompt to its function and file names:
+1. State the expected behavior from requirements, tickets, or existing callers rather than letting the agent infer every expectation from the current implementation. Inferring expectations solely from code risks locking in an existing bug.
 
-```prompt
-Propose unit tests for `validateUsername` without editing files yet.
-The requirements are:
-* Accept names containing 3 to 20 ASCII letters, digits, or underscores.
-* Reject names outside that length range.
-* Reject spaces and other characters.
+    For example, suppose your blog app already has basic destination-search tests, and you want to cover combined filtering, missing optional metadata, and HTTP errors in `src/utils/filterPosts.ts` and `src/services/postService.ts`. Adapt this prompt to your codebase:
 
-Include valid examples, both length boundaries, and invalid inputs.
-Compare the proposed cases with existing tests and identify missing
-coverage. Flag any behavior that needs clarification.
-```
+    ```prompt
+    Look at the coverage gaps, callers, and existing tests for
+    src/utils/filterPosts.ts and src/services/postService.ts, and propose
+    test cases before editing files.
 
-Review the proposed cases before generating code. For this example, useful boundary cases include lengths of 2, 3, 20, and 21. Testing at and just outside each limit helps catch off-by-one errors. Decide separately how inputs such as `null` should behave if the contract doesn't specify them, so the agent doesn't invent a requirement.
+    Expected behavior:
+    - Destination and author filters combine case-insensitively and ignore
+      leading or trailing spaces in the destination query.
+    - Posts missing optional metadata (author or destination) never throw
+      and are excluded only when a filter requires that field.
+    - fetchFilteredPosts returns an empty array when the API returns no
+      posts and surfaces a clear error when the request fails.
 
-## Add tests without changing implementation code
+    Tell me what external boundary to stub so the real filtering logic
+    still runs, and flag any ambiguous edge cases or likely bugs before
+    writing code.
+    ```
 
-Keeping implementation code unchanged lets the tests expose existing bugs and keeps any fixes separate for review. After you agree on the cases, ask the agent to implement _only_ the tests:
+1. Review the proposed cases before generating tests. Confirm boundary inputs, error paths, and any ambiguous edge cases so the agent doesn't invent requirements.
 
-```prompt
-Add the agreed tests using the existing framework and test conventions.
-Reuse existing test helpers where appropriate. Do not change implementation
-code, add dependencies, or refactor unrelated tests.
-Keep expected results explicit rather than computing them with the
-function under test.
-```
+### Handle real-world dependencies and test boundaries
 
-Inspect the generated tests. Check that they call the intended code and assert observable results, rather than only checking that execution completes. Keep expected results independent of the function under test: if the test uses that function to calculate the expected value, the same bug can affect both values and let the test pass.
+Production code often interacts with databases, clocks, filesystems, HTTP APIs, or UI state. Before generating tests, check whether unit tests with mocks are the right fit:
 
-## Run tests and investigate failures
+* **Mock at external boundaries, not internal helpers:** Stub network requests, clocks, environment variables, or third-party clients so the production logic under test still executes.
+* **Choose an integration test when wiring is the risk:** If a function is thin glue around a database query, HTTP route, or middleware chain, a unit test with five mocks proves little. Prefer a focused integration test against a test database or fixture, or [validate interactive web UI flows with browser agent tools](/docs/agents/guides/browser-agent-testing-guide.md).
+* **Add a small seam when legacy code resists testing:** If hard-coded dependencies (such as direct database calls, global state, or `Date.now()`) force brittle module mocks, ask the agent to extract a minimal seam (for example, passing a client or clock parameter) in a separate refactor before adding tests.
 
-Start with the smallest test selection that covers the changes to get faster feedback and make failures easier to isolate. Ask the agent:
+## 2. Add and run the tests
 
-```prompt
-Run the new tests with the project's existing test command. Report the
-command, the pass and fail counts, and any skipped tests. If tests fail,
-explain whether the cause is test setup, an incorrect expectation, or
-a possible implementation bug. Do not change implementation code or weaken
-assertions to make the tests pass.
-```
+Keep production code unchanged while adding tests so new tests can expose real defects and bug fixes stay in their own reviewable diff.
 
-The agent can use available [tools](/docs/agents/run/tools.md) to run tests and inspect their output. Review commands before approving execution. If execution is blocked or the required environment is unavailable, run the command yourself and provide the failure output. Treat tests that weren't run as unverified.
+1. Once you agree on the cases, ask the agent to write the tests and run them in one pass:
 
-Identify the cause before accepting a fix. A failing test can reveal a bug, but it can also reflect faulty test setup or an incorrect expectation:
+    ```prompt
+    Add the agreed tests using our existing framework, test helpers, and
+    file conventions. Stub only the HTTP fetch boundary so the real
+    filtering logic runs, and keep expected values explicit.
 
-* **Test setup problem**: correct imports, fixtures, or configuration, then rerun the tests.
-* **Incorrect expectation**: compare the assertion with the agreed requirements before changing it.
-* **Implementation bug**: keep the test that exposes the defect and decide whether to fix the implementation as a separate step.
+    Run the new test file and report pass, fail, and skip counts. Do not
+    edit production code, add dependencies, or weaken assertions. If any
+    test fails, stop and explain why instead of changing code.
+    ```
 
-Don't accept deleted assertions, skipped tests, or changed expected values solely to obtain a passing result. After the targeted tests pass, run the related suite to check for interactions with existing tests.
+1. Review tool approval prompts before approving commands. When a testing extension discovers your tests in a matching local workspace, the agent uses the built-in **Run tests** tool automatically and falls back to your test command otherwise. If the test requires a local database, credentials, or environment the agent can't reach, run the command yourself (or with `!` in chat) and treat unexecuted tests as unverified.
 
-### Use Test Explorer assistance
+1. If the agent edits a production file prematurely, undo that file in the [working set](/docs/agents/run/review-code-edits.md#review-pending-edits-with-the-working-set) or [restore the previous checkpoint](/docs/agents/run/review-code-edits.md#restore-a-checkpoint) and repeat the request with a narrower scope.
 
-If a testing extension exposes a failing test in the Test Explorer, hover over the failed test and select **Fix Test Failure** (sparkle icon) to request help from Copilot. Review the suggested change against the expected behavior before accepting it, then rerun the test.
+1. After the targeted tests pass, run the related test suite to check for regressions or shared-state interactions with existing tests.
 
-## Review assertions and coverage
+## 3. Investigate failing tests
 
-Before keeping the changes, [review the diff](/docs/agents/run/review-code-edits.md) and test output:
+Whether a newly written test fails or an existing test breaks after a code change, classify the failure before accepting any edit:
 
-* Confirm that each assertion checks an agreed requirement, including relevant boundary and error cases.
-* Check that tests are independent and don't rely on live services, shared mutable state, or timing unless those dependencies are intentional. Accidental dependencies can make tests pass or fail depending on execution order or environment.
-* Verify that mocks don't replace the behavior the tests are supposed to exercise. Otherwise, a passing test might only confirm the mock's configured response.
-* Confirm that implementation code and unrelated files remain unchanged.
-* Check the actual execution results, including failures and skipped tests, rather than relying only on the agent's summary.
+* **Test setup or environment problem:** Missing imports, stale fixtures, incorrect mock setup, or runner configuration. Fix the test setup and rerun.
+* **Incorrect expectation:** Compare the assertion against documented requirements and real callers before updating the test.
+* **Implementation bug:** Keep the failing test as evidence of the defect and fix production code in a separate step, or follow [Debug and fix a bug with an agent](/docs/agents/guides/fix-a-bug-with-agents.md).
+* **Flaky test:** If a test passes on rerun or fails only in a full suite, look for wall-clock time, timezones, async race conditions, or shared mutable state across tests. Ask the agent to isolate the nondeterminism and rerun the test multiple times.
 
-If your runner supports [test coverage](/docs/debugtest/testing.md#test-coverage), use it to find untested branches and decide which behavior to cover next. Coverage shows which code executed, not whether the assertions are correct. A passing suite, even with high coverage, doesn't prove that the implementation is correct.
+### Hand off failing tests from Testing UI to chat
 
-## Make the workflow repeatable
+When you run tests in Test Explorer or the editor in an editor-window Chat view session, choose between two Testing UI handoffs depending on whether you want diagnosis first or a direct fix attempt:
 
-Save the test commands, framework, mocking conventions, and test-quality safeguards in your project's [custom instructions](/docs/agent-customization/custom-instructions.md). This helps the agent follow the same guidance across sessions without you repeating it in every prompt. Keep the instructions in version control to share them with your team.
+| Need | How to hand off | What happens |
+|------|-----------------|--------------|
+| Diagnose first without editing code | Select **Add Context** (`+`) > **Test Results** in chat, or right-click a test or result in **Test Explorer**, **Test Results**, **Failure Peek**, or the **editor gutter** and select **Add to Chat**. | Attaches structured test result chips and file location and focuses chat without sending, so you can ask for diagnosis before any code changes. |
+| Investigate, fix, and rerun in one step | Select **Fix Test Failure** (sparkle icon) on a failing test in **Test Explorer**, **Test Results**, or **Failure Peek**, or choose the **Fix Test Failure** Quick Fix in the editor. | Attaches the failure snapshot to the active chat session and sends a prompt to diagnose, apply a fix, and rerun the test. Review whether the diff edits the test or production code before keeping it. |
 
-Alongside your project's conventions, include safeguards such as:
+For details on test result chips and supported session types, see [Add test results context](/docs/chat/copilot-chat-context.md#add-test-results-context).
 
-```markdown
-* Do not delete or weaken assertions, skip tests, or change expected
-  values solely to make failing tests pass.
-* If an assertion appears incorrect, explain why and ask for confirmation
-  before changing it.
-* Run the relevant tests after changes. Report failures, skipped tests,
-  and tests you could not run.
-```
+## 4. Review test quality and coverage
 
-Custom instructions guide the agent but don't enforce these safeguards. Review the diff and test results even when instructions are in place.
+Passing tests and high coverage numbers don't guarantee that assertions catch real bugs. Inspect both the code diff and actual test output before committing.
+
+1. Step through modified and new files with the [working set](/docs/agents/run/review-code-edits.md#review-pending-edits-with-the-working-set) above the chat input, selecting **Keep** or **Undo** as you verify each edit, then check the full diff in the **Source Control** view.
+
+1. Check the diff for common AI testing traps:
+
+    * **Implementation mirroring:** Assertions that check internal mock call counts or compute expected values with the same helper logic under test. Prefer explicit expected values and observable outputs or error states.
+    * **Over-mocking:** Stubs that replace the real unit under test (such as mocking `filterPosts` instead of only the HTTP boundary in `postService.ts`).
+    * **Weakened or skipped checks:** Skipped cases, overly loose matchers (such as checking only that a value is defined), or changed expectations added to force a passing run.
+    * **Hidden flakiness or side effects:** Reliance on live services, current timestamps, execution order, or uncleaned mocks.
+
+1. For critical paths, verify that at least one key assertion actually catches a broken behavior (for example, by checking how it fails when a required condition is inverted) rather than assuming a green test is meaningful.
+
+1. For complex suites or subtle mocks, optionally ask for a read-only second opinion with [Rubber Duck](/docs/agents/run/review-code-edits.md#get-a-second-opinion-with-rubber-duck) `feature(rubber-duck)`:
+
+    ```prompt
+    /rubber-duck Review the new tests for tautological assertions,
+    over-mocking that hides real behavior, missing error or boundary
+    cases, and accidental changes to production code.
+    ```
+
+1. Rerun tests with [test coverage](/docs/debugtest/testing.md#test-coverage) (in Test Explorer or by asking the agent to run coverage) to confirm that the targeted branches now execute and decide what to cover next.
+
+## 5. Save your testing conventions
+
+Store test commands, mocking boundaries, and assertion safeguards in workspace instructions so every agent session starts with the right rules.
+
+* [Open Instructions in VS Code](vscode://chat-customizations/open?page=instructions)
+* [Configure AI for your codebase](/docs/agents/guides/customize-copilot-guide.md)
+
+Save your project's test framework, targeted commands, and mocking conventions in workspace instructions so you don't repeat them in every chat.
+
+1. Run **Chat: Open Customizations** from the Command Palette (``Shortcut: workbench.action.showCommands``) and select **Instructions** in the Agent Customizations editor.
+
+1. Open your existing workspace instructions, or select `+` next to **Workspace** to create project-wide instructions (or [file-scoped instructions](/docs/agent-customization/custom-instructions.md#apply-instructions-to-specific-files-or-tasks) targeting test files such as `**/*.test.ts`).
+
+1. Add your verified test commands, preferred fixtures or helpers, mocking boundaries, and safeguards such as:
+
+    ```markdown
+    * Do not delete or weaken assertions, skip tests, or change expected
+      values solely to make failing tests pass.
+    * When a test fails, classify whether the cause is test setup, an
+      incorrect expectation, flakiness, or an implementation bug before
+      editing code.
+    * Stub external boundaries (network, clock, filesystem) only. Do not
+      mock the module under test.
+    * Run the relevant tests after changes and report pass, fail, skip
+      counts, and any checks that could not run.
+    ```
+
+1. Save the instructions in version control and [verify them in a new chat](/docs/agent-customization/custom-instructions.md#verify-your-instructions).
+
+If you prefer to create instructions files manually, add them to `.github/copilot-instructions.md` or `AGENTS.md` at the repository root. Instructions guide the agent but don't enforce file boundaries, so keep reviewing the diff and actual test output.
 
 ## Next steps
 
 * Follow a complete workflow to [debug and fix a bug with an agent](/docs/agents/guides/fix-a-bug-with-agents.md).
 * Practice [test-driven development with AI](/docs/agents/guides/test-driven-development-guide.md), with review checkpoints between writing a failing test, implementing behavior, and refactoring.
-* Try [testing web apps with browser agent tools](/docs/agents/guides/browser-agent-testing-guide.md).
+* Try [validating web apps with browser agent tools](/docs/agents/guides/browser-agent-testing-guide.md).
 
 
 ---
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/test-driven-development-guide.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/test-driven-development-guide
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/test-driven-development-guide.md
-- **SHA256_FINGERPRINT**: `78b60d1bad053112faefac1680528d94151ecb72ddd765cf9f1e76f2da9e7d2f`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.214764+00:00
+- **SHA256_FINGERPRINT**: `882ef3a30ce577616cdbc0af6c6a77f24c593221950181e09a54dbd1f24ac4b3`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.750153+00:00
 ---
 
 **MetaDescription**: Practice test-driven development with AI in VS Code, using failing tests and review checkpoints.
@@ -8609,7 +8591,7 @@ If you want to cover behavior that already exists rather than develop new behavi
 * Open your repository in VS Code.
 * Install the project's dependencies and confirm that its test command runs from the integrated terminal.
 
-If the project has no testing setup, [choose a framework and establish a test command](/docs/agents/guides/test-code-with-ai.md#identify-the-testing-setup) before starting the TDD cycle.
+If the project has no testing setup, [choose a framework and establish a test command](/docs/agents/guides/test-code-with-ai.md#check-the-testing-setup-optional) before starting the TDD cycle.
 
 ## Keep a review checkpoint between phases
 
@@ -8691,7 +8673,7 @@ failures, skipped tests, and anything you couldn't run. Stop for review.
 
 Review the implementation diff and actual test output. The current tests should pass without changing their meaning, and previously passing related tests should remain passing.
 
-If a test fails, [identify whether the cause is setup, the expectation, or the implementation](/docs/agents/guides/test-code-with-ai.md#run-tests-and-investigate-failures) before accepting another edit.
+If a test fails, [identify whether the cause is setup, the expectation, or the implementation](/docs/agents/guides/test-code-with-ai.md#3-investigate-failing-tests) before accepting another edit.
 
 ## Refactor: improve structure without changing behavior
 
@@ -8748,7 +8730,7 @@ Select the next phase's agent manually after reviewing the previous result. Veri
 
 ### Existing Local handoff workflows
 
-The Local harness is deprecated `feature(local-harness)`. If you already use custom-agent handoffs, see the [Local handoff guidance](/docs/agent-customization/custom-agents.md#handoffs) and [move your workflow to the Copilot harness](/docs/agents/run/move-to-copilot.md). Handoff buttons aren't required for the review-driven workflow in this guide.
+The Local harness is deprecated `feature(local-harness)`. If you already use custom-agent handoffs, see the [custom-agent handoff guidance](/docs/agent-customization/custom-agents.md#handoffs) and [move your workflow to the Copilot harness](/docs/agents/run/move-to-copilot.md). Handoffs aren't required for the review-driven workflow in this guide.
 
 ## Next steps
 
@@ -9519,8 +9501,8 @@ For marketplace schemas and distribution details, see the [Agent Plugins specifi
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/reference/agent-skills-reference.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/reference/agent-skills-reference
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/reference/agent-skills-reference.md
-- **SHA256_FINGERPRINT**: `a2eb3d7801de6c1fa3c85191716d754f8c8b9286fe0f71f033883510b5c52317`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.799132+00:00
+- **SHA256_FINGERPRINT**: `1fdd04d600a83f0d1418526eba949570d410122806d57538688cc52dd67329e2`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.770552+00:00
 ---
 
 **MetaDescription**: Reference for Agent Skills file locations, SKILL.md YAML frontmatter fields, forked context execution, and extension contributions in VS Code.
@@ -9546,7 +9528,7 @@ The following table gives a supported project and personal location for each har
 
 ### Codex
 
-To reuse repository skills with [product.prodname_openai_codex], [configure the experimental Codex integration](/docs/agents/run/agent-harnesses.md#codex). In addition to native `.agents/skills/` discovery, this integration discovers workspace skills in `.github/skills/` before your first prompt, without additional skill-location configuration.
+In addition to native `.agents/skills/` discovery, the built-in [[product.prodname_openai_codex] integration](/docs/agents/run/agent-harnesses.md#codex) discovers workspace skills in `.github/skills/` before your first prompt, without additional skill-location configuration.
 
 If skills in `.github/skills/` have duplicate names across workspace roots, the primary root takes precedence.
 
@@ -9679,7 +9661,7 @@ Agent Skills is an open standard that enables portability across different AI ag
 * **GitHub Copilot in VS Code**: Available in chat and agent mode
 * **GitHub Copilot CLI**: Accessible when working in the terminal
 * **GitHub Copilot app**: Available in the dedicated desktop experience
-* **[product.prodname_openai_codex] integration (Experimental)**: Discovers workspace skills in `.github/skills/` after you [set up the integration](/docs/agents/run/agent-harnesses.md#codex)
+* **[product.prodname_openai_codex] integration**: Discovers workspace skills in `.github/skills/` when using the [built-in Agent Host integration](/docs/agents/run/agent-harnesses.md#codex)
 
 Learn more about the Agent Skills standard at [agentskills.io](https://agentskills.io).
 
@@ -9694,8 +9676,8 @@ Learn more about the Agent Skills standard at [agentskills.io](https://agentskil
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/reference/ai-features-cheat-sheet.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/reference/ai-features-cheat-sheet
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/reference/ai-features-cheat-sheet.md
-- **SHA256_FINGERPRINT**: `200d3cb9f25b299c4db682f335413318f588645f21e77f29bb68b6f62408c8ba`
-- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.071419+00:00
+- **SHA256_FINGERPRINT**: `52453a06dbe3376500fc27622a88af9c51b13db8830111666ed22d0045a2291a`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.779213+00:00
 ---
 
 **MetaDescription**: Choose AI features in VS Code for coding, planning, testing, and reviewing changes.
@@ -9820,9 +9802,9 @@ Run **Chat: Open Customizations** to open the [Agent Customizations editor](/doc
 
 | I want to... | Start with |
 |---|---|
-| Manage independent tasks | Select **Open in Agents** to use the [Agents window](/docs/agents/run/agents-window.md). Use [separate worktrees](/docs/agents/guides/delegate-two-tasks.md) when changes must stay separate. |
+| Manage independent tasks | Select **Open in Agents** to use the [Agents window](/docs/agents/run/agents-window.md). Use [separate worktrees](/docs/agents/guides/parallel-agent-tasks.md) when changes must stay separate. |
 | Delegate part of a task | Ask for a [subagent](/docs/agents/run/subagents.md#delegate-a-task) to investigate a bounded question and report back. |
-| Continue work from another device | Register your host through **Remote Connections** with [[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#make-a-host-available-for-remote-access). `feature(github-environments)` Keep the host running and reachable. |
+| Continue work from another device | Register your host through **Remote Connections** with [[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#make-a-host-available-for-remote-access). Keep the host running and reachable. |
 | Work without keeping my machine online | Follow [cloud session setup](/docs/agents/run/cloud-sandbox-sessions.md#prerequisites), then select **Cloud** for a new session. `feature(cloud-sessions)` |
 | Repeat a task automatically | Enter `/automate` in the Agents window to [turn the task into an automation](/docs/agents/run/automations.md#create-an-automation-from-chat). Review the proposed prompt and schedule, then check a manual run before enabling recurring work. |
 
@@ -9838,8 +9820,8 @@ For unattended repository work, [cloud automations](/docs/agents/run/automations
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/reference/ai-settings.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/reference/ai-settings
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/reference/ai-settings.md
-- **SHA256_FINGERPRINT**: `e7bde11918dc577bbcc6bc4cf2bd80b078365af2e0bff8657a703edf25fff7b5`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.318553+00:00
+- **SHA256_FINGERPRINT**: `a09d792ad0e6b79cecfc023c2d915e951d7a1020d1bb3f6b368c3974b1a41c21`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.835205+00:00
 ---
 
 **MetaDescription**: Configure AI features and agents in Visual Studio Code, including chat, agent sessions, dictation, and accessibility settings.
@@ -9945,8 +9927,8 @@ Use the following links to jump to the settings for a specific area:
 | ``github.copilot.chat.codesearch.enabled`` _(Preview)_<br/>When using `#codebase` in the prompt, the agent automatically discovers relevant files to be edited. | `false` |
 | ``chat.appWindowScreenshots.enabled`` `feature(chat-app-window-screenshots)`<br/>[Attach screenshots of other app windows](/docs/chat/copilot-chat-context.md#capture-another-app-window) to chat on desktop, with a system-wide shortcut or window picker. | `true` (Insiders)<br/>`false` (Stable) |
 | ``imageCarousel.chat.enabled``<br/>Enable the image carousel for browsing images from chat responses. Select image pills in tool results or assistant messages to open a carousel view. | `true` |
-| ``chat.copilot.imageGeneration.model`` `feature(image-generation)`<br/>Select the image model that Copilot uses to [generate and edit images](/docs/chat/chat-overview.md#generate-and-edit-images). Values are `off` and `gpt-image-2.5-flare` (GPT Image 2.5 Flare). Image generation requires account and tool access and uses additional AI credits. | `"gpt-image-2.5-flare"` (Insiders)<br/>`"off"` (Stable) |
-| ``chat.copilot.imageGeneration.watermark`` `feature(image-generation)`<br/>Request a visible 'Made with AI' label on [generated or edited images](/docs/chat/chat-overview.md#generate-and-edit-images) in new and existing Copilot sessions. Labels are generated by the image model and aren't guaranteed. This setting doesn't turn on image generation, and turning it off doesn't remove existing labels from input images. | `false` |
+| ``chat.copilot.imageGeneration.model``<br/>Select the image model that Copilot uses to [generate and edit images](/docs/chat/chat-overview.md#generate-and-edit-images). Values are `off` and `gpt-image-2.5-flare` (GPT Image 2.5 Flare). Image generation requires account and tool access and uses additional AI credits. | `"gpt-image-2.5-flare"` |
+| ``chat.copilot.imageGeneration.watermark``<br/>Request a visible 'Made with AI' label on [generated or edited images](/docs/chat/chat-overview.md#generate-and-edit-images) in new and existing Copilot sessions. Labels are generated by the image model and aren't guaranteed. This setting doesn't turn on image generation, and turning it off doesn't remove existing labels from input images. | `false` |
 | ``workbench.browser.sendElementsToChat.attachImages``<br/>Include a screenshot of the selected element when adding elements from the integrated browser to chat context. | `true` |
 | ``workbench.browser.enableChatTools``<br/>Enable [browser tools](/docs/debugtest/integrated-browser.md#browser-tools-for-agents) that let agents interact with pages in the integrated browser. | `true` |
 | ``chat.agentHost.browserUse.enabled`` _(Preview)_<br/>Offer [browser use](/docs/agents/run/browser-tools.md#use-chrome-or-edge-with-browser-use-preview) for local Copilot sessions to work in Chrome or Edge. Requires the browser extension, Node.js 22 or later, and plugin enablement. Restart VS Code after changing this setting. | `false` |
@@ -10018,7 +10000,7 @@ Use the following links to jump to the settings for a specific area:
 
 ### Sandboxing and network access
 
-The sandbox settings below apply to Copilot harness sessions that use the default tools. Defaults, paths, and platform behavior refer to the machine where commands run, including for remote sessions. For remote agent hosts, an assigned [sandbox profile](/docs/agents/run/agent-sandboxing.md#use-sandbox-profiles-for-remote-hosts) `feature(sandbox-profiles)` overrides these defaults for new sessions on that host, except for settings that profiles don't include. Local harness sessions `feature(local-harness)` and custom terminal tools have [separate compatibility settings](#local-harness-and-custom-terminal-sandbox-settings).
+The sandbox settings below apply to Copilot harness sessions that use the default tools. Defaults, paths, and platform behavior refer to the machine where commands run, including for remote sessions. For remote agent hosts, an assigned [sandbox profile](/docs/agents/run/agent-sandboxing.md#use-sandbox-profiles-for-remote-hosts) overrides these defaults for new sessions on that host, except for settings that profiles don't include. Local harness sessions `feature(local-harness)` and custom terminal tools have [separate compatibility settings](#local-harness-and-custom-terminal-sandbox-settings).
 
 | Setting and Description | Default |
 |------------------------|---------------|
@@ -10110,8 +10092,10 @@ Use the [session lists](/docs/agents/run/sessions/manage-sessions.md#find-and-re
 | ``sessions.useWorktree`` _(Insiders)_<br/>Control whether **New Worktree** is selected when no previous code-isolation choice has been saved. After you start a session, the saved choice applies across workspaces instead. | `true` |
 | ``chat.automations.enabled``<br/>Show [Automations](/docs/agents/run/automations.md) in the Agents window and dispatch local scheduled tasks. Turning this off hides entry points and stops local dispatch, not active triggers on GitHub. | `true` |
 | ``chat.automations.cloud.enabled`` `feature(cloud-automations)`<br/>Manage [cloud automations](/docs/agents/run/automations.md#create-an-automation) in eligible private GitHub repositories. Turning this off hides cloud controls but doesn't stop existing GitHub schedules or event triggers. | `true` |
-| ``chat.agentHost.remoteConnections`` _(Preview)_<br/>Choose the method for [enabling remote access to this machine](/docs/agents/run/remote-agent-sessions.md#make-a-host-available-for-remote-access): `devTunnel` or `githubEnvironment`. Selecting a method in **Remote Connections** starts sharing. **Off** stops sharing without changing the preference. Editing this setting directly stops sharing. | `"devTunnel"` |
-| ``chat.agentHost.githubEnvironments.enabled`` `feature(github-environments)`<br/>Allow sharing this machine as a [[copilot.github_environment]](/docs/agents/run/remote-agent-sessions.md#github-environments), and discovering and connecting to other registered machines. Subject to rollout and organization policy. | `true` |
+| ``chat.automations.runInBackground`` _(Experimental)_<br/>Keep supported [Agent Host servers running](/docs/agents/run/automations.md#keep-an-agent-host-server-running-experimental) without a connected client while scheduled automation work or unfinished runs remain. This machine-scoped setting syncs to the host. Turning this off restores normal idle shutdown without stopping connected automations or manual runs. | `false` |
+| ``chat.automations.githubEnvironments.enabled`` _(Experimental)_<br/>[Manage automations on computers shared through [copilot.github_environments]](/docs/agents/run/automations.md#manage-automations-on-a-github-environment-experimental). Must be enabled on both the client and the sharing host, alongside ``chat.automations.enabled``. On the host, an explicit `true` value is required. Turning this off doesn't stop schedules already saved on the host. | `false` |
+| ``chat.agentHost.remoteConnections``<br/>Choose the method for [enabling remote access to this machine](/docs/agents/run/remote-agent-sessions.md#make-a-host-available-for-remote-access): `devTunnel` or `githubEnvironment`. Selecting a method in **Remote Connections** starts sharing. **Off** stops sharing without changing the preference. Editing this setting directly stops sharing. | `"devTunnel"` |
+| ``chat.agentHost.githubEnvironments.enabled``<br/>Allow sharing this machine as a [[copilot.github_environment]](/docs/agents/run/remote-agent-sessions.md#github-environments), and discovering and connecting to other registered machines. [Organization policies](/docs/enterprise/manage-ai-settings.md#control-github-environments) can restrict this feature. | `true` |
 | ``chat.workspaceRemoteAgentHosts`` _(Experimental)_<br/>Configure WebSocket Agent Hosts for the Chat view with an `address`, `name`, and optional `connectionToken`. Requires a trusted workspace. Connected hosts receive your [product.prodname_github] credentials, so configure only hosts you trust and keep tokens private. | `[]` |
 | ``chat.remoteAgentHostsAutoConnect`` _(Experimental)_<br/>Automatically connect to eligible remote hosts. For [[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) in the installed Agents window, first connect explicitly. Reconnection is scoped to the profile and account. Explicit disconnect suppresses it until you connect manually. | `true` |
 | ``github.copilot.chat.localIndex.enabled``<br/>Enable local session tracking for [session insights](/docs/agents/run/sessions/session-history.md#query-session-history-with-chronicle) and `/chronicle` commands. | `true` |
@@ -10123,21 +10107,27 @@ Use the [session lists](/docs/agents/run/sessions/manage-sessions.md#find-and-re
 | Setting and Description | Default |
 |------------------------|---------------|
 | ``sessions.keepAwakeWhileWorking``<br/>Control when each Agent Host prevents idle sleep on its machine while a chat is working. This machine-scoped setting applies to the host, not a connecting client. `whenPluggedIn` prevents idle sleep when the host reports external power, `always` also prevents it on battery, and `never` allows idle sleep. Linux desktop cannot detect external power, so `whenPluggedIn` allows idle sleep there. The hold ends two minutes after the last running chat stops. The display can turn off, and explicit sleep isn't inhibited. | `"whenPluggedIn"` |
+| ``chat.agentHost.resumeSessionsAfterRestart`` _(Experimental)_<br/>Control when active local Copilot sessions [continue automatically after VS Code restarts](/docs/agents/run/sessions/manage-sessions.md#resume-active-sessions-after-a-restart): `afterRestart` (restarts and updates only), `afterShutdown` (including quitting), or `off`. Sessions waiting for input don't auto-continue. | `"afterRestart"` |
 | ``chat.agentHost.byokModels.enabled`` `feature(agent-host-byok-models)`<br/>Make extension-provided [BYOK](/docs/agent-customization/model-providers.md#bring-your-own-language-model-key) models available to the Agent Host. Changes are synchronized to the running process. | `false` |
+| ``chat.agentHost.byokModels.directEndpoints.enabled`` _(Experimental)_<br/>Share [BYOK provider groups](/docs/agent-customization/model-providers.md#bring-your-own-language-model-key) with local and remote agent hosts so each host calls endpoints directly (including Azure with your Microsoft account). Requires ``chat.agentHost.byokModels.enabled``. Keys stay in memory only, and remote hosts receive only public HTTPS endpoints. | `false` |
+| ``chat.agentHost.handoffs.enabled`` `feature(agent-host-handoffs)`<br/>Enable agents in Agent Host chats (Copilot, [product.prodname_anthropic_claude_short], and [product.prodname_openai_codex_short]) to offer user-confirmed [handoffs](/docs/agent-customization/custom-agents.md#handoffs) that switch to another agent and optional model with a follow-up prompt in the same chat. In Copilot sessions, also translates legacy `handoffs` frontmatter in custom agents when a session starts or resumes. | `false` |
 | ``chat.copilot.memory.local.enabled`` _(Experimental)_<br/>Store repository memories in [`.github/copilot-memories.jsonl`](/docs/agents/run/memory.md#store-copilot-memory-in-the-repository-experimental) instead of the cloud. Requires a [product.prodname_github]-hosted repository. User-scoped memories aren't supported. Cloud-memory policies don't apply, although organization policy disables this setting when **Editor preview features** is turned off. The file can be committed. Changing this setting restarts the runtime after active turns finish. | `false` |
-| ``chat.agentHost.claudeAgent.enabled`` _(Experimental)_<br/>Make the Claude provider available to the [Agent Host](/docs/agents/concepts/agent-host.md), unless [enterprise-managed settings disable it](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability). Restart the Agent Host process for the change to take effect. | `true` |
-| ``chat.agentHost.codexAgent.enabled`` _(Experimental)_<br/>Make the Codex provider available to the [Agent Host](/docs/agents/concepts/agent-host.md), unless [enterprise-managed settings disable it](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability). Enabling takes effect without a restart. Disabling takes effect after the next Agent Host restart. | `false` |
+| ``chat.agentHost.claudeAgent.enabled``<br/>Make the Claude provider available to the [Agent Host](/docs/agents/concepts/agent-host.md), unless [enterprise-managed settings disable it](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability). Restart the Agent Host process for the change to take effect. | `true` |
+| ``chat.agentHost.codexAgent.enabled``<br/>Make the Codex provider available to the [Agent Host](/docs/agents/concepts/agent-host.md), unless [enterprise-managed settings disable it](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability). Enabling takes effect without a restart. Disabling takes effect after the next Agent Host restart. | `true` |
 | ``chat.agentHost.computerUse.enabled`` `feature(computer-use)`<br/>Offer [[copilot.computer_use]](/docs/agents/run/tools.md#control-desktop-applications) in local Copilot sessions on macOS and Windows to interact with desktop applications. The plugin downloads on first use and requires activation and application approvals. Restart VS Code after changing this setting. | `false` |
 | ``chat.copilot.localModel.enabled`` `feature(on-device-models)`<br/>Offer [on-device models](/docs/agent-customization/model-providers.md#use-on-device-models) to download and run on this device with llama.cpp. Changes restart the local Copilot runtime after active turns finish. | `false` |
 | ``chat.copilot.localModel.useInAuto`` `feature(on-device-models)`<br/>Enable Auto to route turns to the active on-device model, with cloud fallback. Changes take effect immediately. | `false` |
 | ``chat.copilot.localModel.llamaServerPath`` `feature(on-device-models)`<br/>Specify the absolute path to a user-installed `llama-server` executable. VS Code doesn't install llama.cpp. | `""` |
-| ``chat.copilot.modelRouter.enabled`` `feature(model-routers)`<br/>Offer [model routers](/docs/agent-customization/automatic-model-selection.md#use-model-routers) from `~/.agents/model-routers/` in Copilot sessions on desktop, and show the **Model Routers** tab in the Language Models editor. | `false` |
+| ``chat.copilot.modelRouter.enabled`` `feature(model-routers)`<br/>Offer [model routers](/docs/agent-customization/automatic-model-selection.md#use-model-routers) from `~/.agents/model-routers/` in Copilot sessions on desktop, share them with directly connected remote agent hosts, and show the **Model Routers** tab in the Language Models editor. | `false` |
 | ``chat.copilot.modelRouter.decisionModel`` `feature(model-routers)`<br/>Specify the Copilot decision model ID used to pick a [model router](/docs/agent-customization/automatic-model-selection.md#use-model-routers) route for each turn. Requires ``chat.copilot.modelRouter.enabled``. Leave empty to use the default decision model. | `"gpt-6-luna-decisions"` |
+| ``chat.copilot.securityReview.secretDetection.enabled`` _(Preview)_<br/>Run [product.prodname_github]'s secret detection model during [`/security-review`](/docs/agents/run/review-code-edits.md#detect-secrets-with-security-review-preview) in Copilot harness sessions to detect unstructured credentials such as passwords. Requires organization preview features and consumes AI credits under the Secret Protection AI Credit SKU. | `false` |
+| ``chat.copilot.programmaticToolCalling.enabled`` _(Experimental)_<br/>Enable [programmatic tool calling](/docs/agents/run/tools.md#chain-tool-calls-with-programmatic-tool-calling-experimental) in new and resumed Copilot harness sessions so the agent can use `run_program` to chain tool calls in a restricted local JavaScript environment and return only the final result. Every tool call still follows your normal permissions, hooks, and sandbox settings. | `false` |
 | ``chat.agentHost.devContainer.enabled``<br/>Show **Use Dev Container** for eligible local folders and folders on SSH, Tunnel, or WSL hosts, and [run sessions in the project's Dev Container](/docs/agents/run/dev-containers.md). | `true` |
-| ``chat.agentHost.devContainer.containerEngine`` _(Experimental)_<br/>Choose `docker`, `wslc` (Windows hosts), or `ask` for [new Dev Containers](/docs/agents/run/dev-containers.md#choose-a-container-engine-experimental). With `ask`, interactive creation prompts when both engines are available. If the selected engine is unavailable, the other available engine is used. Existing containers keep their engine. | `"docker"` |
+| ``chat.agentHost.devContainer.appleContainer.enabled`` _(Experimental)_<br/>Enable new Dev Containers in the Agents window to use [Apple container](/docs/agents/run/dev-containers.md#choose-a-container-engine-experimental) on macOS 26 or later with Apple silicon, and expose **Agents: Install Apple Container** in the Command Palette. When off, new containers don't use Apple container, while existing Apple containers keep working. | `false` |
+| ``chat.agentHost.devContainer.containerEngine`` _(Experimental)_<br/>Choose `docker`, `wslc` (Windows hosts), `appleContainer` (macOS 26 with Apple silicon, requires ``chat.agentHost.devContainer.appleContainer.enabled``), or `ask` for [new Dev Containers](/docs/agents/run/dev-containers.md#choose-a-container-engine-experimental). With `ask`, interactive creation prompts when more than one enabled engine is available. If the selected engine is unavailable, another available enabled engine is used, Docker first. Existing containers keep their engine. | `"docker"` |
 | ``chat.agentHost.devContainer.credentialForwarding.enabled`` _(Experimental)_<br/>[Copy your Git configuration and forward your Git credentials, SSH agent, and GPG agent](/docs/agents/run/dev-containers.md#git-configuration-and-credentials) to unsandboxed Dev Container sessions in the Agents window. Sandboxed sessions receive only your Git user name and email. Turning this off closes active forwarded connections immediately. Turning it on applies the next time a Dev Container connects. | `true` |
 | ``chat.agentHost.devContainer.discovery.enabled`` _(Experimental)_<br/>[Discover running folder Dev Containers](/docs/agents/run/dev-containers.md#continue-chats-from-dev-container-editor-windows) on this computer and connected SSH, Tunnel, or WSL hosts in Remote Environments and auto-connect trusted folders so their chats appear in the Agents window. Never starts stopped containers. Requires ``chat.agentHost.devContainer.enabled`` and ``chat.remoteAgentHostsEnabled``. | `false` |
-| ``chat.agentHost.devContainer.environments.enabled`` _(Experimental)_<br/>[Create standalone Dev Containers](/docs/agents/run/dev-containers.md#create-a-container-without-a-project-experimental) from Remote Environments on this computer or connected SSH, Tunnel, or WSL hosts with Docker or, on Windows hosts, WSL containers. Requires ``chat.agentHost.devContainer.enabled`` and ``chat.remoteAgentHostsEnabled``. | `false` |
+| ``chat.agentHost.devContainer.environments.enabled`` _(Experimental)_<br/>[Create standalone Dev Containers](/docs/agents/run/dev-containers.md#create-a-container-without-a-project-experimental) from Remote Environments on this computer or connected SSH, Tunnel, or WSL hosts with Docker, WSL containers (Windows hosts), or Apple container (macOS hosts). Requires ``chat.agentHost.devContainer.enabled`` and ``chat.remoteAgentHostsEnabled``. | `false` |
 | ``chat.agentHost.devContainer.handoff.enabled`` _(Experimental)_<br/>Let agents [create a Dev Container and continue a task in a new session inside it](/docs/agents/run/dev-containers.md#ask-the-agent-to-continue-in-a-new-container-experimental). Requires ``chat.agentHost.devContainer.environments.enabled`` and also provides the remote session tools. | `false` |
 | ``chat.agentHost.devContainer.stateVolume.enabled`` `feature(dev-container-state-volume)`<br/>[Preserve user and agent state across Dev Container rebuilds](/docs/devcontainers/create-dev-container.md#preserve-chat-sessions-across-rebuilds) in the Agents window with a per-container volume. Applies to newly created containers, not existing ones. | `false` |
 | ``chat.agentHost.cloudSandbox.enabled`` `feature(cloud-sessions)`<br/>Create and discover [cloud sessions](/docs/agents/run/cloud-sandbox-sessions.md). In the Agents window, use cloud sessions instead of the Copilot cloud agent workflow on [product.prodname_github] Actions for new **Cloud** sessions. Requires ``chat.remoteAgentHostsEnabled`` and service access. | `false` |
@@ -10148,7 +10138,7 @@ Use the [session lists](/docs/agents/run/sessions/manage-sessions.md#find-and-re
 | ``chat.remoteAgentHostsEnabled`` _(Experimental)_<br/>Turn off to prevent this client from connecting to [remote machines for agent sessions](/docs/agents/run/remote-agent-sessions.md) or [cloud sessions](/docs/agents/run/cloud-sandbox-sessions.md). | `true` |
 | ``chat.remoteSessions.tools.enabled`` _(Experimental)_<br/>Provide built-in tools for agents to discover connected remote machines, create and inspect remote sessions, and send messages between sessions. Requires ``chat.remoteAgentHostsEnabled``. Turning this off doesn't disconnect machines or stop remote sessions that are already running. | `false` |
 | ``chat.agentHost.shellTool.initScript.enabled`` `feature(agent-host-shell-initialization)`<br/>Load `~/.bashrc` on macOS and Linux or your PowerShell profiles on Windows before each SDK shell command in local Copilot harness sessions. With [Python Environments](/docs/python/environments.md#terminal-settings) installed and ``python-envs.terminal.autoActivationType`` set to `shellStartup`, also activate the selected workspace environment. This does not apply to remote sessions or the Agent Host custom terminal tool. | `false` |
-| ``chat.editor.codex.preferAgentHost`` _(Experimental)_<br/>Use the Codex harness integration for sessions opened from the Chat view instead of the OpenAI extension. Only one Codex implementation appears per window. Requires ``chat.agentHost.codexAgent.enabled`` and prompts for a restart when changed. | `false` |
+| ``chat.editor.codex.preferAgentHost``<br/>Use the Codex harness integration for sessions opened from the Chat view instead of the OpenAI extension. Only one Codex implementation appears per window. Requires ``chat.agentHost.codexAgent.enabled`` and prompts for a restart when changed. | `true` |
 
 ### [copilot.agent_merge_caps]
 
@@ -10413,8 +10403,8 @@ Open the pet's context menu to access these actions:
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/reference/custom-agent-file-reference.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/reference/custom-agent-file-reference.md
-- **SHA256_FINGERPRINT**: `2b83cbee3e4c42b6c35a0c8fa7f07aa2c671cc45583637df6275f29b1fdc2f63`
-- **LAST_VERIFIED_UTC**: 2026-11-19T20:14:43.071871+00:00
+- **SHA256_FINGERPRINT**: `efa70a7216be03a6dd628bc66c60cfe306865ed8d3a2b31c129ca837f0ca1876`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.933561+00:00
 ---
 
 **MetaDescription**: Look up custom agent file locations, syntax, fields, and harness compatibility in VS Code.
@@ -10483,8 +10473,8 @@ Learn how to [create custom agents for your organization](https://docs.github.co
 The selected [agent harness](/docs/agents/run/agent-harnesses.md) determines which fields and tool names take effect. A shared file location does not imply identical behavior across harnesses.
 
 * **Local** `feature(local-harness)` supports the VS Code tool names, subagent configuration, handoffs, and agent-scoped hooks described below.
-* **Copilot** supports custom agent configuration through its runtime. Use the field-specific guidance below and the [Copilot custom agent documentation](https://docs.github.com/en/copilot/concepts/agents/copilot-cli/about-custom-agents). Local handoffs do not apply. See [Copilot-specific configuration](#copilot-specific-configuration) for fields recognized by the editor but not forwarded during agent conversion.
-* **Claude** uses its own [agent format](#claude-agent-format) and runtime behavior.
+* **Copilot** supports custom agent configuration through its runtime. Use the field-specific guidance below and the [Copilot custom agent documentation](https://docs.github.com/en/copilot/concepts/agents/copilot-cli/about-custom-agents). For handoffs `feature(agent-host-handoffs)`, instruct the agent to call the `request_agent_handoff` tool with ``chat.agentHost.handoffs.enabled``. Existing `handoffs` frontmatter is also translated at session launch for backward compatibility. See [Copilot-specific configuration](#copilot-specific-configuration) for fields recognized by the editor but not forwarded during agent conversion.
+* **Claude** uses its own [agent format](#claude-agent-format) and runtime behavior. For handoffs `feature(agent-host-handoffs)`, instruct the agent to call `request_agent_handoff` with ``chat.agentHost.handoffs.enabled``. Legacy `handoffs` frontmatter translation doesn't apply.
 * **Copilot cloud agent** has a separate [configuration reference](https://docs.github.com/en/copilot/reference/custom-agents-configuration).
 
 By default, the selected harness determines the editor's completions, hovers, and validation. Set `target: github-copilot` to interpret the file with the Copilot schema, or `target: vscode` to use the Local schema. The `target` field overrides file interpretation, not the harness that runs your session.
@@ -10526,7 +10516,7 @@ Fields are optional unless noted. Defaults and harness-specific behavior are lis
 | `infer` | Boolean | **Deprecated.** Use `user-invocable` and `disable-model-invocation` to control picker visibility and subagent invocation separately. |
 | `target` | String | Override the harness used to interpret the file in the editor: `vscode` for Local or `github-copilot` for Copilot. Omit it to follow the selected harness. This doesn't switch the session's harness. |
 | `mcp-servers` | Object or null | Agent-scoped MCP server definitions recognized by Copilot file editing. See [Copilot-specific configuration](#copilot-specific-configuration) for schema support and conversion limits. |
-| `handoffs` | Array of objects | Suggested transitions to another agent after a response in Local. See [Handoff fields](#handoff-fields). |
+| `handoffs` | Array of objects | Suggested transitions to another agent in Local. Translated for backward compatibility in Copilot when ``chat.agentHost.handoffs.enabled`` is enabled, though not part of the Copilot editor schema. See [Handoff fields](#handoff-fields). |
 | `hooks` | Object | Hook event map scoped to this agent. Supported by Local and Copilot, including plugin-provided agents. See [Agent-scoped hooks](/docs/agent-customization/hooks.md#agent-scoped-hooks). Local execution requires ``chat.useHooks`` and a trusted workspace. |
 
 ### Tools
@@ -10621,7 +10611,35 @@ These fields change the shared agent definition, not a personal visibility prefe
 
 ### Handoff fields
 
-Each object in the `handoffs` array defines a transition in the Local harness `feature(local-harness)`:
+#### Agent Host handoffs
+
+`feature(agent-host-handoffs)`
+
+For new custom agents in [Agent Host](/docs/agents/concepts/agent-host.md) sessions (**Copilot**, **[product.prodname_anthropic_claude_short]**, and [**[product.prodname_openai_codex_short]**](/docs/agents/run/agent-harnesses.md#codex)), enable ``chat.agentHost.handoffs.enabled`` and instruct the agent in the Markdown body to call `request_agent_handoff`. In Copilot, include `request_agent_handoff` in `tools` if the agent defines a restricted tool list.
+
+The `request_agent_handoff` tool accepts these arguments:
+
+| Argument | Type | Description |
+|----------|------|-------------|
+| `message` | String | Optional question shown above the handoff choices. |
+| `handoffs` | Array of objects, required | One to five handoff choices. Each object requires `label`, `agent`, and `prompt`, and accepts an optional `model`. |
+
+Each object in the tool's `handoffs` array uses these properties:
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `label` | String, required | Short label for the choice. |
+| `agent` | String, required | Case-insensitive name of a user-invocable custom agent, or `agent` for the default agent. |
+| `prompt` | String, required | Prompt sent as the next user message in the same chat after approval. |
+| `model` | String | Model ID or exact display name from the current chat's model catalog. Omit to keep the current model. Unavailable, ambiguous, or policy-disabled models prevent choices from being offered. |
+
+`request_agent_handoff` runs only in interactive top-level chats (not subagent tasks) and always sends the selected prompt after confirmation.
+
+#### Legacy frontmatter handoffs
+
+`feature(local-harness)`
+
+Each object in the `handoffs` frontmatter array defines a transition in the Local harness:
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -10629,7 +10647,7 @@ Each object in the `handoffs` array defines a transition in the Local harness `f
 | `agent` | String, required | The target agent identifier. |
 | `prompt` | String, required | The prompt to pre-fill when the user selects the handoff. |
 | `send` | Boolean | Whether to submit the prompt automatically. Defaults to `false`. |
-| `model` | String | Model to select for the handoff. Use the qualified name in the format `<model name> (<vendor>)`, such as `<model name> (copilot)`. |
+| `model` | String | Model to select for the handoff. In Local, use the qualified name in the format `<model name> (<vendor>)`, such as `<model name> (copilot)`. |
 
 ```yaml
 handoffs:
@@ -10640,7 +10658,9 @@ handoffs:
     model: <model name> (copilot)
 ```
 
-Replace the model placeholder with an available model, or omit `model`. For a planning-to-implementation walkthrough, see [Handoffs](/docs/agent-customization/custom-agents.md#handoffs).
+Replace the model placeholder with an available model, or omit `model`.
+
+When ``chat.agentHost.handoffs.enabled`` is enabled, Copilot sessions translate valid `handoffs` frontmatter (`label`, `agent`, `prompt`, and optional `model`) into `request_agent_handoff` instructions on session start or resume and add `request_agent_handoff` to restricted `tools` lists without modifying the source file. This automatic translation applies only to the Copilot harness. In Copilot sessions, `send: false` and `showContinueOn` don't apply, and `model` must match an available model ID or exact display name in the current chat. For a planning-to-implementation walkthrough, see [Handoffs](/docs/agent-customization/custom-agents.md#handoffs).
 
 ## Body
 
@@ -11452,8 +11472,8 @@ Use **Add Context** or drag items into chat to attach other context, such as ima
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/agent-sandboxing.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/agent-sandboxing
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/agent-sandboxing.md
-- **SHA256_FINGERPRINT**: `003890d34f40186a5d99358de64735aed55893e652314ceea1ea3cb2b83392a9`
-- **LAST_VERIFIED_UTC**: 2026-12-11T05:34:04.656355+00:00
+- **SHA256_FINGERPRINT**: `94491683b4f40877780dc1fb55516f06b9dd77cbb6fd6b108589bd56f900f864`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.949994+00:00
 ---
 
 **MetaDescription**: Configure file system and network isolation for Copilot agents and troubleshoot sandbox failures.
@@ -11472,7 +11492,7 @@ The **Sandboxing for terminal** toggle described in this guide applies to the Co
 |---|---|
 | **Copilot** | Uses the session toggle and settings described below. Permission levels are separate: **Allow all** doesn't turn off an enabled sandbox. |
 | **[product.prodname_anthropic_claude_short]** | Uses its own runtime configuration rather than the Copilot sandbox settings. Its [permission modes](/docs/agents/run/approvals.md#claude-permission-modes) control tool approvals. Don't treat a permission mode as confirmation that commands are sandboxed. |
-| **[product.prodname_openai_codex_short]** (direct integration, Experimental) | The [approval preset](/docs/agents/run/approvals.md#codex-approval-presets) also controls sandboxing. **Default Permissions** and **Auto-Review** use the same sandbox with workspace write access. **Full Access** removes that sandbox's restrictions and skips approval prompts. |
+| **[product.prodname_openai_codex_short]** (Agent Host integration) | The [approval preset](/docs/agents/run/approvals.md#codex-approval-presets) also controls sandboxing. **Default Permissions** and **Auto-Review** use the same sandbox with workspace write access. **Full Access** removes that sandbox's restrictions and skips approval prompts. |
 
 [product.prodname_anthropic_claude_short] and [product.prodname_openai_codex_short] can't enforce Copilot's enterprise-managed sandbox settings. They are [disabled when those managed settings apply](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability) unless an administrator permits them. Permitting a harness doesn't make it enforce those settings.
 
@@ -11539,7 +11559,7 @@ On Windows, a proxy, domain restrictions, or credential masking also requires [a
 
 Use ``chat.agent.sandbox.enabled`` to choose the default: `on` or `off`. The default is `off`. Start a new session and run `/sandbox policy` to check the result.
 
-Changing the default isn't the same as changing a session that already has an explicit sandbox selection. Use the [session toggle](#control-sandboxing-for-the-current-session) for that session. To apply different sandbox defaults to specific remote machines, [use sandbox profiles for remote hosts](#use-sandbox-profiles-for-remote-hosts) `feature(sandbox-profiles)`.
+Changing the default isn't the same as changing a session that already has an explicit sandbox selection. Use the [session toggle](#control-sandboxing-for-the-current-session) for that session. To apply different sandbox defaults to specific remote machines, [use sandbox profiles for remote hosts](#use-sandbox-profiles-for-remote-hosts).
 
 ### When your organization manages sandboxing
 
@@ -11551,7 +11571,7 @@ Administrators should use [Copilot managed sandbox settings](/docs/enterprise/ma
 
 ### Use sandboxing in Dev Containers
 
-Terminal sandboxing isn't supported inside [WSL containers](/docs/agents/run/dev-containers.md#choose-a-container-engine-experimental). Use Docker if your task requires sandboxing inside a Dev Container.
+Terminal sandboxing isn't supported inside [WSL containers or Apple containers](/docs/agents/run/dev-containers.md#choose-a-container-engine-experimental). Use Docker if your task requires sandboxing inside a Dev Container.
 
 When sandboxing is on for a new [Dev Container session that uses Docker](/docs/agents/run/dev-containers.md), VS Code adds Docker options that let the sandbox run inside the container. A default container doesn't have all of these capabilities. Recreate an existing container with sandboxing on if it was started without them.
 
@@ -11620,7 +11640,7 @@ The working directory and runtime defaults also contribute to the effective poli
 
 Files and folders you explicitly [attach to a message](/docs/chat/copilot-chat-context.md#add-files-as-context) can receive read access for the sandboxed session without changing settings. In **Manual permissions**, reading those attachments doesn't require another outside-workspace read approval. This doesn't permit edits.
 
-Attachments don't override denied paths or an organization's explicit read-only path list. A folder attachment doesn't include symlink targets outside that folder. Attaching a parent of the workspace or another writable folder doesn't grant read access to that whole parent. Attach specific files instead.
+File and folder attachments on disk don't override denied paths or an organization's explicit read-only path list. Pasted images, pasted text, and unsaved editors stay readable under those restrictions without adding sandbox path exceptions. A folder attachment doesn't include symlink targets outside that folder. Attaching a parent of the workspace or another writable folder doesn't grant read access to that whole parent. Attach specific files instead.
 
 ## Configure network access
 
@@ -11721,8 +11741,6 @@ For the configuration reference, see [AI sandbox and network settings](/docs/age
 
 ## Use sandbox profiles for remote hosts
 
-`feature(sandbox-profiles)`
-
 Connecting to a remote session keeps command execution on the remote machine, where file paths and network destinations are evaluated. For example, a local development server on the remote machine isn't a server on your laptop. By default, VS Code forwards your Settings editor sandbox values, including [user-level path permissions](#choose-the-scope-of-a-path-approval), to connected Agent Hosts.
 
 When you work across multiple remote environments with different security needs, create named **sandbox profiles** and assign them per host in **Manage Remote Environments** in the Agents window.
@@ -11797,6 +11815,8 @@ Run `/sandbox policy` first to identify the execution machine and effective rest
 ### Install missing sandbox dependencies
 
 Install packages and OS updates on the machine running the agent, not necessarily the computer displaying chat. For WSL, install inside the relevant Linux distribution. For a remote machine, Dev Container, or Codespace, install in that environment.
+
+When a Linux agent host reports missing dependencies in chat, select **Repair** in the sandbox warning banner to preview and install missing packages interactively in a host terminal, or install them manually below.
 
 On Debian and Ubuntu, update the package index:
 
@@ -12199,8 +12219,8 @@ Unread sessions still in progress aren't counted. Reading or archiving a session
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/agents-window.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/agents-window
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/agents-window.md
-- **SHA256_FINGERPRINT**: `1129cf595f867f12a79573f4cc0025ec426b8e618bf07094bbff6341ebabb5b2`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.403062+00:00
+- **SHA256_FINGERPRINT**: `2615c24a0603f216f6ac9777a1e94957aa762342d140b15cb52afeafe00b0214`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.972941+00:00
 ---
 
 **MetaDescription**: Start and manage parallel agent sessions, review changes, and finish pull requests in the Agents window.
@@ -12344,7 +12364,7 @@ Use separate sessions for independent tasks you want to track and review separat
 
 To add another task, select **New Session**, choose its project, and submit a prompt. You don't need to wait for the other sessions to finish. Switch between them in the sessions list to check progress, answer questions, or give feedback. Sessions can run in parallel without being displayed side by side. To keep several conversations visible together or move a chat to another display, [arrange sessions in a grid](/docs/agents/run/agents-window-configuration.md#arrange-sessions-in-a-grid) or [open chats in separate windows](/docs/agents/run/agents-window-configuration.md#open-chats-in-separate-windows).
 
-For parallel changes in the same repository, [use separate worktrees](#choose-where-an-agent-makes-changes) to keep edits apart. Separate sessions or chats don't automatically isolate files: those using the same folder can edit the same files. Choose tasks that can proceed independently. If one depends on another's result, complete that prerequisite first. For a walkthrough, follow [Delegate two tasks without mixing their changes](/docs/agents/guides/delegate-two-tasks.md).
+For parallel changes in the same repository, [use separate worktrees](#choose-where-an-agent-makes-changes) to keep edits apart. Separate sessions or chats don't automatically isolate files: those using the same folder can edit the same files. Choose tasks that can proceed independently. If one depends on another's result, complete that prerequisite first. For a walkthrough, follow [Work on tasks in parallel with agents](/docs/agents/guides/parallel-agent-tasks.md).
 
 Use the sessions list to check status and change statistics. Select a session to inspect its conversation:
 
@@ -12398,7 +12418,7 @@ Generating the commit message requires [signing in to GitHub Copilot](/docs/setu
 Committing records the changes but doesn't necessarily put them in the branch where you need them:
 
 * With **Branch** isolation, edits are already in the selected folder. Follow your normal branch and pull request workflow.
-* With **New Worktree**, edits remain in the separate worktree. Integrate the reviewed branch into your target branch locally, or [create a pull request](#create-a-pull-request). For a parallel-work example, follow [Integrate and retest](/docs/agents/guides/delegate-two-tasks.md#6-integrate-and-retest).
+* With **New Worktree**, edits remain in the separate worktree. Integrate the reviewed branch into your target branch locally, or [create a pull request](#create-a-pull-request). For a parallel-work example, follow [Review and ship the changes](/docs/agents/guides/parallel-agent-tasks.md#review-and-ship-the-changes).
 
 After combining changes from multiple sessions, rerun the relevant checks on the combined result. Keep the sessions available until that validation is complete, then [mark finished sessions as done](/docs/agents/run/sessions/manage-sessions.md#finish-and-restore-sessions).
 
@@ -12524,14 +12544,14 @@ Run the same prompt with multiple models or harnesses to compare responses or is
 
 ## Continue, automate, and configure
 
-* **Continue in another interface:** Select **Open in Editor** in the title bar to edit or debug alongside a supported project conversation, or select **Open in Agents** to return. For continuity across apps and devices, use [[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) `feature(github-environments)` or [SSH and dev tunnels](/docs/agents/run/remote-agent-sessions.md#choose-how-to-connect). See [continue between the Chat view and Agents window](/docs/agents/run/sessions/manage-sessions.md#continue-between-the-chat-view-and-agents-window) for requirements.
+* **Continue in another interface:** Select **Open in Editor** in the title bar to edit or debug alongside a supported project conversation, or select **Open in Agents** to return. For continuity across apps and devices, use [[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) or [SSH and dev tunnels](/docs/agents/run/remote-agent-sessions.md#choose-how-to-connect). See [continue between the Chat view and Agents window](/docs/agents/run/sessions/manage-sessions.md#continue-between-the-chat-view-and-agents-window) for requirements.
 * **Automate and schedule tasks:** Enter `/automate` in a chat or select **Automations** in the sidebar to set up recurring or event-triggered tasks. For one-time deferred requests, use [Send Later](/docs/agents/run/automations.md#send-a-request-later) `feature(agents-window-send-later)`. See [Create and manage agent automations](/docs/agents/run/automations.md).
 
 * **Configure the window:** Personalize chat, adjust grid or tab layouts, set isolation defaults, and manage extensions in [Configure the Agents window](/docs/agents/run/agents-window-configuration.md). For other interaction modes, see [Voice Mode](/docs/configure/accessibility/voice.md#use-voice-mode) `feature(voice-mode)` and [canvases](/docs/agents/run/canvases.md) `feature(canvases)`.
 
 ## Limitations
 
-* Sessions that use the [experimental Codex integration](/docs/agents/run/agent-harnesses.md#codex) can run in both the Agents window and the main VS Code window. Local harness sessions `feature(local-harness)` and Codex sessions from the OpenAI extension run only in the main VS Code window.
+* Sessions that use the built-in [Codex integration](/docs/agents/run/agent-harnesses.md#codex) can run in both the Agents window and the main VS Code window. Local harness sessions `feature(local-harness)` and Codex sessions from the OpenAI extension run only in the main VS Code window.
 
 * Copilot Cloud sessions are only supported for GitHub-backed repositories. For non-GitHub projects, you can still use Copilot in the Agents window.
 
@@ -12552,8 +12572,8 @@ Run the same prompt with multiple models or harnesses to compare responses or is
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/approvals.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/approvals
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/approvals.md
-- **SHA256_FINGERPRINT**: `743cd78eba8b196bd79d3522b0699b47d8f5b711bbddb0e066a390a0943f072f`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.397959+00:00
+- **SHA256_FINGERPRINT**: `23472a33a296f3ebca52048564f1cde95ced7f01287471307c02d104033f8395`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.956111+00:00
 ---
 
 **MetaDescription**: Choose approval controls for each agent harness and manage terminal command approvals in VS Code.
@@ -12783,7 +12803,7 @@ Choose **Edit Automatically** if you want to skip prompts for file edits but sti
 
 In a [product.prodname_openai_codex_short] harness session, an approval preset determines both what the agent can access and who reviews requests for additional access. Changing the preset can therefore change the sandbox restrictions, not just whether you see approval prompts.
 
-Use the permissions picker in the chat input to choose a preset. The following options apply to the experimental [direct [product.prodname_openai_codex_short] integration](/docs/agents/run/agent-harnesses.md#codex). If you installed the OpenAI [product.prodname_openai_codex_short] extension instead, use that extension's permission controls.
+Use the permissions picker in the chat input to choose a preset. The following options apply to the built-in [[product.prodname_openai_codex_short] Agent Host integration](/docs/agents/run/agent-harnesses.md#codex). If you use the OpenAI [product.prodname_openai_codex_short] extension instead, use that extension's permission controls.
 
 | Preset | What the agent can access | Who reviews requests |
 |---|---|---|
@@ -12948,8 +12968,8 @@ The agent can also use the `#artifactRules` tool to override the extraction rule
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/automations.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/automations
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/automations.md
-- **SHA256_FINGERPRINT**: `19e6d901f6da170bc5781fba1ec4382856b2deb436c216f48b5fa2e126c0784b`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.900445+00:00
+- **SHA256_FINGERPRINT**: `344fca9dea310354cb21a806fd8698d1831c5dabf4d030ccf2345ddf3eb8ae57`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.991981+00:00
 ---
 
 **MetaDescription**: Automate routine agent tasks locally or in GitHub from the Agents window, with schedules, repository triggers, and run history.
@@ -12979,6 +12999,8 @@ You can choose to run an automation locally or in the cloud based on your needs:
 |--------|----------------|------------------------|
 | **Local** | The task needs your local workspace, tools, or development environment. | Keep your computer awake and the agent available for scheduled runs. |
 | **Cloud** | You want unattended repository work on a schedule or in response to supported issue and pull request events. | Runs on GitHub, even when your computer is off. Requires an eligible repository and service access. |
+
+To create and manage local automations on another computer shared through [[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments), see [Manage automations on a [copilot.github_environment] (Experimental)](#manage-automations-on-a-github-environment-experimental).
 
 GitHub service plans, permissions, billing, security, and supported triggers can change independently of VS Code. Review [GitHub Copilot automations](https://docs.github.com/en/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/about-automations) before enabling unattended cloud runs.
 
@@ -13157,6 +13179,18 @@ For local automations, keep these execution requirements in mind:
 
 Cloud schedules run on GitHub rather than through your local scheduler. You can close the Agents window or turn off your computer without stopping the schedule.
 
+### Keep an Agent Host server running (Experimental)
+
+By default, a standalone or remote [Agent Host](/docs/agents/concepts/agent-host.md) server, such as a host started with `code agent host` or an SSH or dev tunnel host, shuts down about five minutes after the last client disconnects. Scheduled automations on that host don't run again until a client reconnects.
+
+Enable ``chat.automations.runInBackground`` (off by default) to keep supported Agent Host servers running without a connected client while scheduled work remains:
+
+* The server stays running while automations are enabled on the host and at least one enabled scheduled automation has a next occurrence before its end date, or an automation run is still in progress.
+
+* Disabling or deleting the last scheduled automation, reaching an end date before the next occurrence, or turning off ``chat.automations.runInBackground`` lets the server resume normal idle shutdown. Turning off the setting doesn't delete or disable saved automations, and it doesn't stop connected schedules or manual runs.
+
+* Keep the host computer awake and running. This setting keeps an existing Agent Host server alive. It doesn't wake a sleeping computer, restart a stopped host, or keep the desktop VS Code app's local Agent Host running after you quit the application.
+
 ### Set an end date
 
 Set an end date for temporary work, such as a daily release summary that should run for two weeks. End dates are supported for automations on local or [remote Agent Hosts](/docs/agents/run/remote-agent-sessions.md), but not GitHub cloud automations.
@@ -13298,6 +13332,30 @@ For cloud automations, edit, enable, disable, and delete actions update the auto
 
 > [!IMPORTANT]
 > Turning off ``chat.automations.cloud.enabled`` or ``chat.automations.enabled`` hides cloud automation controls in VS Code, but it doesn't stop schedules or event triggers that are already active on GitHub. Disable or delete those cloud automations before turning off the settings.
+
+### Manage automations on a [copilot.github_environment] (Experimental)
+
+You can create, run, edit, monitor, and delete automations on another computer shared as a [[copilot.github_environment]](/docs/agents/run/remote-agent-sessions.md#github-environments). The automations run on the host computer using the host's own credentials, workspaces, and tools.
+
+To set up remote automation management:
+
+1. On both the host computer and the client computer, verify that ``chat.automations.enabled`` is enabled and explicitly set ``chat.automations.githubEnvironments.enabled`` to `true`. On the host, an explicit `true` value is required. An experiment rollout alone doesn't opt the host in.
+
+1. On the host computer, open the Agents window, [share the machine as a [copilot.github_environment]](/docs/agents/run/remote-agent-sessions.md#make-a-host-available-for-remote-access), and verify that Automations are turned on in the host's **Host Settings**.
+
+1. On the client computer, sign in with the same [product.prodname_github] account and [connect to the host](/docs/agents/run/remote-agent-sessions.md#github-environments).
+
+1. Add or open a session in the target host folder from the sessions view. The host only grants remote automation access to folders already shared with the client.
+
+After connecting, the host's automations and run history appear in **Automations** on the client. Select a host folder as the workspace when creating or duplicating an automation to run it on that host. To keep a standalone host server running for scheduled automations without a connected client, see [Keep an Agent Host server running (Experimental)](#keep-an-agent-host-server-running-experimental).
+
+Keep these requirements and limits in mind:
+
+* **Granted folders only:** Workspace-less (**Chat**) automations and file attachments outside the host's granted folders aren't supported over [copilot.github_environments]. Before each scheduled run of a remotely created or edited automation, the host rechecks folder access and records the run as failed if the folder grant was removed.
+* **New sessions only:** Host automations configured to continue a previous session can't be run or edited over a [copilot.github_environment] connection. Their run history and **Delete** action remain available.
+* **Connection and client opt-out:** While the host is disconnected or ``chat.automations.githubEnvironments.enabled`` is off on the client, the host's automations and history are hidden. They reappear automatically when you reconnect or turn the setting back on.
+* **Host opt-out:** Turning off ``chat.automations.githubEnvironments.enabled`` on the host blocks future remote management and **Run now** requests, but it doesn't stop schedules already saved on the host. Disable or delete those automations on the host to stop scheduled runs.
+* **CLI-shared hosts:** Computers shared with `code agent host --github-environment` don't yet have a UI to opt in to host Automations.
 
 ## Send a request later
 
@@ -13981,8 +14039,8 @@ Switching between your folder and a worktree only changes what the editor shows.
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/cloud-sandbox-sessions.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/cloud-sandbox-sessions
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/cloud-sandbox-sessions.md
-- **SHA256_FINGERPRINT**: `5183516b74e3e5a553d981243c160037d53330afa6ab5dece271740f22a01857`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.482352+00:00
+- **SHA256_FINGERPRINT**: `0665722b3ffead82195f7c0085bf2c4f5abf51e59183fc884094234242df22a0`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:01.061752+00:00
 ---
 
 **MetaDescription**: Run and continue cloud sessions from VS Code without keeping your development machine online.
@@ -14002,7 +14060,7 @@ Explore your own private repository in a cloud session, then continue the same c
 | Option | Choose it when |
 |--------|----------------|
 | **Cloud session** | You want to keep agent tools and changes off your local machine, or work on managed cloud compute without maintaining a host or keeping your own machine online. Reconnect to the existing session to continue the task. |
-| **[[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments)** `feature(github-environments)` | You want to access sessions on your existing development machine across supported Copilot clients. That machine and its Agent Host must remain running. |
+| **[[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments)** | You want to access sessions on your existing development machine across supported Copilot clients. That machine and its Agent Host must remain running. |
 | **[SSH or dev tunnels](/docs/agents/run/remote-agent-sessions.md#choose-how-to-connect)** | You want VS Code-specific access to an agent host on another machine. |
 
 Cloud execution separates agent activity from your local machine, but the agent can still affect the cloud workspace and services it has permission to access. See [cloud session security considerations](/docs/agents/run/security.md#cloud-sessions).
@@ -14242,8 +14300,8 @@ Each attempt, judge evaluation, and synthesis is separate model work. Consider t
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/dev-containers.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/dev-containers
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/dev-containers.md
-- **SHA256_FINGERPRINT**: `19a1eb2ca8fd6b537b2a91d1fbe6dd315d3bf15e6a5749ea2a186d0b1a472f41`
-- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.450219+00:00
+- **SHA256_FINGERPRINT**: `e31734690e4cdc81a9a6506ac1335d35cdde1b09574c7d395dc4233f34f813b0`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:01.084543+00:00
 ---
 
 **MetaDescription**: Run agent sessions inside project or standalone Dev Containers on this computer or a remote host in VS Code.
@@ -14260,25 +14318,34 @@ Choose the starting point that fits your task:
 
 ## Choose a container engine (Experimental)
 
-On Windows, use [WSL containers](https://learn.microsoft.com/windows/wsl/wsl-container) instead of Docker to run Dev Containers in the Agents window. WSL containers are part of Windows Subsystem for Linux (WSL). Their `wslc` CLI runs Linux containers without requiring Docker Desktop.
+Run Dev Containers in the Agents window with Docker, or use a platform-native alternative without Docker Desktop:
 
-Install **one** of the following container engines on the host that runs the container, with its CLI on `PATH`. Docker isn't required when you use WSL containers (`wslc`).
+* On Windows, use [WSL containers](https://learn.microsoft.com/windows/wsl/wsl-container), which are part of Windows Subsystem for Linux (WSL) and provide the `wslc` CLI.
+
+* On macOS 26 or later with Apple silicon, use [Apple container](https://github.com/apple/container), which runs Linux containers in lightweight virtual machines with Apple's `container` CLI.
+
+Install **one** of the following container engines on the host that runs the container, with its CLI on `PATH`. Docker isn't required when you use WSL containers (`wslc`) or Apple container (`container`).
 
 * [Install and run Docker](/docs/devcontainers/containers.md#installation).
 * On Windows, use WSL 2.9.3 or later, which includes `wslc`.
+* On macOS 26 or later with Apple silicon, enable ``chat.agentHost.devContainer.appleContainer.enabled`` (off by default) and install Apple container. On this computer, you can run **Agents: Install Apple Container** from the Command Palette (``Shortcut: workbench.action.showCommands``) in the Agents window to download Apple's signed and notarized installer package from [product.prodname_github] and open it with macOS Installer. You can also install the `container` CLI separately, including on a connected macOS SSH or Tunnel host.
 
 Choose the engine for new containers with ``chat.agentHost.devContainer.containerEngine``:
 
 * `docker` (default): Prefer Docker.
 * `wslc`: Prefer WSL containers on Windows.
-* `ask`: Prompt you to choose when you create a container interactively and both engines are available.
+* `appleContainer`: Prefer Apple container on macOS 26 with Apple silicon when ``chat.agentHost.devContainer.appleContainer.enabled`` is enabled.
+* `ask`: Prompt you to choose when you create a container interactively and more than one enabled engine is available.
 
-If the preferred engine isn't available on the host, the other available engine is used. Existing containers keep their engine, so changing the setting doesn't migrate them or prompt you to choose again when you reconnect.
+If the preferred engine isn't available on the host, another available enabled engine is used, with Docker preferred first. Existing containers keep their engine, so changing these settings doesn't migrate them or prompt you to choose again when you reconnect. While ``chat.agentHost.devContainer.appleContainer.enabled`` is off, new Dev Containers don't use Apple container, while existing Apple containers continue working.
 
-WSL containers run on Windows hosts. A WSL distribution used as a remote host is a Linux host and still requires Docker.
+Keep these platform details in mind:
+
+* **WSL containers:** Run on Windows hosts. A WSL distribution used as a remote host is a Linux host and still requires Docker.
+* **Apple container:** Installing or updating with **Agents: Install Apple Container** asks for an administrator password in macOS Installer. Updating stops Apple container's services and running containers first. If you installed Apple container another way, such as with Homebrew, update it with that tool instead. The first time Apple container's services start, they download a Linux kernel, so initial container startup can take longer.
 
 > [!IMPORTANT]
-> Terminal sandboxing isn't supported inside WSL containers. If your task requires [sandboxing in Dev Containers](/docs/agents/run/agent-sandboxing.md#use-sandboxing-in-dev-containers), use Docker.
+> Terminal sandboxing isn't supported inside WSL containers or Apple containers. Use Docker if your task requires [sandboxing in Dev Containers](/docs/agents/run/agent-sandboxing.md#use-sandboxing-in-dev-containers). Apple container also doesn't support Docker Compose Dev Container configurations (`dockerComposeFile`).
 
 ## Use your project's Dev Container
 
@@ -15222,8 +15289,8 @@ These options apply to the built-in Plan agent in Local harness `feature(local-h
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/remote-agent-sessions.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/remote-agent-sessions
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/remote-agent-sessions.md
-- **SHA256_FINGERPRINT**: `9b6e762270caf39bbead7df26eea368c6d05fffa36f4514748ff97b44028df4c`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.568330+00:00
+- **SHA256_FINGERPRINT**: `77f26747c647dc38e4a356c6e8dbee9af710869c4188d1324f8930021b076090`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:01.178366+00:00
 ---
 
 **MetaDescription**: Continue agent work from another machine or start tasks on a remote host with VS Code.
@@ -15251,7 +15318,7 @@ Choose the workflow that matches what you want to do:
 
 | Your task | Start here | What you need |
 |---------------|------------|---------------|
-| Continue an existing agent session from another machine. | Use [[copilot.github_environments]](#github-environments) `feature(github-environments)` from the Agents window on the client machine. | Register the host machine as a [copilot.github_environment] (a [product.prodname_github] feature for cross-client agent access, separate from GitHub Actions deployment environments) and sign in with the same [product.prodname_github] account on both machines. |
+| Continue an existing agent session from another machine. | Use [[copilot.github_environments]](#github-environments) from the Agents window on the client machine. | Register the host machine as a [copilot.github_environment] (a [product.prodname_github] feature for cross-client agent access, separate from GitHub Actions deployment environments) and sign in with the same [product.prodname_github] account on both machines. |
 | Run agent tasks on an SSH-accessible development server. | [Start a remote session](#start-a-remote-session) in the Agents window, choosing **SSH** and a folder on that server. | SSH access to the server. |
 | Connect through an existing dev tunnel or use a browser. | [Start a remote session](#start-a-remote-session) with **Dev Tunnels** in the installed app, or follow the [browser workflow](#use-the-agents-window-in-the-browser). | For a dev tunnel, an authenticated tunnel running on the host. For browser access, either a registered [copilot.github_environment] or a dev tunnel. The browser doesn't connect directly over SSH. |
 | Edit and debug a remote project while using chat. | Open the project through [Remote Development](#work-in-a-remote-workspace), then use the Chat view. | A remote workspace open in the editor. This is different from opening an existing agent conversation. |
@@ -15271,11 +15338,11 @@ If you're already connected to an SSH host, WSL distribution, or dev tunnel, you
 
 1. Open **Remote Connections** (antenna icon) in the Agents window title bar or the Chat view input area.
 
-    ![Screenshot showing the Remote Connections menu with [copilot.github_environments_caps] selected and the registered environment name.](../images/remote-agent-sessions/remote-connections-picker.png)
+    ![Screenshot showing the Remote Connections menu with [copilot.github_environments_caps] selected and the registered environment name.](../images/remote-agent-sessions/remote-connections-picker-2026121301.png)
 
 1. Choose a connection method to start sharing.
 
-    * **[copilot.github_environments_caps]** `feature(github-environments)`: Register the host as a [copilot.github_environment] for access from supported Copilot clients.
+    * **[copilot.github_environments_caps]**: Register the host as a [copilot.github_environment] for access from supported Copilot clients.
     * **Dev Tunnels**: Allow remote access from VS Code or the browser-based Agents window.
 
 1. Complete any sign-in or confirmation prompts.
@@ -15294,8 +15361,6 @@ Connecting to a host doesn't by itself reopen a conversation. To continue a task
 To manage its customizations, keep the remote session selected and open **Customizations**. The editor uses that session's harness and remote workspace. It can show both host-owned customizations and supported customizations supplied by your connected client. Changes aren't necessarily limited to the selected session. See [Manage customizations for remote sessions](/docs/agent-customization/overview.md#manage-customizations-for-remote-sessions).
 
 ### [copilot.github_environments]
-
-`feature(github-environments)`
 
 [Enable remote access on the host](#make-a-host-available-for-remote-access) and select **[copilot.github_environments_caps]** to make it discoverable through your [product.prodname_github] account. Registration doesn't create a new machine or copy your code.
 
@@ -15316,6 +15381,28 @@ The session's files, tools, and execution remain on the host machine. If you don
 For other supported Copilot clients, use that client's environment connection controls. Registration makes the machine discoverable; it doesn't guarantee that every client supports the same harnesses, sessions, or actions.
 
 [copilot.github_environments_caps] sharing works independently of [session sync](/docs/agents/run/sessions/session-history.md#session-sync-and-github-environments) `feature(session-sync)` (``chat.sessionSync.enabled``), which uploads read-only history. When both are on, they share the same session identity and do not create duplicate entries. For a session listed as read-only through session sync, selecting **[copilot.github_environments_caps]** in **Remote Connections** on the same computer makes that existing session continuable remotely while VS Code stays open and the host stays online.
+
+To create, run, and manage scheduled automations on a connected [copilot.github_environment] host, enable ``chat.automations.githubEnvironments.enabled`` on both the host and client computers. See [Manage automations on a [copilot.github_environment] (Experimental)](/docs/agents/run/automations.md#manage-automations-on-a-github-environment-experimental).
+
+#### Open a [copilot.github_environment] folder in an editor
+
+Editor windows can't connect directly through [copilot.github_environments]. When you select **Open in Editor** in the Agents window on a session with a folder, VS Code offers to also share the host computer through a dev tunnel and opens the remote folder in a desktop editor window.
+
+1. Connect to the host in the Agents window and open a session that has a folder.
+
+1. Select **Open in Editor** in the title bar.
+
+1. When prompted to share the host through a dev tunnel, select **Share and Open**.
+
+1. If the host doesn't have a Dev Tunnels sign-in for the same [product.prodname_github] account, select **Request Sign-In**. On the host computer, select **Sign In** in the notification (or run **Remote Tunnels: Turn on Remote Tunnel Access** from the Command Palette with that account), then select **Open in Editor** again on the client machine.
+
+The host stays listed once as a [copilot.github_environment] on the client, and **Remote Connections** on the host continues to show **[copilot.github_environments_caps]**. Because the folder opens in a standard [Remote - Tunnels](/docs/remote/tunnels.md) editor window, you can edit, run terminals, test, and debug against the remote files.
+
+Keep these requirements and limits in mind:
+
+* **Host window and sign-in:** An open VS Code window on the host computer must start the dev tunnel using that host's own Dev Tunnels sign-in. Credentials don't cross the [copilot.github_environment] relay.
+* **Folder only:** **Open in Editor** opens the remote folder without continuing the agent session in the editor window. Editor chat actions such as **Add to Chat** from test results or the debug view attach context to a separate chat in that editor window's Chat view, not the original session in the Agents window.
+* **CLI-shared hosts:** Computers shared with `code agent host --github-environment` don't support starting a dev tunnel from **Open in Editor** yet.
 
 ## Start a remote session
 
@@ -15367,7 +15454,7 @@ Use the browser-based Agents window to access remote sessions from a device with
 
 Prepare the host using **one** of these methods (the browser doesn't connect directly over SSH):
 
-* **[copilot.github_environments]** `feature(github-environments)`: [Enable remote access on the host](#make-a-host-available-for-remote-access) with **[copilot.github_environments_caps]**. If it's already registered, you don't need to start a dev tunnel.
+* **[copilot.github_environments]**: [Enable remote access on the host](#make-a-host-available-for-remote-access) with **[copilot.github_environments_caps]**. If it's already registered, you don't need to start a dev tunnel.
 * **Dev tunnel:** Enable **Dev Tunnels** through [Remote Connections](#make-a-host-available-for-remote-access), [start a tunnel from the command line](#set-up-a-dev-tunnel), or use one that's already running.
 
 Then, on the device you want to connect from:
@@ -15436,6 +15523,8 @@ The **Remote Connections** control in the Chat view enables access to the machin
 
 For an SSH, WSL, or tunnel remote shared as a [copilot.github_environment], you can [keep sharing when you disconnect](#share-a-remote-as-a-github-environment) to continue its sessions through that environment.
 
+If you shared a dev tunnel alongside a [copilot.github_environment] through [**Open in Editor**](#open-a-github-environment-folder-in-an-editor), disconnecting from that environment prompts you to choose **Keep Dev Tunnel** (disconnect the [copilot.github_environment] and continue its sessions through the dev tunnel) or **Stop Dev Tunnel** (stop the dev tunnel and keep the host shared as a [copilot.github_environment] only). On the host, selecting **Off** in **Remote Connections** stops both.
+
 * **Disconnect a client** to end that client's connection. This doesn't stop the host or its running tasks.
 
 * **Stop sharing the host** by opening **Remote Connections** on the host and selecting **Off**. This stops sharing without changing the preferred connection method.
@@ -15450,7 +15539,7 @@ In the installed Agents window, discovering a machine doesn't connect to it for 
 
 Use the Remote Environments editor in the installed Agents window to find and manage your remote machines in one place. This editor is optional; you don't need to open it to follow the connection steps above.
 
-You can also [create and manage standalone Dev Containers](/docs/agents/run/dev-containers.md#create-a-container-without-a-project-experimental) here, on this computer or a connected host. Unlike a connection to an existing machine, each standalone container provides a new workspace with its files in a container volume. See the [container engine requirements](/docs/agents/run/dev-containers.md#choose-a-container-engine-experimental) for Docker and WSL containers.
+You can also [create and manage standalone Dev Containers](/docs/agents/run/dev-containers.md#create-a-container-without-a-project-experimental) here, on this computer or a connected host. Unlike a connection to an existing machine, each standalone container provides a new workspace with its files in a container volume. See the [container engine requirements](/docs/agents/run/dev-containers.md#choose-a-container-engine-experimental) for Docker, WSL containers, and Apple container.
 
 The **This computer** section above **Other environments** manages how this computer is shared. Choose **[copilot.github_environments_caps]** (when available), **Dev Tunnels**, or **Off** to apply a sharing choice immediately, or select **Rename Sharing Name** to change the name other clients see. Local sessions continue to run on this computer whether sharing is on or off.
 
@@ -15458,7 +15547,7 @@ The **Other environments** table lists known SSH hosts, dev tunnels, and WSL dis
 
 Remote environment management requires ``sessions.chat.experimental.environmentPicker``, ``sessions.chat.experimental.environmentPickerManageRemotes``, and ``chat.remoteAgentHostsEnabled``. All three settings are on by default.
 
-![Screenshot showing the Remote Environments editor in the Agents window with the Sandbox Profile column.](../images/remote-agent-sessions/remote-environments-editor-2026120701.png)
+![Screenshot showing the Remote Environments editor in the Agents window with the Sandbox Profile column.](../images/remote-agent-sessions/remote-environments-editor-2026121301.png)
 
 #### Open remote environment management
 
@@ -15473,8 +15562,6 @@ You can also open the editor from the **Environment** picker:
     ![Screenshot showing the Environment picker and its Manage entry.](../images/remote-agent-sessions/environment-picker-manage.png)
 
 #### Share a remote as a [copilot.github_environment]
-
-`feature(github-environments)`
 
 Share an SSH host, WSL distribution, or dev tunnel to continue its agent sessions through [copilot.github_environments], including from another machine. Sharing requires [copilot.github_environments] to be enabled and available for your account, and a remote Agent Host that supports sharing.
 
@@ -15530,8 +15617,6 @@ Keep the remote computer awake and online with either choice. Selecting a choice
 
 #### Assign a sandbox profile to a remote
 
-`feature(sandbox-profiles)`
-
 Use the **Sandbox Profile** column in **Other environments** to assign a reusable sandbox configuration to a connected remote host for new Copilot sessions.
 
 * **Assign or reset:** Connect to the host, then choose a profile in its **Sandbox Profile** column, or choose **Default** to use your Settings editor sandbox values. Widen the editor if the column is hidden on narrow layouts. If the picker is disabled while connected, [update the remote server](#update-a-remote-server).
@@ -15576,6 +15661,14 @@ Run agents inside a container on a connected SSH, Tunnel, or WSL host to use its
 * For a fresh workspace without a project configuration, follow [Create a container without a project](/docs/agents/run/dev-containers.md#create-a-container-without-a-project-experimental).
 
 The main [Dev Container procedure](/docs/agents/run/dev-containers.md) covers setup, troubleshooting, and the different cleanup behavior of these two choices.
+
+### Use your own models and model routers on remote hosts (Experimental)
+
+For directly connected remote hosts (such as over SSH, dev tunnels, or WSL), you can make your local BYOK providers and model routers available in remote Copilot sessions:
+
+* **BYOK models:** Enable ``chat.agentHost.byokModels.enabled`` `feature(agent-host-byok-models)` and ``chat.agentHost.byokModels.directEndpoints.enabled`` to share your BYOK provider groups with local and remote agent hosts. Remote hosts call provider endpoints directly, keep keys in memory only, support Azure providers with your Microsoft account, and receive only models with public HTTPS endpoints (local endpoints such as Ollama on `localhost` stay local-only). See [Bring your own language model key](/docs/agent-customization/model-providers.md#bring-your-own-language-model-key).
+
+* **Model routers:** With ``chat.copilot.modelRouter.enabled`` `feature(model-routers)`, VS Code shares your local model routers with directly connected remote hosts (including Dev Containers). Routing runs on the remote host using models available there, and anyone connected to that host can read shared router configurations. Computers shared as [[copilot.github_environments]](#github-environments) don't receive local routers and instead offer routers stored on that machine. See [Use model routers on remote agent hosts](/docs/agent-customization/automatic-model-selection.md#use-model-routers-on-remote-agent-hosts).
 
 ### Preview a remote web app
 
@@ -15650,6 +15743,7 @@ For host connectivity or missing sessions, start with the [common checks](#troub
 | [copilot.github_environments] or the connection command is missing | Check feature availability, ``chat.agentHost.githubEnvironments.enabled``, ``chat.remoteAgentHostsEnabled``, and [organization policy](/docs/enterprise/manage-ai-settings.md#control-github-environments). |
 | The machine isn't listed | Confirm that sharing is on at the host and both clients use the same account. Refresh the environment picker. |
 | A discovered machine doesn't connect automatically | In the installed Agents window, connect explicitly the first time. Automatic reconnection requires ``chat.remoteAgentHostsAutoConnect`` and a previously connected online environment for the same profile and account. In the browser, prior connection history isn't required. After an explicit disconnect, connect manually again. |
+| **Open in Editor** can't open a folder on a [copilot.github_environment] | Confirm that the Agents window is connected to the host and that a VS Code window is open on the host. If the host needs a Dev Tunnels sign-in for the same [product.prodname_github] account, select **Request Sign-In** and complete sign-in on the host, or run **Remote Tunnels: Turn on Remote Tunnel Access** on the host, then retry. Computers shared with `code agent host --github-environment` aren't supported yet. |
 
 ## Related resources
 
@@ -15662,8 +15756,8 @@ For host connectivity or missing sessions, start with the [common checks](#troub
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/review-code-edits.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/review-code-edits
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/review-code-edits.md
-- **SHA256_FINGERPRINT**: `32544d51e453abcd2d021d67c5e5876ec912d70cc7a8144e9d377489d9c88283`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.577355+00:00
+- **SHA256_FINGERPRINT**: `0b3856d27f78f87ec02a867ba07edd6137bc735f8caf83ff5156cc8d877517c4`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:01.254830+00:00
 ---
 
 **MetaDescription**: Review and undo agent edits in Visual Studio Code with working sets, diffs, and checkpoints.
@@ -15853,7 +15947,7 @@ The agent reads your comments, makes the requested edits, and resolves each comm
 
 `feature(agents-window-pr-comments)`
 
-In the Agents window, publish review comments to a session's open [product.prodname_github] pull request when it uses the Copilot or Claude harness, or the [experimental Codex integration](/docs/agents/run/agent-harnesses.md#codex).
+In the Agents window, publish review comments to a session's open [product.prodname_github] pull request when it uses the Copilot, Claude, or [Codex](/docs/agents/run/agent-harnesses.md#codex) harness.
 
 1. Enable the ``chat.experimental.agentsWindowPRComments`` setting.
 
@@ -15891,6 +15985,12 @@ You can also enter `/rubber-duck <question>`, such as `/rubber-duck What edge ca
 > Rubber Duck requires a Claude or GPT model in the main session and an available complementary model. The additional model pass adds latency and model usage.
 
 Learn more about the [Rubber Duck agent](https://docs.github.com/en/copilot/concepts/agents/copilot-cli/rubber-duck).
+
+### Detect secrets with security review (Preview)
+
+When running an agentic security review with `/security-review` in [Copilot harness sessions](/docs/agents/run/agent-harnesses.md#copilot), enable ``chat.copilot.securityReview.secretDetection.enabled`` (off by default) to also scan for credentials without a recognizable token format, such as passwords, using [product.prodname_github]'s secret detection model.
+
+The setting applies to new and resumed sessions and requires preview features to be allowed by your organization. Secret detection consumes AI credits under the Secret Protection AI Credit SKU. Learn more about [secret scanning](https://docs.github.com/code-security/concepts/secret-security/secret-scanning).
 
 ## Undo changes at the right scope
 
@@ -15967,7 +16067,7 @@ For Local harness sessions, use ``chat.editing.autoAcceptDelay`` to automaticall
 
 ## Related resources
 
-* [Delegate two tasks without mixing their changes](/docs/agents/guides/delegate-two-tasks.md)
+* [Work on tasks in parallel with agents](/docs/agents/guides/parallel-agent-tasks.md)
 * [Agent sessions](/docs/agents/run/sessions/manage-sessions.md)
 * [Security considerations for using AI in VS Code](/docs/agents/run/security.md)
 
@@ -15976,8 +16076,8 @@ For Local harness sessions, use ``chat.editing.autoAcceptDelay`` to automaticall
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/security.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/security
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/security.md
-- **SHA256_FINGERPRINT**: `0e1fb9b1db73b414773d650a4021ce381ba69ab146870d48a025027f245fc77c`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.579019+00:00
+- **SHA256_FINGERPRINT**: `4001fe968521bd080960e2d7a8fa1c93fc9b90affe3537cf162cc23817f65b83`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:01.157919+00:00
 ---
 
 **MetaDescription**: Choose controls for AI agent access, protect sensitive information, and review changes in VS Code.
@@ -16060,7 +16160,7 @@ Remote execution changes where actions happen. It doesn't remove the need to rev
 
 ### Remote connections and [copilot.github_environments]
 
-[[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) `feature(github-environments)` let supported clients connect to sessions on a development machine. Those clients receive trusted-owner access to sessions, tools, and workspace resources, not just one conversation. Only connect from clients and devices you trust, and protect the account used to register the host.
+[[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) let supported clients connect to sessions on a development machine. Those clients receive trusted-owner access to sessions, tools, and workspace resources, not just one conversation. Only connect from clients and devices you trust, and protect the account used to register the host.
 
 Session actions are mirrored to [product.prodname_github] for catalog and history storage, and conversation content is not end-to-end encrypted. Review the sharing disclosure and your organization's data-handling requirements before registering a host.
 
@@ -16116,8 +16216,8 @@ Administrators should follow [Manage AI settings in enterprise environments](/do
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/sessions/manage-sessions.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/sessions/manage-sessions
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/sessions/manage-sessions.md
-- **SHA256_FINGERPRINT**: `497793049ec984b57fe38164b92b2e98630a80cdae0929214bb49042dc45919f`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.588534+00:00
+- **SHA256_FINGERPRINT**: `598ace3288ddee43dbb5405f29870dbb92052abab77a1128d3893914ed22fa74`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:01.198221+00:00
 ---
 
 **MetaDescription**: Find, continue, organize, and finish agent sessions in VS Code without losing track of ongoing work.
@@ -16165,11 +16265,21 @@ Check these items before creating a replacement session:
 
 To find earlier work by topic, file, or pull request instead of browsing the list, [query session history](/docs/agents/run/sessions/session-history.md#query-session-history-with-chronicle). Synced history doesn't by itself provide access to a running agent.
 
+### Resume active sessions after a restart
+
+When VS Code restarts (for example, to install an update), active local [Copilot harness](/docs/agents/run/agent-harnesses.md#copilot) sessions continue automatically once VS Code starts again. Sessions waiting for your input, such as a tool confirmation or a question, don't continue on their own, so VS Code still warns you about them before restarting.
+
+Configure this behavior with ``chat.agentHost.resumeSessionsAfterRestart``:
+
+* `afterRestart` (default): Continue active sessions after VS Code restarts itself, but not after you quit.
+* `afterShutdown`: Continue active sessions after any graceful shutdown, including quitting VS Code.
+* `off`: Don't continue active sessions automatically.
+
 ## Continue a session in another interface or app
 
 ### Continue between the Chat view and Agents window
 
-Supported Copilot and [product.prodname_anthropic_claude_short] sessions are available in both interfaces. [product.prodname_openai_codex_short] requires the [experimental Agent Host integration](/docs/agents/run/agent-harnesses.md#codex). Switching interfaces doesn't change the session's harness, workspace, or worktree.
+Supported Copilot, [product.prodname_anthropic_claude_short], and [[product.prodname_openai_codex_short] Agent Host](/docs/agents/run/agent-harnesses.md#codex) sessions are available in both interfaces. Switching interfaces doesn't change the session's harness, workspace, or worktree.
 
 For a supported Copilot session with a project:
 
@@ -16188,6 +16298,8 @@ From an SSH, WSL, or tunnel editor window, opening the Agents window selects the
 Supported tunnel connections can also reopen the same session in either window. From a Dev Container editor window, **Open in Agents Window** opens a supported chat from the running container when it uses the folder's default configuration. See [continue chats from Dev Container editor windows](/docs/agents/run/dev-containers.md#continue-chats-from-dev-container-editor-windows) for fallback cases and automatic discovery. For SSH and WSL windows, and when you select **Open in Editor** from a project Dev Container, switching windows opens the folder without continuing the session.
 
 For [standalone Dev Containers](/docs/agents/run/dev-containers.md#create-a-container-without-a-project-experimental), **Open in Editor** can open the workspace and continue a supported session. This requires the Dev Containers extension pre-release, version 0.478.0 or later. For a container on WSL, the action is available only when this computer's Docker engine can access the environment's volume, as with a shared Docker Desktop engine. A separate Docker engine running only inside WSL isn't supported by this action.
+
+For a session on a computer shared as a [[copilot.github_environment]](/docs/agents/run/remote-agent-sessions.md#open-a-github-environment-folder-in-an-editor), **Open in Editor** offers to also share the host through a dev tunnel and opens the remote folder in a desktop editor window without continuing the session. Editor actions such as **Add to Chat** work on the remote files in that editor window's Chat view, separate from the original session in the Agents window.
 
 To change the harness instead, see [Continue with a different harness](/docs/agents/run/agent-harnesses.md#continue-with-a-different-harness).
 
@@ -16251,7 +16363,7 @@ To return to the CLI, run the `copilot --resume` command that the CLI displays w
 
 | Where the session runs | How to continue |
 |---|---|
-| A remote host | Use [[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) `feature(github-environments)` or [SSH or dev tunnels](/docs/agents/run/remote-agent-sessions.md#choose-how-to-connect), then open the existing session. The host must remain running and reachable. |
+| A remote host | Use [[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) or [SSH or dev tunnels](/docs/agents/run/remote-agent-sessions.md#choose-how-to-connect), then open the existing session. The host must remain running and reachable. |
 | A managed cloud environment `feature(cloud-sessions)` | [Reconnect to the existing cloud session](/docs/agents/run/cloud-sandbox-sessions.md#continue-an-existing-cloud-session). Execution stays in the managed environment. |
 
 To move from local work to cloud execution, [start a separate cloud session](/docs/agents/run/cloud-sandbox-sessions.md#start-a-cloud-session).
@@ -16286,7 +16398,7 @@ Behavior depends on where the session runs:
 |---|---|---|
 | **Cloud session** `feature(cloud-sessions)` | Opens the cloud task in the browser-based Agents window (`vscode.dev/agents/cloud/<task-id>`, or `insiders.vscode.dev/agents/cloud/<task-id>` in Insiders). | Shows a QR code that opens the task in GitHub Mobile. |
 | **Local session (This Computer)** | Uses this computer's [copilot.github_environment], or its active dev tunnel if dev tunnel sharing is on instead. If this computer isn't shared yet, VS Code prompts to share it as a [copilot.github_environment]. | Prompts to share this computer as a [copilot.github_environment] if it isn't already shared as one, then shows a QR code for GitHub Mobile. |
-| **Remote session via [copilot.github_environment]** `feature(github-environments)` | Opens the host and session in the browser-based Agents window. | Shows a QR code that opens the session in GitHub Mobile. |
+| **Remote session via [copilot.github_environment]** | Opens the host and session in the browser-based Agents window. | Shows a QR code that opens the session in GitHub Mobile. |
 | **Remote session via dev tunnel** | Opens the tunnel host and session in the browser-based Agents window. | Not supported. GitHub Mobile connects through [copilot.github_environments], not dev tunnels. |
 
 For local or remote-machine sessions, keep the host computer awake, online, and running VS Code or its Agent Host while you continue on the web or mobile. If you recently shared your computer and **Continue on Mobile** reports that the session isn't on [product.prodname_github] yet, send another message in the session and try again.
@@ -16341,7 +16453,7 @@ Alternatively, use the controls in the Agents window:
 
 1. Enter a prompt and press ``Enter``. The nested session appears beneath its parent in the list.
 
-Each chat has its own title, history, and agent or model selection. For a hands-on workflow with isolated changes, follow [Delegate two tasks without mixing their changes](/docs/agents/guides/delegate-two-tasks.md).
+Each chat has its own title, history, and agent or model selection. For a hands-on workflow with isolated changes, follow [Work on tasks in parallel with agents](/docs/agents/guides/parallel-agent-tasks.md).
 
 #### Use different harnesses in a session
 
@@ -16501,7 +16613,7 @@ For the shared procedure in the regular editor window and Agents window, includi
 
 `feature(automatic-session-cleanup)`
 
-For Copilot, [product.prodname_anthropic_claude_short], and the [experimental [product.prodname_openai_codex_short] integration](/docs/agents/run/agent-harnesses.md#codex), configure two separate inactivity periods. Both default to `0` (off). Use positive whole numbers of days, with `15` recommended:
+For Copilot, [product.prodname_anthropic_claude_short], and [[product.prodname_openai_codex_short]](/docs/agents/run/agent-harnesses.md#codex) Agent Host sessions, configure two separate inactivity periods. Both default to `0` (off). Use positive whole numbers of days, with `15` recommended:
 
 * ``chat.agentSessions.autoMarkAsDoneMergedSessionsAfterDays``: Days before an eligible session is automatically marked done.
 * ``chat.agentSessions.autoDeleteMarkedAsDoneMergedSessionsAfterDays``: Grace period after automatic completion before permanent deletion.
@@ -16518,7 +16630,7 @@ To retain or share conversation content separately, [export a chat as JSON or co
 
 ## Move a chat to another folder or worktree
 
-In the Agents window, continue a task in another folder or a new worktree without losing its conversation history. This requires a single-chat Agent Host session with one local folder. Use the Copilot harness, or [[product.prodname_openai_codex_short] (Experimental)](/docs/agents/run/agent-harnesses.md#codex) in Interactive mode.
+In the Agents window, continue a task in another folder or a new worktree without losing its conversation history. This requires a single-chat Agent Host session with one local folder. Use the Copilot harness, or [[product.prodname_openai_codex_short]](/docs/agents/run/agent-harnesses.md#codex) in Interactive mode.
 
 Ask the agent to move the chat. There isn't a separate move button:
 
@@ -16540,7 +16652,7 @@ A folder move uses the destination's existing files, without moving or copying t
 
 * [Understand sessions and chats](/docs/agents/concepts/sessions.md)
 * [Use chat to send and steer requests](/docs/chat/chat-overview.md)
-* [Delegate two tasks without mixing their changes](/docs/agents/guides/delegate-two-tasks.md)
+* [Work on tasks in parallel with agents](/docs/agents/guides/parallel-agent-tasks.md)
 
 
 ---
@@ -16738,8 +16850,8 @@ To change working files rather than grouping, [move the chat to another folder o
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/sessions/session-history.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/sessions/session-history
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/sessions/session-history.md
-- **SHA256_FINGERPRINT**: `dfc63b45fdc16c0cec5d7935fb7d824f59839f4ddf07f237f2109b534b31fe6b`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.620152+00:00
+- **SHA256_FINGERPRINT**: `ab44dbc246d5920c92b63fb2a9adfcec9059667d96619d66208bd50bff99a86b`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:01.196226+00:00
 ---
 
 **MetaDescription**: Save, search, and share session history in Visual Studio Code with exports, sync, and privacy controls.
@@ -16750,7 +16862,7 @@ Keep a copy of an agent conversation, find earlier work, or share results with c
 
 VS Code maintains a searchable history of your Copilot harness sessions. Session sync `feature(session-sync)` can upload read-only local session history to your [product.prodname_github] account for cross-device access and sharing. With sync enabled, you can query work from VS Code, Copilot CLI, code review, and the GitHub Copilot app.
 
-Synced sessions are private unless you explicitly share them, and sync alone does not make a session continuable remotely. To resume a local task, see [Find and resume a session](/docs/agents/run/sessions/manage-sessions.md#find-and-resume-a-session). To continue a session from another device, use [[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) `feature(github-environments)`.
+Synced sessions are private unless you explicitly share them, and sync alone does not make a session continuable remotely. To resume a local task, see [Find and resume a session](/docs/agents/run/sessions/manage-sessions.md#find-and-resume-a-session). To continue a session from another device, use [[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments).
 
 <div class="docs-action" data-show-in-doc="false" data-show-in-sidebar="true" title="Try it">
 Launch a chat prompt that summarizes your recent coding sessions into a standup report.
@@ -16809,8 +16921,6 @@ Enabling ``chat.sessionSync.enabled`` uploads read-only history for eligible new
 * **Stopping export:** VS Code stops exporting updates for a session if you disable ``chat.sessionSync.enabled``, add its repository to ``chat.sessionSync.excludeRepositories``, or move the session to a different working directory.
 
 ### Session sync and [copilot.github_environments]
-
-`feature(github-environments)`
 
 Session sync (``chat.sessionSync.enabled``) uploads read-only history, whereas sharing your computer through **Remote Connections** > **[copilot.github_environments_caps]** enables live remote continuation. The two features work independently and share the same session identity so sessions are not duplicated:
 
@@ -16954,8 +17064,8 @@ Reindex after restoring session files from a backup, an unexpected crash, manual
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/subagents.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/subagents
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/subagents.md
-- **SHA256_FINGERPRINT**: `23856f76382553f3905b9d0a34a08bbe683b6d83ee736d2c177aa6cde875d921`
-- **LAST_VERIFIED_UTC**: 2026-11-19T20:14:43.411768+00:00
+- **SHA256_FINGERPRINT**: `8e4853f3929b8aba0009704010d1ea88ed78b9b7306846caf6876e41a9b49ba5`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:01.238380+00:00
 ---
 
 **MetaDescription**: Delegate tasks and create reusable subagents in VS Code, then inspect their work and review results.
@@ -17114,7 +17224,7 @@ Ask [product.prodname_anthropic_claude_short] to delegate a focused task, or let
 
 See [Claude subagents](https://code.claude.com/docs/en/sub-agents) for native configuration and behavior, and [the harness setup guide](/docs/agents/run/agent-harnesses.md#claude) for the integration in VS Code.
 
-Ask [product.prodname_openai_codex_short] to delegate independent tasks and collect their results. It uses provider-native subagents and configuration. See [Codex subagents](https://developers.openai.com/codex/multi-agent) and the [experimental direct integration](/docs/agents/run/agent-harnesses.md#codex) for availability and setup.
+Ask [product.prodname_openai_codex_short] to delegate independent tasks and collect their results. It uses provider-native subagents and configuration. See [Codex subagents](https://developers.openai.com/codex/multi-agent) and the [Codex harness setup guide](/docs/agents/run/agent-harnesses.md#codex) for availability and setup.
 
 Provider documentation also covers CLI workflows. Commands and configuration options can differ in VS Code. [product.prodname_anthropic_claude_short] and [product.prodname_openai_codex_short] are unavailable when [Copilot enterprise-managed settings apply](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability), unless your administrator permits them.
 
@@ -17169,8 +17279,8 @@ Keep recursive work bounded and include a stopping condition. This Local setting
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/worktrees.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/worktrees
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/worktrees.md
-- **SHA256_FINGERPRINT**: `7cea7305c7ec3514029ac85ec5c3a9f9f8ab7673791a3287c62f108f171c4a3d`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.644655+00:00
+- **SHA256_FINGERPRINT**: `6a540033ec4d81b44239310383cfade50e0ba33a0a35f07693a634604a25fb7b`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:01.249971+00:00
 ---
 
 **MetaDescription**: Isolate agent tasks in VS Code worktrees, integrate reviewed changes, and reclaim disk space safely.
@@ -17272,5 +17382,5 @@ You can also configure [automatic completion and deletion retention](/docs/agent
 
 ## Related resources
 
-* [Delegate two tasks without mixing their changes](/docs/agents/guides/delegate-two-tasks.md)
+* [Work on tasks in parallel with agents](/docs/agents/guides/parallel-agent-tasks.md)
 * [Manage agent sessions](/docs/agents/run/sessions/manage-sessions.md)

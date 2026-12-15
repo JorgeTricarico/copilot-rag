@@ -45,6 +45,13 @@ from typing import Annotated
 class State(TypedDict):
     # The operator.add reducer fn makes this append-only  # [!code highlight]
     some_key: Annotated[list, operator.add]  # [!code highlight]
+
+def node(state: State):
+    # operator.add concatenates lists, so each update is a list  # [!code highlight]
+    return {"some_key": ["some_string_value"]}  # [!code highlight]
+
+def other_node(state: State):
+    return {"some_key": ["some_string_value"]}  # [!code highlight]
 ```
 
 This will allow you to define logic that handles the same key returned from multiple nodes executed in parallel.

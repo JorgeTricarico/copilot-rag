@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 02_Context_Memory_And_Compaction
-- **Generado (UTC)**: 2026-12-10T02:40:38.319107+00:00
-- **Total Palabras**: 8,116 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-15T09:48:06.325397+00:00
+- **Total Palabras**: 8,315 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -171,8 +171,8 @@ An existing repository index can remain available when external ingest is disabl
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/chat/chat-overview.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/chat/chat-overview
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/chat/chat-overview.md
-- **SHA256_FINGERPRINT**: `e1aa8e3ddc3003bceb9bc9add8a4ffa87196e0dd9827b33349479ab96bd1a7c0`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.655982+00:00
+- **SHA256_FINGERPRINT**: `a38d6feece740c29400447276ef7deec06d42767a42dd6224c3f8f11702dfa5c`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:01.286582+00:00
 ---
 
 **MetaDescription**: Use chat in VS Code to ask about code, send requests, add context, and review AI-generated changes.
@@ -293,8 +293,6 @@ HTML previews support self-contained HTML and CSS, tables, inline SVG, and expan
 Right-click a preview or native visual and select **Show Source** to inspect its markup. For an HTML preview, select **Open Preview** for a larger view or **Save HTML** to export a sanitized, self-contained HTML file. When the corresponding rendering setting is off, visual response blocks appear as source code instead.
 
 ## Generate and edit images
-
-`feature(image-generation)`
 
 Generate illustrations, UI mockups, or other image assets directly in chat. In a [Copilot harness](/docs/agents/run/agent-harnesses.md) session, the agent uses a dedicated image-generation model, separate from the language model selected for the conversation.
 
@@ -426,8 +424,6 @@ Backgrounds are hidden in high contrast themes to preserve chat readability. The
 
 #### Generate a chat background
 
-`feature(image-generation)`
-
 Generate a background from a text description instead of finding an image yourself. [Configure image generation](#generate-and-edit-images) and keep ``chat.agentSessions.appearanceTools.enabled`` turned on.
 
 In a [Copilot harness](/docs/agents/run/agent-harnesses.md) session in the Agents window, ask the agent to generate an image and apply it as your chat background. For example:
@@ -476,15 +472,15 @@ To learn more about Copilot's security, privacy, compliance, and transparency, s
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/chat/copilot-chat-context.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/chat/copilot-chat-context
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/chat/copilot-chat-context.md
-- **SHA256_FINGERPRINT**: `e8b55721f46bc93383504a5e5f74f76afda843802763ec7c488991158551c688`
-- **LAST_VERIFIED_UTC**: 2026-12-10T02:40:33.436936+00:00
+- **SHA256_FINGERPRINT**: `b171e0abc214ad235877bf33e4878f3369bd12dcc85cbb6102d3a7b3cb0cec93`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:01.293557+00:00
 ---
 
-**MetaDescription**: Add files, folders, images, [product.prodname_github] items, browser content, and debug sessions as context to AI prompts in Visual Studio Code.
+**MetaDescription**: Add files, folders, images, browser content, debug sessions, and test results as context to AI prompts in VS Code.
 
 # Add context to chat
 
-Providing relevant context helps the AI give more accurate responses. Add files, folders, editor selections, images, [product.prodname_github] items, web URLs, browser content, and debug sessions directly to your prompt when you want the AI to consider specific details.
+Providing relevant context helps the AI give more accurate responses. Add files, folders, editor selections, images, [product.prodname_github] items, web URLs, browser content, debug sessions, and test results directly to your prompt when you want the AI to consider specific details.
 
 > [!NOTE]
 > Unless otherwise noted, the features on this page work in [Copilot harness sessions](/docs/agents/run/agent-harnesses.md#copilot) across both the [Chat view](/docs/agents/run/chat-view.md) and the [Agents window](/docs/agents/run/agents-window.md). For context pickers that apply only to the deprecated Local harness, see [Local harness context options (Deprecated)](#local-harness-context-options-deprecated).
@@ -622,6 +618,18 @@ In the [Chat view](/docs/agents/run/chat-view.md), attach an active debug sessio
 Attaching a debug session sends a point-in-time snapshot of the session state, call stack, breakpoints, watch expressions, loaded variables, and recent **Debug Console** output. It doesn't give the agent live debugger control. Review attached debug context for secrets or sensitive values before sending.
 
 When you're paused at the point of failure, [check a root-cause hypothesis with an agent](/docs/agents/guides/fix-a-bug-with-agents.md) using the snapshot before asking for a fix.
+
+## Add test results context
+
+In editor-window [Chat view](/docs/agents/run/chat-view.md) sessions (including Remote - SSH, WSL, Dev Containers, and Remote - Tunnels windows), attach structured test results or failures to help the agent investigate test failures and coverage gaps:
+
+* **From the chat input:** Select **Add Context** (`+`) > **Test Results** after running tests in VS Code, then pick an individual failing test, all failing tests from the latest run, or a recent test run summary (including pass, fail, skip, and coverage summaries).
+
+* **From Testing views and the editor:** Right-click a test or result in **Test Explorer**, **Test Results**, **Failure Peek**, or the **editor gutter** and select **Add to Chat**. This attaches the test result chip and file location and focuses the chat input without sending, so you can write your own diagnosis or fix prompt.
+
+Select an attached test result chip to navigate to the test file or **Test Results** view, or hover over it for a quick preview. Review attached test output for secrets or sensitive data before sending. Test result attachments aren't supported in standalone remote agent host sessions or cloud sessions.
+
+Learn how to diagnose failures and review test assertions in [Test existing code with AI](/docs/agents/guides/test-code-with-ai.md#3-investigate-failing-tests).
 
 ## Local harness context options (Deprecated)
 

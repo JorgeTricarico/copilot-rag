@@ -1,5 +1,19 @@
 # GitHub Copilot Official Changelog Feed
 
+## npm to end direct publishing with bypass-2FA tokens
+- **Date**: Mon, 14 Dec 2026 20:10:38 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-14-npm-ending-bypass-2fa-direct-publishing-feb-28-2027-whats-next-ga/
+
+npm is targeting February 28, 2027, to end direct publishing with granular access tokens (GATs) that bypass two-factor authentication (2FA). When the change takes effect, npm will automatically expir...
+The post npm to end direct publishing with bypass-2FA tokens appeared first on The GitHub Blog .
+
+## Package firewall now supports Python packages
+- **Date**: Mon, 14 Dec 2026 18:23:16 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-14-package-firewall-now-supports-pypi-packages/
+
+GitHub package firewall now checks Python packages pulled from PyPI against your enterprise's policy, extending the protection that previously covered only npm packages.
+The post Package firewall now supports Python packages appeared first on The GitHub Blog .
+
 ## Decision models in GitHub Copilot
 - **Date**: Sat, 12 Dec 2026 20:14:56 +0000
 - **URL**: https://blog.github.com/changelog/2026-12-12-decision-models-in-github-copilot-cli-and-sdk/
@@ -55,17 +69,3 @@ The post View and remove organization access to your npm packages appeared first
 
 GitHub Desktop 4.0 is here, with two big changes to how you commit: each account gets its own commit identity, and GitHub Copilot groups your changes into focused commits for you.
 The post GitHub Desktop 4.0: Copilot-assisted and per-account commits appeared first on The GitHub Blog .
-
-## Image generation in GitHub Copilot is generally available
-- **Date**: Thu, 10 Dec 2026 17:42:01 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-10-image-generation-in-copilot-ga/
-
-You can describe the image you need in chat and get a file you can use in your project now that this feature is generally available.
-The post Image generation in GitHub Copilot is generally available appeared first on The GitHub Blog .
-
-## Work with Word, Excel and PowerPoint files in the GitHub Copilot app
-- **Date**: Thu, 10 Dec 2026 06:51:01 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-09-create-and-edit-word-excel-and-powerpoint-files-in-the-github-copilot-app/
-
-Not all your work happens in code, and now you can work with Word, Excel, and PowerPoint files without leaving the GitHub Copilot app. Draft a product plan, build a release presentation, or analyze p...
-The post Work with Word, Excel and PowerPoint files in the GitHub Copilot app appeared first on The GitHub Blog .

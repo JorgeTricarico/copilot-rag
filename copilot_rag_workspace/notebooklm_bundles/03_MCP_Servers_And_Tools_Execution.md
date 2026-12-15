@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 03_MCP_Servers_And_Tools_Execution
-- **Generado (UTC)**: 2026-11-22T19:14:54.100859+00:00
-- **Total Palabras**: 8,159 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-15T09:48:06.325844+00:00
+- **Total Palabras**: 8,270 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -659,8 +659,8 @@ These settings control the editor's MCP client, which the deprecated Local harne
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/tools.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/tools
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/tools.md
-- **SHA256_FINGERPRINT**: `24c0f7bf30df0435f908500449369025b3dd102cf075b80adaa24fd03e5343a7`
-- **LAST_VERIFIED_UTC**: 2026-11-22T19:14:49.720362+00:00
+- **SHA256_FINGERPRINT**: `13a25b030077de0dc24db5e1b5a010b6fb06540386ae5fd5c636e6626c3d2a69`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:01.267677+00:00
 ---
 
 **MetaDescription**: Use agent tools in VS Code to inspect code, run commands, verify results, and manage available capabilities.
@@ -799,7 +799,7 @@ The agent can use the integrated browser in VS Code or drive an external browser
 
 ### Coordinate work across sessions
 
-In Copilot and [product.prodname_anthropic_claude_short] sessions, agents can create new sessions, inspect their status and recent context, and send follow-up messages. These tools are also available with the [experimental [product.prodname_openai_codex_short] integration](/docs/agents/run/agent-harnesses.md#codex).
+In Copilot, [product.prodname_anthropic_claude_short], and [[product.prodname_openai_codex_short]](/docs/agents/run/agent-harnesses.md#codex) Agent Host sessions, agents can create new sessions, inspect their status and recent context, and send follow-up messages.
 
 Tell the agent how the work relates to your current task and where it should run:
 
@@ -826,6 +826,14 @@ Sending a message can start work in another session. Review the target and reque
 The experimental ``chat.agentHost.agentOrchestrationLimits`` setting defaults to `on`. It limits session and chat creation, messaging within a sliding one-hour window, and recursive creation depth. Reaching a limit doesn't interrupt work already running.
 
 Setting it to `off` removes these limits without changing approval requirements or input validation. Changes apply without restarting the Agent Host.
+
+### Chain tool calls with programmatic tool calling (Experimental)
+
+By default, the agent returns to the language model after every tool call. To reduce round trips and context noise on multi-step tool workflows, turn on ``chat.copilot.programmaticToolCalling.enabled`` (off by default) in User settings.
+
+In new and resumed Copilot harness sessions, this setting offers the `run_program` tool so the agent can write and run a short JavaScript program locally in a restricted environment to chain dependent calls, loop over items, and filter large outputs before returning only the final result to the model. Every tool call made by the program still follows your normal [approvals and permissions](/docs/agents/run/approvals.md), hooks, and [sandbox settings](/docs/agents/run/agent-sandboxing.md).
+
+Learn more in [Programmatic tool calling for GitHub Copilot](https://docs.github.com/copilot/concepts/prompting-and-context/programmatic-tool-calling).
 
 ## Control desktop applications
 

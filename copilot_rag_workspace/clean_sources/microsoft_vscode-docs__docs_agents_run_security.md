@@ -78,7 +78,7 @@ Remote execution changes where actions happen. It doesn't remove the need to rev
 
 ### Remote connections and [copilot.github_environments]
 
-[[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) `feature(github-environments)` let supported clients connect to sessions on a development machine. Those clients receive trusted-owner access to sessions, tools, and workspace resources, not just one conversation. Only connect from clients and devices you trust, and protect the account used to register the host.
+[[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) let supported clients connect to sessions on a development machine. Those clients receive trusted-owner access to sessions, tools, and workspace resources, not just one conversation. Only connect from clients and devices you trust, and protect the account used to register the host.
 
 Session actions are mirrored to [product.prodname_github] for catalog and history storage, and conversation content is not end-to-end encrypted. Review the sharing disclosure and your organization's data-handling requirements before registering a host.
 

@@ -6,7 +6,7 @@ Keep a copy of an agent conversation, find earlier work, or share results with c
 
 VS Code maintains a searchable history of your Copilot harness sessions. Session sync `feature(session-sync)` can upload read-only local session history to your [product.prodname_github] account for cross-device access and sharing. With sync enabled, you can query work from VS Code, Copilot CLI, code review, and the GitHub Copilot app.
 
-Synced sessions are private unless you explicitly share them, and sync alone does not make a session continuable remotely. To resume a local task, see [Find and resume a session](/docs/agents/run/sessions/manage-sessions.md#find-and-resume-a-session). To continue a session from another device, use [[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) `feature(github-environments)`.
+Synced sessions are private unless you explicitly share them, and sync alone does not make a session continuable remotely. To resume a local task, see [Find and resume a session](/docs/agents/run/sessions/manage-sessions.md#find-and-resume-a-session). To continue a session from another device, use [[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments).
 
 <div class="docs-action" data-show-in-doc="false" data-show-in-sidebar="true" title="Try it">
 Launch a chat prompt that summarizes your recent coding sessions into a standup report.
@@ -65,8 +65,6 @@ Enabling ``chat.sessionSync.enabled`` uploads read-only history for eligible new
 * **Stopping export:** VS Code stops exporting updates for a session if you disable ``chat.sessionSync.enabled``, add its repository to ``chat.sessionSync.excludeRepositories``, or move the session to a different working directory.
 
 ### Session sync and [copilot.github_environments]
-
-`feature(github-environments)`
 
 Session sync (``chat.sessionSync.enabled``) uploads read-only history, whereas sharing your computer through **Remote Connections** > **[copilot.github_environments_caps]** enables live remote continuation. The two features work independently and share the same session identity so sessions are not duplicated:
 

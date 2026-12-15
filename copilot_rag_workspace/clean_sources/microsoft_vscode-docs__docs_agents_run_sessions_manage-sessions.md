@@ -43,11 +43,21 @@ Check these items before creating a replacement session:
 
 To find earlier work by topic, file, or pull request instead of browsing the list, [query session history](/docs/agents/run/sessions/session-history.md#query-session-history-with-chronicle). Synced history doesn't by itself provide access to a running agent.
 
+### Resume active sessions after a restart
+
+When VS Code restarts (for example, to install an update), active local [Copilot harness](/docs/agents/run/agent-harnesses.md#copilot) sessions continue automatically once VS Code starts again. Sessions waiting for your input, such as a tool confirmation or a question, don't continue on their own, so VS Code still warns you about them before restarting.
+
+Configure this behavior with ``chat.agentHost.resumeSessionsAfterRestart``:
+
+* `afterRestart` (default): Continue active sessions after VS Code restarts itself, but not after you quit.
+* `afterShutdown`: Continue active sessions after any graceful shutdown, including quitting VS Code.
+* `off`: Don't continue active sessions automatically.
+
 ## Continue a session in another interface or app
 
 ### Continue between the Chat view and Agents window
 
-Supported Copilot and [product.prodname_anthropic_claude_short] sessions are available in both interfaces. [product.prodname_openai_codex_short] requires the [experimental Agent Host integration](/docs/agents/run/agent-harnesses.md#codex). Switching interfaces doesn't change the session's harness, workspace, or worktree.
+Supported Copilot, [product.prodname_anthropic_claude_short], and [[product.prodname_openai_codex_short] Agent Host](/docs/agents/run/agent-harnesses.md#codex) sessions are available in both interfaces. Switching interfaces doesn't change the session's harness, workspace, or worktree.
 
 For a supported Copilot session with a project:
 
@@ -66,6 +76,8 @@ From an SSH, WSL, or tunnel editor window, opening the Agents window selects the
 Supported tunnel connections can also reopen the same session in either window. From a Dev Container editor window, **Open in Agents Window** opens a supported chat from the running container when it uses the folder's default configuration. See [continue chats from Dev Container editor windows](/docs/agents/run/dev-containers.md#continue-chats-from-dev-container-editor-windows) for fallback cases and automatic discovery. For SSH and WSL windows, and when you select **Open in Editor** from a project Dev Container, switching windows opens the folder without continuing the session.
 
 For [standalone Dev Containers](/docs/agents/run/dev-containers.md#create-a-container-without-a-project-experimental), **Open in Editor** can open the workspace and continue a supported session. This requires the Dev Containers extension pre-release, version 0.478.0 or later. For a container on WSL, the action is available only when this computer's Docker engine can access the environment's volume, as with a shared Docker Desktop engine. A separate Docker engine running only inside WSL isn't supported by this action.
+
+For a session on a computer shared as a [[copilot.github_environment]](/docs/agents/run/remote-agent-sessions.md#open-a-github-environment-folder-in-an-editor), **Open in Editor** offers to also share the host through a dev tunnel and opens the remote folder in a desktop editor window without continuing the session. Editor actions such as **Add to Chat** work on the remote files in that editor window's Chat view, separate from the original session in the Agents window.
 
 To change the harness instead, see [Continue with a different harness](/docs/agents/run/agent-harnesses.md#continue-with-a-different-harness).
 
@@ -129,7 +141,7 @@ To return to the CLI, run the `copilot --resume` command that the CLI displays w
 
 | Where the session runs | How to continue |
 |---|---|
-| A remote host | Use [[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) `feature(github-environments)` or [SSH or dev tunnels](/docs/agents/run/remote-agent-sessions.md#choose-how-to-connect), then open the existing session. The host must remain running and reachable. |
+| A remote host | Use [[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) or [SSH or dev tunnels](/docs/agents/run/remote-agent-sessions.md#choose-how-to-connect), then open the existing session. The host must remain running and reachable. |
 | A managed cloud environment `feature(cloud-sessions)` | [Reconnect to the existing cloud session](/docs/agents/run/cloud-sandbox-sessions.md#continue-an-existing-cloud-session). Execution stays in the managed environment. |
 
 To move from local work to cloud execution, [start a separate cloud session](/docs/agents/run/cloud-sandbox-sessions.md#start-a-cloud-session).
@@ -164,7 +176,7 @@ Behavior depends on where the session runs:
 |---|---|---|
 | **Cloud session** `feature(cloud-sessions)` | Opens the cloud task in the browser-based Agents window (`vscode.dev/agents/cloud/<task-id>`, or `insiders.vscode.dev/agents/cloud/<task-id>` in Insiders). | Shows a QR code that opens the task in GitHub Mobile. |
 | **Local session (This Computer)** | Uses this computer's [copilot.github_environment], or its active dev tunnel if dev tunnel sharing is on instead. If this computer isn't shared yet, VS Code prompts to share it as a [copilot.github_environment]. | Prompts to share this computer as a [copilot.github_environment] if it isn't already shared as one, then shows a QR code for GitHub Mobile. |
-| **Remote session via [copilot.github_environment]** `feature(github-environments)` | Opens the host and session in the browser-based Agents window. | Shows a QR code that opens the session in GitHub Mobile. |
+| **Remote session via [copilot.github_environment]** | Opens the host and session in the browser-based Agents window. | Shows a QR code that opens the session in GitHub Mobile. |
 | **Remote session via dev tunnel** | Opens the tunnel host and session in the browser-based Agents window. | Not supported. GitHub Mobile connects through [copilot.github_environments], not dev tunnels. |
 
 For local or remote-machine sessions, keep the host computer awake, online, and running VS Code or its Agent Host while you continue on the web or mobile. If you recently shared your computer and **Continue on Mobile** reports that the session isn't on [product.prodname_github] yet, send another message in the session and try again.
@@ -219,7 +231,7 @@ Alternatively, use the controls in the Agents window:
 
 1. Enter a prompt and press ``Enter``. The nested session appears beneath its parent in the list.
 
-Each chat has its own title, history, and agent or model selection. For a hands-on workflow with isolated changes, follow [Delegate two tasks without mixing their changes](/docs/agents/guides/delegate-two-tasks.md).
+Each chat has its own title, history, and agent or model selection. For a hands-on workflow with isolated changes, follow [Work on tasks in parallel with agents](/docs/agents/guides/parallel-agent-tasks.md).
 
 #### Use different harnesses in a session
 
@@ -379,7 +391,7 @@ For the shared procedure in the regular editor window and Agents window, includi
 
 `feature(automatic-session-cleanup)`
 
-For Copilot, [product.prodname_anthropic_claude_short], and the [experimental [product.prodname_openai_codex_short] integration](/docs/agents/run/agent-harnesses.md#codex), configure two separate inactivity periods. Both default to `0` (off). Use positive whole numbers of days, with `15` recommended:
+For Copilot, [product.prodname_anthropic_claude_short], and [[product.prodname_openai_codex_short]](/docs/agents/run/agent-harnesses.md#codex) Agent Host sessions, configure two separate inactivity periods. Both default to `0` (off). Use positive whole numbers of days, with `15` recommended:
 
 * ``chat.agentSessions.autoMarkAsDoneMergedSessionsAfterDays``: Days before an eligible session is automatically marked done.
 * ``chat.agentSessions.autoDeleteMarkedAsDoneMergedSessionsAfterDays``: Grace period after automatic completion before permanent deletion.
@@ -396,7 +408,7 @@ To retain or share conversation content separately, [export a chat as JSON or co
 
 ## Move a chat to another folder or worktree
 
-In the Agents window, continue a task in another folder or a new worktree without losing its conversation history. This requires a single-chat Agent Host session with one local folder. Use the Copilot harness, or [[product.prodname_openai_codex_short] (Experimental)](/docs/agents/run/agent-harnesses.md#codex) in Interactive mode.
+In the Agents window, continue a task in another folder or a new worktree without losing its conversation history. This requires a single-chat Agent Host session with one local folder. Use the Copilot harness, or [[product.prodname_openai_codex_short]](/docs/agents/run/agent-harnesses.md#codex) in Interactive mode.
 
 Ask the agent to move the chat. There isn't a separate move button:
 
@@ -418,4 +430,4 @@ A folder move uses the destination's existing files, without moving or copying t
 
 * [Understand sessions and chats](/docs/agents/concepts/sessions.md)
 * [Use chat to send and steer requests](/docs/chat/chat-overview.md)
-* [Delegate two tasks without mixing their changes](/docs/agents/guides/delegate-two-tasks.md)
+* [Work on tasks in parallel with agents](/docs/agents/guides/parallel-agent-tasks.md)

@@ -41,7 +41,7 @@ The Agent Host runs next to the workspace: on your machine, inside a Dev Contain
 
 The Agents window can connect to an Agent Host on the same machine or on a connected SSH, Tunnel, or WSL host. SSH and dev tunnels provide VS Code-specific access to a remote host. A dev tunnel also supports the [browser-based Agents window](/docs/agents/run/remote-agent-sessions.md#use-the-agents-window-in-the-browser), where the browser is a client, not the host that runs the session.
 
-[[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) `feature(github-environments)` extend continuity across supported Copilot clients. Register an existing machine with your [product.prodname_github] account to access its agent sessions from VS Code, the GitHub Copilot app, Copilot CLI, GitHub.com, or GitHub Mobile. Supported sessions and actions differ by client. Registration doesn't move the workspace or provision compute, and the host must remain running.
+[[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) extend continuity across supported Copilot clients. Register an existing machine with your [product.prodname_github] account to access its agent sessions from VS Code, the GitHub Copilot app, Copilot CLI, GitHub.com, or GitHub Mobile. Supported sessions and actions differ by client. Registration doesn't move the workspace or provision compute, and the host must remain running.
 
 The following diagram illustrates local, container, and dev tunnel deployments.
 
@@ -80,6 +80,8 @@ For protocol definitions and implementation details, see the [Agent Host Protoco
 ## Run a standalone host
 
 To run your own standalone Agent Host, use `code agent host`. By default, the command starts a server on localhost and protects it with a connection token. Use the `--tunnel` option to expose it through a dev tunnel.
+
+By default, a standalone Agent Host server shuts down about five minutes after the last client disconnects. To keep it running without connected clients while scheduled automations remain, enable ``chat.automations.runInBackground`` (Experimental). See [Keep an Agent Host server running](/docs/agents/run/automations.md#keep-an-agent-host-server-running-experimental).
 
 ## Local and existing extension-host sessions
 

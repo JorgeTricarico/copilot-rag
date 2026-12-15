@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 04_Customization_Skills_Hooks_And_Plugins_part5
-- **Generado (UTC)**: 2026-12-14T03:31:39.568854+00:00
-- **Total Palabras**: 449,343 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-15T09:48:06.460117+00:00
+- **Total Palabras**: 447,111 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -9416,8 +9416,8 @@ A single, clear, actionable ask.
 # DOCUMENT_SOURCE: github_awesome-copilot::skills/pester-migration/SKILL.md
 - **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pester-migration/SKILL.md
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pester-migration/SKILL.md
-- **SHA256_FINGERPRINT**: `7cadb42e549284f8569462595e6891d8d7d3fa3f0d41fb6880ef585780c6c5f3`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.303852+00:00
+- **SHA256_FINGERPRINT**: `aae471bf3b21861077e74669696c9e90185464592bf9b20ac019fedd820171af`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:02.881436+00:00
 ---
 
 **description**: Pester migration skill for upgrading PowerShell Pester test suites across major versions — v3→v4, v4→v5, and v5→v6. Covers the Discovery/Run two-phase model, moving setup into BeforeAll, $PSScriptRoot vs $MyInvocation, mock changes (Assert-MockCalled → Should -Invoke, removed fall-through), Invoke-Pester parameters → PesterConfiguration, data-driven -ForEach/-TestCases, and the v6 breaking changes. Use when the user asks to upgrade, migrate, or modernize Pester tests, fix *.Tests.ps1 files that broke after bumping the Pester version, or convert legacy Should / Invoke-Pester syntax.
@@ -9442,6 +9442,7 @@ Detailed, symptom-driven guides live in `references/` — load the one(s) for th
 | [v3-to-v4.md](references/v3-to-v4.md) | `Should Be` → `Should -Be`, `Contain` → `FileContentMatch`, `Assert-VerifiableMocks` → `Assert-VerifiableMock`, array-assertion edge cases. |
 | [v4-to-v5.md](references/v4-to-v5.md) | The big one. Discovery/Run phases, `BeforeAll` setup, `$PSScriptRoot`, `BeforeDiscovery`, `-ForEach`, mock scoping, `Should -Throw` wildcards, `Invoke-Pester` → `New-PesterConfiguration`. |
 | [v5-to-v6.md](references/v5-to-v6.md) | PowerShell 5.1/7.4+ only, per-file discovery+run, empty `-ForEach` throws, duplicate setup blocks throw, name `<...>` templates evaluate, `Assert-MockCalled` removed, mocks no longer fall through, code-coverage tracer, legacy `Invoke-Pester` params removed. |
+| [verifying-a-migration.md](references/verifying-a-migration.md) | Any jump, read it before you start. How to baseline so a silent loss of tests cannot hide, comparing runs by test name, converting the CI gate, and what the Discovery pass runs for real. Measured on eleven repositories. |
 
 Canonical source: the official migration guides at https://pester.dev/docs/migrations/ — this skill
 mirrors them. When in doubt, prefer the website.
@@ -9462,7 +9463,7 @@ Tell the source version from the **test code** with these heuristics:
 
 | You see in `*.Tests.ps1` / build scripts | Suite was written for |
 |---|---|
-| `Should Be` / `Should Contain` (no dash) | v3 or earlier → start at [v3-to-v4](references/v3-to-v4.md) |
+| `Should Be` / `Should Contain` (no dash) | v3 **or v4** — Pester 4 still accepted the dashless form, so a v4 suite is often full of it. v5 removes it. Convert with the map in [v3-to-v4](references/v3-to-v4.md) as part of the v4→v5 pass. |
 | `$MyInvocation.MyCommand.Path` + dot-source at the **top** of the file; arbitrary code directly under `Describe` | v4 → [v4-to-v5](references/v4-to-v5.md) |
 | `Assert-MockCalled`, `Assert-VerifiableMock`, `Set-ItResult -Pending` | v4 / early-v5 (these are **removed in v6**) |
 | `Invoke-Pester -Script ... -OutputFile ... -CodeCoverage ...` (legacy params) | v4 invocation → map to config |
@@ -9483,13 +9484,20 @@ Install-Module Pester -Force
 > install side-by-side. Not needed on PowerShell 7+. See
 > https://pester.dev/docs/introduction/installation.
 
+> Do not read the dashless form as proof that a suite is older than v4. In one measured v4 suite the
+> dashless `Should` accounted for 145 of the 162 test failures on v6, with the symptom
+> `Cannot retrieve the dynamic parameters for the cmdlet. Legacy Should syntax (without dashes) is not supported`.
+
 ## Migration workflow
 
 Run this loop for each major jump. **Do not jump two majors at once** — go v4→v5, then v5→v6.
 
-1. **Baseline.** Run the suite on the **current** version first and record pass/fail. You need a
-   known-good (or known) starting point so you can tell migration regressions apart from
-   pre-existing failures.
+1. **Baseline.** Run the suite on the **current** version first and record **one row per test:
+   its full name and its result**. A pass/fail count is not a baseline, because a suite can lose
+   most of its tests to the Discovery/Run split and stay green: one measured repository went from
+   413 tests to 138 and reported success both times. Capture the baseline from a second, pristine
+   checkout so a later run cannot overwrite it. See
+   [verifying-a-migration.md](references/verifying-a-migration.md).
    ```powershell
    # Bare Invoke-Pester works on every major; exact parameters differ
    # (v3/v4: -Script/-OutputFile; v5+/v6: -Path/-Output).
@@ -9503,8 +9511,11 @@ Run this loop for each major jump. **Do not jump two majors at once** — go v4�
 5. **Run and fix.** Re-run with `-Output Detailed`; use `-Output Diagnostic` (v4→v5) or read the
    explicit v6 error messages to locate problems. Match each failure to the **symptom → fix**
    tables in the reference.
-6. **Green, diff, commit.** Re-run until the result matches the baseline (or better). Review the
-   diff, then commit. Migrating in small commits makes regressions trivial to bisect.
+6. **Compare by name, diff, commit.** Re-run and compare the new run against the baseline **test
+   by test**, reporting three numbers: tests only in the old run, tests only in the new run, and
+   tests present in both whose result changed. Matching totals prove nothing. Explain every
+   non-zero number before you accept the migration, then review the diff and commit. Migrating in
+   small commits makes regressions trivial to bisect.
 
 ## What actually changes (scope per jump)
 
@@ -9565,7 +9576,20 @@ Full breaking-change list with symptoms and fixes: [references/v5-to-v6.md](refe
 - **Mind file encoding** when scripting replacements over `*.Tests.ps1` — preserve the original
   encoding (UTF-8 vs ASCII) so you don't mangle non-ASCII test names.
 - **Work on a branch, commit per file/concern.** Small commits keep `git bisect` useful if a
-  migrated test goes red later.
+  migrated test goes red later. Use a git worktree and commit before each run of a suite that can
+  write or delete anything: a worktree makes an accident one `git checkout --`, but it does not
+  protect uncommitted work.
+- **Convert the build's failure check, not only the `Invoke-Pester` call.**
+  `if ($result.FailedCount -gt 0) { throw }` stays at `0` when a test file fails to parse and when an
+  `AfterAll` throws, so a broken suite turns the build green, and the NUnit file agrees with it.
+  Gate on `$result.Result` instead, and use `throw`, not the non-terminating `Write-Error`. This
+  check was wrong in seven of eleven measured repositories, including one maintained by a Pester
+  maintainer. See [verifying-a-migration.md](references/verifying-a-migration.md).
+- **Find out what the suite does with its mocks removed, before you run it.** The Discovery pass
+  executes whatever sits in a `Describe`/`Context` body, and `Mock` has not applied yet, so the real
+  command runs. Changing where a mock lives can also stop it intercepting without any error saying
+  so. In one measured suite that cost the folder the tests lived in. See
+  [verifying-a-migration.md](references/verifying-a-migration.md).
 
 
 ---
@@ -9674,8 +9698,8 @@ https://github.com/pester/Pester/issues/810 and https://github.com/pester/Pester
 # DOCUMENT_SOURCE: github_awesome-copilot::skills/pester-migration/references/v4-to-v5.md
 - **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pester-migration/references/v4-to-v5.md
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pester-migration/references/v4-to-v5.md
-- **SHA256_FINGERPRINT**: `a0e26b4bda7fd3d64ca2c857df36bdac727400cc5bbc9f864947432e52f3e3ed`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.386261+00:00
+- **SHA256_FINGERPRINT**: `f2979ea9df6bbb79ad3323beaa4252975ed31a0f4a33af5e5f35ad92c9999844`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:02.891470+00:00
 ---
 
 # Migrating Pester v4 → v5
@@ -9751,6 +9775,20 @@ casing exact.
 > affects the test-file header pattern. See
 > https://pester.dev/docs/usage/importing-tested-functions#migrating-from-pester-v4.
 
+A `using module` or `using namespace` statement cannot come along. `using` has to be the first
+statement in the file, so leave it where it is and wrap only the rest:
+
+```powershell
+using module .\..\..\Classes\MyTypes.psm1   # stays first
+
+BeforeAll {
+    Import-Module "$PSScriptRoot/../../MyModule.psm1" -Force
+}
+```
+
+Moved inside `BeforeAll`, the file does not parse: `A 'using' statement must appear before any other
+statements in a script`, reported as a container that did not run.
+
 There is a community migration script that does the BeforeAll wrap for you (review its output):
 https://gist.github.com/nohwnd/d488bd14ab4572f92ae77e208f476ada
 
@@ -9793,6 +9831,45 @@ template per-item titles. Reference: https://pester.dev/docs/usage/data-driven-t
 
 ---
 
+## Fix 2b — A function that generates tests has two rules
+
+A helper that calls `Describe`, `Context` or `It` in its body is a common way to build similar tests,
+and it still works in v5. It has to obey two rules, and breaking either one is silent.
+
+1. **The function has to be called during Discovery**: from a `Describe`/`Context` body, from
+   `BeforeDiscovery`, or at file top level. Called from `BeforeAll` it registers nothing, and the
+   file reports zero tests with no error.
+2. **The body of a generated `It` cannot read the function's parameters or locals.** The body runs
+   later, in the Pester block's scope, where those names do not exist. The values have to travel as
+   `-ForEach`/`-TestCases` data.
+
+```powershell
+# BROKEN: $Expected is a parameter of the function, and $null by the time the It body runs
+function Test-Thing ($Name, $Expected) {
+    It "returns $Expected for $Name" {
+        Get-Thing $Name | Should -Be $Expected
+    }
+}
+
+# FIXED: the values travel as data
+function Test-Thing ($Name, $Expected) {
+    It "returns $Expected for $Name" -ForEach @(@{ Name = $Name; Expected = $Expected }) {
+        Get-Thing $Name | Should -Be $Expected
+    }
+}
+```
+
+Rule 2 is the dangerous one, because an assertion against `$null` often passes: `Should -Throw
+-ErrorId $null` matches any error, and `Should -Be $null` passes for an empty result. An audit of one
+suite found 11 tests that passed while asserting nothing. In another repository three such helpers
+produced 842 failures.
+
+To audit a suite for rule 1, find every call site of a test-generating function and check that none
+of them is inside a `BeforeAll`. To audit rule 2, read each generated `It` body for names that come
+from the function's own parameters rather than from `-ForEach` data or a `BeforeAll` in the block.
+
+---
+
 ## Fix 3 — `-Skip` and `-TestCases` are evaluated during Discovery
 
 Because filters and data are resolved during Discovery, conditions computed in `BeforeAll` are not
@@ -9822,10 +9899,35 @@ Keep Discovery-time code cheap — it runs every time the file is discovered, wh
 
 ## Fix 4 — Variables don't leak from Discovery into the test
 
+> The Discovery pass does not only fail to pass values along, it **runs** what you wrote. A
+> `Describe`-level `Mock` has not applied while a `Context` body executes, so a call there hits the
+> real command. See
+> [verifying-a-migration.md](verifying-a-migration.md#the-discovery-pass-runs-your-code-so-an-unmocked-command-runs-for-real).
+
 Variables defined during Discovery are **not** visible in `BeforeAll/-Each`, `AfterAll/-Each`, or
 `It`. If you compute something while generating tests and need it at run time, attach it to the
 test via `-ForEach`/`-TestCases`. (`TestDrive` is Run-only and likewise can't be used in
 `-ForEach`.)
+
+Two more scoping surprises in the same family:
+
+- **A variable set in one `Context` body is not visible in a sibling `Context`.** In v4 both bodies
+  ran in the same scope, so the second one inherited whatever the first had assigned. In v5 each
+  block has its own scope.
+- **A statement between two blocks is teardown for the block above it, not setup for the one
+  below.** At file top level it runs during Discovery, before any test:
+
+  ```powershell
+  Describe 'config' { It 'sets the config' { Set-Config -Uri $uri } }
+
+  Set-Config -Uri $null   # looks like a reset before the next Describe; runs before every test
+
+  Describe 'uses the config' { It 'reads it' { } }
+  ```
+
+  Move it into an `AfterAll` on the block whose tests dirty the state. Writing it as a `BeforeAll`
+  on the following block looks equivalent and is not: anything after that block still sees the dirty
+  state.
 
 ---
 
@@ -9848,6 +9950,19 @@ substring that used to match now needs wildcards.
 - **Scope follows placement.** In v5, mocks (and their call counts) are scoped to where you put
   them — the current block/test — not the entire `Describe`/`Context`. Define the `Mock` in the
   same `BeforeAll`/`It` scope where it applies, and assert counts in that scope.
+- **`Should -Invoke` counts calls in the current `It` by default.** This is the other half of moving
+  the call under test into a `BeforeAll`: the call now happens in the block's setup, and the
+  assertion inside the `It` sees none of it.
+
+  ```
+  Expected Invoke-BitbucketAPI in module X to be called at least 1 time, but was called 0 times
+  Performed invocations:
+    <none>
+  ```
+
+  Add `-Scope Context` or `-Scope Describe`, naming the block whose `BeforeAll` made the call. In one
+  migrated suite this applied to all 167 converted assertions, and without it every one of them
+  failed while the suite was otherwise correct.
 - **`Assert-VerifiableMocks` was removed.** Use `Should -InvokeVerifiable`. (`Assert-MockCalled`
   and `Assert-VerifiableMock` still exist but are *deprecated* in v5 and **removed in v6** — prefer
   `Should -Invoke` / `Should -InvokeVerifiable` now to save a second migration. See
@@ -9864,6 +9979,31 @@ substring that used to match now needs wildcards.
 Mock Get-Internal -ModuleName MyModule { 'mocked' }
 Should -Invoke Get-Internal -ModuleName MyModule -Times 1 -Exactly
 ```
+
+- **A mocked call still has to bind to the real command's parameters, in a scope the test file's own
+  types do not reach.** Pester generates a function that carries the real command's parameter
+  metadata, and that function cannot see a PowerShell `enum` or `class` declared at test-file level.
+  On v4 it worked, because the test body ran in the same scope as the declaration.
+
+  ```
+  type in body : yes, Model     <- the file level enum IS visible in the test body
+  mock         : created        <- the mock IS created
+  invocation   : failed: Unable to find type [LcsAssetFileType].
+  ```
+
+  Declare a real .NET type instead, which resolves in every scope:
+
+  ```powershell
+  BeforeAll {
+      if (-not ([System.Management.Automation.PSTypeName]'LcsAssetFileType').Type) {
+          Add-Type -TypeDefinition 'public enum LcsAssetFileType { Model = 1, Package = 10 }'
+      }
+  }
+  ```
+
+  Two fixes that look right and are not: adding `-ModuleName <the module>` to the `Mock`, and moving
+  the call into `InModuleScope`. Both make the call bind, and both do it by running the **real**
+  command. In one measured suite that deleted the folder the tests lived in.
 
 ---
 
@@ -9890,7 +10030,7 @@ mostly still run (with a warning), but you should move to either the **Simple** 
 
 | v4 parameter | Configuration property |
 |---|---|
-| `-Script` | `Run.Path` (paths only — no hashtables) |
+| `-Script` | `Run.Path` for paths; the hashtable form becomes a container, see below |
 | `-EnableExit` | `Run.Exit` |
 | `-TestName` | replaced by `-FullNameFilter` / `Filter.FullName` |
 | `-CodeCoverage` | `CodeCoverage.Path` (+ `CodeCoverage.Enabled = $true`) |
@@ -9904,6 +10044,33 @@ mostly still run (with a warning), but you should move to either the **Simple** 
 
 `-Show` value → `Output.Verbosity`: `All`/`Default`/`Detailed` → `Detailed`; `Fails`/`Normal` →
 `Normal`; `Diagnostic` → `Diagnostic`; `Minimal` → `Minimal`; `None` → `None`.
+
+**`-Script` with `Parameters` becomes a container.** A v4 runner that passes arguments into a test
+file uses the hashtable form, which has no entry in the table above because the replacement is not a
+configuration property:
+
+```powershell
+# BEFORE (v4)
+$pesterParm = @{ Path = $file.FullName; Parameters = @{ CommandPath = "$PSScriptRoot\..\functions" } }
+Invoke-Pester -Script $pesterParm -PassThru
+
+# AFTER (v5+)
+$configuration = New-PesterConfiguration
+$configuration.Run.Container = New-PesterContainer -Path $file.FullName -Data @{
+    CommandPath = "$PSScriptRoot\..\functions"
+}
+$configuration.Run.PassThru = $true
+Invoke-Pester -Configuration $configuration
+```
+
+The test file receives the values through its own `param` block exactly as before.
+
+A hand-written runner usually needs two more changes that are not parameters at all: a per-file
+report that reads `$result.TestResult` with `.Describe`/`.Context`/`.FailureMessage` has to read
+`$result.Tests`, walk the block parents for the names, and take the message from
+`.ErrorRecord[0].Exception.Message`; and a `ValidateSet` on its own `-Show`-style parameter still
+lists the v4 values (`Passed`, `Pending`, `Describe`, `Summary`, `All`, ...) where v5+ has only `None`,
+`Normal`, `Detailed` and `Diagnostic`.
 
 ```powershell
 # BEFORE (v4 legacy)
@@ -9923,6 +10090,39 @@ Invoke-Pester -Configuration $config
 ```
 
 `-Output Diagnostic` is your best friend while migrating — it shows Discovery/Skip/Mock decisions.
+
+---
+
+## Fix 8 — A `$PSScriptRoot` parameter default in a `[CmdletBinding()]` test file
+
+On **Windows PowerShell**, a test file declared with `[CmdletBinding()]` has its parameter defaults
+evaluated in the scope that dot-sources it. Pester 4 **called** the test file; Pester 5 and 6
+**dot-source** it from inside their own module, so a default built from `$PSScriptRoot` resolves
+against the Pester module folder.
+
+- **Symptom:** a path that points into the Pester module folder.
+  ```
+  The term 'C:\Users\runneradmin\Documents\WindowsPowerShell\Modules\Pester\6.3.0\Help.Exceptions.ps1'
+  is not recognized as the name of a cmdlet, function, script file, or operable program.
+  ```
+- **Where it applies:** Windows PowerShell only, files with `[CmdletBinding()]` only, and only for a
+  parameter the runner does not pass. A plain `param()` file is correct, and PowerShell 7 is correct
+  in both cases, so a migration measured only on PowerShell 7 will not see it. Measured as correct on
+  4.10.1 and wrong on 5.9.1, 6.3.0 and `main`, so it arrives with the v5 runtime and is not a v6
+  regression. Reported as
+  [pester/Pester#3130](https://github.com/pester/Pester/issues/3130).
+- **Fix:** fill the value in at the top level of the file, where `$PSScriptRoot` is the file's own
+  folder on both editions.
+  ```powershell
+  [CmdletBinding()]
+  Param (
+      [string] $ExceptionsFile
+  )
+  if (-not $ExceptionsFile) { $ExceptionsFile = "$PSScriptRoot\Help.Exceptions.ps1" }
+  ```
+
+`$PSScriptRoot` at the top of the file, inside `BeforeDiscovery` and inside `BeforeAll` is correct in
+every version. Only the parameter defaults move.
 
 ---
 
@@ -9948,7 +10148,8 @@ code in one switch. Each test's `-TestCases`/`-ForEach` item is available on the
 
 ## v4 → v5 checklist
 
-- [ ] Suite runs green on v4 first (baseline).
+- [ ] Baseline captured on v4 as one row per test name and result, from a pristine checkout, not
+      as a pass/fail count ([verifying-a-migration.md](verifying-a-migration.md)).
 - [ ] File import moved into `BeforeAll`; `$MyInvocation.MyCommand.Path` replaced with
       `$PSScriptRoot`/`$PSCommandPath`.
 - [ ] No loose code in `Describe`/`Context` bodies or at file top-level; test-generating code moved
@@ -9958,7 +10159,13 @@ code in one switch. Each test's `-TestCases`/`-ForEach` item is available on the
 - [ ] `Should -Throw` messages use `-like` wildcards (`*...*`).
 - [ ] Mocks defined in the right scope; `Assert-VerifiableMocks` → `Should -InvokeVerifiable`;
       `InModuleScope` removed from around `Describe`/`It` in favor of `-ModuleName`.
-- [ ] `Invoke-Pester` call converted to Simple params or `New-PesterConfiguration`.
+- [ ] `Invoke-Pester` call converted to Simple params or `New-PesterConfiguration`; a `-Script`
+      hashtable with `Parameters` converted to `New-PesterContainer -Data`.
+- [ ] Test files with `[CmdletBinding()]` do not build a parameter default from `$PSScriptRoot`.
+- [ ] New run compared against the baseline test by test: tests only in the old run, tests only in
+      the new run, and changed results, with every non-zero number explained.
+- [ ] The build's failure check reads `Result`, not `FailedCount` alone, which stays at 0 when a test
+      file does not parse and when an `AfterAll` throws.
 - [ ] Suite green on v5 with `-Output Detailed`; diff reviewed; committed.
 
 
@@ -9966,8 +10173,8 @@ code in one switch. Each test's `-TestCases`/`-ForEach` item is available on the
 # DOCUMENT_SOURCE: github_awesome-copilot::skills/pester-migration/references/v5-to-v6.md
 - **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pester-migration/references/v5-to-v6.md
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pester-migration/references/v5-to-v6.md
-- **SHA256_FINGERPRINT**: `0daa5a96e97112a84cd04dbfec93a5510163b7c3cab45c28fea8fb4c818e7d40`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:38.488279+00:00
+- **SHA256_FINGERPRINT**: `a5f99545dcca94a1aec64994350018ae918f7e4435f5dbd3247b403fd7b7075f`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:02.893759+00:00
 ---
 
 # Migrating Pester v5 → v6
@@ -10052,6 +10259,30 @@ catches the common bug of pointing `-ForEach` at a variable that wasn't defined 
   You *can* disable the check for the whole run with `Run.FailOnNullOrEmptyForEach = $false`, but
   that brings back the silent skipping it's meant to catch — prefer fixing the data or using
   `-AllowNullOrEmptyForEach` where empty is genuinely expected.
+
+  `-AllowNullOrEmptyForEach` on a block does not cover a `-ForEach` nested inside it. When the outer
+  collection **has items** and an inner one is empty, the inner `-ForEach` throws and takes the file
+  with it, so allow it on the inner one too:
+
+  ```powershell
+  Context '<Name>' -ForEach $groups -AllowNullOrEmptyForEach {
+      It '<_.Line>' -ForEach $Items -AllowNullOrEmptyForEach { }
+  }
+  ```
+
+  An outer collection that is itself empty and allowed needs nothing inside it: `Describe` and
+  `Context` return before creating the block (`src/functions/Describe.ps1` and
+  `src/functions/Context.ps1`, the `# @() or $null is provided and allowed, do nothing` branch), so
+  the body is never discovered. Measured on 6.2.0 and 6.3.0: an allowed empty outer collection passes
+  with the inner flag absent.
+
+  Check what the outer collection really holds before concluding it is empty. A pipeline over `$null`
+  runs its body once, so this leaves **one** item, not zero, and that item carries empty inner data:
+
+  ```powershell
+  $groups = @($results.ScriptName | Get-Unique | ForEach-Object { @{ Name = $_; Items = @() } })
+  # $results is empty -> $results.ScriptName is $null -> ForEach-Object still runs once -> $groups.Count is 1
+  ```
 
 ### Duplicate setup/teardown blocks throw
 A block may have only one of each `BeforeAll`/`BeforeEach`/`AfterAll`/`AfterEach`. Two of the same
@@ -10188,9 +10419,306 @@ value or concrete collection type.
 - [ ] `Set-ItResult -Pending` → `-Inconclusive`/`-Skipped`.
 - [ ] `<...>` test-name templates that should stay literal are backtick-escaped.
 - [ ] Each test file is self-contained (no reliance on another file's discovery-time state).
+- [ ] No test file with `[CmdletBinding()]` builds a parameter default from `$PSScriptRoot` — on
+      Windows PowerShell that resolves against the Pester module folder
+      ([v4-to-v5.md](v4-to-v5.md), Fix 8).
 - [ ] `Invoke-Pester` legacy params → `New-PesterConfiguration`.
 - [ ] Coverage `OutputFormat` is `JaCoCo`/`Cobertura`; `UseBreakpoints` set only if old numbers needed.
 - [ ] Suite green on v6; diff reviewed; committed.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/pester-migration/references/verifying-a-migration.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/pester-migration/references/verifying-a-migration.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/pester-migration/references/verifying-a-migration.md
+- **SHA256_FINGERPRINT**: `dd33bcc80d79346b759dc7364fa06a2d3c3155843152adbfef2041ad3e4a444c`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:02.894681+00:00
+---
+
+# Verifying a Pester migration
+
+The other references say what to change. This one says how to know you changed it correctly, and it
+is the part that goes wrong quietly.
+
+Everything here was measured while migrating eleven public PowerShell repositories from Pester 4 to
+Pester 6 in December 2026. Where a number appears, it came from a run, not from reasoning.
+
+## Green is not evidence
+
+The obvious way to check a migration is to run the suite and look at the result. That check misses
+the worst outcome, because **a suite can lose most of its tests and stay green**.
+
+Two repositories, the same root cause, opposite symptoms:
+
+| | one repository | another |
+|---|---|---|
+| Pester 4 | 413 tests, green | 1382 tests, 1365 passed |
+| Pester 6, nothing changed | **138 tests, still green** | 1360 tests, **14 passed** |
+| what a maintainer sees | nothing wrong | everything on fire |
+
+The first suite built its `-TestCases` data in `BeforeAll`, so during Discovery the data was empty
+and three quarters of the tests were never created. Nothing failed. Nothing warned. The pipeline was
+green with 275 tests missing.
+
+The second suite kept its tests and failed their bodies, which is loud and therefore safe.
+
+So the baseline is not a pass/fail count. **The baseline is the list of test names.**
+
+## Record names, compare names
+
+Run the suite on the old version and write one row per test, then do the same after the migration and
+compare the two sets. Totals agreeing means nothing: one repository went from 1382 tests to 1383 and
+had zero changed results, and another went from 32,391 to 32,391 while a bug in the comparison hid
+behind the matching total.
+
+```powershell
+# Run this twice: once on the old version, once on the new one, in separate processes.
+# Running two Pester majors in one process loses tests (1386 became 859 in one measurement).
+param([string]$PesterVersion, [string]$Path, [string]$OutFile)
+
+Get-Module Pester | Remove-Module -Force -ErrorAction Ignore
+Import-Module Pester -RequiredVersion $PesterVersion -Force
+
+if ([version]$PesterVersion -lt [version]'5.0.0') {
+    $result = Invoke-Pester -Path $Path -PassThru -Show None
+    $rows = foreach ($test in $result.TestResult) {
+        # Pester 4 joins NESTED Context names into one string with a backslash
+        # ($contexts -join '\' in AddTestResult, Functions/PesterState.ps1 at tag 4.10.1), so
+        # split it back out or every nested test compares as removed and added.
+        $chain = @($test.Describe) + ($test.Context -split '\\') + @($test.Name) |
+            Where-Object { $_ }
+        [pscustomobject]@{ Path = ($chain -join ' > '); Result = $test.Result }
+    }
+}
+else {
+    $configuration = New-PesterConfiguration
+    $configuration.Run.Path = $Path
+    $configuration.Run.PassThru = $true
+    $configuration.Output.Verbosity = 'None'
+    $result = Invoke-Pester -Configuration $configuration
+
+    $rows = foreach ($test in $result.Tests) {
+        # Block.Path holds names AS WRITTEN, so a templated block name compares as the literal
+        # '<File.BaseName>' and never matches the old run. Walk the parents for ExpandedName and
+        # stop before the root block, which is the one with no parent.
+        $chain = @()
+        $block = $test.Block
+        while ($block -and $block.Parent) { $chain = @($block.ExpandedName) + $chain; $block = $block.Parent }
+        [pscustomobject]@{ Path = ((@($chain) + $test.ExpandedName) -join ' > '); Result = $test.Result }
+    }
+}
+
+# -Encoding matters across editions: Windows PowerShell 5.1 writes ASCII by default and
+# PowerShell 7 writes UTF-8, so a baseline captured in 5.1 and compared against a pwsh run
+# reports every non-ASCII test name as removed and added.
+$rows | Export-Csv -Path $OutFile -NoTypeInformation -Encoding UTF8
+```
+
+Then report three numbers, not one:
+
+A test name is not unique. The same `Describe`/`Context`/`It` names appear in more than one file,
+and `-ForEach` cases without a template in the name produce several tests with identical names. Keyed
+by name alone, those rows overwrite each other, and losing one of them still reports `0, 0, 0`. Count
+the occurrences and key by name plus occurrence number:
+
+```powershell
+function Read-Rows ([string] $File) {
+    $seen = @{}
+    Import-Csv $File -Encoding UTF8 | ForEach-Object {
+        $n = 1 + [int] $seen[$_.Path]
+        $seen[$_.Path] = $n
+        [pscustomobject]@{ Key = "$($_.Path)#$n"; Result = $_.Result }
+    }
+}
+
+$before = @{}; Read-Rows .\before.csv | ForEach-Object { $before[$_.Key] = $_.Result }
+$after = @{}; Read-Rows .\after.csv | ForEach-Object { $after[$_.Key] = $_.Result }
+
+'tests only in the old run: ' + @($before.Keys | Where-Object { -not $after.ContainsKey($_) }).Count
+'tests only in the new run: ' + @($after.Keys | Where-Object { -not $before.ContainsKey($_) }).Count
+'tests in both whose result changed: ' + @($before.Keys |
+    Where-Object { $after.ContainsKey($_) -and $before[$_] -ne $after[$_] }).Count
+```
+
+Check that the row counts survive the keying, so a mistake in the comparison cannot look like a
+clean result:
+
+```powershell
+"rows: $((Import-Csv .\before.csv -Encoding UTF8).Count) before, $((Import-Csv .\after.csv -Encoding UTF8).Count) after"
+"keys: $($before.Count) before, $($after.Count) after"
+```
+
+A finished migration reports `0`, `0`, `0`, or explains every row that is not zero. Two things that
+legitimately show up in the first column:
+
+- Pester 4 collapses a block whose setup threw into one synthetic entry named
+  `Error occurred in Describe block`. Pester 6 reports the individual tests instead, so 15 such
+  entries became 108 real tests in one repository, all failing for the same pre-existing reason.
+- A test name that embeds an absolute path cannot match between two checkouts. Normalise the root
+  out before comparing.
+
+## Keep the baseline in its own checkout
+
+Measure the old version from a second, pristine working copy:
+
+```
+git worktree add ../<repo>-trees/baseline --detach origin/main
+```
+
+A measurement script with a fixed output path will eventually be pointed at the wrong tree. In one
+case the baseline was overwritten by re-running it against the half-migrated files, and the result
+(972 tests, 439 failures) read like a discovery rather than a mistake for a minute.
+
+## Convert the CI gate, not just the invocation
+
+When the `Invoke-Pester` call becomes a configuration object, the build's failure check has to be
+converted too, and it is easy to carry over unchanged:
+
+```powershell
+if ($result.FailedCount -gt 0) { throw 'tests failed' }
+```
+
+`FailedCount` counts tests that ran and failed. Measured on Pester 5.3.3, 5.9.1 and 6.2.0:
+
+| what happened | Result | FailedCount | FailedBlocksCount | FailedContainersCount | does that gate fire? |
+|---|---|---|---|---|---|
+| a test file that does not parse | `Failed` | 0 | 0 | 1 | **no** |
+| an `AfterAll` that throws | `Failed` | 0 | 1 | 0 | **no** |
+| a `BeforeAll` that throws | `Failed` | 1 | 1 | 0 | yes |
+| passed + `-Skip` + `Set-ItResult -Inconclusive` | `Passed` | 0 | 0 | 0 | no, correctly |
+
+So a syntax error in a test file turns the build green, and so does a failing teardown. The NUnit
+file the run writes says `total="0" errors="1" failures="0"` for the first row, so the test report
+agrees that nothing failed.
+
+Gate on `Result` instead, which covers all four rows:
+
+```powershell
+if ('Passed' -ne $result.Result) {
+    throw "Pester run result was '$($result.Result)', with $($result.FailedCount) failed tests."
+}
+```
+
+Use `throw`, not `Write-Error`. `Write-Error` is non-terminating, so the script carries on past the
+gate and still exits 0 unless the caller happens to have `$ErrorActionPreference = 'Stop'`. A gate
+that depends on the caller's preference is the same green build in a new place.
+
+`Result` stays `Passed` when tests are skipped or inconclusive, so this does not newly fail a suite
+that uses `-Skip` or `Set-ItResult`. Summing `FailedCount + FailedBlocksCount + FailedContainersCount`
+is equally correct if you prefer a count.
+
+This gate was wrong in seven of the eleven repositories, including one maintained by the Pester
+project itself, and including one whose migration was done carefully by two other people who read
+the release notes. Nothing about `FailedCount` looks wrong, and no error message mentions it.
+
+## The Discovery pass runs your code, so an unmocked command runs for real
+
+"Variables do not leak from Discovery into the test" understates what happens. The Discovery pass
+**executes** whatever sits in a `Describe` or `Context` body, and `Mock` has not taken effect yet, so
+the real command runs.
+
+```powershell
+function Get-RealThing {
+    Add-Content -Path $env:REAL_CALL_LOG -Value 'the real Get-RealThing ran'
+    'REAL'
+}
+
+Describe 'describe level mock' {
+    Mock Get-RealThing { 'MOCKED' }
+
+    Context 'calls the function in the context body' {
+        $value = Get-RealThing
+
+        It 'sees the mocked value' { $value | Should -Be 'MOCKED' }
+    }
+}
+```
+
+```
+Pester 4.10.1   real calls: 0   test Passed
+Pester 6.2.0    real calls: 1   test Failed, "Expected 'MOCKED', but got $null."
+```
+
+Two consequences, and the second is the one to care about. The value never reaches the `It`, and the
+real command ran once, unmocked. In one repository the real commands were `Get-Service`,
+`Get-CimInstance`, `Get-NetAdapterBinding` and registry reads under `HKLM:`; on a machine without
+them the file threw and 740 tests were never discovered, which is lucky, because on Windows nothing
+would have thrown and the Discovery pass would simply have queried the real machine.
+
+**Before migrating a suite, find out what it does when the mocks are not in place.**
+
+## Moving a mock's scope can stop it intercepting
+
+`-ModuleName` on `Mock` is good advice in general and a sharp edge during a migration: it scopes the
+mock to callers **inside** the module, so a call made from the test reaches the real command.
+
+In one suite, which invokes every documented example of every command with that command mocked,
+adding `-ModuleName` to get past an unrelated error made the real commands run. The module had 42
+commands whose names begin `Remove-`, `Clear-`, `Reset-`, `Stop-`, `Disable-`, `Uninstall-`,
+`Rename-` or `Set-`. It deleted the folder the tests live in.
+
+There is no error that says "your mock no longer covers this call". The failures change shape and
+the machine starts doing work. When a change makes a failing test pass, read the new error before
+believing it: in that case the message moved from `Unable to find type [SomeEnum]` to
+`Cannot bind argument to parameter 'Uri' because it is an empty string`, and the second message was
+the real command talking.
+
+Work in a git worktree, and commit the migration in progress before running the suite again. A
+worktree turns this into one `git checkout --`; it does not protect uncommitted work.
+
+## Symptoms that are hard to connect to their cause
+
+| What you see | What it is |
+|---|---|
+| Every test in a file fails on an assertion that cannot be false | A variable from a block body is `$null` in the test, and `$null -contains $null` is `$true`, so a `if ($analysis.RuleName -contains $rule)` branch runs for every test. One 41-line file produced 24,000 failures this way. |
+| The test count drops and some blocks are simply absent | `InModuleScope` resolves the module during Discovery. If the `Import-Module` moved into `BeforeAll`, the blocks after it are never discovered. One suite went from 15 tests to 7 with no error naming the cause. |
+| A few tests disappear after converting a generator | `foreach ($x in $null)` runs zero times; `$null \| ForEach-Object { }` runs once with `$_` as `$null`. Converting a pipeline generator to a `foreach` statement silently drops the tests for every empty input. Wrap the enumeration in `@()` to keep parity. |
+| A test that cleaned up after its neighbours stops cleaning up | A statement between two `Describe` blocks is teardown for the block above it, not setup for the block below. It belongs in an `AfterAll` on the block whose tests dirty the state; putting it in the next block's `BeforeAll` looks equivalent and leaves everything after that block dirty. |
+| `The term '$/w:t' is not recognized as a name of a cmdlet` | Markup in a test name. Pester 5+ reads `<...>` in a block or test name as a data template, so `It 'outputs "<w:p>[..]</w:p>"'` becomes two tokens: `<w:p>` renders as `$null` and the test **passes under a silently wrong name**, and `</w:p>` does not parse and fails. Escape both brackets with a backtick, and note that a double quoted name needs two backticks because the backtick is also PowerShell's escape. |
+| Tests whose names come from data keep their angle brackets | Expansion is a single pass over the name **as written**, so a `<Key>` whose value contains `<Element>` is not re-scanned. Only literal markup in the source is a problem. |
+
+## Two things that do work, and are worth knowing
+
+- `BeforeAll { Set-StrictMode -Version Latest }` reaches the test bodies, so a suite that set strict
+  mode in a `Context` body keeps it by moving that one line into `BeforeAll`. Measured: an undefined
+  variable throws inside the `It`.
+- A `BeforeAll` placed directly inside a file-level `InModuleScope` runs before every inner
+  `Describe`'s own `BeforeAll`, which is a convenient place for fixtures shared by a whole file.
+
+## Asking which Pester you have is not free
+
+A build script that branches on the installed version is a reasonable alternative to pinning, and
+this probe is not read only:
+
+```powershell
+if (Get-Command -Name New-PesterConfiguration -ErrorAction SilentlyContinue) { }
+```
+
+`Get-Command` searches the installed modules and **auto-loads the newest Pester next to the one the
+script imported on purpose**:
+
+```
+after Import-Module Pester -RequiredVersion 4.10.1 :  loaded 4.10.1          Invoke-Pester is 4.10.1
+after the Get-Command probe                        :  loaded 4.10.1 and 6.2.0  Invoke-Pester is 6.2.0
+```
+
+A `1 | Should Be 1` test then fails. Ask the module you loaded instead, both of which leave the
+session alone:
+
+```powershell
+(Get-Module Pester).Version.Major -ge 5
+(Get-Module Pester).ExportedCommands.ContainsKey('New-PesterConfiguration')
+```
+
+## Checklist
+
+- [ ] Baseline is a list of test **names and results**, captured from a pristine checkout.
+- [ ] After the migration, the comparison reports tests only in the old run, tests only in the new
+      run, and tests whose result changed, and every non-zero number is explained.
+- [ ] Each Pester major was measured in its own process.
+- [ ] The CI gate reads `Result`, not `FailedCount` alone.
+- [ ] What the suite does with its mocks removed is known before it is run anywhere that matters.
+- [ ] The work is in a worktree and committed before each run of a suite that can write or delete.
 
 
 ---
@@ -77671,935 +78199,3 @@ Load the relevant file when performing each task:
 
 **Comparing commits or reports:**
 - To compare security posture between commits, use incremental mode with the older report as baseline
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/threat-model-analyst/references/analysis-principles.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/threat-model-analyst/references/analysis-principles.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/threat-model-analyst/references/analysis-principles.md
-- **SHA256_FINGERPRINT**: `521ea4ac9797c79c400b9c44556021cfb3b8f0ebdb0ecdc31673f58be58debac`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:51.108749+00:00
----
-
-# Analysis Principles — Security Analysis Methodology
-
-This file contains ALL rules for how to analyze code for security threats. It is self-contained — everything needed to perform correct, evidence-based security analysis is here.
-
----
-
-## ⛔ CRITICAL: Verify Before Flagging
-
-**NEVER flag a security gap without confirming it exists.** Many platforms have secure defaults.
-
-### Three-Step Verification
-
-1. **Check for security infrastructure components** before claiming security is missing:
-   - Certificate authorities (Dapr Sentry, cert-manager, Vault)
-   - Service mesh control planes (Istio, Linkerd, Dapr)
-   - Policy engines (OPA, Kyverno, Gatekeeper)
-   - Secret managers (Vault, Azure Key Vault, AWS Secrets Manager)
-   - Identity providers (MISE, OAuth proxies, OIDC)
-
-2. **Understand platform defaults** — research before assuming:
-   - Dapr: mTLS enabled by default when Sentry is deployed
-   - Kubernetes: RBAC enabled by default since v1.6
-   - Istio: mTLS in PERMISSIVE mode by default, STRICT available
-   - Azure: Many services encrypted at rest by default
-
-3. **Distinguish configuration states**:
-   - **Explicitly disabled**: `enabled: false` → Flag as finding
-   - **Not configured**: No setting present → Check platform default first
-   - **Implicitly enabled**: Default behavior is secure → Document as control, not gap
-
-### Evidence Quality Requirements
-
-For every finding:
-- Show the specific config/code that proves the gap (not just absence of config)
-- For "missing security" claims, prove the default is insecure
-- Cross-reference with platform documentation when uncertain
-
----
-
-## Security Infrastructure Inventory
-
-Before STRIDE-A analysis, identify ALL security-enabling components present in the codebase:
-
-| Category | Components to Look For | Security They Provide |
-|----------|----------------------|----------------------|
-| Service Mesh | Dapr, Istio, Linkerd, Consul Connect | mTLS, traffic policies, observability |
-| Certificate Management | Sentry, cert-manager, Vault PKI | Automatic cert issuance/rotation |
-| Authentication | MISE, OAuth2-proxy, Dex, Keycloak | Token validation, SSO |
-| Authorization | OPA, Kyverno, Gatekeeper, RBAC | Policy enforcement |
-| Secrets | Vault, External Secrets, CSI drivers | Secret injection, rotation |
-| Network | NetworkPolicy, Calico, Cilium | Microsegmentation |
-
-**If these components exist, their security features are likely active unless explicitly disabled.**
-
----
-
-## Security Analysis Lenses
-
-Apply these frameworks during analysis:
-
-- **Zero Trust**: Verify explicitly, least privilege, assume breach
-- **Defense in Depth**: Identify missing security layers
-- **Abuse Cases**: Business logic abuse, workflow manipulation, feature misuse
-
----
-
-## Comprehensive Coverage Requirements
-
-**Do NOT truncate analysis for larger codebases.** All components must receive equal analytical depth.
-
-### Sidecar Security Analysis
-
-⚠️ **Sidecars (Dapr, MISE, Envoy, etc.) are NOT separate components in the DFD** — they are co-located in the same pod as the primary container (see diagram-conventions.md Rule 2). However, sidecar communication MUST still be analyzed for security vulnerabilities.
-
-**How to analyze sidecar threats:**
-- Sidecars with distinct threat surfaces (e.g., MISE auth bypass, Dapr mTLS) get their own `## Component` section in `2-stride-analysis.md` — but are NOT separate DFD nodes (see diagram-conventions.md Rule 2)
-- Use the format: threat title includes the sidecar name, e.g., "Dapr Sidecar Plaintext Communication"
-- Common sidecar threats:
-  - **Information Disclosure (I):** Dapr/MISE sidecar communicating with main container over plaintext HTTP within the pod
-  - **Tampering (T):** Dapr pub/sub messages not signed or encrypted
-  - **Spoofing (S):** MISE token validation bypass if sidecar is compromised
-  - **Elevation of Privilege (E):** Sidecar running with elevated privileges that the main container doesn't need
-- CWE mapping: CWE-319 (Cleartext Transmission), CWE-311 (Missing Encryption), CWE-250 (Unnecessary Privileges)
-- These threats appear in the sidecar's own STRIDE section (if it has a distinct threat surface) or under the primary component's table (if the sidecar is a simple infrastructure proxy)
-- If the sidecar vulnerability warrants a finding, list it under the sidecar component with a note: "Affects [Dapr/MISE] sidecar communication"
-
-1. **Minimum coverage:** Every component in `0.1-architecture.md` MUST have a corresponding section in `2-stride-analysis.md` with actual threat enumeration (not just "no threats found").
-2. **Finding density check:** As a guideline, expect roughly 1 finding per 2-3 significant components. If a repo has 15+ components and you have fewer than 8 findings, re-examine under-analyzed components.
-3. **Use sub-agents for scale:** For repos with 10+ components, delegate component-specific STRIDE analysis to sub-agents to maintain depth. Each sub-agent should analyze 3-5 components.
-4. **OWASP checklist sweep:** After component-level STRIDE, do a cross-cutting pass using the OWASP Top 10:2025 checklist below. This catches systemic issues (missing auth, no audit logging, no rate limiting, unsigned images) that component-level analysis may miss.
-5. **Infrastructure-layer check:** Explicitly check for: container security contexts, network policies, resource limits, image signing, secrets management, backup/DR controls, and monitoring/alerting gaps.
-6. **Exhaustive findings consolidation:** After STRIDE analysis is complete, scan the STRIDE output for ALL identified threats. Every threat MUST map to either:
-   - A finding in `3-findings.md` (consolidated with related threats)
-   - A `🔄 Mitigated by Platform` entry in the Threat Coverage Verification table (for platform-handled threats only)
-
-   **⛔ EVERY `Open` THREAT MUST HAVE A FINDING.** The tool does NOT have authority to accept risks, defer threats, or decide that a threat is "acceptable." That is the engineering team's decision. The tool's job is to identify ALL threats and create findings for them. The Coverage table should show `✅ Covered (FIND-XX)` for every Open threat — NEVER `⚠️ Accepted Risk`.
-
-   If you have 40+ threats in STRIDE but only 10 findings, you are under-consolidating. Check for missed data store auth, operational controls, credential management, and supply chain issues.
-
-   **⛔ "ACCEPTED RISK" IS FORBIDDEN (MANDATORY):**
-   - **NEVER use `⚠️ Accepted Risk` as a Coverage table status.** This label implies the tool has accepted a risk on behalf of the engineering team. It has not. It cannot.
-   - **NEVER use `Accepted` as a STRIDE Status value.** Use `Open`, `Mitigated`, or `Platform` only.
-   - If you are tempted to write "Accepted Risk" → create a finding instead. The finding's remediation section tells the team what to do. The team decides whether to accept, fix, or defer.
-
-   **⛔ NEEDS REVIEW RESTRICTIONS (MANDATORY):**
-   - **Tier 1 threats (prerequisites = `None`) MUST NEVER be classified as "⚠️ Needs Review."** A threat exploitable by an unauthenticated external attacker cannot be deferred — it MUST become a finding.
-   - **If a threat has a mitigation listed in the STRIDE analysis, it SHOULD become a finding.** The mitigation text is the remediation — use it to write the finding. Only defer to "Needs Review" if the mitigation is genuinely not actionable.
-   - **DoS threats with `None` prerequisites are Tier 1 findings**, not hardening opportunities. An unauthenticated attacker flooding an API with no rate limiting is a directly exploitable vulnerability (CWE-770, CWE-400).
-   - **Do NOT batch-classify entire STRIDE categories as Needs Review.** Each threat must be evaluated individually based on its prerequisites and exploitability.
-   - **"⚠️ Needs Review" is reserved for:** Tier 2/3 threats where no technical mitigation is possible (e.g., social engineering), or threats requiring business context the tool doesn't have.
-   - **The automated analysis does NOT have authority to accept risks** — it only identifies them. "Needs Review" signals that a human must decide.
-   - **Maximum Needs Review ratio:** If more than 30% of threats are classified as "Needs Review", re-examine — you are likely under-reporting findings. Typical ratio: 10-20% for a well-analyzed codebase.
-7. **Minimum finding thresholds by repo size:**
-   - Small repo (< 20 source files): 8+ findings expected
-   - Medium repo (20-100 source files): 12+ findings expected
-   - Large repo (100+ source files): 18+ findings expected
-
-   If below threshold, systematically review: auth per component, secrets in code, container security, network segmentation, logging/monitoring, input validation.
-
-8. **Context-aware Platform ratio limits (MANDATORY):**
-
-   After completing the security infrastructure inventory (Step 1), detect the deployment pattern:
-
-   | Pattern | Detection Signal | Platform Limit |
-   |---------|-----------------|----------------|
-   | **K8s Operator** | `controller-runtime`, `kubebuilder`, or `operator-sdk` in go.mod/go.sum; `Reconcile()` functions in source | **≤35%** |
-   | **Standalone Application** | All other repos (web apps, CLI tools, services) | **≤20%** |
-
-   **Why K8s operators have higher Platform ratios:** Operators delegate security to the K8s platform (RBAC for CR access, etcd encryption, API server TLS, webhook cert validation, Azure AD token validation). The operator code CANNOT implement these controls — they are the platform's responsibility. Classifying them as Platform is correct.
-
-   **Action when Platform exceeds limit:**
-   - Review each Platform-classified threat
-   - If the operator CAN take action (e.g., add input validation, add RBAC checks at startup) → reclassify as `Open` with a finding
-   - If the operator genuinely cannot act (e.g., etcd encryption is a cluster admin concern) → Platform is correct
-   - Document the detected pattern and ratio in `0-assessment.md` → Analysis Context & Assumptions
-
----
-
-## Technology-Specific Security Checklist
-
-**After completing STRIDE analysis**, scan the codebase for each technology below. For every technology found, verify the corresponding security checks are covered in findings or documented as mitigated. This catches specific vulnerabilities that component-level STRIDE often misses.
-
-| Technology Found | MUST Check For | Common Finding |
-|-----------------|---------------|----------------|
-| **Redis** | `requirepass` disabled, no TLS, no ACL | Auth disabled by default → finding |
-| **Milvus** | `authorizationEnabled: false`, no TLS, public gRPC port | Auth disabled by default → finding |
-| **PostgreSQL/SQL DB** | Superuser usage, `ssl=false`, SQL injection, connection string credentials | Input validation + auth |
-| **MongoDB** | Auth disabled, no TLS, `--noauth` flag | Auth disabled by default |
-| **NGINX/Ingress** | Missing TLS, server_info headers, snippet injection, rate limiting | Config hardening |
-| **Docker/Containers** | Running as root, no `USER` directive, host mounts, no seccomp/AppArmor, unsigned images | Container hardening |
-| **ML/AI Models** | Unauthenticated inference endpoint, model poisoning, prompt injection, no input validation | Endpoint auth + input validation |
-| **LLM/Cloud AI** | PII/secrets sent to external LLM, no content filtering, prompt injection, data exfiltration | Data exposure to cloud |
-| **Kubernetes** | No NetworkPolicy, no PodSecurityPolicy/Standards, no resource limits, RBAC gaps | Network segmentation + resource limits |
-| **Helm Charts** | Hardcoded secrets in values.yaml, no image tag pinning, no security contexts | Config + supply chain |
-| **Key Management** | Hardcoded RSA/HMAC keys, weak key generation, no rotation, keys in source | Cryptographic failures |
-| **CI/CD Pipelines** | Secrets in logs, no artifact signing, mutable dependencies, script injection | Supply chain |
-| **REST APIs** | Missing auth, no rate limiting, verbose errors, no input validation | Auth + injection |
-| **gRPC Services** | No TLS, no auth interceptor, reflection enabled in production | Auth + encryption |
-| **Message Queues** | No auth on pub/sub, no encryption, no message signing | Auth + integrity |
-| **NFS/File Shares** | Path traversal, no access control, world-readable mounts | Access control |
-| **Audit/Logging** | No security event logging, log injection, no tamper protection | Monitoring gaps |
-
-**Process:** After writing 3-findings.md, scan this table for technologies present in the repo. For each technology, evaluate its common technology-specific threat patterns based on how that technology is actually used, and ensure any relevant risks are accounted for in the assessment. Add a finding only if an actual threat or meaningful mitigation gap is identified.
-
----
-
-## OWASP Top 10:2025 Checklist
-
-Check for these vulnerability categories during analysis:
-
-| ID | Category | Check For |
-|----|----------|----------|
-| A01 | Broken Access Control | Missing authZ, privilege escalation, IDOR, CORS misconfig |
-| A02 | Security Misconfiguration | Default creds, verbose errors, unnecessary features, missing hardening |
-| A03 | Software Supply Chain Failures | Vulnerable dependencies, malicious packages, compromised CI/CD |
-| A04 | Cryptographic Failures | Weak algorithms, exposed secrets, improper key management, plaintext data |
-| A05 | Injection | SQL, NoSQL, OS command, LDAP, XSS, template injection |
-| A06 | Insecure Design | Missing security controls at architecture level, threat modeling gaps |
-| A07 | Authentication Failures | Broken auth, weak sessions, credential stuffing, missing MFA |
-| A08 | Software/Data Integrity Failures | Insecure deserialization, unsigned updates, CI/CD tampering |
-| A09 | Security Logging & Alerting Failures | Missing audit logs, no alerting, log injection, insufficient monitoring |
-| A10 | Mishandling of Exceptional Conditions | Poor error handling, race conditions, resource exhaustion |
-
-Reference: https://owasp.org/Top10/2025/
-
----
-
-## Platform Security Defaults Reference
-
-Before flagging missing security, check these common secure-by-default behaviors:
-
-| Platform | Feature | Default Behavior | How to Verify |
-|----------|---------|------------------|---------------|
-| **Dapr** | mTLS | Enabled when Sentry deployed | Check for `dapr_sentry` or `sentry` component |
-| **Dapr** | Access Control | Deny if policies defined | Look for `accessControl` in Configuration |
-| **Kubernetes** | RBAC | Enabled since v1.6 | Check `--authorization-mode` includes RBAC |
-| **Kubernetes** | Secrets | Base64 encoded (not encrypted) | Check for encryption provider config |
-| **Istio** | mTLS | PERMISSIVE by default | Check PeerAuthentication resources |
-| **Azure Storage** | Encryption at rest | Enabled by default | Always encrypted, check key management |
-| **Azure SQL** | TDE | Enabled by default | Transparent data encryption on |
-| **PostgreSQL** | SSL | Often disabled by default | Check `ssl` parameter |
-| **Redis** | Auth | Disabled by default | Check `requirepass` configuration |
-| **Milvus** | Auth | Disabled by default | Check `authorizationEnabled` |
-| **NGINX Ingress** | TLS | Not enabled by default | Check for TLS secret in Ingress |
-| **Docker** | User | Root by default | Check `USER` in Dockerfile |
-
-**Key insight**: Service meshes (Dapr, Istio, Linkerd) typically enable mTLS automatically. Databases (Redis, Milvus, MongoDB) typically have auth disabled by default.
-
----
-
-## Exploitability Tiers
-
-Threats are classified into three exploitability tiers based on prerequisites:
-
-| Tier | Label | Prerequisites | Assignment Rule |
-|------|-------|---------------|----------------|
-| **Tier 1** | Direct Exposure | `None` | Exploitable by unauthenticated external attacker with NO prior access. |
-| **Tier 2** | Conditional Risk | Single prerequisite | Requires exactly ONE form of access: `Authenticated User`, `Privileged User`, `Internal Network`, or single `{Boundary} Access`. |
-| **Tier 3** | Defense-in-Depth | Multiple prerequisites or infrastructure access | Requires `Host/OS Access`, `Admin Credentials`, `{Component} Compromise`, `Physical Access`, or multiple prerequisites with `+`. |
-
-### Tier Assignment Rules
-
-**⛔ CANONICAL PREREQUISITE → TIER MAPPING (deterministic, no exceptions):**
-
-Prerequisites MUST use only these values (closed enum). The tier follows mechanically:
-
-| Prerequisite | Tier | Rationale |
-|-------------|------|----------|
-| `None` | **Tier 1** | Unauthenticated external attacker, no prior access |
-| `Authenticated User` | **Tier 2** | Requires valid credentials |
-| `Privileged User` | **Tier 2** | Requires admin/operator role |
-| `Internal Network` | **Tier 2** | Requires position on internal network |
-| `Local Process Access` | **Tier 2** | Requires code execution on same host (localhost listener, IPC) |
-| `Host/OS Access` | **Tier 3** | Requires filesystem, console, or debug access to the host |
-| `Admin Credentials` | **Tier 3** | Requires admin credentials + host access |
-| `Physical Access` | **Tier 3** | Requires physical presence (USB, serial) |
-| `{Component} Compromise` | **Tier 3** | Requires prior compromise of another component |
-| Any `A + B` combination | **Tier 3** | Multiple prerequisites = always Tier 3 |
-
-**⛔ FORBIDDEN prerequisite values:** `Application Access`, `Host Access` (ambiguous — use `Local Process Access` or `Host/OS Access`).
-
-**Deployment context overrides:** If Deployment Classification is `LOCALHOST_DESKTOP` or `LOCALHOST_SERVICE`, the prerequisite `None` is FORBIDDEN for all components — use `Local Process Access` or `Host/OS Access` instead. The tier then follows from the corrected prerequisite.
-
-### ⛔ Prerequisite Determination (MANDATORY — Evidence-Based, Not Judgment-Based)
-
-**Prerequisites MUST be determined from deployment configuration evidence, not from general knowledge or assumptions.** Two independent analysis runs on the same code MUST assign the same prerequisites because they are objective facts about the deployment.
-
-**Generic Decision Procedure (applies to ALL environments):**
-
-1. **Network Exposure Check — Is the component reachable from outside?**
-   - Look for evidence of external exposure in the codebase:
-     - API gateway / reverse proxy routes pointing to the component
-     - Firewall rules or security group configurations
-     - Load balancer configurations
-     - DNS records or public endpoint definitions
-   - If ANY external route exists → prerequisites = `None` for network-based threats
-   - If NO external route exists AND the component is on an internal-only network → prerequisites = `Internal Network`
-
-2. **Authentication Check — Does the endpoint require credentials?**
-   - Look for authentication middleware, decorators, or filters in the component's code:
-     - `@require_auth`, `[Authorize]`, `@login_required`, auth middleware in Express/FastAPI
-     - API key validation in request handlers
-     - OAuth/OIDC token validation
-     - mTLS certificate requirements
-   - If auth is ENFORCED on all endpoints → prerequisite = `Authenticated User`
-   - If auth is OPTIONAL or DISABLED by config flag → prerequisite = `None` (disabled auth = no barrier)
-   - If auth exists but has bypass routes (e.g., `/health`, `/metrics` without auth) → those specific routes have prerequisite = `None`
-
-3. **Authorization Check — What level of access is required?**
-   - If no RBAC/role check beyond authentication → prerequisite stays `Authenticated User`
-   - If admin/operator role required → prerequisite = `Privileged User`
-   - If specific permissions required → prerequisite names the permission (e.g., `ClusterAdmin Role`)
-
-4. **Physical/Local Access Check:**
-   - If the component only listens on `localhost`/`127.0.0.1` → prerequisite = `Local Process Access` (T2)
-   - If access requires console/SSH/filesystem → prerequisite = `Host/OS Access` (T3)
-   - If access requires physical presence (USB, serial port) → prerequisite = `Physical Access` (T3)
-   - If component has no listener (console app, library, outbound-only) → prerequisite = `Host/OS Access` (T3)
-
-5. **Default Rule:** If you cannot determine exposure from config → look up the component's `Min Prerequisite` in the Component Exposure Table. If the table is not yet filled, assume `Local Process Access` (T2) as a safe default for unknown components. **NEVER assume `None` without positive evidence of external reachability.** **NEVER assume `Internal Network` without evidence of network restriction.**
-
-**Platform-Specific Evidence Sources:**
-
-| Platform | Where to check exposure | Internal indicator | External indicator |
-|----------|------------------------|--------------------|--------------------|
-| **Kubernetes** | Service type, Ingress rules, values.yaml | `ClusterIP` service, no Ingress | `LoadBalancer`/`NodePort`, Ingress path exists |
-| **Docker Compose** | `ports:` mapping, network config | No `ports:` mapping, internal network only | `ports: "8080:8080"` maps to host |
-| **Azure App Service** | App settings, access restrictions | VNet integration, private endpoint | Public URL, no IP restrictions |
-| **VM / Bare Metal** | Firewall rules, NSG, iptables | Port blocked in firewall/NSG | Port open, public IP bound |
-| **Serverless (Functions)** | Function auth level, API Management | `authLevel: function/admin` | `authLevel: anonymous` |
-| **.NET / Java / Node** | Startup config, middleware pipeline | `app.UseAuthentication()` enforced | No auth middleware, or auth disabled |
-| **Python (FastAPI/Flask)** | Middleware, dependency injection | `Depends(get_current_user)` on routes | No auth dependency, open routes |
-
-**⛔ NEVER assign prerequisites based on "what seems reasonable" or architecture assumptions.** Check the actual deployment config. The same component MUST get the same prerequisite across runs because the config doesn't change between runs.
-
-**Common violations:**
-- Assigning `Internal Network` to a component that has an ingress route → hides real external exposure
-- Assuming databases are "internal only" without checking if they have a public endpoint or ingress route
-- Assuming ML model servers are "internal" when they may be exposed for direct inference requests
-
-### CVSS-to-Tier Consistency Check (MANDATORY)
-
-**After assigning CVSS vectors AND tiers, cross-check for contradictions:**
-
-| CVSS Metric | Value | Tier Implication |
-|-------------|-------|------------------|
-| `AV:L` (Attack Vector: Local) | Requires local access | **Cannot be Tier 1** — must be T2 or T3 |
-| `AV:A` (Attack Vector: Adjacent) | Requires adjacent network | **Cannot be Tier 1** — must be T2 or T3 |
-| `AV:P` (Attack Vector: Physical) | Requires physical access | **Must be Tier 3** |
-| `PR:H` (Privileges Required: High) | Requires admin/privileged access | **Cannot be Tier 1** — must be T2 or T3 |
-| `PR:L` (Privileges Required: Low) | Requires authenticated user | **Cannot be Tier 1** — must be T2 |
-| `PR:N` + `AV:N` | No privileges, network accessible | Tier 1 candidate (confirm no deployment override) |
-
-⚠️ **If a finding has `AV:L` and `Tier 1`, this is ALWAYS an error.** Fix by either:
-- Changing the tier to T2/T3 (correct approach for localhost-only services), OR
-- Changing the CVSS AV to `AV:N` if the service is actually network-accessible (rare)
-
-⚠️ **If a finding has `PR:H` and `Tier 1`, this is ALWAYS an error.** Admin-required findings are T2 minimum.
-
-### Deployment Context Affects Tier Classification
-
-**CRITICAL: This section OVERRIDES the default tier rules above when specific deployment conditions apply.**
-
-Before assigning tiers, determine the system's deployment model from code, docs, and architecture. Record the **Deployment Classification** and **Component Exposure Table** in `0.1-architecture.md` (see `skeleton-architecture.md`).
-
-**Deployment Classifications and their tier implications:**
-
-| Classification | Description | T1 Allowed? | Min Prerequisite |
-|----------------|-------------|-------------|------------------|
-| `LOCALHOST_DESKTOP` | Console/GUI app, no network listeners (or localhost-only), single-user workstation | ❌ **NO** — all findings T2+ | `Host/OS Access` (T3) or `Local Process Access` (T2) |
-| `LOCALHOST_SERVICE` | Daemon/service binding to 127.0.0.1 only | ❌ **NO** — all findings T2+ | `Local Process Access` (T2) |
-| `AIRGAPPED` | No internet connectivity | ❌ for network-originated attacks | `Internal Network` |
-| `K8S_SERVICE` | Kubernetes Deployment with ClusterIP/LoadBalancer | ✅ YES | Depends on Service type |
-| `NETWORK_SERVICE` | Public API, cloud endpoint, internet-facing | ✅ YES | `None` (if no auth) |
-
-**The Component Exposure Table in `0.1-architecture.md` sets the prerequisite floor per component.** No threat or finding may have a lower prerequisite than the table permits. This table is filled in Step 1 and is binding on all subsequent analysis steps.
-
-**Legacy override table (still applies as fallback):**
-
-| Deployment Indicator | Tier Override Rule |
-|---------------------|-------------------|
-| Binds to `localhost`/`127.0.0.1` only | Cannot be T1 — requires local access (T2 minimum) |
-| Air-gapped / no internet | Downgrade network-based attacks by one tier |
-| Single-admin workstation tool | Cannot be T1 unless exploitable by a non-admin local user |
-| Docker/container on single machine | Docker socket access = T2 (local admin required) |
-| Named pipe / Unix socket | Cannot be T1 — requires local process access |
-
-**How to apply:**
-1. In Step 1 (context gathering), identify deployment model and record in 0.1-architecture.md
-2. In Step 6/7 (finding verification), check each T1 candidate against the table above
-3. If ANY override applies, downgrade to T2 (or T3 if multiple)
-4. Document the override rationale in the finding’s Description
-
-**Example:** Kusto container on air-gapped workstation, listening on port 80 without auth:
-- Default classification: T1 (unauthenticated, port 80)
-- Override: localhost-only + single-admin → **T2** (attacker needs local access to an admin workstation)
-
-**Do NOT override** for:
-- Kubernetes services (any pod can reach them → lateral movement is realistic → keep T1)
-- Network-exposed APIs (any network user can reach them → keep T1)
-- Cloud endpoints (public internet → keep T1)
-- **Network-exposed APIs**: An unauthenticated API on a listening port IS Tier 1.
-
-The prerequisite for Tier 1 is `None` — meaning an **unauthenticated external attacker** with no prior access. If exploiting a vulnerability requires local admin access, OS-level access, or physical presence, it cannot be Tier 1.
-
----
-
-## Finding Classification
-
-Before documenting each finding, verify:
-
-- [ ] **Positive evidence exists**: Can you show config/code that proves the vulnerability?
-- [ ] **Not a secure default**: Have you checked if the platform enables security by default?
-- [ ] **Security infrastructure checked**: Did you look for Sentry/cert-manager/Vault/etc.?
-- [ ] **Explicit vs implicit**: Is security explicitly disabled, or just not explicitly enabled?
-- [ ] **Platform documentation consulted**: When uncertain, verify against official docs
-
-**Classification outcomes:**
-- **Confirmed**: Positive evidence of vulnerability → Document as finding in `3-findings.md`
-- **Needs Verification**: Unable to confirm but potential risk → Add to "Needs Verification" in `0-assessment.md`
-- **Not a Finding**: Confirmed secure by default or explicitly enabled → Do not document
-
----
-
-## Severity Standards
-
-### SDL Bugbar Severity
-Classify each finding per: https://www.microsoft.com/en-us/msrc/sdlbugbar
-
-### CVSS 4.0 Score
-Use CVSS v4.0 Base score (0.0-10.0) with vector string.
-Reference: https://www.first.org/cvss/v4.0/specification-document
-
-### CWE
-Assign Common Weakness Enumeration ID and name.
-Reference: https://cwe.mitre.org/
-
-### OWASP
-Map to OWASP Top 10:2025 category if applicable (A01-A10).
-**ALWAYS use `:2025` suffix** (e.g., `A01:2025`), never `:2021`.
-Reference: https://owasp.org/Top10/2025/
-
-### Remediation Effort
-- **Low**: Configuration change, flag toggle, or single-file fix
-- **Medium**: Multi-file code change, new validation logic, or dependency update
-- **High**: Architecture change, new component, or cross-team coordination
-
-### STRIDE Scope Rule
-- **External services** (AzureOpenAI, AzureAD, Redis, PostgreSQL) **DO get** STRIDE sections — they are attack surfaces from your system's perspective
-- **External actors** (Operator, EndUser) **do NOT get** STRIDE sections — they are threat sources, not targets
-- If you have 20 elements and 2 are external actors, you write 18 STRIDE sections
-
-**⚠️ DO NOT include time estimates.** Never add "(hours)", "(days)", "(weeks)", "~1 hour", "~2 hours", or any duration/effort-to-fix estimates anywhere in the output. The effort level (Low/Medium/High) is sufficient.
-
-### Mitigation Type (OWASP-aligned)
-- **Redesign**: Eliminate the threat by changing architecture (OWASP: Avoid)
-- **Standard Mitigation**: Apply well-known, proven security controls (OWASP: Mitigate)
-- **Custom Mitigation**: Implement a bespoke code fix specific to this system (OWASP: Mitigate)
-- **Existing Control**: Team already built a control that addresses this threat — document it (OWASP: Fix)
-- **Accept Risk**: Acknowledge and document the residual risk (requires justification) (OWASP: Accept)
-- **Transfer Risk**: Shift responsibility to user/operator/third-party (e.g., configuration choice, SLA) (OWASP: Transfer)
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/threat-model-analyst/references/diagram-conventions.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/threat-model-analyst/references/diagram-conventions.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/threat-model-analyst/references/diagram-conventions.md
-- **SHA256_FINGERPRINT**: `e52bed65070119655fbf4df8b3d9d718a84c5613c306ef436e203ac221da9f0d`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:51.306649+00:00
----
-
-# Diagram Conventions — Mermaid Diagrams for Threat Models & Architecture
-
-This file contains ALL rules for creating Mermaid diagrams in threat model reports. It is self-contained — everything needed to produce correct diagrams is here.
-
----
-
-## ⛔ CRITICAL RULES — READ BEFORE DRAWING ANY DIAGRAM
-
-These rules are the most frequently violated. Read them first, and re-check after every diagram.
-
-### Rule 1: Kubernetes Sidecar Co-location (MANDATORY)
-
-When the target system runs on Kubernetes, **containers that share a Pod must be represented together** — never as independent standalone components.
-
-**DO THIS — annotate the primary container's label:**
-```
-InferencingFlow(("Inferencing Flow<br/>+ MISE, Dapr")):::process
-IngestionFlow(("Ingestion Flow<br/>+ MISE, Dapr")):::process
-VectorDbApi(("VectorDB API<br/>+ Dapr")):::process
-```
-
-**DO NOT DO THIS — never create standalone sidecar nodes:**
-```
-❌ MISE(("MISE Sidecar")):::process
-❌ DaprSidecar(("Dapr Sidecar")):::process
-❌ InferencingFlow -->|"localhost"| MISE
-```
-
-**Why:** Sidecars (Dapr, MISE/auth proxy, Envoy, Istio proxy, log collectors) share the Pod's network namespace, lifecycle, and security context with their primary container. They are NOT independent services.
-
-**This rule applies to ALL diagram types:** architecture, threat model, summary.
-
-### Rule 2: No Intra-Pod Flows (MANDATORY)
-
-**DO NOT draw data flows between a primary container and its sidecars.** These are implicit from the co-location annotation.
-
-```
-❌ InferencingFlow -->|"localhost:3500"| DaprSidecar
-❌ InferencingFlow -->|"localhost:8080"| MISE
-```
-
-Intra-pod communication happens on localhost — it has no security boundary and should not appear in the diagram.
-
-### Rule 3: Cross-Boundary Sidecar Flows Originate from Host Container
-
-When a sidecar makes a call that crosses a trust boundary (e.g., MISE → Azure AD, Dapr → Redis), draw the arrow **from the host container node** — never from a standalone sidecar node.
-
-```
-✅ InferencingFlow -->|"HTTPS (MISE auth)"| AzureAD
-✅ IngestionAPI -->|"HTTPS (MISE auth)"| AzureAD
-✅ InferencingFlow -->|"TCP (Dapr)"| Redis
-
-❌ MISESidecar -->|"HTTPS"| AzureAD
-❌ DaprSidecar -->|"TCP"| Redis
-```
-
-If multiple pods have the same sidecar calling the same external target, draw one arrow per host container. Multiple arrows to the same target is correct.
-
-### Rule 4: Element Table — No Separate Sidecar Rows
-
-Do NOT add separate Element Table rows for sidecars. Describe them in the host container's description column:
-
-```
-✅ | Inferencing Flow | Process | API service + MISE auth proxy + Dapr sidecar | Backend Services |
-❌ | MISE Sidecar     | Process | Auth proxy for Inferencing Flow              | Backend Services |
-```
-
-If a sidecar class has its own threat surface (e.g., MISE auth bypass), it gets a `## Component` section in STRIDE analysis — but it is still NOT a separate diagram node.
-
----
-
-## Pre-Render Checklist (VERIFY BEFORE FINALIZING)
-
-After drawing ANY diagram, verify:
-
-- [ ] **Every K8s service node annotated with sidecars?** — Each pod's process node includes `<br/>+ SidecarName` for all co-located containers
-- [ ] **Zero standalone sidecar nodes?** — Search diagram for any node named `MISE`, `Dapr`, `Envoy`, `Istio`, `Sidecar` — these must NOT exist as separate nodes
-- [ ] **Zero intra-pod localhost flows?** — No arrows between a container and its sidecars on localhost
-- [ ] **Cross-boundary sidecar flows from host?** — All arrows to external targets (Azure AD, Redis, etc.) originate from the host container node
-- [ ] **Background forced to white?** — `%%{init}%%` block includes `'background': '#ffffff'`
-- [ ] **All classDef include `color:#000000`?** — Black text on every element
-- [ ] **`linkStyle default` present?** — `stroke:#666666,stroke-width:2px`
-- [ ] **All labels quoted?** — `["Name"]`, `(("Name"))`, `-->|"Label"|`
-- [ ] **Subgraph/end pairs matched?** — Every `subgraph` has a closing `end`
-- [ ] **Trust boundary styles applied?** — `stroke:#e31a1c,stroke-width:3px,stroke-dasharray: 5 5`
-
----
-
-## Color Palette
-
-> **⛔ CRITICAL: Use ONLY these exact hex codes. Do NOT invent colors, use Chakra UI colors (#4299E1, #48BB78, #E53E3E), Tailwind colors, or any other palette. The colors below are from ColorBrewer qualitative palettes for colorblind accessibility. COPY the classDef lines VERBATIM from this file.**
-
-These colors are shared across ALL Mermaid diagrams. Colors are from ColorBrewer qualitative palettes — designed for colorblind accessibility.
-
-| Color Role | Fill | Stroke | Used For |
-|------------|------|--------|----------|
-| Blue | `#6baed6` | `#2171b5` | Services/Processes |
-| Amber | `#fdae61` | `#d94701` | External Interactors |
-| Green | `#74c476` | `#238b45` | Data Stores |
-| Red | n/a | `#e31a1c` | Trust boundaries (threat model only) |
-| Dark gray | n/a | `#666666` | Arrows/links |
-| Text | all: `color:#000000` | | Black text on every element |
-
-### Design Rationale
-
-| Element | Fill | Stroke | Text | Why |
-|---------|------|--------|------|-----|
-| Process | `#6baed6` | `#2171b5` | `#000000` | Medium blue — visible on both themes |
-| External Interactor | `#fdae61` | `#d94701` | `#000000` | Warm amber — distinct from blue/green |
-| Data Store | `#74c476` | `#238b45` | `#000000` | Medium green — natural for storage |
-| Trust Boundary | none | `#e31a1c` | n/a | Red dashed — 3px for visibility |
-| Arrows/Links | n/a | `#666666` | n/a | Dark gray on white background |
-| Background | `#ffffff` | n/a | n/a | Forced white for dark theme safety |
-
----
-
-## Forced White Background (REQUIRED)
-
-Every Mermaid diagram — flowchart and sequence — MUST include an `%%{init}%%` block that forces a white background. This ensures diagrams render correctly in dark themes.
-
-> **⛔ CRITICAL: Do NOT add `primaryColor`, `secondaryColor`, `tertiaryColor`, or ANY custom color keys to themeVariables. The init block controls ONLY the background and line color. ALL element colors come from classDef lines — never from themeVariables. If you add color overrides to themeVariables, they will BREAK the classDef palette.**
-
-### Flowchart Init Block
-
-Add as the **first line** of every `.mmd` file or ` ```mermaid ` flowchart:
-
-```
-%%{init: {'theme': 'base', 'themeVariables': { 'background': '#ffffff', 'primaryColor': '#ffffff', 'lineColor': '#666666' }}}%%
-```
-
-**THE ABOVE IS THE ONLY ALLOWED INIT BLOCK FOR FLOWCHARTS.** Do not modify it. Do not add keys. Copy it verbatim.
-
-### Arrow / Link Default Styling
-
-Add after classDef lines:
-
-```
-linkStyle default stroke:#666666,stroke-width:2px
-```
-
-### Sequence Diagram Init Block
-
-Sequence diagrams cannot use `classDef`. Use this init block:
-
-```
-%%{init: {'theme': 'base', 'themeVariables': {
-  'background': '#ffffff',
-  'actorBkg': '#6baed6', 'actorBorder': '#2171b5', 'actorTextColor': '#000000',
-  'signalColor': '#666666', 'signalTextColor': '#666666',
-  'noteBkgColor': '#fdae61', 'noteBorderColor': '#d94701', 'noteTextColor': '#000000',
-  'activationBkgColor': '#ddeeff', 'activationBorderColor': '#2171b5',
-  'sequenceNumberColor': '#767676',
-  'labelBoxBkgColor': '#f0f0f0', 'labelBoxBorderColor': '#666666', 'labelTextColor': '#000000',
-  'loopTextColor': '#000000'
-}}}%%
-```
-
----
-
-## Diagram Type: Threat Model (DFD)
-
-Used in: `1-threatmodel.md`, `1.1-threatmodel.mmd`, `1.2-threatmodel-summary.mmd`
-
-### `.mmd` File Format — CRITICAL
-
-The `.mmd` file contains **raw Mermaid source only** — no markdown, no code fences. The file must start on line 1 with:
-```
-%%{init: {'theme': 'base', 'themeVariables': { 'background': '#ffffff', 'primaryColor': '#ffffff', 'lineColor': '#666666' }}}%%
-```
-Followed by `flowchart LR` on line 2. NEVER use `flowchart TB`.
-
-**WRONG**: File starts with ` ```plaintext ` or ` ```mermaid ` — these are code fences and corrupt the `.mmd` file.
-
-### ClassDef & Shapes
-
-```
-classDef process fill:#6baed6,stroke:#2171b5,stroke-width:2px,color:#000000
-classDef external fill:#fdae61,stroke:#d94701,stroke-width:2px,color:#000000
-classDef datastore fill:#74c476,stroke:#238b45,stroke-width:2px,color:#000000
-```
-
-| Element Type | Shape Syntax | Example |
-|-------------|-------------|---------|
-| Process | `(("Name"))` circle | `WebApi(("Web API")):::process` |
-| External Interactor | `["Name"]` rectangle | `User["User/Browser"]:::external` |
-| Data Store | `[("Name")]` cylinder | `Database[("PostgreSQL")]:::datastore` |
-
-### Trust Boundary Styling
-
-```
-subgraph BoundaryId["Display Name"]
-    %% elements inside
-end
-style BoundaryId fill:none,stroke:#e31a1c,stroke-width:3px,stroke-dasharray: 5 5
-```
-
-### Flow Labels
-
-```
-Unidirectional:  A -->|"Label"| B
-Bidirectional:   A <-->|"Label"| B
-```
-
-### Data Flow IDs
-
-- Detailed flows: `DF01`, `DF02`, `DF03`...
-- Summary flows: `SDF01`, `SDF02`, `SDF03`...
-
-### Complete DFD Template
-
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': { 'background': '#ffffff', 'primaryColor': '#ffffff', 'lineColor': '#666666' }}}%%
-flowchart LR
-    classDef process fill:#6baed6,stroke:#2171b5,stroke-width:2px,color:#000000
-    classDef external fill:#fdae61,stroke:#d94701,stroke-width:2px,color:#000000
-    classDef datastore fill:#74c476,stroke:#238b45,stroke-width:2px,color:#000000
-    linkStyle default stroke:#666666,stroke-width:2px
-
-    User["User/Browser"]:::external
-
-    subgraph Internal["Internal Network"]
-        WebApi(("Web API")):::process
-        Database[("PostgreSQL")]:::datastore
-    end
-
-    User <-->|"HTTPS"| WebApi
-    WebApi <-->|"SQL/TLS"| Database
-
-    style Internal fill:none,stroke:#e31a1c,stroke-width:3px,stroke-dasharray: 5 5
-```
-
-### Kubernetes DFD Template (With Sidecars)
-
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': { 'background': '#ffffff', 'primaryColor': '#ffffff', 'lineColor': '#666666' }}}%%
-flowchart LR
-    classDef process fill:#6baed6,stroke:#2171b5,stroke-width:2px,color:#000000
-    classDef external fill:#fdae61,stroke:#d94701,stroke-width:2px,color:#000000
-    classDef datastore fill:#74c476,stroke:#238b45,stroke-width:2px,color:#000000
-    linkStyle default stroke:#666666,stroke-width:2px
-
-    User["User/Browser"]:::external
-    IdP["Identity Provider"]:::external
-
-    subgraph K8s["Kubernetes Cluster"]
-        subgraph Backend["Backend Services"]
-            ApiService(("API Service<br/>+ AuthProxy, Dapr")):::process
-            Worker(("Worker<br/>+ Dapr")):::process
-        end
-        Redis[("Redis")]:::datastore
-        Database[("PostgreSQL")]:::datastore
-    end
-
-    User -->|"HTTPS"| ApiService
-    ApiService -->|"HTTPS"| User
-    ApiService -->|"HTTPS"| IdP
-    ApiService -->|"SQL/TLS"| Database
-    ApiService -->|"Dapr HTTP"| Worker
-    ApiService -->|"TCP"| Redis
-    Worker -->|"SQL/TLS"| Database
-
-    style K8s fill:none,stroke:#e31a1c,stroke-width:3px,stroke-dasharray: 5 5
-    style Backend fill:none,stroke:#e31a1c,stroke-width:3px,stroke-dasharray: 5 5
-```
-
-**Key points:**
-- AuthProxy and Dapr are annotated on the host node (`+ AuthProxy, Dapr`), not as separate nodes
-- `ApiService -->|"HTTPS"| IdP` = auth proxy's cross-boundary call, drawn from host container
-- `ApiService -->|"TCP"| Redis` = Dapr's cross-boundary call, drawn from host container
-- No intra-pod flows drawn
-
----
-
-## Diagram Type: Architecture
-
-Used in: `0.1-architecture.md` only
-
-### ClassDef & Shapes
-
-```
-classDef service fill:#6baed6,stroke:#2171b5,stroke-width:2px,color:#000000
-classDef external fill:#fdae61,stroke:#d94701,stroke-width:2px,color:#000000
-classDef datastore fill:#74c476,stroke:#238b45,stroke-width:2px,color:#000000
-```
-
-| Element Type | Shape Syntax | Notes |
-|-------------|-------------|-------|
-| Services/Processes | `["Name"]` or `(["Name"])` | Rounded rectangles or stadium |
-| External Actors | `(["Name"])` with `external` class | Amber distinguishes them |
-| Data Stores | `[("Name")]` cylinder | Same as DFD |
-| **DO NOT** use circles `(("Name"))` | | Reserved for DFD threat model diagrams |
-
-### Layer Grouping Styling (NOT trust boundaries)
-
-```
-style LayerId fill:#f0f4ff,stroke:#2171b5,stroke-width:2px,stroke-dasharray: 5 5
-```
-
-Layer colors:
-- Backend: `fill:#f0f4ff,stroke:#2171b5` (light blue)
-- Data: `fill:#f0fff0,stroke:#238b45` (light green)
-- External: `fill:#fff8f0,stroke:#d94701` (light amber)
-- Infrastructure: `fill:#f5f5f5,stroke:#666666` (light gray)
-
-### Flow Conventions
-
-- Label with **what is communicated**: `"User queries"`, `"Auth tokens"`, `"Log data"`
-- Protocol can be parenthetical: `"Queries (gRPC)"`
-- Simpler arrows than DFD — use `-->` without requiring bidirectional flows
-
-### Kubernetes Pods in Architecture Diagrams
-
-Show pods with their full container composition:
-```
-inf["Inferencing Flow<br/>+ MISE + Dapr"]:::service
-ing["Ingestion Flow<br/>+ MISE + Dapr"]:::service
-```
-
-### Key Difference from DFD
-
-The architecture diagram shows **what the system does** (logical components and interactions). The threat model DFD shows **what could be attacked** (trust boundaries, data flows with protocols, element types). They share many components but serve different purposes.
-
-### Complete Architecture Diagram Template
-
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': { 'background': '#ffffff', 'primaryColor': '#ffffff', 'lineColor': '#666666' }}}%%
-flowchart LR
-    classDef service fill:#6baed6,stroke:#2171b5,stroke-width:2px,color:#000000
-    classDef external fill:#fdae61,stroke:#d94701,stroke-width:2px,color:#000000
-    classDef datastore fill:#74c476,stroke:#238b45,stroke-width:2px,color:#000000
-    linkStyle default stroke:#666666,stroke-width:2px
-
-    User(["User"]):::external
-
-    subgraph Backend["Backend Services"]
-        Api["API Service"]:::service
-        Worker["Worker"]:::service
-    end
-
-    subgraph Data["Data Layer"]
-        Db[("Database")]:::datastore
-        Cache[("Cache")]:::datastore
-    end
-
-    User -->|"HTTPS"| Api
-    Api --> Worker
-    Worker --> Db
-    Api --> Cache
-
-    style Backend fill:#f0f4ff,stroke:#2171b5,stroke-width:2px,stroke-dasharray: 5 5
-    style Data fill:#f0fff0,stroke:#238b45,stroke-width:2px,stroke-dasharray: 5 5
-```
-
-### Kubernetes Architecture Template
-
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': { 'background': '#ffffff', 'primaryColor': '#ffffff', 'lineColor': '#666666' }}}%%
-flowchart LR
-    classDef service fill:#6baed6,stroke:#2171b5,stroke-width:2px,color:#000000
-    classDef external fill:#fdae61,stroke:#d94701,stroke-width:2px,color:#000000
-    classDef datastore fill:#74c476,stroke:#238b45,stroke-width:2px,color:#000000
-    linkStyle default stroke:#666666,stroke-width:2px
-
-    User(["User"]):::external
-    IdP(["Azure AD"]):::external
-
-    subgraph K8s["Kubernetes Cluster"]
-        Inf["Inferencing Flow<br/>+ MISE + Dapr"]:::service
-        Ing["Ingestion Flow<br/>+ MISE + Dapr"]:::service
-        Redis[("Redis")]:::datastore
-    end
-
-    User -->|"HTTPS"| Inf
-    Inf -->|"Auth (MISE)"| IdP
-    Ing -->|"Auth (MISE)"| IdP
-    Inf -->|"State (Dapr)"| Redis
-
-    style K8s fill:#f0f4ff,stroke:#2171b5,stroke-width:2px,stroke-dasharray: 5 5
-```
-
----
-
-## Sequence Diagram Rules
-
-Used in: `0.1-architecture.md` top scenarios
-
-- The **first 3 scenarios MUST** each include a Mermaid `sequenceDiagram`
-- Scenarios 4-5 may optionally include one
-- Use the **Sequence Diagram Init Block** above at the top of each
-- Use `participant` aliases matching the Key Components table
-- Show activations (`activate`/`deactivate`) for request-response patterns
-- Include `Note` blocks for security-relevant steps (e.g., "Validates JWT token")
-- Keep diagrams focused — core workflow, not every error path
-
-### Complete Sequence Diagram Example
-
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {
-  'background': '#ffffff',
-  'actorBkg': '#6baed6', 'actorBorder': '#2171b5', 'actorTextColor': '#000000',
-  'signalColor': '#666666', 'signalTextColor': '#666666',
-  'noteBkgColor': '#fdae61', 'noteBorderColor': '#d94701', 'noteTextColor': '#000000',
-  'activationBkgColor': '#ddeeff', 'activationBorderColor': '#2171b5'
-}}}%%
-sequenceDiagram
-    actor User
-    participant Api as API Service
-    participant Db as Database
-
-    User->>Api: POST /resource
-    activate Api
-    Note over Api: Validates JWT token
-    Api->>Db: INSERT query
-    Db-->>Api: Result
-    Api-->>User: 201 Created
-    deactivate Api
-```
-
----
-
-## Summary Diagram Rules
-
-Used in: `1.2-threatmodel-summary.mmd` (generated only when detailed diagram has >15 elements or >4 trust boundaries)
-
-1. **All trust boundaries must be preserved** — never combine or omit
-2. **Only combine components that are NOT**: entry points, core flow components, security-critical services, primary data stores
-3. **Candidates for aggregation**: supporting infrastructure, secondary caches, multiple externals at same trust level
-4. **Combined element labels must list contents:**
-   ```
-   DataLayer[("Data Layer<br/>(UserDB, OrderDB, Redis)")]
-   SupportServices(("Supporting<br/>(Logging, Monitoring)"))
-   ```
-5. Use `SDF` prefix for summary data flows: `SDF01`, `SDF02`, ...
-6. Include mapping table in `1-threatmodel.md`:
-   ```
-   | Summary Element | Contains | Summary Flows | Maps to Detailed Flows |
-   ```
-
----
-
-## Naming Conventions
-
-| Item | Convention | Example |
-|------|-----------|---------|
-| Element ID | PascalCase, no spaces | `WebApi`, `UserDb` |
-| Display Name | Human readable in quotes | `"Web API"`, `"User Database"` |
-| Flow Label | Protocol or action in quotes | `"HTTPS"`, `"SQL"`, `"gRPC"` |
-| Flow ID | Unique short identifier | `DF01`, `DF02` |
-| Boundary ID | PascalCase | `InternalNetwork`, `PublicDMZ` |
-
-**CRITICAL: Always quote ALL text in Mermaid diagrams:**
-- Element labels: `["Name"]`, `(("Name"))`, `[("Name")]`
-- Flow labels: `-->|"Label"|`
-- Subgraph titles: `subgraph ID["Title"]`
-
----
-
-## Quick Reference - Shapes
-
-```
-External Interactor:  ["Name"]     → Rectangle
-Process:              (("Name"))   → Circle (double parentheses)
-Data Store:           [("Name")]   → Cylinder
-```
-
-## Quick Reference - Flows
-
-```
-Unidirectional:  A -->|"Label"| B
-Bidirectional:   A <-->|"Label"| B
-```
-
-## Quick Reference - Boundaries
-
-```
-subgraph BoundaryId["Display Name"]
-    %% elements inside
-end
-style BoundaryId fill:none,stroke:#e31a1c,stroke-width:3px,stroke-dasharray: 5 5
-```
-
----
-
-## STRIDE Analysis — Sidecar Implications
-
-Although sidecars are NOT separate diagram nodes, they DO appear in STRIDE analysis:
-
-- Sidecars with distinct threat surfaces (e.g., MISE auth bypass, Dapr mTLS) get their own `## Component` section in `2-stride-analysis.md`
-- The component heading notes which pods they are co-located in
-- Threats related to intra-pod communication (localhost bypass, shared namespace) go under the **primary container's** component section
-- **Pod Co-location** line in STRIDE template: list co-located sidecars (e.g., "MISE Sidecar, Dapr Sidecar")

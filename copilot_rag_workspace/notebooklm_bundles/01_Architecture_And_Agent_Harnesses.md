@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 01_Architecture_And_Agent_Harnesses
-- **Generado (UTC)**: 2026-12-11T05:34:11.130436+00:00
-- **Total Palabras**: 25,973 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-15T09:48:06.324710+00:00
+- **Total Palabras**: 26,039 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -70,8 +70,8 @@ When auditing, ensure docs accurately cover these areas:
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/best-practices.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/best-practices
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/best-practices.md
-- **SHA256_FINGERPRINT**: `ec9ff69db0b4b6413fca57fbfc963ab0f40c7dc6de427c400ea8b36490ac2ce4`
-- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:48.432724+00:00
+- **SHA256_FINGERPRINT**: `c469191be976e51326f48629030395b4d42c88f5ed691a4caf21ffa53e14a171`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.456523+00:00
 ---
 
 **MetaDescription**: Use AI effectively in VS Code by choosing the right workflow, writing focused prompts, and reviewing results.
@@ -232,7 +232,7 @@ You don't need these options to complete a first task. Use them when a specific 
 | Balance quality, speed, and cost across models | Start with **Auto**, or follow [Compare and choose models](/docs/agents/guides/choose-a-model.md) and [Compare model results](/docs/agents/run/compare-models.md). Adjust [thinking effort](/docs/agent-customization/language-models.md#configure-thinking-effort-and-context-size) only when a task needs deeper analysis. |
 | Switch agent harnesses or execution environments | Keep the Copilot harness by default, or compare [agent harnesses](/docs/agents/run/agent-harnesses.md#requirements-and-setup). Use [remote sessions](/docs/agents/run/remote-agent-sessions.md) or [cloud sessions](/docs/agents/run/cloud-sandbox-sessions.md) `feature(cloud-sessions)` when tools shouldn't run locally. |
 | Stop repeating project rules or team workflows | Open the [Agent Customizations editor](/docs/agent-customization/overview.md#agent-customizations-editor) (**Chat: Open Customizations**) and create one starter item, such as a workspace instruction for your test command or coding convention, or an agent skill for a repeatable task. Follow [Adapt agents to your project](/docs/agents/guides/customize-copilot-guide.md) to verify one change at a time. |
-| Keep long or parallel conversations organized | Start a fresh chat when you switch tasks or when repeated corrections create conflicting context. [Compact context](/docs/agents/run/sessions/manage-sessions.md#compact-conversation-context) with `/compact` when you want to stay on the same task with a shorter history, [fork a session](/docs/agents/run/sessions/manage-sessions.md#fork-a-chat-session) to explore alternatives, delegate investigations to [subagents](/docs/agents/run/subagents.md#subagents-by-harness), or [run parallel tasks in separate worktrees](/docs/agents/guides/delegate-two-tasks.md). |
+| Keep long or parallel conversations organized | Start a fresh chat when you switch tasks or when repeated corrections create conflicting context. [Compact context](/docs/agents/run/sessions/manage-sessions.md#compact-conversation-context) with `/compact` when you want to stay on the same task with a shorter history, [fork a session](/docs/agents/run/sessions/manage-sessions.md#fork-a-chat-session) to explore alternatives, delegate investigations to [subagents](/docs/agents/run/subagents.md#subagents-by-harness), or [work on tasks in parallel](/docs/agents/guides/parallel-agent-tasks.md). |
 | Reduce unexpected AI credit consumption | Both Copilot Free and paid individual plans ([copilot.copilot_pro_short], [copilot.copilot_pro_plus_short], and [copilot.copilot_max_short]) have monthly allowances. Keep **Auto** selected and follow [Optimize AI credit usage](/docs/agents/guides/optimize-usage.md) to scope tasks, trim context, and compare model costs. Use the [Cache Explorer](/docs/agents/agent-troubleshooting/cache-explorer.md) if session metrics show low prompt-cache reuse. |
 
 ### Work with large codebases
@@ -359,8 +359,8 @@ A worktree is a Git code-isolation boundary, not a security boundary. It does no
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/concepts/agent-host.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/concepts/agent-host
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/concepts/agent-host.md
-- **SHA256_FINGERPRINT**: `5f39684ebc4406a25ffaafbe03f3b064983ad865528ba076edfd68d5d7428574`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.564762+00:00
+- **SHA256_FINGERPRINT**: `7bfc65e33557e32f300e49774cb37dd180627becf596adbe01d40d1793d0dc4e`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.488153+00:00
 ---
 
 **MetaDescription**: Understand how the VS Code Agent Host manages sessions, execution environments, and connected clients.
@@ -406,7 +406,7 @@ The Agent Host runs next to the workspace: on your machine, inside a Dev Contain
 
 The Agents window can connect to an Agent Host on the same machine or on a connected SSH, Tunnel, or WSL host. SSH and dev tunnels provide VS Code-specific access to a remote host. A dev tunnel also supports the [browser-based Agents window](/docs/agents/run/remote-agent-sessions.md#use-the-agents-window-in-the-browser), where the browser is a client, not the host that runs the session.
 
-[[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) `feature(github-environments)` extend continuity across supported Copilot clients. Register an existing machine with your [product.prodname_github] account to access its agent sessions from VS Code, the GitHub Copilot app, Copilot CLI, GitHub.com, or GitHub Mobile. Supported sessions and actions differ by client. Registration doesn't move the workspace or provision compute, and the host must remain running.
+[[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) extend continuity across supported Copilot clients. Register an existing machine with your [product.prodname_github] account to access its agent sessions from VS Code, the GitHub Copilot app, Copilot CLI, GitHub.com, or GitHub Mobile. Supported sessions and actions differ by client. Registration doesn't move the workspace or provision compute, and the host must remain running.
 
 The following diagram illustrates local, container, and dev tunnel deployments.
 
@@ -445,6 +445,8 @@ For protocol definitions and implementation details, see the [Agent Host Protoco
 ## Run a standalone host
 
 To run your own standalone Agent Host, use `code agent host`. By default, the command starts a server on localhost and protects it with a connection token. Use the `--tunnel` option to expose it through a dev tunnel.
+
+By default, a standalone Agent Host server shuts down about five minutes after the last client disconnects. To keep it running without connected clients while scheduled automations remain, enable ``chat.automations.runInBackground`` (Experimental). See [Keep an Agent Host server running](/docs/agents/run/automations.md#keep-an-agent-host-server-running-experimental).
 
 ## Local and existing extension-host sessions
 
@@ -1031,8 +1033,8 @@ For setup steps and supported providers, see [Add model providers and local mode
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/concepts/sessions.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/concepts/sessions
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/concepts/sessions.md
-- **SHA256_FINGERPRINT**: `e036113720f799b3bad21244cad08e380d419da1c1c7ba9493e7aa55553451cb`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.012970+00:00
+- **SHA256_FINGERPRINT**: `9a3624c6b7d0af0a6aeaf83875c795c0e9a428ebcd182b33005c1675d1f02eab`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.492195+00:00
 ---
 
 **MetaDescription**: Understand sessions and chats in VS Code, and choose when to start a chat, fork, or create a session.
@@ -1090,7 +1092,7 @@ Sessions can run in parallel and keep running when you switch between them. To r
 
 ## Sessions across surfaces
 
-You can access and continue the same live **Copilot** or **Claude** session in the [Chat view](/docs/agents/run/chat-view.md) and the [Agents window](/docs/agents/run/agents-window.md). To use **Codex** in both interfaces, configure the [experimental Codex integration](/docs/agents/run/agent-harnesses.md#codex). Switching between these interfaces doesn't create a session, fork the conversation, or change its harness, workspace, or worktree.
+You can access and continue the same live **Copilot**, **Claude**, or [Agent Host **Codex**](/docs/agents/run/agent-harnesses.md#codex) session in the [Chat view](/docs/agents/run/chat-view.md) and the [Agents window](/docs/agents/run/agents-window.md). Switching between these interfaces doesn't create a session, fork the conversation, or change its harness, workspace, or worktree.
 
 Availability depends on the [harness requirements and organization policies](/docs/agents/run/agent-harnesses.md#requirements-and-setup). Navigation and management controls differ between interfaces.
 
@@ -1111,7 +1113,7 @@ Learn how to [hand off an ongoing session](/docs/agents/run/agent-harnesses.md#c
 
 A session doesn't have to run on your local machine, and it doesn't have to stay on one device:
 
-* **Remote sessions** run on a machine other than the one you work from. Register that machine as a [[copilot.github_environment]](/docs/agents/run/remote-agent-sessions.md#github-environments) `feature(github-environments)` for access across supported Copilot clients. For VS Code-specific access, connect over [SSH or a dev tunnel](/docs/agents/run/remote-agent-sessions.md#choose-how-to-connect). The host, workspace, and running session stay on the remote machine.
+* **Remote sessions** run on a machine other than the one you work from. Register that machine as a [[copilot.github_environment]](/docs/agents/run/remote-agent-sessions.md#github-environments) for access across supported Copilot clients. For VS Code-specific access, connect over [SSH or a dev tunnel](/docs/agents/run/remote-agent-sessions.md#choose-how-to-connect). The host, workspace, and running session stay on the remote machine.
 * **Cloud sessions** `feature(cloud-sessions)` run in managed cloud environments rather than on a machine you register. [Reopen the existing cloud session](/docs/agents/run/cloud-sandbox-sessions.md#continue-an-existing-cloud-session) to reconnect and continue work. This doesn't migrate an existing local conversation, and environment lifetime is managed by the service.
 * **Synced sessions** `feature(session-sync)` upload read-only history to your [product.prodname_github] account so you can view and search past work across devices. Sharing the same machine as a [copilot.github_environment] makes those sessions continuable remotely. Learn more about [syncing sessions](/docs/agents/run/sessions/session-history.md).
 
@@ -1341,8 +1343,8 @@ Neither replaces permission controls or your review of the result. For detailed 
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/overview.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/overview
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/overview.md
-- **SHA256_FINGERPRINT**: `538866b5da564ecaf013e7d147a9a23010f78c5e01f607ef6b907956d948dad5`
-- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:48.990993+00:00
+- **SHA256_FINGERPRINT**: `56c151f570068846af0c016ad59777790a6a6db198c8fd79c564b26d1e04d8c0`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.760170+00:00
 ---
 
 **MetaDescription**: Choose AI workflows, models, and agents in VS Code, from inline suggestions to remote sessions.
@@ -1441,7 +1443,7 @@ You don't need remote or cloud setup to start working with agents locally. When 
 
 | Where you want to work | Start here |
 |------------------------|------------|
-| **Across Copilot apps and devices** | Use [[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) `feature(github-environments)` to register your development machine and continue its agent sessions from VS Code, the GitHub Copilot app, Copilot CLI, GitHub.com, or GitHub Mobile. Available actions vary by client. |
+| **Across Copilot apps and devices** | Use [[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) to register your development machine and continue its agent sessions from VS Code, the GitHub Copilot app, Copilot CLI, GitHub.com, or GitHub Mobile. Available actions vary by client. |
 | **On managed cloud compute** | Use [cloud sessions](/docs/agents/run/cloud-sandbox-sessions.md) `feature(cloud-sessions)` for interactive agent work without keeping your own machine online. Reopen the existing cloud session to continue the conversation. Execution stays in the cloud environment, whose availability and lifetime are managed by the service. |
 | **Editor or Agents window** | Use the GitHub Copilot, [product.prodname_anthropic_claude_short], or [product.prodname_openai_codex_short] agent harness in VS Code and [continue your session across interfaces](/docs/agents/run/sessions/manage-sessions.md#continue-between-the-chat-view-and-agents-window). |
 | **VS Code on another machine** | Use VS Code-specific remote connections through [SSH](/docs/agents/run/remote-agent-sessions.md#connect-via-ssh) or a [dev tunnel](/docs/agents/run/remote-agent-sessions.md#connect-via-dev-tunnel). Dev tunnels also support the [browser-based Agents window](/docs/agents/run/remote-agent-sessions.md#use-the-agents-window-in-the-browser). |
@@ -1474,8 +1476,8 @@ For keyboard, screen reader, and low-vision workflows, learn how to use the [Acc
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/agent-harnesses.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/agent-harnesses
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/agent-harnesses.md
-- **SHA256_FINGERPRINT**: `93a28f7f34cec58096756d6ae195b2bf103bbb1dd864f8f378a3da386da5cb3c`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.857407+00:00
+- **SHA256_FINGERPRINT**: `eda4c38e569d068bff734b321ded48c146b1cde0a06703dec327eec546749d44`
+- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.937228+00:00
 ---
 
 **MetaDescription**: Compare agent harnesses and built-in agents in Visual Studio Code, select one for a session, and review provider requirements.
@@ -1500,7 +1502,7 @@ Start with the Copilot harness for day-to-day coding and agent tasks. Choose ano
 | **Copilot** | Run tasks using the [copilot.copilot_sdk_short], which provides the shared agent experience across GitHub Copilot products. The agent works in the [Agent Host](/docs/agents/concepts/agent-host.md#session-lifetime-and-client-dependencies). | Sessions run independently of the editor window and can continue in the background after you close it, while the Agent Host stays running. You can also continue sessions across supported interfaces. See [Copilot requirements and limitations](#copilot). |
 | **Local** `feature(local-harness)` | Run tasks within VS Code's built-in agent harness. The agent works in VS Code's [extension host](/docs/agents/concepts/agent-host.md#local-and-existing-extension-host-sessions). | Available only while you migrate to the Copilot harness, until removal in February 2027. The session is tied to the editor window: closing that window stops the agent's ongoing work. See [Local requirements](#local). |
 | **Claude** | The [product.prodname_anthropic_claude] Agent SDK is integrated into VS Code. | Sessions use Claude project configuration and provider workflows in your current workspace or an isolated worktree. See [Claude requirements](#claude). |
-| **Codex** | [product.prodname_openai_codex] runs through the [product.prodname_openai_codex] extension or the experimental Agent Host integration. | Sessions support interactive or background coding. Available interfaces depend on the integration. See [Codex requirements](#codex). |
+| **Codex** | [product.prodname_openai_codex] runs through the built-in Agent Host integration by default, or through the [product.prodname_openai_codex] extension. | Sessions support interactive or background coding. The built-in integration works in both the Chat view and the Agents window. See [Codex requirements](#codex). |
 | **Cloud** | The Copilot harness runs in a managed cloud environment. Cloud is an execution target, not a separate harness. | Use an interactive [cloud session](/docs/agents/run/cloud-sandbox-sessions.md) `feature(cloud-sessions)` and reconnect to continue work without keeping your own machine online. Cloud work uses a separate workspace rather than your local editor state. See [Cloud target requirements](#cloud-target). |
 
 For Agent Host sessions managed by desktop VS Code on your machine, keep the application running. Closing an editor window is different from quitting the application. Tools provided by a window also require that window to stay connected.
@@ -1588,7 +1590,7 @@ To let a local Copilot session interact with desktop applications on macOS or Wi
 
 ### Claude
 
-Claude support is enabled by default unless [enterprise-managed settings disable the harness](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability). When organization policy permits it, turn support on or off with ``chat.agentHost.claudeAgent.enabled`` (Experimental).
+Claude support is enabled by default unless [enterprise-managed settings disable the harness](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability). When organization policy permits it, turn support on or off with ``chat.agentHost.claudeAgent.enabled``.
 
 To use Claude, configure one of these authentication and billing options:
 
@@ -1607,20 +1609,17 @@ See [Claude permission modes](/docs/agents/run/approvals.md#claude-permission-mo
 
 ### Codex
 
-Codex is not listed by default. Choose one of the following integrations. You don't need both.
-
-#### Extension-based integration
-
-To use Codex in the Chat view, install and enable the [OpenAI Codex extension](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt). Follow the extension's documentation for authentication and permissions.
-
-#### Agent Host integration (Experimental)
+The built-in Agent Host integration for [product.prodname_openai_codex] is enabled by default in both the Agents window and the Chat view, unless [enterprise-managed settings disable the harness](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability). You don't need to install the [product.prodname_openai_codex] extension to use it.
 
 > [!NOTE]
 > The Codex Agent Host integration is disabled when [enterprise-managed settings apply](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability), unless your administrator explicitly permits it. A ChatGPT account or the integration's user setting set to `true` doesn't override that restriction. Contact the IT team that deployed the settings to discuss access.
 
-Enable ``chat.agentHost.codexAgent.enabled`` to make Codex available in the Agents window without the [product.prodname_openai_codex] extension.
+#### Agent Host integration
 
-To also use this integration in the Chat view, enable ``chat.editor.codex.preferAgentHost`` and restart VS Code when prompted. Only one Codex implementation appears in each window. In the **Session Target** UI control, this setting replaces the **Codex** choice contributed by the OpenAI extension.
+When organization policy permits it, control availability with these settings (both enabled by default):
+
+* ``chat.agentHost.codexAgent.enabled``: Enable or disable the built-in [product.prodname_openai_codex_short] provider in the Agent Host.
+* ``chat.editor.codex.preferAgentHost``: Route [product.prodname_openai_codex_short] sessions in the Chat view through the Agent Host instead of the OpenAI extension. Changing this setting prompts you to restart VS Code. Only one Codex implementation appears in each window.
 
 Choose one of these access options for the Agent Host integration:
 
@@ -1629,9 +1628,13 @@ Choose one of these access options for the Agent Host integration:
 
 When both accounts are signed in, the model picker groups models by **Copilot** and **ChatGPT**. Your selection determines which account provides model access, and VS Code saves that provider with the session.
 
-To use [product.prodname_openai_codex_short] without signing in to [product.prodname_github] _(Experimental)_, configure the Agent Host integration and sign in to ChatGPT as described above. The Agents window then shows ChatGPT-backed models while signed out of [product.prodname_github]. Copilot-backed models prompt you to sign in to [product.prodname_github], and the browser-based Agents window still requires [product.prodname_github] sign-in.
+To use [product.prodname_openai_codex_short] without signing in to [product.prodname_github] _(Experimental)_, sign in to ChatGPT as described above. The Agents window then shows ChatGPT-backed models while signed out of [product.prodname_github]. Copilot-backed models prompt you to sign in to [product.prodname_github], and the browser-based Agents window still requires [product.prodname_github] sign-in.
 
 See [Codex approval presets](/docs/agents/run/approvals.md#codex-approval-presets) for approval behavior and related cautions.
+
+#### Extension-based integration
+
+To use the [OpenAI Codex extension](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt) in the Chat view instead of the built-in Agent Host integration, install and enable the extension, disable ``chat.editor.codex.preferAgentHost``, and restart VS Code when prompted. Follow the extension's documentation for authentication and permissions.
 
 ### Local
 
@@ -1667,7 +1670,7 @@ A handoff continues an ongoing task with a different harness or execution enviro
 
 `feature(local-harness)`
 
-From a Local harness session, you can select another supported harness after work starts. Sessions that use the Copilot or Claude harness, and sessions that use the [experimental Codex integration](#codex), can receive these handoffs but can't hand off to another harness or to a cloud session.
+From a Local harness session, you can select another supported harness after work starts. Sessions that use the Copilot, Claude, or [Codex](#codex) Agent Host harness can receive these handoffs but can't hand off to another harness or to a cloud session.
 
 To hand off a Local harness session:
 
