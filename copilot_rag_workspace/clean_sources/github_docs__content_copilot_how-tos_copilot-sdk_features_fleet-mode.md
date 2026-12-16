@@ -1,6 +1,6 @@
 **title**: Fleet mode
 **shortTitle**: Fleet Mode
-**intro**: >-
+**intro**: Fleet mode is Copilot's parallel orchestration pattern for work that can be split across independent sub-agents. In the runtime research notes, fleet mode is described as "the runtime's built-in pattern for dispatching multiple sub-agents in parallel via the `task` tool, with SQL todos as the shared coordination state." Use it when one parent session should coordinate several workers, collect their results, and continue the conversation with the combined context.
 
 ## When to use fleet mode
 
@@ -207,7 +207,7 @@ def handle_event(event):
 unsubscribe = session.on(handle_event)
 ```
 
-For hook configuration that is already exposed at the SDK layer, see [AUTOTITLE](/copilot/how-tos/copilot-sdk/features/hooks). For sub-agent event payloads, see [AUTOTITLE](/copilot/how-tos/copilot-sdk/features/custom-agents).
+For hook configuration that is already exposed at the SDK layer, see [Hooks](https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/hooks). For sub-agent event payloads, see [Custom Agents](https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/custom-agents).
 
 ## Plugin sub-agents
 
@@ -223,6 +223,8 @@ Run the workers in parallel and summarize only high-confidence findings.
 ```
 
 Keep plugin-provided sub-agent types narrow and descriptive so the orchestrator can choose them reliably.
+
+To include GitHub [product.prodname_secret_scanning] detectors in an SDK security review, set the `SECURITY_REVIEW_FINE_TUNED_MODEL` feature flag to `true` when creating the session. Starting [copilot.secret_scanning_on_demand_default_date], secret scanning will be on by default for eligible on-demand security reviews. Configure GitHub authentication on `CopilotClient`, for example with a token obtained through GitHub CLI sign-in. A model-provider API key alone is not enough, and tokens issued by an OAuth app you created are not currently supported for secret scanning. You can delegate to the `security-review` agent or call `session.rpc.tasks.startAgent` with `agentType: "security-review"`. For details, see [Use Secret Scanning In Security Review](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/use-secret-scanning-in-security-review) and [Authenticate](https://docs.github.com/en/copilot/how-tos/copilot-sdk/auth/authenticate).
 
 ## Best practices
 
@@ -250,5 +252,5 @@ Keep plugin-provided sub-agent types narrow and descriptive so the orchestrator 
 
 ## See also
 
-* [AUTOTITLE](/copilot/how-tos/copilot-sdk/features/custom-agents)
-* [AUTOTITLE](/copilot/how-tos/copilot-sdk/features/hooks)
+* [Custom Agents](https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/custom-agents)
+* [Hooks](https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/hooks)

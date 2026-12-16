@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 03_MCP_Servers_And_Tools_Execution
-- **Generado (UTC)**: 2026-12-15T09:48:06.325844+00:00
-- **Total Palabras**: 8,270 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-16T05:43:58.903976+00:00
+- **Total Palabras**: 8,302 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -659,8 +659,8 @@ These settings control the editor's MCP client, which the deprecated Local harne
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/tools.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/tools
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/tools.md
-- **SHA256_FINGERPRINT**: `13a25b030077de0dc24db5e1b5a010b6fb06540386ae5fd5c636e6626c3d2a69`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:01.267677+00:00
+- **SHA256_FINGERPRINT**: `34fae010b0b709a9c345a45c0cc1b0b64f138d3654c3b0cb1a0402dfe51f7456`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.326330+00:00
 ---
 
 **MetaDescription**: Use agent tools in VS Code to inspect code, run commands, verify results, and manage available capabilities.
@@ -841,7 +841,7 @@ Learn more in [Programmatic tool calling for GitHub Copilot](https://docs.github
 
 Use [copilot.computer_use] when a task needs a desktop application that the agent's other tools can't reach. For web applications, use [browser tools](#interact-with-the-browser) instead.
 
-[copilot.computer_use_caps] is available for local [Copilot harness sessions](/docs/agents/run/agent-harnesses.md#copilot) on macOS and Windows. It isn't available for the Local, Claude, or Codex harnesses, Linux, or remote or cloud hosts.
+Local [copilot.computer_use] is available for local [Copilot harness sessions](/docs/agents/run/agent-harnesses.md#copilot) on macOS and Windows. It isn't available for the Local, Claude, or Codex harnesses, Linux, or remote hosts on your own machines. To let Copilot interact with desktop apps and a browser inside a managed cloud sandbox without accessing applications or files on your computer, see [[copilot.computer_use] in cloud sessions (Preview)](/docs/agents/run/cloud-sandbox-sessions.md#use-computer-use-and-preview-the-desktop-preview).
 
 For shared capabilities, permission controls, and limitations, see [[product.prodname_github]'s [copilot.computer_use] guide](https://docs.github.com/en/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/computer-use).
 

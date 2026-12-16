@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 05_Workflows_Planning_And_Remote_AHP
-- **Generado (UTC)**: 2026-12-15T09:48:06.490701+00:00
-- **Total Palabras**: 181,114 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-16T05:43:59.036611+00:00
+- **Total Palabras**: 183,000 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -2131,8 +2131,8 @@ OTel is off by default with zero overhead. It activates when any of the followin
 # DOCUMENT_SOURCE: github_docs::content/copilot/reference/copilot-cli-reference/cli-config-dir-reference.md
 - **CANONICAL_URL**: https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/docs/main/content/copilot/reference/copilot-cli-reference/cli-config-dir-reference.md
-- **SHA256_FINGERPRINT**: `1dbae5b870726d43d12b8389863f8d551439f937d25e79bb45eacdc793bca4c8`
-- **LAST_VERIFIED_UTC**: 2026-12-12T05:30:21.098888+00:00
+- **SHA256_FINGERPRINT**: `c4db4847d8c370f291b0d51b4575eb012e61c1e2ba21e94e1e49eb9689b5d7f9`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.823823+00:00
 ---
 
 **title**: GitHub Copilot CLI configuration directory
@@ -2871,6 +2871,7 @@ Only settings with a public description can be changed with `/settings KEY VALUE
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
+| `aiSecretDetection` | `boolean` | `false` | Enable GitHub [product.prodname_secret_scanning] detectors when running the `security-review` agent. When enabled, the scan uses provider patterns and a fine-tuned model to detect secrets in current changes. The default changes to `true` for eligible on-demand security reviews on [copilot.secret_scanning_on_demand_default_date]. See [Use Secret Scanning In Security Review](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/use-secret-scanning-in-security-review#billing-notice-for-on-demand-security-reviews). |
 | `allowedUrls` | `string[]` | `[]` | URLs or domains allowed without prompting. Supports exact URLs, domain patterns, and wildcard subdomains (for example, `"*.github.com"`). |
 | `askUser` | `boolean` | `true` | Allow the agent to ask clarifying questions. Set to `false` for fully autonomous operation. Can also be set with `--no-ask-user`. |
 | `autoTier` | `"efficiency"` \| `"balance"` \| `"intelligence"` | unset | Default Auto routing tier for new conversations when the selected model is `auto`. See the `/model` slash command. `"fast"` is no longer selectable and falls back to `"balance"` with a warning if set. |
@@ -4267,8 +4268,8 @@ If the evidence does not change, restore the previous configuration and investig
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/agent-troubleshooting/faq.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/agent-troubleshooting/faq
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/agent-troubleshooting/faq.md
-- **SHA256_FINGERPRINT**: `bf030d0267030b5634b9109db47d0e73865b47db569098aec14795277aab2e62`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.333729+00:00
+- **SHA256_FINGERPRINT**: `c5599311fe8eac24ec0f9eb30f4d51794cdcd20f8eee216b242d2d78234c9bf3`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:53.952897+00:00
 ---
 
 **MetaDescription**: Find answers about GitHub Copilot access, usage, chat, agents, inline suggestions, and troubleshooting in Visual Studio Code.
@@ -4430,6 +4431,34 @@ Agents handle complete coding tasks autonomously. They plan multi-step implement
 
 Yes. VS Code automatically indexes your workspace using semantic search, language intelligence (LSP), and GitHub's code search to provide deep understanding across your repository. For large repositories, [remote indexing](/docs/agents/reference/workspace-context.md#semantic-index-sources) uses GitHub's index for fast, comprehensive results across related repositories. Use [multi-root workspaces](/docs/editing/workspaces/multi-root-workspaces.md) to scope context in monorepos, and [custom instructions](/docs/agent-customization/custom-instructions.md) to describe your project's architecture. See [best practices for large codebases](/docs/agents/best-practices.md#work-with-large-codebases).
 
+### Why did the agent ignore my custom instructions?
+
+Custom instructions can be missed during discovery, excluded by activation rules, or overlooked by the model. Check these three areas in order:
+
+* **Verify discovery for the active session:** Open the [Agent Customizations editor](/docs/agent-customization/overview.md#agent-customizations-editor) (**Chat: Open Customizations**) with the affected session selected, then select **Instructions**. Confirm that your file is listed without errors for that harness and workspace folder (or worktree).
+
+* **Verify activation and loaded context:** Project-wide files such as `AGENTS.md` or `.github/copilot-instructions.md` load automatically for supported harnesses, whereas targeted `.instructions.md` files apply only when the active files match `applyTo` (or `paths` for Claude rules). Check the response's **References** section, or follow [customization diagnostics](/docs/agents/agent-troubleshooting/troubleshooting.md#check-customization-diagnostics) and [Agent Debug Logs](/docs/agents/agent-troubleshooting/chat-debug-view.md#instructions-or-a-prompt-file-are-not-applied) to confirm what reached the model.
+
+* **Keep guidance concise and enforce hard rules deterministically:** Long or contradictory instruction files reduce compliance, and instructions are [model-driven guidance rather than enforcement](/docs/agents/concepts/customization.md#model-driven-vs-deterministic-behavior). Shorten vague rules and test them in a fresh chat. For requirements that must run every time, such as formatting or lint checks, use [agent hooks](/docs/agent-customization/hooks.md), linters, or CI checks instead.
+
+### Should I use instructions, skills, custom agents, hooks, or MCP?
+
+Choose the smallest option that solves a recurring need. For a one-time requirement, put it directly in your current prompt instead of creating a customization.
+
+* **Custom instructions:** Standing project conventions, architecture boundaries, and build or test commands that apply broadly or to matching files.
+
+* **Agent skills:** Reusable, multi-step workflows with instructions and optional scripts that load when relevant or run explicitly as slash commands.
+
+* **Custom agents:** Specialized roles with focused guidance and tool restrictions, such as a read-only reviewer or planner.
+
+* **Hooks:** Deterministic commands or scripts that the harness runs automatically at configured workflow events, such as formatting files after an edit.
+
+* **MCP servers or Copilot connectors `feature(copilot-connectors)`:** Integrations that connect agents to external tools, APIs, and services.
+
+* **Agent plugins:** Packaged bundles that install and share related skills, custom agents, hooks, and MCP servers together.
+
+To compare options side by side, see [Understand agent customization](/docs/agents/concepts/customization.md#customization-building-blocks) and [Choose how to customize](/docs/agent-customization/overview.md#choose-how-to-customize).
+
 ### Can my organization control AI features and agent access?
 
 Yes. Organization administrators can manage Copilot through [enterprise AI settings](/docs/enterprise/manage-ai-settings.md) and [policies](/docs/enterprise/policies.md), including enabling or disabling agents, controlling model access, configuring content exclusions, and enforcing trust boundaries. See the [GitHub Copilot Trust Center](https://resources.github.com/copilot-trust-center/) for compliance details.
@@ -4497,8 +4526,8 @@ See [Report an unresolved issue](/docs/agents/agent-troubleshooting/troubleshoot
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/agent-troubleshooting/troubleshooting.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/agent-troubleshooting/troubleshooting
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/agent-troubleshooting/troubleshooting.md
-- **SHA256_FINGERPRINT**: `2b8cabfe909c88bc1b28f8f90e88fe28d86be44a72fe009bad967d9edbddef73`
-- **LAST_VERIFIED_UTC**: 2026-11-15T05:38:34.915922+00:00
+- **SHA256_FINGERPRINT**: `07ee58bc83e643303b8d47deffe57e54086900038a3922f7c309b50cbb785169`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:53.964618+00:00
 ---
 
 **MetaDescription**: Diagnose GitHub Copilot and agent issues in Visual Studio Code with targeted checks, logs, and network diagnostics.
@@ -4548,10 +4577,10 @@ Use the result to choose the next action:
 * **The file is missing**: Verify the harness, file name, and supported location. Confirm that the session uses the folder containing your changes, especially if you created a new worktree.
 * **The file has an error**: Fix the reported frontmatter or content error, then check discovery again.
 * **The file is discovered but not included**: Check its activation rules. For pattern-based instructions, test a file that matches `applyTo` or Claude's `paths`. For Local task-based discovery, check the `description`. Alternatively, attach the instructions manually. Check **References**, where available, or inspect the request in the debug logs.
-* **The file is included but not followed**: Resolve contradictory guidance or clarify a vague rule. Repeat a representative task in a new chat and review the changes and tool activity. Inclusion alone doesn't establish compliance.
+* **The file is included but not followed**: Resolve contradictory guidance or clarify a vague rule. Repeat a representative task in a new chat and review the changes and tool activity. Inclusion alone doesn't establish compliance because instructions are [model-driven rather than deterministic](/docs/agents/concepts/customization.md#model-driven-vs-deterministic-behavior). Move requirements that must run every time to [agent hooks](/docs/agent-customization/hooks.md) or linters.
 * **A prompt file is missing from the request**: Prompt files are supported only in Local harness sessions `feature(local-harness)`. Invoke the prompt file manually in chat because prompt files do not use `applyTo`. For a reusable workflow with a skills-compatible agent, create an [agent skill](/docs/agent-customization/agent-skills.md).
 
-For file locations, activation rules, and settings, see the [Custom instructions reference](/docs/agents/reference/custom-instructions-reference.md). For a complete test procedure, see [Verify your instructions](/docs/agent-customization/custom-instructions.md#verify-your-instructions). To inspect request content and loading activity, [prepare logging](#inspect-chat-interactions) and reproduce the issue.
+For a quick summary of common causes, see [Why did the agent ignore my custom instructions?](/docs/agents/agent-troubleshooting/faq.md#why-did-the-agent-ignore-my-custom-instructions). For file locations, activation rules, and settings, see the [Custom instructions reference](/docs/agents/reference/custom-instructions-reference.md). For a complete test procedure, see [Verify your instructions](/docs/agent-customization/custom-instructions.md#verify-your-instructions). To inspect request content and loading activity, [prepare logging](#inspect-chat-interactions) and reproduce the issue.
 
 ## Inspect chat interactions
 
@@ -4893,8 +4922,8 @@ To go deeper with agentic coding in Visual Studio Code, get more info about how 
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/cloud-continuity-tutorial.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/cloud-continuity-tutorial
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/cloud-continuity-tutorial.md
-- **SHA256_FINGERPRINT**: `717d1f0fa33dc06770c1de7850bd2cd6e5f91e7610181b293c1e2e416f5ba6ed`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.471250+00:00
+- **SHA256_FINGERPRINT**: `2947d316a1d3472ce61cdf667e86bf76a1245cc11143f576296a2786592e2af5`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:53.974627+00:00
 ---
 
 **MetaDescription**: Explore a private repository in a cloud session, then continue the same session from a terminal with Copilot CLI.
@@ -4912,7 +4941,7 @@ If you haven't worked with agents before, start with the [agents quickstart](/do
 * [Install VS Code](/download) and [set up GitHub Copilot](/docs/setup/copilot.md).
 * Use a [product.prodname_github] account with access to cloud sessions. Availability depends on your account and organization.
 * Have an existing repository on GitHub.com.
-* Ensure the ``chat.agentHost.cloudSandbox.enabled`` setting is on in VS Code.
+* Keep ``chat.remoteAgentHostsEnabled`` enabled in VS Code (on by default).
 * [Install the latest Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli). Choose a native installation option if you don't already have Node.js. Your account and organization must allow CLI access and cloud connections.
 
 > [!NOTE]
@@ -6582,278 +6611,65 @@ Reduce the need for recovery by making the intended outcome observable:
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/monitoring-agents.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/monitoring-agents
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/monitoring-agents.md
-- **SHA256_FINGERPRINT**: `19d841d9b11166b5b9c014aab44797d1ffe89551cc470014d7d950cf433b3c26`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.140864+00:00
+- **SHA256_FINGERPRINT**: `88895d223b853c2d4f00bb809fb7939d82e3f1d9ad091cf052717e92f2215912`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.126217+00:00
 ---
 
 **MetaDescription**: Monitor GitHub Copilot agents in VS Code with OpenTelemetry traces, metrics, events, and identity controls.
 
 # Monitor agent usage with OpenTelemetry
 
-This article describes how to enable and configure OpenTelemetry monitoring for Copilot Chat agent interactions in VS Code.
+Enable and configure [OpenTelemetry](https://opentelemetry.io/) (OTel) monitoring to export traces, metrics, and events for agent interactions in VS Code. OTel export gives you visibility into agent runs, LLM calls, tool executions, and token usage. All signal names and attributes follow the [OTel GenAI Semantic Conventions](https://github.com/open-telemetry/semantic-conventions/blob/main/docs/gen-ai/), so the data works with any OTLP-compatible backend.
 
-Copilot Chat can export traces, metrics, and events via [OpenTelemetry](https://opentelemetry.io/) (OTel), giving you visibility into agent interactions, LLM calls, tool executions, and token usage. All signal names and attributes follow the [OTel GenAI Semantic Conventions](https://github.com/open-telemetry/semantic-conventions/blob/main/docs/gen-ai/), so the data works with any OTel-compatible backend.
+[Agent Host](/docs/agents/concepts/agent-host.md) sessions use the experimental `chat.agentHost.otel.*` user settings, while Local harness `feature(local-harness)` and extension-hosted sessions use `github.copilot.chat.otel.*`. Standard OTel environment variables and [enterprise-managed settings](#manage-otel-configuration-for-your-organization) work across both.
 
 > [!TIP]
-> For an interactive view of the cache metrics without setting up an OTel backend, use the [Cache Explorer](/docs/agents/agent-troubleshooting/cache-explorer.md) to inspect prompt cache hit rates directly in VS Code.
-
-## What gets collected
-
-Copilot Chat emits three types of OTel signals: traces, metrics, and events.
-
-### Attribute namespaces
-
-Copilot Chat emits OTel attributes under three namespaces:
-
-| Namespace | Source | When to use |
-|---|---|---|
-| `gen_ai.*` | [OTel GenAI Semantic Conventions](https://github.com/open-telemetry/semantic-conventions/blob/main/docs/gen-ai/) | Whenever a standard key exists |
-| `github.copilot.*` | Canonical Copilot-specific namespace, shared with the [GitHub Copilot CLI OpenTelemetry conventions](https://docs.github.com/copilot/reference/copilot-cli-reference/cli-command-reference#opentelemetry-monitoring) | Preferred for new dashboards, alerts, and queries |
-| `copilot_chat.*` | Original VS Code extension namespace | Legacy. Several keys are now dual-emitted alongside `github.copilot.*` equivalents |
-
-Legacy `copilot_chat.*` keys continue to emit indefinitely so existing collectors, dashboards, and downstream consumers keep working without changes. There is no sunset date. The tables in this section mark dual-emitted rows as **Legacy** with a pointer to the preferred key.
-
-### Traces
-
-Each agent interaction produces a hierarchical span tree that captures the full execution flow:
-
-```text
-invoke_agent copilot                           [~15s]
-  ├── chat gpt-4o                              [~3s]  (LLM requests tool calls)
-  ├── execute_tool readFile                    [~50ms]
-  ├── execute_tool runCommand                  [~2s]
-  ├── chat gpt-4o                              [~4s]  (LLM generates final response)
-  └── (span ends)
-```
-
-When an agent invokes a subagent (for example, through the `runSubagent` tool), the trace context is automatically propagated. The subagent's `invoke_agent` span appears as a child of the parent agent's `execute_tool` span, producing a connected trace tree across async boundaries.
-
-#### `invoke_agent` span
-
-Wraps the entire agent orchestration, including all LLM calls and tool executions.
-
-| Attribute | Description |
-|---|---|
-| `gen_ai.operation.name` | Always `invoke_agent` |
-| `gen_ai.provider.name` | Provider (for example, `github`) |
-| `gen_ai.agent.name` | Agent name (for example, `copilot`, `copilotcli`, `claude`) |
-| `gen_ai.conversation.id` | Conversation session ID |
-| `gen_ai.request.model` | Requested model |
-| `gen_ai.response.model` | Resolved model |
-| `gen_ai.usage.input_tokens` | Total input tokens across the session |
-| `gen_ai.usage.output_tokens` | Total output tokens across the session |
-| `gen_ai.usage.cache_read.input_tokens` | Cache-read input tokens, when available |
-| `gen_ai.usage.cache_creation.input_tokens` | Cache-creation input tokens, when available |
-| `github.copilot.agent.type` | `builtin`, `custom`, or `plugin` |
-| `github.copilot.git.repository` | Repository remote URL, when in a Git repo |
-| `github.copilot.git.branch` | Active branch, when in a Git repo |
-| `github.copilot.git.commit_sha` | Current commit, when in a Git repo |
-| `github.copilot.github.org` | GitHub org owner, for GitHub remotes only |
-| `copilot_chat.repo.remote_url` | Legacy. Prefer `github.copilot.git.repository` |
-| `copilot_chat.repo.head_branch_name` | Legacy. Prefer `github.copilot.git.branch` |
-| `copilot_chat.repo.head_commit_hash` | Legacy. Prefer `github.copilot.git.commit_sha` |
-| `copilot_chat.turn_count` | LLM round-trips in this session |
-| `error.type` | Error class, on failure |
-| `gen_ai.input.messages` | Full prompt messages (content capture only) |
-| `gen_ai.output.messages` | Full response messages (content capture only) |
-| `gen_ai.tool.definitions` | Tool schemas (content capture only) |
-
-#### `chat` span
-
-One span per LLM API call.
-
-| Attribute | Description |
-|---|---|
-| `gen_ai.operation.name` | Always `chat` |
-| `gen_ai.provider.name` | Provider name |
-| `gen_ai.request.model` | Requested model |
-| `gen_ai.response.model` | Resolved model |
-| `gen_ai.response.finish_reasons` | Stop reasons (for example, `["stop"]`) |
-| `gen_ai.request.max_tokens` | Max output tokens |
-| `gen_ai.request.temperature` | Temperature, when set |
-| `gen_ai.request.top_p` | Top-p, when set |
-| `gen_ai.usage.input_tokens` | Input tokens for this call |
-| `gen_ai.usage.output_tokens` | Output tokens for this call |
-| `gen_ai.usage.cache_read.input_tokens` | Cache-read input tokens, when available |
-| `gen_ai.usage.cache_creation.input_tokens` | Cache-creation input tokens, when available |
-| `gen_ai.usage.reasoning.output_tokens` | Reasoning tokens, when available |
-| `gen_ai.usage.reasoning_tokens` | Legacy. Prefer `gen_ai.usage.reasoning.output_tokens` |
-| `copilot_chat.time_to_first_token` | Time to first SSE token (milliseconds) |
-| `server.address` | API hostname |
-| `error.type` | Error class, on failure |
-
-#### `execute_tool` span
-
-One span per tool invocation.
-
-| Attribute | Description |
-|---|---|
-| `gen_ai.operation.name` | Always `execute_tool` |
-| `gen_ai.tool.name` | Tool name (for example, `readFile`) |
-| `gen_ai.tool.type` | `function` or `extension` (MCP tools) |
-| `gen_ai.tool.call.id` | Tool call identifier |
-| `github.copilot.tool.parameters.edit_type` | For edit tools: `create`, `update`, `str_replace`, or `insert` |
-| `github.copilot.tool.parameters.skill_name` | For skill invocations |
-| `github.copilot.tool.parameters.mcp_server_name_hash` | For MCP tools: SHA-256 of the server name |
-| `github.copilot.tool.parameters.mcp_tool_name` | For MCP tools: invoked tool name |
-| `github.copilot.tool.parameters.command` | For shell tools (content capture only, truncated) |
-| `github.copilot.tool.parameters.file_path` | For file tools (content capture only) |
-| `github.copilot.tool.parameters.mcp_server_name` | For MCP tools (content capture only) |
-| `error.type` | Error class, on failure |
-| `gen_ai.tool.call.arguments` | Tool input arguments (content capture only) |
-| `gen_ai.tool.call.result` | Tool output (content capture only) |
-
-#### `execute_hook` span
-
-One span per hook execution (for example, `PreToolUse`, `Stop`).
-
-| Attribute | Description |
-|---|---|
-| `gen_ai.operation.name` | Always `execute_hook` |
-| `github.copilot.hook.decision` | `pass`, `block`, or `non_blocking_error` |
-| `github.copilot.hook.duration` | Hook execution duration (seconds) |
-| `github.copilot.hook.tool_names` | Tools the hook is scoped to, as a JSON array |
-| `copilot_chat.hook_type` | Hook event (for example, `PreToolUse`) |
-| `copilot_chat.hook_result_kind` | `success`, `error`, or `non_blocking_error` |
-| `copilot_chat.hook_input` | Hook input payload (truncated) |
-| `copilot_chat.hook_output` | Hook stdout, on success (truncated) |
-| `error.type` | Error class, on failure |
-
-### Metrics
-
-GenAI semantic-convention metrics:
-
-| Metric | Type | Description |
-|---|---|---|
-| `gen_ai.client.operation.duration` | Histogram | LLM API call duration (seconds) |
-| `gen_ai.client.token.usage` | Histogram | Token counts (input and output) |
-
-Extension-specific metrics:
-
-| Metric | Type | Description |
-|---|---|---|
-| `copilot_chat.tool.call.count` | Counter | Tool invocations by name and success |
-| `copilot_chat.tool.call.duration` | Histogram | Tool execution latency (milliseconds) |
-| `copilot_chat.agent.invocation.duration` | Histogram | Agent end-to-end duration (seconds) |
-| `copilot_chat.agent.turn.count` | Histogram | LLM round-trips per agent invocation |
-| `copilot_chat.session.count` | Counter | Chat sessions started |
-| `copilot_chat.time_to_first_token` | Histogram | Time to first SSE token (seconds) |
-
-Agent activity and outcome metrics track agentic code changes across supported surfaces, including inline chat and agent sessions:
-
-| Metric | Type | Description |
-|---|---|---|
-| `copilot_chat.edit.acceptance.count` | Counter | Edit accept and reject decisions (inline chat, chat editing, hunk-level) |
-| `copilot_chat.chat_edit.outcome.count` | Counter | File-level chat editing session outcomes (accepted, rejected, saved) |
-| `copilot_chat.lines_of_code.count` | Counter | Lines of code added or removed by accepted agent edits |
-| `copilot_chat.edit.survival.four_gram` | Histogram | 4-gram text similarity survival score (0-1) |
-| `copilot_chat.edit.survival.no_revert` | Histogram | No-revert survival score (0-1) |
-| `copilot_chat.user.action.count` | Counter | User engagement actions: copy, insert, apply, followup |
-| `copilot_chat.user.feedback.count` | Counter | Thumbs up and thumbs down votes on chat responses |
-| `copilot_chat.agent.edit_response.count` | Counter | Agent edit responses by success or error |
-| `copilot_chat.agent.summarization.count` | Counter | Context summarization outcomes (applied, failed) |
-| `copilot_chat.pull_request.count` | Counter | Pull requests created via the Copilot agent |
-| `copilot_chat.cloud.session.count` | Counter | Cloud and remote agent sessions by partner agent |
-| `copilot_chat.cloud.pr_ready.count` | Counter | Remote agent job PR-ready notifications |
-
-Metrics include attributes for filtering, such as `gen_ai.request.model`, `gen_ai.provider.name`, `gen_ai.tool.name`, `copilot_chat.edit.source`, and `error.type`.
-
-### Events
-
-| Event | Description |
-|---|---|
-| `gen_ai.client.inference.operation.details` | Full LLM call metadata with model, tokens, and finish reason |
-| `copilot_chat.session.start` | Emitted when a new chat session begins |
-| `copilot_chat.tool.call` | Per-tool invocation with timing and error details |
-| `copilot_chat.agent.turn` | Per-turn LLM round-trip with token counts |
-| `copilot_chat.edit.feedback` | User accepted or rejected a file-level agent edit |
-| `copilot_chat.edit.hunk.action` | User accepted or rejected an individual hunk |
-| `copilot_chat.inline.done` | Inline chat edit was accepted or rejected |
-| `copilot_chat.edit.survival` | Periodic measurements of how much AI-generated code survives after acceptance |
-| `copilot_chat.user.feedback` | User voted on a chat response (thumbs up or down) |
-| `copilot_chat.cloud.session.invoke` | A cloud or remote agent session was started |
-
-### Resource attributes
-
-All signals carry these resource attributes:
-
-| Attribute | Value |
-|---|---|
-| `service.name` | `copilot-chat` (configurable with `OTEL_SERVICE_NAME`) |
-| `service.version` | Extension version |
-| `session.id` | Unique per VS Code window |
-
-Add custom resource attributes with `OTEL_RESOURCE_ATTRIBUTES` to filter by team, department, or other organizational boundaries:
-
-```bash
-export OTEL_RESOURCE_ATTRIBUTES="team.id=platform,department=engineering"
-```
-
-### Identity capture
-
-Identity capture is off by default and is independent of [content capture](#content-capture). Enabling identity capture does not enable OTel export.
-
-When enabled, identity capture attributes agent activity to a developer and machine:
-
-* **[Agent Host](/docs/agents/concepts/agent-host.md) sessions:** Host telemetry includes the operating system username (`process.user.name`) and machine hostname (`host.name`) as resource attributes, and preserves provider-supplied identity attributes such as the authenticated account name (`user.name`) on runtime spans when emitted by the bundled runtime. Explicit resource attributes override detected OS and host values.
-
-* **Legacy Local harness `feature(local-harness)` sessions:** Telemetry includes `user.name` on agent invocation spans (including subagent and inline chat spans), plus `process.user.name` and `host.name` as resource attributes.
-
-Configure identity capture using the highest-precedence control available for your deployment:
-
-* **Enterprise-managed settings and device policies:** Set `telemetry.capture.identity` in [Copilot enterprise-managed settings](#manage-otel-configuration-for-your-organization) or configure the `CopilotOtelCaptureIdentity` device policy. Explicit managed `true` or `false` values apply to both Agent Host and legacy Local harness sessions and override `COPILOT_OTEL_CAPTURE_IDENTITY` and user settings.
-
-* **Environment variable:** Set `COPILOT_OTEL_CAPTURE_IDENTITY=true` for Agent Host and legacy Local harness sessions when no managed identity policy is configured.
-
-* **User setting (legacy Local harness only):** Set ``github.copilot.chat.otel.captureIdentity`` to `true`.
-
-When identity capture is off, VS Code removes `user.name`, `process.user.name`, and `host.name` from host and extension telemetry, even when they are set explicitly in `OTEL_RESOURCE_ATTRIBUTES`. Pseudonymous identifiers such as `enduser.pseudo.id` remain unchanged.
-
-Managed policy changes automatically restart the local Agent Host. Environment changes and remote or standalone Agent Hosts require a manual restart. VS Code's host-side control governs host-owned telemetry and does not govern a runtime's direct exports.
-
-> [!CAUTION]
-> Identity attributes can identify a developer and their machine. Enable identity capture only when your organization has an appropriate purpose, access controls, and retention policy for this data.
-
-### Content capture
-
-By default, no prompt content, responses, or tool arguments are captured. Only metadata like model names, token counts, and durations are included.
-
-To capture full prompt, response, and tool content in [Agent Host](/docs/agents/concepts/agent-host.md) sessions, enable the experimental ``chat.agentHost.otel.captureContent`` user setting or set `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true`. For details on capture modes and variable precedence, see [Agent Host content capture](#agent-host-content-capture).
-
-For legacy Local harness `feature(local-harness)` and extension-hosted sessions, enable ``github.copilot.chat.otel.captureContent`` or set `COPILOT_OTEL_CAPTURE_CONTENT=true`.
-
-> [!CAUTION]
-> Content capture can include sensitive information such as code, file contents, and user prompts. Only enable this in trusted environments.
+> For an interactive view of prompt cache metrics without setting up an OTel backend, use the [Cache Explorer](/docs/agents/agent-troubleshooting/cache-explorer.md) to inspect cache hit rates directly in VS Code.
 
 ## Enable OTel monitoring
 
-OTel activates when any of the following conditions is true:
+OTel monitoring is off by default and activates when any of the following conditions is true:
 
-* ``github.copilot.chat.otel.enabled`` is `true`
-* ``github.copilot.chat.otel.dbSpanExporter.enabled`` is `true`
-* `COPILOT_OTEL_ENABLED=true`
-* `OTEL_EXPORTER_OTLP_ENDPOINT` is set
+* ``chat.agentHost.otel.enabled`` or ``chat.agentHost.otel.dbSpanExporter.enabled`` is `true` (experimental, for [Agent Host](/docs/agents/concepts/agent-host.md) sessions)
+* ``github.copilot.chat.otel.enabled`` or ``github.copilot.chat.otel.dbSpanExporter.enabled`` is `true` (for Local harness `feature(local-harness)` and extension-hosted sessions)
+* `COPILOT_OTEL_ENABLED=true` or `OTEL_EXPORTER_OTLP_ENDPOINT` is set in the environment
+* Your organization enables OTel through [Copilot enterprise-managed settings](#manage-otel-configuration-for-your-organization)
 
 ### VS Code settings
 
-For [Agent Host](/docs/agents/concepts/agent-host.md) sessions, open **Settings** (``Shortcut: workbench.action.openSettings``) and search for `agentHost otel` to configure the experimental `chat.agentHost.otel.*` user settings, including ``chat.agentHost.otel.captureContent`` for content capture.
+Open **Settings** (``Shortcut: workbench.action.openSettings``) and configure the settings for your session runtime.
 
-For legacy Local harness `feature(local-harness)` and extension-hosted sessions, search for `copilot otel`:
+Search for `agentHost otel` to configure the experimental `chat.agentHost.otel.*` settings for [Agent Host](/docs/agents/concepts/agent-host.md) sessions. These settings are configurable in user settings only.
+
+| Setting | Type | Default | Description |
+|---|---|---|---|
+| ``chat.agentHost.otel.enabled`` | boolean | `false` | Enable OTel emission from the Agent Host |
+| ``chat.agentHost.otel.exporterType`` | string | `"otlp-http"` | `otlp-http`, `otlp-grpc`, `console`, or `file`. `otlp-grpc` is downgraded to `otlp-http` in the CLI runtime. |
+| ``chat.agentHost.otel.otlpEndpoint`` | string | `""` | OTLP collector endpoint URL when `exporterType` is `otlp-http` or `otlp-grpc` |
+| ``chat.agentHost.otel.captureContent`` | boolean | `false` | Capture full prompt and response content in OTel span attributes. See [Agent Host content capture](#agent-host-content-capture). |
+| ``chat.agentHost.otel.outfile`` | string | `""` | File path for JSON-lines output when `exporterType` is `file` |
+| ``chat.agentHost.otel.dbSpanExporter.enabled`` | boolean | `false` | Persist OTel spans to a local SQLite database for the **Chat: Export Agent Host Traces Database** command. Implicitly enables OTel and works alongside an external OTLP/HTTP JSON endpoint. |
+
+When ``chat.agentHost.otel.dbSpanExporter.enabled`` is `true`, run **Chat: Export Agent Host Traces Database** (`workbench.action.chat.agentHost.otel.exportAgentTracesDB`) from the Command Palette to export the local SQLite database for offline inspection or sharing.
+
+Search for `copilot otel` to configure OTel for Local harness `feature(local-harness)` and extension-hosted sessions.
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
 | ``github.copilot.chat.otel.enabled`` | boolean | `false` | Enable OTel emission |
 | ``github.copilot.chat.otel.exporterType`` | string | `"otlp-http"` | `otlp-http`, `otlp-grpc`, `console`, or `file` |
 | ``github.copilot.chat.otel.otlpEndpoint`` | string | `"http://localhost:4318"` | OTLP collector endpoint |
-| ``github.copilot.chat.otel.captureContent`` | boolean | `false` | Capture full prompt and response content for legacy Local harness `feature(local-harness)` and extension-hosted sessions |
-| ``github.copilot.chat.otel.captureIdentity`` | boolean or null | `null` | Capture the authenticated account name, operating system username, and machine hostname for legacy Local harness `feature(local-harness)` sessions. `null` leaves identity capture off by default. |
+| ``github.copilot.chat.otel.captureContent`` | boolean | `false` | Capture full prompt and response content for Local harness `feature(local-harness)` and extension-hosted sessions |
+| ``github.copilot.chat.otel.captureIdentity`` | boolean or null | `null` | Capture the authenticated account name, operating system username, and machine hostname for Local harness `feature(local-harness)` sessions. `null` leaves identity capture off by default. |
 | ``github.copilot.chat.otel.maxAttributeSizeChars`` | integer | `0` | Maximum characters per content attribute (prompts, tool args, tool results). `0` disables truncation. Set a positive value to match your backend's per-attribute size limit. |
 | ``github.copilot.chat.otel.outfile`` | string | `""` | File path for JSON-lines output |
 | ``github.copilot.chat.otel.dbSpanExporter.enabled`` | boolean | `false` | Persist OTel spans to a local SQLite database for the **Chat: Export Agent Traces DB** command. Implicitly enables OTel. |
 
+When ``github.copilot.chat.otel.dbSpanExporter.enabled`` is `true`, run **Chat: Export Agent Traces DB** (`github.copilot.chat.otel.exportAgentTracesDB`) from the Command Palette to export the local SQLite span database to a `.db` file.
+
 ### Environment variables
 
-Environment variables take precedence over user settings. When your organization mandates OTel configuration through [Copilot managed settings](#manage-otel-configuration-for-your-organization), those managed values override user settings and inherited Agent Host environment variables. In the legacy Copilot Chat extension, OTel environment variables can still override managed values.
+Environment variables take precedence over user settings. When your organization mandates OTel configuration through [Copilot managed settings](#manage-otel-configuration-for-your-organization), those managed values override user settings and inherited Agent Host environment variables. In the Copilot Chat extension, OTel environment variables can still override managed values.
 
 | Variable | Default | Description |
 |---|---|---|
@@ -6866,17 +6682,210 @@ Environment variables take precedence over user settings. When your organization
 | `OTEL_RESOURCE_ATTRIBUTES` | | Extra resource attributes (`key1=val1,key2=val2`) |
 | `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` | `false` | Capture prompt and response content for [Agent Host content capture](#agent-host-content-capture) |
 | `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT` | `NO_CONTENT` | Capture mode for direct Copilot runtime sessions. See [Agent Host content capture](#agent-host-content-capture). |
-| `COPILOT_OTEL_CAPTURE_CONTENT` | `false` | Capture full prompt and response content for legacy Local harness `feature(local-harness)` and extension-hosted sessions |
-| `COPILOT_OTEL_CAPTURE_IDENTITY` | `false` | Capture developer and machine identity for Agent Host and legacy Local harness `feature(local-harness)` sessions when no managed identity policy is configured. See [Identity capture](#identity-capture). |
+| `COPILOT_OTEL_CAPTURE_CONTENT` | `false` | Capture full prompt and response content for Local harness `feature(local-harness)` and extension-hosted sessions |
+| `COPILOT_OTEL_CAPTURE_IDENTITY` | `false` | Capture developer and machine identity for Agent Host and Local harness `feature(local-harness)` sessions when no managed identity policy is configured. See [Identity capture](#identity-capture). |
 | `COPILOT_OTEL_MAX_ATTRIBUTE_SIZE_CHARS` | `0` | Override the max character size for content attributes. `0` disables truncation. Takes precedence over the `maxAttributeSizeChars` setting. |
 | `COPILOT_OTEL_LOG_LEVEL` | `info` | Minimum log level: `trace`, `debug`, `info`, `warn`, or `error`. |
 | `COPILOT_OTEL_FILE_EXPORTER_PATH` | | Write all signals to this file as JSON lines. |
 | `COPILOT_OTEL_HTTP_INSTRUMENTATION` | `false` | Enable HTTP-level OTel instrumentation. |
 | `OTEL_EXPORTER_OTLP_HEADERS` | | Static HTTP headers for the collector. For managed Agent Host sessions, see [dynamic headers](#configure-dynamic-headers). |
 
+### Alternative exporters
+
+The default exporter is `otlp-http`. Switch to `otlp-grpc`, `console`, `file`, or local SQLite persistence to fit your backend or debugging workflow. The examples below use the experimental `chat.agentHost.otel.*` user settings; for Local harness `feature(local-harness)` sessions, replace `chat.agentHost.otel.` with `github.copilot.chat.otel.`.
+
+Export spans to a gRPC OTLP receiver (for example, port `4317`):
+
+```json
+{
+  "chat.agentHost.otel.enabled": true,
+  "chat.agentHost.otel.exporterType": "otlp-grpc",
+  "chat.agentHost.otel.otlpEndpoint": "http://localhost:4317"
+}
+```
+
+> [!NOTE]
+> The Copilot CLI runtime only supports `otlp-http` and downgrades `otlp-grpc` to `otlp-http` transparently.
+
+Write signals to the console output for quick local debugging:
+
+```json
+{
+  "chat.agentHost.otel.enabled": true,
+  "chat.agentHost.otel.exporterType": "console"
+}
+```
+
+Write signals as JSON lines for offline analysis or CI workflows:
+
+```json
+{
+  "chat.agentHost.otel.enabled": true,
+  "chat.agentHost.otel.exporterType": "file",
+  "chat.agentHost.otel.outfile": "/tmp/copilot-otel.jsonl"
+}
+```
+
+For organization-managed file output from Copilot Agent Host sessions, see [Export managed telemetry to a file](#export-managed-telemetry-to-a-file).
+
+Persist spans to a local SQLite database without running an external collector:
+
+```json
+{
+  "chat.agentHost.otel.dbSpanExporter.enabled": true
+}
+```
+
+Enabling `dbSpanExporter.enabled` implicitly enables OTel. Export the database from the Command Palette with **Chat: Export Agent Host Traces Database** (`workbench.action.chat.agentHost.otel.exportAgentTracesDB`), or **Chat: Export Agent Traces DB** (`github.copilot.chat.otel.exportAgentTracesDB`) for Local harness `feature(local-harness)` sessions.
+
+For static HTTP headers, set `OTEL_EXPORTER_OTLP_HEADERS`. Administrators can also configure managed static headers and, for Copilot Agent Host sessions, [dynamic headers](#configure-dynamic-headers).
+
+## Use with observability backends
+
+VS Code's OTel output works with any backend that supports the OTLP protocol. Point ``chat.agentHost.otel.otlpEndpoint`` (or `OTEL_EXPORTER_OTLP_ENDPOINT`) at your backend's OTLP ingestion URL, and set `exporterType` to match the backend's protocol (`otlp-http` or `otlp-grpc`).
+
+The JSON examples below use the experimental `chat.agentHost.otel.*` user settings for [Agent Host](/docs/agents/concepts/agent-host.md) sessions. For Local harness `feature(local-harness)` sessions, replace `chat.agentHost.otel.` with `github.copilot.chat.otel.`. You can also set `OTEL_EXPORTER_OTLP_ENDPOINT` in your environment to configure both.
+
+The [Aspire Dashboard](https://aspire.dev/dashboard/standalone/) is the fastest way to inspect traces locally. It runs as a single app with a built-in OTLP endpoint and trace viewer, and requires no cloud account.
+
+1. Start the dashboard with the [Aspire CLI](https://aspire.dev/get-started/install-cli/):
+
+    ```bash
+    aspire dashboard run
+    ```
+
+    Or run the standalone dashboard from its Docker container image:
+
+    ```bash
+    docker run --rm -d -p 18888:18888 -p 4318:18890 --name aspire-dashboard \
+      mcr.microsoft.com/dotnet/aspire-dashboard:latest
+    ```
+
+1. Add the following settings to your user `settings.json` (enable `captureContent` only if you want prompt and response text in your local traces):
+
+    ```json
+    {
+      "chat.agentHost.otel.enabled": true,
+      "chat.agentHost.otel.otlpEndpoint": "http://localhost:4318",
+      "chat.agentHost.otel.captureContent": true
+    }
+    ```
+
+1. Open `http://localhost:18888` and go to **Traces** to view your agent interaction spans.
+
+![Screenshot showing agent interaction traces in the Aspire Dashboard with spans for invoke_agent, chat, and execute_tool.](../images/monitoring-agents/trace-aspire-dashboard.png)
+
+[Jaeger](https://www.jaegertracing.io/) is an open-source distributed tracing platform that accepts OTLP directly.
+
+1. Start Jaeger with Docker:
+
+    ```bash
+    docker run -d --name jaeger -p 16686:16686 -p 4318:4318 jaegertracing/jaeger:latest
+    ```
+
+1. Add the following settings to your user `settings.json`:
+
+    ```json
+    {
+      "chat.agentHost.otel.enabled": true,
+      "chat.agentHost.otel.otlpEndpoint": "http://localhost:4318"
+    }
+    ```
+
+1. Open `http://localhost:16686`, select service `github-copilot` or `copilot-chat`, and select **Find Traces**.
+
+Forward agent telemetry to Azure Application Insights using an [OTel Collector](https://opentelemetry.io/docs/collector/) with the [Azure Monitor exporter](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/exporter/azuremonitorexporter).
+
+1. Run an OTel Collector configured to export to your Application Insights connection string.
+1. Set ``chat.agentHost.otel.enabled`` to `true` and point ``chat.agentHost.otel.otlpEndpoint`` at the collector's OTLP endpoint.
+
+For an end-to-end setup with a ready-made dashboard, see [Monitor AI coding agents with Grafana](https://learn.microsoft.com/azure/managed-grafana/grafana-opentelemetry-app-insights#github-copilot). The guide walks through running the OTel Collector, pointing VS Code at it, and importing a prebuilt [Azure Managed Grafana](https://learn.microsoft.com/azure/managed-grafana/) dashboard that visualizes Copilot operations, input and output tokens, chat sessions, tool calls, and per-model response time and TTFT.
+
+[Langfuse](https://langfuse.com/) is an open-source LLM observability platform with native OTLP ingestion and support for OTel GenAI Semantic Conventions.
+
+1. Add the following settings to your user `settings.json` (enable `captureContent` only if you want prompt and response text sent to Langfuse):
+
+    ```json
+    {
+      "chat.agentHost.otel.enabled": true,
+      "chat.agentHost.otel.otlpEndpoint": "http://localhost:3000/api/public/otel",
+      "chat.agentHost.otel.captureContent": true
+    }
+    ```
+
+1. Set the authentication header with the `OTEL_EXPORTER_OTLP_HEADERS` environment variable. See the [Langfuse OTel docs](https://langfuse.com/docs/opentelemetry/introduction) for header details.
+
+[cetra](https://cetra.sh/) is an open-source LLM observability and evaluation platform that runs as a single binary and stores OTLP traces. It does not store OTLP logs or metrics.
+
+1. Add the following settings to your user `settings.json`, replacing `<cetra-endpoint>` with the HTTPS endpoint for your cetra Cloud region (for example, `https://eu1.cetra.sh`) or self-hosted server:
+
+    ```json
+    {
+      "chat.agentHost.otel.enabled": true,
+      "chat.agentHost.otel.exporterType": "otlp-http",
+      "chat.agentHost.otel.otlpEndpoint": "https://<cetra-endpoint>"
+    }
+    ```
+
+    Enable `captureContent` only if you want to send prompt and tool content to cetra.
+
+1. Set the `OTEL_EXPORTER_OTLP_HEADERS` environment variable to `Authorization=Bearer <cetra-api-key>`, using a cetra API key with the `ingest` scope. Use a literal space after `Bearer`, not `%20`, because the exporter does not percent-decode header values.
+
+> [!NOTE]
+> The `cetra agents setup copilot` CLI command prints `%20` in the header value, enables content capture by default, and is not supported on Windows. For VS Code, replace `%20` with a space, pass `--no-content` to omit prompt and tool text, or configure the settings and environment variable manually. See the [cetra Copilot docs](https://cetra.sh/docs/integrations/copilot/) for details.
+
+### Other backends
+
+Any OTLP-compatible backend works, including [Grafana Tempo](https://grafana.com/oss/tempo/), [Honeycomb](https://www.honeycomb.io/), and [Datadog](https://www.datadoghq.com/). Refer to each backend's documentation for OTLP ingestion URLs and authentication headers.
+
+## Security and privacy
+
+OTel monitoring is off by default. You or your organization must configure monitoring before data is exported. For managed deployments, your organization controls what is collected and where it goes.
+
+| Aspect | Detail |
+|---|---|
+| **Off by default** | No OTel data is exported unless you or your organization enables monitoring. |
+| **No content by default** | Prompts, responses, and tool arguments require explicit opt-in with content capture settings or environment variables. |
+| **No PII in default attributes** | Session IDs, model names, and token counts are not personally identifiable. |
+| **Configured destinations** | Data goes to the collector endpoint or file configured by you or your organization. |
+
+### Identity capture
+
+Identity capture is off by default and is independent of [content capture](#content-capture). Enabling identity capture does not enable OTel export.
+
+When enabled, identity capture attributes agent activity to a developer and machine:
+
+* **[Agent Host](/docs/agents/concepts/agent-host.md) sessions:** Host telemetry includes the operating system username (`process.user.name`) and machine hostname (`host.name`) as resource attributes, and preserves provider-supplied identity attributes such as the authenticated account name (`user.name`) on runtime spans when emitted by the bundled runtime. Explicit resource attributes override detected OS and host values.
+
+* **Local harness `feature(local-harness)` sessions:** Telemetry includes `user.name` on agent invocation spans (including subagent and inline chat spans), plus `process.user.name` and `host.name` as resource attributes.
+
+Configure identity capture using the highest-precedence control available for your deployment:
+
+* **Enterprise-managed settings and device policies:** Set `telemetry.capture.identity` in [Copilot enterprise-managed settings](#manage-otel-configuration-for-your-organization) or configure the `CopilotOtelCaptureIdentity` device policy. Explicit managed `true` or `false` values apply to both Agent Host and Local harness sessions and override `COPILOT_OTEL_CAPTURE_IDENTITY` and user settings.
+
+* **Environment variable:** Set `COPILOT_OTEL_CAPTURE_IDENTITY=true` for Agent Host and Local harness sessions when no managed identity policy is configured.
+
+* **User setting (Local harness only):** Set ``github.copilot.chat.otel.captureIdentity`` to `true`.
+
+When identity capture is off, VS Code removes `user.name`, `process.user.name`, and `host.name` from host and extension telemetry, even when they are set explicitly in `OTEL_RESOURCE_ATTRIBUTES`. Pseudonymous identifiers such as `enduser.pseudo.id` remain unchanged.
+
+Managed policy changes automatically restart the local Agent Host. Environment changes and remote or standalone Agent Hosts require a manual restart. VS Code's host-side control governs host-owned telemetry and does not govern a runtime's direct exports.
+
+> [!CAUTION]
+> Identity attributes can identify a developer and their machine. Enable identity capture only when your organization has an appropriate purpose, access controls, and retention policy for this data.
+
+### Content capture
+
+By default, no prompt content, responses, or tool arguments are captured. Only metadata like model names, token counts, and durations are included.
+
+> [!CAUTION]
+> Content capture can include sensitive information such as code, file contents, and user prompts. Only enable this in trusted environments.
+
+For Local harness `feature(local-harness)` and extension-hosted sessions, enable ``github.copilot.chat.otel.captureContent`` or set `COPILOT_OTEL_CAPTURE_CONTENT=true`.
+
 #### Agent Host content capture
 
-For sessions that run in a VS Code-managed [Agent Host](/docs/agents/concepts/agent-host.md), content capture uses `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` or the experimental ``chat.agentHost.otel.captureContent`` user setting (default `false`):
+For sessions that run in a VS Code-managed [Agent Host](/docs/agents/concepts/agent-host.md), content capture uses `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` or the experimental ``chat.agentHost.otel.captureContent`` user setting (default `false`), in this order of precedence:
 
 * **Enterprise managed settings:** Managed `telemetry.captureContent` or `telemetry.lockCaptureContent` overrides both inherited environment variables and user settings.
 * **Inherited environment:** If `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` is set in the environment that VS Code inherits, it overrides ``chat.agentHost.otel.captureContent``.
@@ -6904,17 +6913,9 @@ OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true
 
 Unset `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT` to use the legacy boolean, or set it to a supported capture mode.
 
-### Commands
-
-When ``github.copilot.chat.otel.dbSpanExporter.enabled`` is `true`, Copilot Chat persists OTel spans to a local SQLite database. This is useful for offline inspection or sharing trace data without running an OTLP backend.
-
-| Command | Description |
-|---|---|
-| **Chat: Export Agent Traces DB** (`github.copilot.chat.otel.exportAgentTracesDB`) | Export the local SQLite span database to a `.db` file. Only available when the `dbSpanExporter.enabled` setting is `true`. |
-
 ## Manage OTel configuration for your organization
 
-Enterprises can mandate OTel export configuration centrally through Copilot enterprise-managed settings, without each developer setting `OTEL_*` environment variables. Managed telemetry configuration applies to both the Copilot Chat extension and the Agent Host process. In addition to collector export, Copilot Agent Host sessions support a managed file destination.
+Enterprises can mandate OTel export configuration centrally through Copilot enterprise-managed settings, without each developer setting `OTEL_*` environment variables. Managed telemetry configuration applies to both the Agent Host process and the Copilot Chat extension. In addition to collector export, Copilot Agent Host sessions support a managed file destination.
 
 For delivery methods, configuration fields, client support, and precedence, see [`telemetry` in the enterprise-managed settings reference](https://docs.github.com/en/copilot/reference/enterprise-administrators/enterprise-managed-settings#telemetry). For the behavior specific to VS Code, see [Configure managed OpenTelemetry](/docs/enterprise/manage-ai-settings.md#configure-managed-opentelemetry).
 
@@ -6925,7 +6926,7 @@ For Local harness sessions `feature(local-harness)`, VS Code automatically tries
 
 ### Export managed telemetry to a file
 
-Starting with VS Code 1.143, administrators can set `telemetry.filePath` to save Copilot Agent Host telemetry as JSON Lines (JSONL), without running an OTLP collector or requiring developers to opt in through personal OTel settings. This managed destination is separate from the Copilot Chat extension's [file exporter](#other-exporter-examples).
+Starting with VS Code 1.143, administrators can set `telemetry.filePath` to save Copilot Agent Host telemetry as JSON Lines (JSONL), without running an OTLP collector or requiring developers to opt in through personal OTel settings. This managed destination is separate from the user-configured [file exporter](#alternative-exporters).
 
 For a local Agent Host, add the following telemetry block to the device-wide `managed-settings.json` file, not your editor settings JSON:
 
@@ -7011,15 +7012,18 @@ Higher-precedence managed sources replace the entire `telemetry` block. Include 
 
 ## Trace structure by harness
 
-When OTel is enabled, the Copilot and Claude integrations described in this section are automatically instrumented. The same settings used for Local harness `feature(local-harness)` session traces also enable traces for these integrations.
+When OTel is enabled with `chat.agentHost.otel.*` for [Agent Host](/docs/agents/concepts/agent-host.md) sessions, `github.copilot.chat.otel.*` for Local harness `feature(local-harness)` and extension-hosted sessions, environment variables, or enterprise-managed settings, the Copilot and Claude integrations described in this section are automatically instrumented.
 
 ### Copilot harness
 
-The shared runtime for Copilot harness sessions runs in the same VS Code process as the chat extension and produces a rich trace hierarchy that includes subagents, permissions, hooks, and tool calls. The extension wrapper span (`invoke_agent copilotcli`, service `copilot-chat`) parents the runtime's native spans (service `github-copilot`). Both appear in the same trace in your collector.
+Copilot harness sessions produce a trace hierarchy that includes subagents, permissions, hooks, and tool calls:
+
+* **Agent Host sessions:** The Agent Host runs the native Copilot runtime in a separate utility process and exports runtime spans under service `github-copilot`, alongside host session metadata spans such as `vscode.agent_host.session`.
+* **Extension-hosted sessions:** The shared runtime runs in the same VS Code process as the chat extension. The extension wrapper span (`invoke_agent copilotcli`, service `copilot-chat`) parents the runtime's native spans (service `github-copilot`), so both appear in the same trace in your collector.
 
 Copilot harness sessions also show the full runtime trace hierarchy in the **Agent Debug Logs** panel in VS Code, identical to what appears in your trace viewer. The debug panel works even when OTel export is disabled, because the runtime's internal tracing is always active for the panel.
 
-When OTel export is disabled, the debug panel automatically captures full prompt and response content. When OTel export is enabled, the ``github.copilot.chat.otel.captureContent`` setting controls content capture for both the debug panel and OTLP export.
+When OTel export is disabled, the debug panel automatically captures full prompt and response content. When OTel export is enabled, your content capture setting (``chat.agentHost.otel.captureContent`` or ``github.copilot.chat.otel.captureContent``) controls content capture for both the debug panel and OTLP export.
 
 ### Copilot CLI (terminal session)
 
@@ -7032,7 +7036,7 @@ The CLI runtime only supports `otlp-http`. When `otlp-grpc` is configured, the t
 > [!NOTE]
 > The Claude harness is disabled when [Copilot enterprise-managed settings apply](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability), including managed telemetry settings, unless your administrator explicitly permits it. Permitting Claude doesn't make it enforce managed telemetry settings. Contact the IT team that deployed the settings to discuss access.
 
-When OTel is enabled, Claude agent sessions produce extension-level spans under service `copilot-chat` that follow the GenAI semantic conventions. The extension creates spans by intercepting Claude SDK messages and proxying LLM calls through a local HTTP server.
+When OTel is enabled, Claude agent sessions produce spans that follow the GenAI semantic conventions. In extension-hosted sessions, the extension emits spans under service `copilot-chat` by intercepting Claude SDK messages and proxying LLM calls through a local HTTP server.
 
 The `invoke_agent claude` root span wraps each user request, with nested `chat`, `execute_tool`, and `execute_hook` spans. When the tool is `Agent` (a Claude subagent invocation), child `chat` and `execute_tool` spans are nested underneath, giving full subagent visibility.
 
@@ -7042,8 +7046,8 @@ In your trace viewer, filter by `service.name` to see traces from specific agent
 
 | `service.name` | Source |
 |---|---|
-| `copilot-chat` | Foreground agent, CLI wrapper, and Claude agent spans (extension-emitted) |
-| `github-copilot` | Shared Copilot runtime spans and CLI terminal sessions |
+| `github-copilot` | Copilot Agent Host runtime spans, shared runtime spans, and CLI terminal sessions |
+| `copilot-chat` | Local harness `feature(local-harness)` foreground agent, CLI wrapper, and extension-hosted Claude agent spans |
 | `claude-code` | Claude Code subprocess SDK telemetry (when `CLAUDE_CODE_ENABLE_TELEMETRY` is forwarded) |
 
 Within the `copilot-chat` service, distinguish agent types by `gen_ai.agent.name`:
@@ -7054,142 +7058,202 @@ Within the `copilot-chat` service, distinguish agent types by `gen_ai.agent.name
 | `copilotcli` | Copilot wrapper span |
 | `claude` | Claude agent |
 
-## Use with observability backends
+## What gets collected
 
-Copilot Chat's OTel output works with any backend that supports the OTLP protocol. Point the ``github.copilot.chat.otel.otlpEndpoint`` setting or `OTEL_EXPORTER_OTLP_ENDPOINT` environment variable at the backend's OTLP ingestion URL, and configure the exporter type to match the backend's protocol (`otlp-http` or `otlp-grpc`).
+VS Code emits three types of OTel signals for agent interactions: traces, metrics, and events.
 
-### Aspire Dashboard
+### Attribute namespaces
 
-The [Aspire Dashboard](https://aspire.dev/dashboard/standalone/) is the simplest option for local development. It is a single app with a built-in OTLP endpoint and trace viewer, and requires no cloud account.
+Agent telemetry emits OTel attributes under three namespaces:
 
-You can start the dashboard using the [Aspire CLI](https://aspire.dev/get-started/install-cli/):
+| Namespace | Source | When to use |
+|---|---|---|
+| `gen_ai.*` | [OTel GenAI Semantic Conventions](https://github.com/open-telemetry/semantic-conventions/blob/main/docs/gen-ai/) | Whenever a standard key exists |
+| `github.copilot.*` | Canonical Copilot-specific namespace, shared with the [GitHub Copilot CLI OpenTelemetry conventions](https://docs.github.com/copilot/reference/copilot-cli-reference/cli-command-reference#opentelemetry-monitoring) | Preferred for new dashboards, alerts, and queries |
+| `copilot_chat.*` | Original VS Code extension namespace | Legacy. Several keys are now dual-emitted alongside `github.copilot.*` equivalents |
 
-```bash
-aspire dashboard run
+Legacy `copilot_chat.*` keys continue to emit indefinitely so existing collectors, dashboards, and downstream consumers keep working without changes. There is no sunset date. The tables in this section mark dual-emitted rows as **Legacy** with a pointer to the preferred key.
+
+### Traces
+
+Each agent interaction produces a hierarchical span tree that captures the full execution flow:
+
+```text
+invoke_agent copilot                           [~15s]
+  ├── chat gpt-4o                              [~3s]  (LLM requests tool calls)
+  ├── execute_tool readFile                    [~50ms]
+  ├── execute_tool runCommand                  [~2s]
+  ├── chat gpt-4o                              [~4s]  (LLM generates final response)
+  └── (span ends)
 ```
 
-Or run the same standalone dashboard from its Docker container image:
+When an agent invokes a subagent (for example, through the `runSubagent` tool), the trace context is automatically propagated. The subagent's `invoke_agent` span appears as a child of the parent agent's `execute_tool` span, producing a connected trace tree across async boundaries.
 
-```bash
-docker run --rm -d -p 18888:18888 -p 4318:18890 --name aspire-dashboard \
-  mcr.microsoft.com/dotnet/aspire-dashboard:latest
-```
+#### invoke_agent span
 
-VS Code configuration:
+Wraps the entire agent orchestration, including all LLM calls and tool executions.
 
-```json
-{
-  "github.copilot.chat.otel.enabled": true,
-  "github.copilot.chat.otel.captureContent": true
-}
-```
-
-Open `http://localhost:18888` and go to **Traces** to view your agent interaction spans.
-
-![Screenshot showing agent interaction traces in the Aspire Dashboard with spans for invoke_agent, chat, and execute_tool.](../images/monitoring-agents/trace-aspire-dashboard.png)
-
-### Jaeger
-
-[Jaeger](https://www.jaegertracing.io/) is an open-source distributed tracing platform that accepts OTLP directly.
-
-```bash
-docker run -d --name jaeger -p 16686:16686 -p 4318:4318 jaegertracing/jaeger:latest
-```
-
-VS Code configuration:
-
-```json
-{
-  "github.copilot.chat.otel.enabled": true,
-  "github.copilot.chat.otel.otlpEndpoint": "http://localhost:4318"
-}
-```
-
-Open `http://localhost:16686`, select service `copilot-chat`, and select **Find Traces**.
-
-### Azure Application Insights
-
-Use an [OTel Collector](https://opentelemetry.io/docs/collector/) with the [Azure Monitor exporter](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/exporter/azuremonitorexporter) to forward Copilot Chat telemetry to Application Insights. Point the VS Code ``github.copilot.chat.otel.otlpEndpoint`` setting at the collector's OTLP endpoint, and configure the collector to export to your Application Insights connection string.
-
-For an end-to-end setup with a ready-made dashboard, see [Monitor AI coding agents with Grafana](https://learn.microsoft.com/azure/managed-grafana/grafana-opentelemetry-app-insights#github-copilot). The guide walks through running the OTel Collector, pointing VS Code at it, and importing a prebuilt [Azure Managed Grafana](https://learn.microsoft.com/azure/managed-grafana/) dashboard. The dashboard visualizes Copilot operations, input and output tokens, chat sessions, tool calls, and per-model response time and TTFT from Application Insights.
-
-### Langfuse
-
-[Langfuse](https://langfuse.com/) is an open-source LLM observability platform with native OTLP ingestion and support for OTel GenAI Semantic Conventions.
-
-VS Code configuration:
-
-```json
-{
-  "github.copilot.chat.otel.enabled": true,
-  "github.copilot.chat.otel.otlpEndpoint": "http://localhost:3000/api/public/otel",
-  "github.copilot.chat.otel.captureContent": true
-}
-```
-
-Set the auth header with the `OTEL_EXPORTER_OTLP_HEADERS` environment variable. See the [Langfuse OTel docs](https://langfuse.com/docs/opentelemetry/introduction) for details.
-
-### Other backends
-
-Any OTLP-compatible backend works, including [Grafana Tempo](https://grafana.com/oss/tempo/), [Honeycomb](https://www.honeycomb.io/), and [Datadog](https://www.datadoghq.com/). Refer to each backend's documentation for OTLP ingestion setup.
-
-## Other exporter examples
-
-The default exporter is `otlp-http`. You can switch to `otlp-grpc`, `console`, or `file` to fit your backend or debugging workflow.
-
-OTLP/gRPC:
-
-```json
-{
-  "github.copilot.chat.otel.enabled": true,
-  "github.copilot.chat.otel.exporterType": "otlp-grpc",
-  "github.copilot.chat.otel.otlpEndpoint": "http://localhost:4317"
-}
-```
-
-Console output (quick debugging):
-
-```json
-{
-  "github.copilot.chat.otel.enabled": true,
-  "github.copilot.chat.otel.exporterType": "console"
-}
-```
-
-File-based output from the Copilot Chat extension (offline or CI):
-
-```json
-{
-  "github.copilot.chat.otel.enabled": true,
-  "github.copilot.chat.otel.exporterType": "file",
-  "github.copilot.chat.otel.outfile": "/tmp/copilot-otel.jsonl"
-}
-```
-
-For organization-managed output from Copilot Agent Host sessions, see [Export managed telemetry to a file](#export-managed-telemetry-to-a-file).
-
-For static HTTP headers, set `OTEL_EXPORTER_OTLP_HEADERS`. Administrators can also configure managed static headers and, for Copilot Agent Host sessions, [dynamic headers](#configure-dynamic-headers).
-
-## Security and privacy
-
-OTel monitoring is off by default. You or your organization must configure monitoring before data is exported. For managed deployments, your organization controls what is collected and where it goes.
-
-| Aspect | Detail |
+| Attribute | Description |
 |---|---|
-| **Off by default** | No OTel data is exported unless you or your organization enables monitoring. |
-| **No content by default** | Prompts, responses, and tool arguments require opt-in with `captureContent`. |
-| **No PII in default attributes** | Session IDs, model names, and token counts are not personally identifiable. |
-| **Configured destinations** | Data goes to the collector endpoint or file configured by you or your organization. |
+| `gen_ai.operation.name` | Always `invoke_agent` |
+| `gen_ai.provider.name` | Provider (for example, `github`) |
+| `gen_ai.agent.name` | Agent name (for example, `copilot`, `copilotcli`, `claude`) |
+| `gen_ai.conversation.id` | Conversation session ID |
+| `gen_ai.request.model` | Requested model |
+| `gen_ai.response.model` | Resolved model |
+| `gen_ai.usage.input_tokens` | Total input tokens across the session |
+| `gen_ai.usage.output_tokens` | Total output tokens across the session |
+| `gen_ai.usage.cache_read.input_tokens` | Cache-read input tokens, when available |
+| `gen_ai.usage.cache_creation.input_tokens` | Cache-creation input tokens, when available |
+| `github.copilot.agent.type` | `builtin`, `custom`, or `plugin` |
+| `github.copilot.git.repository` | Repository remote URL, when in a Git repo |
+| `github.copilot.git.branch` | Active branch, when in a Git repo |
+| `github.copilot.git.commit_sha` | Current commit, when in a Git repo |
+| `github.copilot.github.org` | GitHub org owner, for GitHub remotes only |
+| `copilot_chat.repo.remote_url` | Legacy. Prefer `github.copilot.git.repository` |
+| `copilot_chat.repo.head_branch_name` | Legacy. Prefer `github.copilot.git.branch` |
+| `copilot_chat.repo.head_commit_hash` | Legacy. Prefer `github.copilot.git.commit_sha` |
+| `copilot_chat.turn_count` | LLM round-trips in this session |
+| `error.type` | Error class, on failure |
+| `gen_ai.input.messages` | Full prompt messages (content capture only) |
+| `gen_ai.output.messages` | Full response messages (content capture only) |
+| `gen_ai.tool.definitions` | Tool schemas (content capture only) |
+
+#### chat span
+
+One span per LLM API call.
+
+| Attribute | Description |
+|---|---|
+| `gen_ai.operation.name` | Always `chat` |
+| `gen_ai.provider.name` | Provider name |
+| `gen_ai.request.model` | Requested model |
+| `gen_ai.response.model` | Resolved model |
+| `gen_ai.response.finish_reasons` | Stop reasons (for example, `["stop"]`) |
+| `gen_ai.request.max_tokens` | Max output tokens |
+| `gen_ai.request.temperature` | Temperature, when set |
+| `gen_ai.request.top_p` | Top-p, when set |
+| `gen_ai.usage.input_tokens` | Input tokens for this call |
+| `gen_ai.usage.output_tokens` | Output tokens for this call |
+| `gen_ai.usage.cache_read.input_tokens` | Cache-read input tokens, when available |
+| `gen_ai.usage.cache_creation.input_tokens` | Cache-creation input tokens, when available |
+| `gen_ai.usage.reasoning.output_tokens` | Reasoning tokens, when available |
+| `gen_ai.usage.reasoning_tokens` | Legacy. Prefer `gen_ai.usage.reasoning.output_tokens` |
+| `copilot_chat.time_to_first_token` | Time to first SSE token (milliseconds) |
+| `server.address` | API hostname |
+| `error.type` | Error class, on failure |
+
+#### execute_tool span
+
+One span per tool invocation.
+
+| Attribute | Description |
+|---|---|
+| `gen_ai.operation.name` | Always `execute_tool` |
+| `gen_ai.tool.name` | Tool name (for example, `readFile`) |
+| `gen_ai.tool.type` | `function` or `extension` (MCP tools) |
+| `gen_ai.tool.call.id` | Tool call identifier |
+| `github.copilot.tool.parameters.edit_type` | For edit tools: `create`, `update`, `str_replace`, or `insert` |
+| `github.copilot.tool.parameters.skill_name` | For skill invocations |
+| `github.copilot.tool.parameters.mcp_server_name_hash` | For MCP tools: SHA-256 of the server name |
+| `github.copilot.tool.parameters.mcp_tool_name` | For MCP tools: invoked tool name |
+| `github.copilot.tool.parameters.command` | For shell tools (content capture only, truncated) |
+| `github.copilot.tool.parameters.file_path` | For file tools (content capture only) |
+| `github.copilot.tool.parameters.mcp_server_name` | For MCP tools (content capture only) |
+| `error.type` | Error class, on failure |
+| `gen_ai.tool.call.arguments` | Tool input arguments (content capture only) |
+| `gen_ai.tool.call.result` | Tool output (content capture only) |
+
+#### execute_hook span
+
+One span per hook execution (for example, `PreToolUse`, `Stop`).
+
+| Attribute | Description |
+|---|---|
+| `gen_ai.operation.name` | Always `execute_hook` |
+| `github.copilot.hook.decision` | `pass`, `block`, or `non_blocking_error` |
+| `github.copilot.hook.duration` | Hook execution duration (seconds) |
+| `github.copilot.hook.tool_names` | Tools the hook is scoped to, as a JSON array |
+| `copilot_chat.hook_type` | Hook event (for example, `PreToolUse`) |
+| `copilot_chat.hook_result_kind` | `success`, `error`, or `non_blocking_error` |
+| `copilot_chat.hook_input` | Hook input payload (truncated) |
+| `copilot_chat.hook_output` | Hook stdout, on success (truncated) |
+| `error.type` | Error class, on failure |
+
+### Metrics
+
+GenAI semantic-convention metrics:
+
+| Metric | Type | Description |
+|---|---|---|
+| `gen_ai.client.operation.duration` | Histogram | LLM API call duration (seconds) |
+| `gen_ai.client.token.usage` | Histogram | Token counts (input and output) |
+
+Extension-specific metrics:
+
+| Metric | Type | Description |
+|---|---|---|
+| `copilot_chat.tool.call.count` | Counter | Tool invocations by name and success |
+| `copilot_chat.tool.call.duration` | Histogram | Tool execution latency (milliseconds) |
+| `copilot_chat.agent.invocation.duration` | Histogram | Agent end-to-end duration (seconds) |
+| `copilot_chat.agent.turn.count` | Histogram | LLM round-trips per agent invocation |
+| `copilot_chat.session.count` | Counter | Chat sessions started |
+| `copilot_chat.time_to_first_token` | Histogram | Time to first SSE token (seconds) |
+
+Agent activity and outcome metrics track agentic code changes across supported surfaces, including inline chat and agent sessions:
+
+| Metric | Type | Description |
+|---|---|---|
+| `copilot_chat.edit.acceptance.count` | Counter | Edit accept and reject decisions (inline chat, chat editing, hunk-level) |
+| `copilot_chat.chat_edit.outcome.count` | Counter | File-level chat editing session outcomes (accepted, rejected, saved) |
+| `copilot_chat.lines_of_code.count` | Counter | Lines of code added or removed by accepted agent edits |
+| `copilot_chat.edit.survival.four_gram` | Histogram | 4-gram text similarity survival score (0-1) |
+| `copilot_chat.edit.survival.no_revert` | Histogram | No-revert survival score (0-1) |
+| `copilot_chat.user.action.count` | Counter | User engagement actions: copy, insert, apply, followup |
+| `copilot_chat.user.feedback.count` | Counter | Thumbs up and thumbs down votes on chat responses |
+| `copilot_chat.agent.edit_response.count` | Counter | Agent edit responses by success or error |
+| `copilot_chat.agent.summarization.count` | Counter | Context summarization outcomes (applied, failed) |
+| `copilot_chat.pull_request.count` | Counter | Pull requests created by the Copilot agent |
+| `copilot_chat.cloud.session.count` | Counter | Cloud and remote agent sessions by partner agent |
+| `copilot_chat.cloud.pr_ready.count` | Counter | Remote agent job PR-ready notifications |
+
+Metrics include attributes for filtering, such as `gen_ai.request.model`, `gen_ai.provider.name`, `gen_ai.tool.name`, `copilot_chat.edit.source`, and `error.type`.
+
+### Events
+
+| Event | Description |
+|---|---|
+| `gen_ai.client.inference.operation.details` | Full LLM call metadata with model, tokens, and finish reason |
+| `copilot_chat.session.start` | Emitted when a new chat session begins |
+| `copilot_chat.tool.call` | Per-tool invocation with timing and error details |
+| `copilot_chat.agent.turn` | Per-turn LLM round-trip with token counts |
+| `copilot_chat.edit.feedback` | User accepted or rejected a file-level agent edit |
+| `copilot_chat.edit.hunk.action` | User accepted or rejected an individual hunk |
+| `copilot_chat.inline.done` | Inline chat edit was accepted or rejected |
+| `copilot_chat.edit.survival` | Periodic measurements of how much AI-generated code survives after acceptance |
+| `copilot_chat.user.feedback` | User voted on a chat response (thumbs up or down) |
+| `copilot_chat.cloud.session.invoke` | A cloud or remote agent session was started |
+
+### Resource attributes
+
+All signals carry these resource attributes:
+
+| Attribute | Value |
+|---|---|
+| `service.name` | `copilot-chat` (configurable with `OTEL_SERVICE_NAME`) |
+| `service.version` | Extension version |
+| `session.id` | Unique per VS Code window |
+
+Add custom resource attributes with `OTEL_RESOURCE_ATTRIBUTES` to filter by team, department, or other organizational boundaries:
+
+```bash
+export OTEL_RESOURCE_ATTRIBUTES="team.id=platform,department=engineering"
+```
 
 ## Related content
 
 * [AI settings reference](/docs/agents/reference/ai-settings.md)
-* [Manage AI settings in enterprise environments](/docs/enterprise/manage-ai-settings.md)
-* [Troubleshoot AI in VS Code](/docs/agents/agent-troubleshooting/troubleshooting.md)
-* [Diagnose prompt caching with the Cache Explorer](/docs/agents/agent-troubleshooting/cache-explorer.md)
-* [OTel GenAI Semantic Conventions](https://github.com/open-telemetry/semantic-conventions/blob/main/docs/gen-ai/)
-* [Inside the LLM Call: GenAI Observability with OpenTelemetry](https://opentelemetry.io/blog/2026/genai-observability/)
-* [Aspire Dashboard standalone docs](https://aspire.dev/dashboard/standalone/)
+* [Debug chat interactions](/docs/agents/agent-troubleshooting/chat-debug-view.md)
 * [Video: Tracing agent sessions with OpenTelemetry and Aspire](https://www.youtube.com/watch?v=JsZ3q8OKsMM)
 
 
@@ -7448,11 +7512,11 @@ Use these measurements as an optimization loop:
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/overview.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/overview
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/overview.md
-- **SHA256_FINGERPRINT**: `d909c7a7ff457d536e7fd67958dd73af19952ddf26f98123ca78aa511b9607c9`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.666014+00:00
+- **SHA256_FINGERPRINT**: `9539b187b6a509017f5c105b46df9820d423d23b5b12dece599407beca148c36`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.121039+00:00
 ---
 
-**MetaDescription**: Find agent tutorials and guides for VS Code by task, from a first app to testing and project workflows.
+**MetaDescription**: Find agent tutorials, guides, and answers to common AI workflow questions for VS Code, from a first app to testing and project tasks.
 
 # Agent tutorials and guides
 
@@ -7487,6 +7551,7 @@ New to AI coding? Start by exploring your own code without changing it, or use a
 </div>
 
 * **Already use AI coding tools:** Follow the [experienced-agent fast track](#experienced-agent-fast-track) to bring your workflow to your own repository.
+* **Have a specific question or workflow snag:** Jump to [common questions and scenarios](#common-questions-and-scenarios) for direct answers and recovery steps.
 * **Need a quick single-function edit:** Try a [focused edit with inline chat](/docs/chat/inline-chat.md#try-a-focused-edit) without starting an agent task.
 * **Want a prompt to adapt:** Browse the [prompt examples](/docs/agents/guides/prompt-examples.md) for common coding tasks.
 * **Not sure which AI feature to use:** Check the [AI features cheat sheet](/docs/agents/reference/ai-features-cheat-sheet.md#choose-a-feature) to match a task to its feature and first action.
@@ -7534,6 +7599,21 @@ To reproduce a defect with a regression test, see [Debug and fix a bug](/docs/ag
 | [Get an agent back on track](/docs/agents/guides/get-agent-back-on-track.md) | Decide whether to steer a request, recover unwanted changes, or reset conversation context. | Any workspace, Copilot in the Chat view or Agents window. |
 | [Reduce AI credit usage](/docs/agents/guides/optimize-usage.md) | Compare model costs and results, focus context, and scope tools to reduce unnecessary usage. | Any workspace, Copilot in the Chat view or Agents window. |
 
+## Common questions and scenarios
+
+Use this table to jump straight to answers for common AI workflow questions and recurring snags:
+
+| Question or scenario | Where to start |
+|---|---|
+| **The agent keeps ignoring my custom instructions.** | [Check customization diagnostics](/docs/agents/agent-troubleshooting/troubleshooting.md#check-customization-diagnostics) to verify discovery and activation, and review [model-driven versus deterministic behavior](/docs/agents/concepts/customization.md#model-driven-vs-deterministic-behavior) to move hard requirements to hooks or linters. |
+| **I'm not sure whether to use instructions, skills, custom agents, hooks, or MCP.** | Use the [customization decision table](/docs/agent-customization/overview.md#choose-how-to-customize) or compare [customization building blocks](/docs/agents/concepts/customization.md#customization-building-blocks) to pick the smallest option that fits. |
+| **The agent produced almost-right code or edited too many files.** | [Watch for almost-right changes](/docs/agents/best-practices.md#watch-for-almost-right-changes), [review and revert agent changes](/docs/agents/run/review-code-edits.md#choose-your-review-approach), or [choose a recovery action](/docs/agents/guides/get-agent-back-on-track.md#choose-a-recovery-action) to steer a running turn or restore a checkpoint. |
+| **I'm working in a large repository or monorepo.** | Start with a bounded component, exclude noisy folders, and scope the workspace using [large-codebase best practices](/docs/agents/best-practices.md#work-with-large-codebases) and [search exclusion settings](/docs/agents/reference/workspace-context.md#improve-agent-search-with-exclusion-settings). |
+| **Responses get worse in long chats, or context feels stale.** | Follow [keep sessions focused](/docs/agents/best-practices.md#keep-sessions-focused) to decide when to compact context with `/compact` or start a fresh chat. |
+| **I'm running low on AI credits or hitting rate limits.** | Follow [Reduce AI credit usage](/docs/agents/guides/optimize-usage.md) to trim context and compare model costs. Check [rate-limit guidance](/docs/agents/agent-troubleshooting/faq.md#my-request-is-rate-limited) if requests are blocked while monthly credits remain. |
+| **I need safe defaults before running agents on a sensitive repository.** | Review the [recommended security baseline](/docs/agents/run/security.md#recommended-security-baseline) and confirm Workspace Trust, permissions, and sandboxing before running commands. |
+| **I'm not sure whether to use an agent, inline chat, or inline suggestions.** | Compare interaction modes in [pick the right tool for the task](/docs/agents/best-practices.md#pick-the-right-tool-for-the-task) or the [AI features cheat sheet](/docs/agents/reference/ai-features-cheat-sheet.md#choose-a-feature). |
+
 ## Experienced-agent fast track
 
 If you already use AI coding tools but are new to VS Code, bring your workflow to your own repository without completing the sample tutorials:
@@ -7543,6 +7623,17 @@ If you already use AI coding tools but are new to VS Code, bring your workflow t
 1. Connect your existing account by following the [setup for your agent harness](/docs/agents/run/agent-harnesses.md#requirements-and-setup), or [connect a model with your own API key](/docs/agent-customization/model-providers.md#bring-your-own-language-model-key).
 
 1. Choose your starting surface: open the [Agents window](/docs/agents/run/agents-window.md) if you are bringing an existing [product.prodname_anthropic_claude_short] or [product.prodname_openai_codex_short] workflow (such as Claude Code) or want to coordinate tasks across multiple projects. Use the [Chat view](/docs/agents/run/chat-view.md) when you want to work beside your editor, tests, and debugger in a single workspace.
+
+1. Open the [Agent Customizations editor](/docs/agent-customization/overview.md#agent-customizations-editor) (**Chat: Open Customizations**) to inspect which project instructions, skills, hooks, and MCP servers your selected harness discovers.
+
+Use this mapping when bringing conventions and integrations from another AI coding tool:
+
+| Existing workflow piece | Equivalent in VS Code |
+|---|---|
+| Project rules and instructions (`AGENTS.md`, `CLAUDE.md`, `.claude/rules`, or `.github/copilot-instructions.md`) | [Custom instructions](/docs/agent-customization/custom-instructions.md). Check [supported formats and locations](/docs/agents/reference/custom-instructions-reference.md#supported-formats-and-locations) for your selected harness. |
+| Reusable prompts and multi-step slash commands | [Agent skills](/docs/agent-customization/agent-skills.md) or packaged bundles from a [customization marketplace](/docs/agent-customization/overview.md#discover-and-install-existing-customizations-preview). |
+| External tools and service integrations | [MCP servers](/docs/agent-customization/mcp-servers.md) or managed [Copilot connectors](/docs/agent-customization/copilot-connectors.md) `feature(copilot-connectors)`. |
+| Event-driven formatters, checks, and scripts | [Agent hooks](/docs/agent-customization/hooks.md). Verify [cross-harness compatibility](/docs/agent-customization/overview.md#reuse-customizations-across-harnesses) when reusing files across harnesses. |
 
 Start with a bounded task: [explore the codebase](/docs/agents/guides/explore-a-codebase.md) or [add a feature](/docs/agents/guides/add-a-feature.md). Check the guide's harness and interface requirements, and [review and validate edits](/docs/agents/run/review-code-edits.md) before you integrate them.
 
@@ -7726,8 +7817,8 @@ If a frontend change depends on a new field or endpoint from the backend reposit
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/prompt-examples.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/prompt-examples
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/prompt-examples.md
-- **SHA256_FINGERPRINT**: `5aa6005ac19c952747b12ab3a850c65e47aa95b0568a55ce13d98ee692afa943`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.197373+00:00
+- **SHA256_FINGERPRINT**: `6074a77a1d6cb92157d840ae9c2cf6f278f65ce458a5842bc6e0092ef3e72ab0`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.164468+00:00
 ---
 
 **MetaDescription**: Adapt chat prompts in VS Code to explore code, plan, edit, debug, test, review pull requests, and automate.
@@ -7917,6 +8008,19 @@ Group the changes by behavior and flag anything that needs further review.
 ```
 
 ```prompt-ask
+Critically review my uncommitted changes before I commit. Do not edit files.
+Look specifically for subtle logic bugs, unhandled error paths, weakened or
+deleted test assertions, unrequested refactoring outside the task scope,
+and deprecated or unverified API calls. Cite exact files and line numbers.
+```
+
+```prompt-ask
+Walk me through my uncommitted changes in #checkout-service.ts before I commit.
+Explain why each non-obvious branch or state update is needed, what assumptions
+it relies on, and what would break if it were removed. Do not edit files.
+```
+
+```prompt-ask
 Draft release notes from the commits on this branch compared to main.
 Focus on user-visible changes and flag claims that need verification. Do not edit files.
 ```
@@ -7931,6 +8035,24 @@ Do not run commands or change the repository.
 ```
 
 Review the [Git undo and discard options](/docs/sourcecontrol/staging-commits.md#undo-or-discard-changes) before taking action.
+
+## Update documentation from verified code
+
+Use **Ask** or **Agent** to keep project documentation aligned with actual code changes without introducing unverified claims.
+
+```prompt
+Review the changes on this branch compared to main and update #README.md
+only where behavior, configuration, or CLI options changed.
+Do not invent examples or claims that aren't verified in the diff or source files.
+List any sections you left unchanged and flag anything that needs manual review.
+```
+
+```prompt-ask
+Draft a short architecture decision note summarizing why #cache-manager.ts
+uses an in-memory LRU cache instead of Redis.
+Cite the exact source and configuration files that support each statement,
+and list any trade-offs or open questions separately. Do not edit files.
+```
 
 ## Validate a web app with browser tools
 
@@ -8219,8 +8341,8 @@ You finish with cleaner, better-scoped modules and concrete evidence from checks
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/review-pull-request.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/review-pull-request
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/review-pull-request.md
-- **SHA256_FINGERPRINT**: `92248105ca9c5e81bf57c3ee7fac7dfe59356cf36990de966c97f7f105412814`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.725742+00:00
+- **SHA256_FINGERPRINT**: `a3ac184c305161693ce2bc6785fd0cadda9497f4498057f47cbd764aeb713a3e`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.122212+00:00
 ---
 
 **MetaDescription**: Review a pull request, address reviewer comments, and fix failing CI checks with an agent in VS Code.
@@ -8323,7 +8445,7 @@ If the pull request already has reviewer feedback or failing checks, address the
 
 When managing multiple active pull requests in the Agents window, you can also use these built-in workflows:
 
-* **One-click session-list actions** `feature(sessions-list-inline-actions)`: Enable ``sessions.list.inlineActions`` to run **Fix Checks**, **Address Comments**, or **Fix Checks & Address Comments** directly from a session row without switching conversations. See [Fix checks and address comments from the sessions list](/docs/agents/run/sessions/organize-sessions.md#fix-checks-and-address-comments-from-the-sessions-list).
+* **Pull request banners**: Open the relevant session. When a banner above the chat input shows failing checks or unreviewed comments, select **Fix Checks** or **Address Comments**. If the pull request has both, use the primary action to address both, or select an individual action from **More Actions**.
 * **Automated blocker monitoring** `feature(agent-merge)`: Enable [[copilot.agent_merge]](/docs/agents/run/agents-window.md#finish-a-pull-request-with-agent-merge) to monitor a pull request for review comments, CI failures, or merge conflicts. Review its safeguards carefully because enabling [copilot.agent_merge] switches the session to Autopilot with [copilot.assisted_permissions] and pushes updates to the pull request branch.
 
 ## 5. Verify, commit, and sync the pull request
@@ -9676,8 +9798,8 @@ Learn more about the Agent Skills standard at [agentskills.io](https://agentskil
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/reference/ai-features-cheat-sheet.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/reference/ai-features-cheat-sheet
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/reference/ai-features-cheat-sheet.md
-- **SHA256_FINGERPRINT**: `52453a06dbe3376500fc27622a88af9c51b13db8830111666ed22d0045a2291a`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.779213+00:00
+- **SHA256_FINGERPRINT**: `eacd82673d591f895c5b2fc0910bebcae060c875a38fb57bae7e447db75fc652`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.124636+00:00
 ---
 
 **MetaDescription**: Choose AI features in VS Code for coding, planning, testing, and reviewing changes.
@@ -9707,7 +9829,7 @@ Select **Ask** or **Agent** in chat, type `/plan` to plan a change, or select co
 | Build, fix, or test | [Agent](/docs/agents/guides/add-a-feature.md) | "Fix this failure and run the relevant tests." |
 | Edit selected code inline | [Inline chat](/docs/chat/inline-chat.md#use-editor-inline-chat) | "Handle empty input without changing other behavior." |
 | Validate a web app | [Browser tools](/docs/agents/run/browser-tools.md) | "Submit an empty form and verify the validation message." |
-| Work in a desktop app | [[copilot.computer_use_caps]](/docs/agents/run/tools.md#control-desktop-applications) `feature(computer-use)`. Requires setup in a local Copilot session on macOS or Windows. | "Find this app's export options without changing its settings." |
+| Work in a desktop app | [[copilot.computer_use_caps]](/docs/agents/run/tools.md#control-desktop-applications) `feature(computer-use)` for local Copilot sessions on macOS and Windows, or [cloud session [copilot.computer_use]](/docs/agents/run/cloud-sandbox-sessions.md#use-computer-use-and-preview-the-desktop-preview) (Preview) inside a cloud sandbox. | "Find this app's export options without changing its settings." |
 
 For assistance without writing a prompt:
 
@@ -9820,8 +9942,8 @@ For unattended repository work, [cloud automations](/docs/agents/run/automations
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/reference/ai-settings.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/reference/ai-settings
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/reference/ai-settings.md
-- **SHA256_FINGERPRINT**: `a09d792ad0e6b79cecfc023c2d915e951d7a1020d1bb3f6b368c3974b1a41c21`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.835205+00:00
+- **SHA256_FINGERPRINT**: `17fe40cee5a654ffc90f21ba5358198e3aa51dbcf730043dea65af391dd30e44`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.138253+00:00
 ---
 
 **MetaDescription**: Configure AI features and agents in Visual Studio Code, including chat, agent sessions, dictation, and accessibility settings.
@@ -9848,7 +9970,6 @@ Use the following links to jump to the settings for a specific area:
 
 | Setting and Description | Default |
 |------------------------|---------------|
-| ``chat.commandCenter.enabled``<br/>Controls whether to show the Chat menu in the VS Code title bar. | `true` |
 | ``workbench.settings.showAISearchToggle``<br/>Enable searching settings with AI in the Settings editor. | `true` |
 | ``workbench.commandPalette.experimental.askChatLocation`` _(Experimental)_<br/>Controls where the Command Palette should ask chat questions. | `"chatView"` |
 | ``search.searchView.semanticSearchBehavior`` _(Preview)_<br/>Configure when to run semantic search in the Search view: manually (default), when no text search results are found, or always. | `"manual"` |
@@ -9878,7 +9999,6 @@ Use the following links to jump to the settings for a specific area:
 | Setting and Description | Default |
 |------------------------|---------------|
 | ``github.copilot.chat.localeOverride``<br/>Specify a locale for chat responses, such as `en` or `fr`. | `"auto"` |
-| ``github.copilot.chat.useProjectTemplates``<br/>Use relevant GitHub projects as starter projects when using `/new`. | `true` |
 | ``github.copilot.chat.terminalChatLocation``<br/>Controls where chat queries from the terminal should be opened. | `"chatView"` |
 | ``chat.detectParticipant.enabled``<br/>Control detection of [deprecated chat participants](/docs/agent-customization/migrate-customizations.md#replace-chat-participants) in Local harness chat `feature(local-harness)`. Does not apply to the Copilot harness. | `true` |
 | ``chat.stickyScroll.enabled``<br/>Controls whether the current prompt is pinned to the top of the chat transcript while scrolling. | `true` |
@@ -9934,7 +10054,6 @@ Use the following links to jump to the settings for a specific area:
 | ``chat.agentHost.browserUse.enabled`` _(Preview)_<br/>Offer [browser use](/docs/agents/run/browser-tools.md#use-chrome-or-edge-with-browser-use-preview) for local Copilot sessions to work in Chrome or Edge. Requires the browser extension, Node.js 22 or later, and plugin enablement. Restart VS Code after changing this setting. | `false` |
 | ``chat.useClaudeMdFile``<br/>Enable or disable using `CLAUDE.md` files as always-on custom instructions. | `true` |
 | ``chat.useNestedAgentsMdFiles`` `feature(nested-agents-md-files)`<br/>List `AGENTS.md` files in workspace subfolders for on-demand loading in Local harness sessions `feature(local-harness)`. Requires ``chat.useAgentsMdFile`` to be enabled. Does not affect other harnesses. | `false` |
-| ``github.copilot.chat.customOAIModels`` _(Deprecated)_<br/>Configure custom OpenAI-compatible models for chat. Deprecated in favor of the [Custom Endpoint](/docs/agent-customization/model-providers.md#add-a-custom-endpoint-model) provider, which supports Chat Completions, Responses, and Messages APIs. | `[]` |
 | ``chat.utilityModel``<br/>Override the language model used for built-in [utility flows](/docs/agent-customization/language-models.md#change-the-model-for-utility-tasks), such as generating titles, summaries, and fallback responses. | `"Default"` |
 | ``chat.utilitySmallModel``<br/>Override the language model used for fast, lightweight [utility flows](/docs/agent-customization/language-models.md#change-the-model-for-utility-tasks), such as commit messages, pull request titles and descriptions, rename suggestions, and intent detection. A fast, inexpensive model is recommended. | `"Default"` |
 | ``chat.byokUtilityModelDefault``<br/>Control which model built-in [utility flows](/docs/agent-customization/language-models.md#configure-the-default-utility-model-for-byok-models) use when the main agent model is a [BYOK](/docs/agent-customization/model-providers.md#bring-your-own-language-model-key) model. Choose the main agent model, GitHub Copilot utility models, or no default utility model. Has no effect when the main agent model is provided by GitHub Copilot. | `"GitHub Copilot"` |
@@ -9969,7 +10088,6 @@ Use the following links to jump to the settings for a specific area:
 | Setting and Description | Default |
 |------------------------|---------------|
 | ``chat.tools.compressOutput.enabled`` _(Preview)_<br/>Compress large terminal output before sending it to the model to reduce context window usage. Collapses unchanged diff hunks, drops lockfile diffs, and strips install progress. | `false` |
-| ``chat.tools.terminal.autoReplyToPrompts`` <br/>Automatically reply to terminal prompts with a default answer. | `false` |
 | ``chat.permissions.assisted.instructions``<br/>Give the [[copilot.assisted_permissions] reviewer](/docs/agents/run/approvals.md#customize-assisted-permissions) instructions for Copilot sessions. Applies to open sessions without overriding permission rules, organization policy, or sandbox restrictions. | `""` |
 | `setting(chat.tools.terminal.terminalProfile.<platform>)`<br/>Configure which terminal profile to use for chat terminal commands on each platform. | `""` |
 | ``chat.tools.terminal.outputLocation`` _(Experimental)_<br/>Configure where terminal command output appears: inline in chat or in the integrated terminal. | `"chat"` |
@@ -9995,8 +10113,6 @@ Use the following links to jump to the settings for a specific area:
 | ``chat.agent.thinkingStyle`` _(Experimental)_<br/>Configure how thinking is rendered in chat: `collapsed` collapses thinking by default and can separate reasoning from grouped tool calls, `collapsedPreview` starts expanded and collapses after non-thinking content appears, and `fixedScrolling` shows thinking in a fixed-height auto-scrolling panel that you can expand. | `fixedScrolling` |
 | ``chat.tools.eligibleForAutoApproval``<br/>Configure which tools require manual approval before they can be used by agents. | `[]` |
 | ``chat.tools.terminal.blockDetectedFileWrites`` `feature(terminal-block-detected-file-writes)`<br/>Configure approval for detected file writes in the integrated terminal tool. It doesn't configure the default or Agent Host custom Copilot shell tool. | `outsideWorkspace` |
-| ``github.copilot.chat.additionalReadAccessFolders``<br/>Grant read-only access to additional folders outside the current workspace for built-in agent tools. | `[]` |
-| ``github.copilot.chat.claudeAgent.allowDangerouslySkipPermissions`` <br/>Bypass all permission checks for the Claude agent. Only enable this in isolated sandbox environments. | `false` |
 
 ### Sandboxing and network access
 
@@ -10024,7 +10140,6 @@ The following settings configure the Local harness sandbox `feature(local-harnes
 
 | Setting and Description | Default |
 |------------------------|---------------|
-| ``chat.agent.sandbox.allowNetwork`` _(Deprecated)_<br/>Former network access setting. Its value migrates to ``chat.agent.sandbox.network.allowNetwork``. | `true` |
 | ``chat.agent.sandbox.retryWithAllowNetworkRequests`` _(Preview, deprecated, Local harness only)_<br/>Allow a blocked terminal command in a Local harness session to retry inside the sandbox with unrestricted network access after user confirmation. | `true` |
 | ``chat.agent.sandbox.fileSystem.linux`` _(Preview, deprecated)_<br/>Configure Local harness sandbox file system access on Linux with `allowRead`, `allowWrite`, `denyRead`, and `denyWrite`. | `{}` |
 | ``chat.agent.sandbox.fileSystem.mac`` _(Preview, deprecated)_<br/>Configure Local harness sandbox file system access on macOS with `allowRead`, `allowWrite`, `denyRead`, and `denyWrite`. | `{}` |
@@ -10033,11 +10148,9 @@ The following settings configure the Local harness sandbox `feature(local-harnes
 
 | Setting and Description | Default |
 |------------------------|---------------|
-| ``chat.planWidget.inlineEditor.enabled`` <br/>Use an inline editor inside the plan control to edit plans, instead of opening a separate editor tab. | `true` |
 | ``chat.planAgent.defaultModel`` <br/>Select a default language model for the plan agent. | `"Auto (Vendor Default)"`|
 | ``github.copilot.chat.implementAgent.model`` _(Experimental)_<br/>Select the language model used for the implementation step after planning. | `` |
 | ``github.copilot.chat.planAgent.additionalTools`` _(Experimental)_<br/>Give the plan agent access to additional tools during research and planning phases. | `[]` |
-| ``github.copilot.chat.claudeAgent.enabled`` <br/>Enable or disable support for Claude agent sessions powered by Anthropic's Claude Agent SDK, subject to [enterprise-managed restrictions](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability). | `true` |
 | ``github.copilot.chat.summarizeAgentConversationHistory.enabled`` _(Experimental)_<br/>Automatically summarize the agent conversation history when the context window is full. | `true` |
 | ``github.copilot.chat.virtualTools.threshold`` _(Experimental)_<br/>Tool count over which virtual tools should be used. Virtual tools group similar sets of tools together and enable the model to activate them on-demand. Enables you to go beyond the limit of 128 tools for a chat request. | `128` |
 
@@ -10061,7 +10174,6 @@ Use the [session lists](/docs/agents/run/sessions/manage-sessions.md#find-and-re
 | ``sessions.list.inboxHighPriority.enabled`` _(Experimental)_<br/>[Mark sessions as high priority](/docs/agents/run/sessions/organize-sessions.md#mark-sessions-as-high-priority-experimental) from their context menu in Inbox mode so flagged sessions appear first in their current section. Requires ``sessions.list.inboxEnabled``. Turning this off hides flags without clearing them. | `true` |
 | ``sessions.list.needsYou.enabled`` _(Experimental)_<br/>Flag finished sessions whose last message asks for your response with the waiting-for-input icon and raise them in Inbox mode. See [automatically prioritize sessions](/docs/agents/run/sessions/organize-sessions.md#automatically-prioritize-sessions-experimental). | `false` |
 | ``sessions.list.inboxPriorities.enabled`` _(Experimental)_<br/>Match Inbox sessions against priorities in `~/.copilot/inbox.md` and list matching sessions first in their Inbox section. Requires ``sessions.list.inboxEnabled``. See [automatically prioritize sessions](/docs/agents/run/sessions/organize-sessions.md#automatically-prioritize-sessions-experimental). | `false` |
-| ``sessions.list.inlineActions`` `feature(sessions-list-inline-actions)`<br/>Show [Fix Checks and Address Comments actions](/docs/agents/run/sessions/organize-sessions.md#fix-checks-and-address-comments-from-the-sessions-list) beneath eligible sessions and chats in the Agents window. Actions run in the background without opening the chat or changing permissions. | `false` |
 | ``chat.agentSessions.sessionStorageCleanupSuggestion.enabled`` _(Experimental)_<br/>Show [worktree cleanup suggestions](/docs/agents/run/worktrees.md#configure-cleanup-suggestions) in the Agents window when inactive worktrees use at least 5 GiB, 20 worktrees qualify, or a local worktree's disk is low on space. Doesn't show suggestions in the regular editor window or monitor remote free disk space. | `true` |
 | ``chat.agentSessions.autoMarkAsDoneMergedSessionsAfterDays`` `feature(automatic-session-cleanup)`<br/>Control the number of inactive days before an eligible session with a merged pull request is [automatically marked as done](/docs/agents/run/sessions/manage-sessions.md#automatically-clean-up-merged-sessions). Set to `0` to disable automatic cleanup. The recommended value is `15`. | `0` |
 | ``chat.agentSessions.autoDeleteMarkedAsDoneMergedSessionsAfterDays`` `feature(automatic-session-cleanup)`<br/>Control the number of days after an eligible session is automatically marked as done before it is permanently deleted. Sessions that you mark as done manually aren't deleted automatically. Set to `0` to disable permanent deletion. The recommended value is `15`. | `0` |
@@ -10071,13 +10183,11 @@ Use the [session lists](/docs/agents/run/sessions/manage-sessions.md#find-and-re
 | ``chat.agentHost.moveChats.enabled`` _(Experimental)_<br/>[Move chats between sessions or into a new session](/docs/agents/run/sessions/organize-sessions.md#move-chats-between-sessions-experimental) in the Agents window. Moving between harnesses also requires ``chat.agentHost.multipleChatProviders.enabled``. | `true` (Insiders)<br/>`false` (Stable) |
 | ``sessions.chat.compareAgents.enabled``<br/>Enable [model comparison](/docs/agents/run/compare-models.md) for eligible new sessions in the Agents window. Run the same prompt with multiple models in independent chats or isolated worktrees. | `true` |
 | ``sessions.chat.compareAgents.tools.enabled`` `feature(agent-driven-model-comparisons)`<br/>Allow agents to [launch model comparisons and read their results](/docs/agents/run/compare-models.md#ask-an-agent-to-run-a-comparison). Requires ``sessions.chat.compareAgents.enabled``. Disabling this setting doesn't affect manual comparisons. | `false` |
-| ``sessions.chat.unifiedWorkspacePicker.enabled``<br/>Use the unified workspace picker in the Agents window to search local, GitHub, and remote workspaces and, when supported, start a session without a workspace. | `true` |
 | ``sessions.chat.experimental.environmentPicker``<br/>Show a separate Environment picker for new sessions in the Agents window. Requires the unified workspace picker. When off, environment choices remain in the workspace and harness pickers. | `true` |
 | ``sessions.chat.experimental.environmentPickerManageRemotes`` _(Experimental)_<br/>Enable [remote environment management](/docs/agents/run/remote-agent-sessions.md#manage-remote-environments-experimental) and its picker visibility preferences. Requires the Environment picker and ``chat.remoteAgentHostsEnabled``. Turning this off ignores saved visibility preferences without deleting them. | `true` |
 | ``sessions.chat.experimental.welcomePhrases`` _(Experimental)_<br/>Show rotating welcome phrases above the new-session composer in the Agents window. | `false` |
 | ``sessions.chat.experimental.welcomeName`` _(Experimental)_<br/>Set the name in new-session welcome messages. Leave empty to use the first name from the signed-in GitHub profile when available. | `""` |
 | ``sessions.chat.experimental.welcomeMessages`` _(Experimental)_<br/>Add custom welcome phrases to the defaults with `append`, or use only custom phrases with `replace`. Use `{name}` to position the welcome name in a phrase. | `{"mode": "append", "phrases": []}` |
-| ``chat.editMode.hidden`` <br/>Restore the deprecated Edit mode for multi-file code edits. | `true` |
 | ``chat.agentsControl.enabled`` _(Experimental)_<br/>Control how the [session status indicator](/docs/agents/run/chat-view.md#session-status-indicator-experimental) appears in the title-bar command center: `hidden`, `badge`, or `compact`. Values other than `hidden` enable ``window.commandCenter``. Unread and in-progress badges require ``chat.viewSessions.enabled``. | `"compact"` |
 | ``sessions.showApplicationBadge`` _(Preview)_<br/>Show the number of unarchived sessions that need attention on the [application icon](/docs/agents/run/agents-window-configuration.md#monitor-sessions-from-the-application-icon-preview). | `true` (Insiders)<br/>`false` (Stable) |
 | ``chat.agentSessions.appearanceTools.enabled``<br/>Enable the agent tools and built-in skill for [generating and setting chat backgrounds](/docs/chat/chat-overview.md#generate-a-chat-background) in the Agents window. Disabling the setting doesn't remove existing backgrounds or affect manual background controls. | `true` |
@@ -10130,9 +10240,9 @@ Use the [session lists](/docs/agents/run/sessions/manage-sessions.md#find-and-re
 | ``chat.agentHost.devContainer.environments.enabled`` _(Experimental)_<br/>[Create standalone Dev Containers](/docs/agents/run/dev-containers.md#create-a-container-without-a-project-experimental) from Remote Environments on this computer or connected SSH, Tunnel, or WSL hosts with Docker, WSL containers (Windows hosts), or Apple container (macOS hosts). Requires ``chat.agentHost.devContainer.enabled`` and ``chat.remoteAgentHostsEnabled``. | `false` |
 | ``chat.agentHost.devContainer.handoff.enabled`` _(Experimental)_<br/>Let agents [create a Dev Container and continue a task in a new session inside it](/docs/agents/run/dev-containers.md#ask-the-agent-to-continue-in-a-new-container-experimental). Requires ``chat.agentHost.devContainer.environments.enabled`` and also provides the remote session tools. | `false` |
 | ``chat.agentHost.devContainer.stateVolume.enabled`` `feature(dev-container-state-volume)`<br/>[Preserve user and agent state across Dev Container rebuilds](/docs/devcontainers/create-dev-container.md#preserve-chat-sessions-across-rebuilds) in the Agents window with a per-container volume. Applies to newly created containers, not existing ones. | `false` |
-| ``chat.agentHost.cloudSandbox.enabled`` `feature(cloud-sessions)`<br/>Create and discover [cloud sessions](/docs/agents/run/cloud-sandbox-sessions.md). In the Agents window, use cloud sessions instead of the Copilot cloud agent workflow on [product.prodname_github] Actions for new **Cloud** sessions. Requires ``chat.remoteAgentHostsEnabled`` and service access. | `false` |
 | ``chat.agentHost.cloudSandbox.autoConnectOnOpen`` `feature(cloud-sessions)`<br/>Connect to or wake a cloud environment when opening or restoring its chat in the Agents window. Turn off to wait until you start composing or explicitly connect. | `true` |
-| ``chat.agentHost.cloudSandbox.earlyPreparation`` `feature(cloud-sessions)`<br/>Prepare an eligible cloud environment while composing a new Cloud chat. This can allocate compute before the prompt is sent. | `false` |
+| ``chat.agentHost.cloudSandbox.portForwarding.enabled`` _(Preview)_<br/>Show the **Ports** panel in the Agents window and the **Agent Ports** panel in the editor window to [forward ports from a cloud session](/docs/agents/run/cloud-sandbox-sessions.md#forward-ports-from-a-cloud-session-preview) to private URLs. Requires port forwarding to be enabled for your [product.prodname_github] account. | `false` |
+| ``sessions.sessionDesktop.enabled`` _(Preview)_<br/>Show **Desktop** to [preview and interact with the desktop](/docs/agents/run/cloud-sandbox-sessions.md#use-computer-use-and-preview-the-desktop-preview) of a supported session in the desktop VS Code app. For cloud sessions, also requires ``chat.agentHost.cloudSandbox.portForwarding.enabled``. | `false` |
 | ``chat.agentHost.openOnWebAndMobile.enabled`` `feature(continue-on-web-and-mobile)`<br/>Offer [Continue on Web and Mobile](/docs/agents/run/sessions/manage-sessions.md#continue-a-session-on-the-web-or-mobile) actions in the session's context and **More Actions** menus and in the toolbar of its last completed response. Supports cloud sessions, sessions on computers shared as [copilot.github_environments], eligible local sessions, and dev tunnel sessions (web only). | `false` |
 | ``chat.agentHost.agentOrchestrationLimits`` _(Experimental)_<br/>Control [per-session creation and messaging limits](/docs/agents/run/tools.md#coordinate-work-across-sessions) over a sliding one-hour window and recursive session creation depth. Set to `off` to remove the limits without changing confirmation or validation requirements. | `"on"` |
 | ``chat.remoteAgentHostsEnabled`` _(Experimental)_<br/>Turn off to prevent this client from connecting to [remote machines for agent sessions](/docs/agents/run/remote-agent-sessions.md) or [cloud sessions](/docs/agents/run/cloud-sandbox-sessions.md). | `true` |
@@ -10214,7 +10324,6 @@ Learn how to [migrate agent customizations](/docs/agent-customization/migrate-cu
 | Setting and Description | Default |
 |------------------------|---------------|
 | ``chat.agentFilesLocations``<br/>Additional custom agent locations discovered by the editor and forwarded to Agent Host harnesses. Supported, but not recommended for Copilot workflows because other clients do not inherit this setting. Prefer [native harness locations](/docs/agent-customization/migrate-customizations.md#move-customizations-from-configured-locations). | `{ ".github/agents": true, ".claude/agents": true, "~/.copilot/agents": true }` |
-| ``github.copilot.chat.cli.customAgents.enabled`` <br/>Enable using custom agents in Copilot harness sessions. | `false` |
 | ``github.copilot.chat.organizationCustomAgents.enabled`` <br/>Enable discovery of custom agents defined at the GitHub organization level. | `true` |
 
 ## Agent skills settings
@@ -11472,8 +11581,8 @@ Use **Add Context** or drag items into chat to attach other context, such as ima
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/agent-sandboxing.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/agent-sandboxing
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/agent-sandboxing.md
-- **SHA256_FINGERPRINT**: `94491683b4f40877780dc1fb55516f06b9dd77cbb6fd6b108589bd56f900f864`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.949994+00:00
+- **SHA256_FINGERPRINT**: `0d0def114b079b743a52597591f174c1004769e38a6b6e653e68fe14f2309f08`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.179423+00:00
 ---
 
 **MetaDescription**: Configure file system and network isolation for Copilot agents and troubleshoot sandbox failures.
@@ -11954,7 +12063,7 @@ These legacy settings don't configure the default Copilot sandbox:
 
 * ``chat.agent.sandbox.fileSystem.mac`` and ``chat.agent.sandbox.fileSystem.linux`` are deprecated platform-specific path settings.
 * ``chat.agent.sandbox.retryWithAllowNetworkRequests`` is a deprecated Local terminal setting for requesting a network-enabled retry.
-* The former ``chat.agent.sandbox.allowNetwork`` setting migrates to ``chat.agent.sandbox.network.allowNetwork``.
+* If ``chat.agent.sandbox.network.allowNetwork`` isn't already configured, VS Code migrates the value from `chat.agent.sandbox.allowNetwork`.
 
 See [Move to Copilot](/docs/agents/run/move-to-copilot.md) when migrating an existing workflow.
 
@@ -11975,8 +12084,8 @@ Don't assume that sandbox capabilities are identical across implementations. Use
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/agents-window-configuration.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/agents-window-configuration
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/agents-window-configuration.md
-- **SHA256_FINGERPRINT**: `05396dc176bca86a2f313eec9bb4e3b0fa979b7df736e9af10e103db93ce4bf9`
-- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.252947+00:00
+- **SHA256_FINGERPRINT**: `2766f86ebd1c4eba9b8f1fb1df9c8fc99937c358f42471fcbf7583f4da2cb33d`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.292604+00:00
 ---
 
 **MetaDescription**: Configure accounts, models, layout, settings, extensions, and editors in the Agents window.
@@ -12113,7 +12222,7 @@ To control how pane sizes adjust automatically as panes open, move, or close, co
 
 `feature(agents-window-chat-windows)`
 
-To keep a conversation and its files on another display, enable ``sessions.chatWindows.enabled``, then right-click a session or chat in the sessions list and select **Open in** > **New Window**. The setting is on by default in Insiders.
+To keep a conversation and its files on another display, right-click a session or chat in the sessions list and select **Open in** > **New Window**.
 
 You can also drag a chat tab or session title out of the window to open it separately, or into another chat window to move it there.
 
@@ -14039,11 +14148,11 @@ Switching between your folder and a worktree only changes what the editor shows.
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/cloud-sandbox-sessions.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/cloud-sandbox-sessions
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/cloud-sandbox-sessions.md
-- **SHA256_FINGERPRINT**: `0665722b3ffead82195f7c0085bf2c4f5abf51e59183fc884094234242df22a0`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:01.061752+00:00
+- **SHA256_FINGERPRINT**: `2f78bce4190bd7dbedd80d6d8ffaedf6420fb1d4834d584abeec3a952211c54c`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.275090+00:00
 ---
 
-**MetaDescription**: Run and continue cloud sessions from VS Code without keeping your development machine online.
+**MetaDescription**: Run cloud sessions in VS Code, watch [copilot.computer_use] on the sandbox desktop, and forward ports privately.
 
 # Run agent sessions in the cloud
 
@@ -14069,15 +14178,15 @@ A cloud session currently supports the Copilot harness only. You can choose an a
 
 ## Prerequisites
 
-* Sign in with the [product.prodname_github] account that has access to the cloud service and the repository you want to use. Availability depends on your account and organization.
-* Turn on the ``chat.agentHost.cloudSandbox.enabled`` setting to create and discover cloud sessions. In the Agents window, this replaces the Copilot cloud agent workflow on [product.prodname_github] Actions for new **Cloud** sessions.
+* Sign in with a [product.prodname_github] account that has access to the cloud service and the repository you want to use. Availability depends on your account and organization.
+* Keep ``chat.remoteAgentHostsEnabled`` enabled (on by default) so VS Code can connect to remote and cloud agent hosts.
 * For the repository workflow below, choose a repository hosted on GitHub.com that your account can access.
 
-To prevent this client from connecting to remote agent hosts, including those for cloud sessions, turn off ``chat.remoteAgentHostsEnabled``.
+In the Agents window, new **Cloud** sessions use this managed cloud environment instead of the Copilot cloud agent workflow on [product.prodname_github] Actions.
 
 ## Start a cloud session
 
-You can start a cloud session from either the Agents window or the Chat view, with cloud session support enabled.
+You can start a cloud session from either the Agents window or the Chat view.
 
 In the [Agents window](/docs/agents/run/agents-window.md):
 
@@ -14109,8 +14218,58 @@ In the [Chat view](/docs/agents/run/chat-view.md):
 
 The selected repository is prepared in the cloud environment. Files, dependencies, terminal state, and uncommitted changes on your local machine aren't automatically copied there. Give the agent the context it needs in the prompt, and use the capabilities available in the cloud session rather than assuming local extension tools are present.
 
+## Use computer use and preview the desktop (Preview)
+
+Copilot can interact with desktop applications and a browser inside a cloud session to run, test, and debug your app. Because [copilot.computer_use] runs inside the cloud sandbox, it doesn't access applications or files on your computer.
+
+For example, ask Copilot to exercise an app in the sandbox:
+
+```prompt
+Open the to-do app, add a task, and mark it complete.
+```
+
+You can follow along or interact with the sandbox desktop directly from the desktop VS Code app:
+
+* **In the Agents window:** Select **Desktop** in the session activity bar. You can also right-click forwarded port `6080` in the **Ports** panel and select **View Desktop**.
+* **In the editor window:** Select the **Desktop** button above the chat input in an active cloud session.
+
+<video src="../images/cloud-sandbox-sessions/cloud-session-computer-use-2026121501.mp4" title="Video showing where to open Desktop in the Agents window, the prompt to test a to-do app, and the recorded result confirming that the task was completed." autoplay loop controls muted></video>
+
+The **Desktop** tab opens in view-only mode. If the stream doesn't connect automatically, select **Connect to Desktop**.
+
+When the cloud environment supports desktop control, you can also send your own input:
+
+* Select **Interact with Desktop** to send keyboard and mouse input to the sandbox desktop. While the desktop has focus, keys including ``Tab`` go to the sandbox desktop. The agent can still use the desktop at the same time.
+* Press ``Shift+Escape`` or select **Return to View Only** to stop sending input.
+
 > [!NOTE]
-> The ``chat.agentHost.cloudSandbox.earlyPreparation`` setting can prepare cloud compute while you compose a prompt, before you send it. It is off by default.
+> The **Desktop** viewer requires the desktop VS Code app (it isn't available in the browser) and a cloud environment that supports desktop preview. If the **Desktop** control doesn't appear automatically for a connected cloud session, turn on ``sessions.sessionDesktop.enabled`` and ``chat.agentHost.cloudSandbox.portForwarding.enabled`` in Settings. You don't need to enable ``chat.agentHost.computerUse.enabled``, which configures [local [copilot.computer_use]](/docs/agents/run/tools.md#control-desktop-applications) on macOS and Windows.
+
+## Forward ports from a cloud session (Preview)
+
+Forward a port to try a web app or API running in a cloud session without checking out the code locally or deploying it to a staging environment.
+
+You can ask Copilot to start your app and forward its port, or forward the port yourself:
+
+1. Open the **Ports** panel from the session activity bar in the Agents window, or open the **Agent Ports** panel in the editor window.
+
+    In the editor window, **Agent Ports** is separate from the core **Ports** panel, which lists ports for the machine the editor window is connected to.
+
+1. Select **Forward a Port**, or run **Sessions: Forward a Port** from the Command Palette (``Shortcut: workbench.action.showCommands``).
+
+1. Enter the port number (`1` to `65535`) of the server running in the cloud session, such as `3000`.
+
+<video src="../images/cloud-sandbox-sessions/cloud-session-port-forwarding-2026121501.mp4" title="Video showing how to forward port 3000 from the Agent Ports panel in the editor window." autoplay loop controls muted></video>
+
+Use the row actions in the **Ports** or **Agent Ports** panel to manage forwarded ports:
+
+* **Open in Browser:** Open the forwarded address in your browser to test the app.
+* **Copy Forwarded Address:** Copy the forwarded URL to your clipboard.
+* **Stop Forwarding Port:** Stop forwarding the port without stopping the server listening in the cloud session.
+* **Refresh:** Reload the list from the panel title. Forwarded ports are read when the session opens, so select **Refresh** to display ports that the agent forwarded after you opened the session.
+
+> [!NOTE]
+> Forwarded addresses are private and accessible only to you when you're signed in with your [product.prodname_github] account. Port forwarding requires account availability. If the **Ports** or **Agent Ports** panel doesn't appear automatically for a connected cloud session, turn on ``chat.agentHost.cloudSandbox.portForwarding.enabled`` in Settings.
 
 ## Continue an existing cloud session
 
@@ -14158,6 +14317,8 @@ The service manages cloud resources separately from the session list. Preserve w
 | An existing session is missing | Use the owning account and check repository grouping and session filters. A deleted task isn't an existing session to resume. |
 | A transcript opens but can't accept messages | Check the environment's availability and connection state. History alone doesn't provide a live host. |
 | Local tools or files are missing | Cloud execution uses its own workspace and tools. Local editor state and installed extensions aren't automatically available there. |
+| **Ports**, **Agent Ports**, or **Desktop** isn't shown | Confirm the cloud session is connected and your account has access. Check ``chat.agentHost.cloudSandbox.portForwarding.enabled`` and, for **Desktop**, confirm you're using the desktop VS Code app with ``sessions.sessionDesktop.enabled`` enabled. |
+| A port forwarded by the agent doesn't appear | Select **Refresh** in the **Ports** or **Agent Ports** panel title. Ports are read when the session opens and aren't refreshed automatically after the agent forwards a port. |
 
 ## Related resources
 
@@ -15756,8 +15917,8 @@ For host connectivity or missing sessions, start with the [common checks](#troub
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/review-code-edits.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/review-code-edits
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/review-code-edits.md
-- **SHA256_FINGERPRINT**: `0b3856d27f78f87ec02a867ba07edd6137bc735f8caf83ff5156cc8d877517c4`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:01.254830+00:00
+- **SHA256_FINGERPRINT**: `d9585024264954f21d42cb1da339cefb1bb734e4a80b98022e810abb718f8498`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.263359+00:00
 ---
 
 **MetaDescription**: Review and undo agent edits in Visual Studio Code with working sets, diffs, and checkpoints.
@@ -15931,7 +16092,7 @@ When a language shares a brace-grouped default key, disabling that key turns it 
 
 You can ask the agent to revise its work from any review workflow. Send a follow-up prompt, edit the files directly, or provide inline feedback in the Agents window.
 
-To act on existing review feedback or failing checks without switching conversations, use [Fix Checks and Address Comments in the sessions list](/docs/agents/run/sessions/organize-sessions.md#fix-checks-and-address-comments-from-the-sessions-list).
+To act on existing review feedback or failing checks, see [Address review comments and failing CI checks](/docs/agents/guides/review-pull-request.md#4-address-review-comments-and-failing-ci-checks).
 
 ### Provide inline feedback to the agent
 
@@ -16216,8 +16377,8 @@ Administrators should follow [Manage AI settings in enterprise environments](/do
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/sessions/manage-sessions.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/sessions/manage-sessions
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/sessions/manage-sessions.md
-- **SHA256_FINGERPRINT**: `598ace3288ddee43dbb5405f29870dbb92052abab77a1128d3893914ed22fa74`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:01.198221+00:00
+- **SHA256_FINGERPRINT**: `8614b0df64af6559272d3a590db2a9dd7950979ab96a5ec55bc62f421674e1bb`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.262146+00:00
 ---
 
 **MetaDescription**: Find, continue, organize, and finish agent sessions in VS Code without losing track of ongoing work.
@@ -16380,7 +16541,7 @@ To turn on the handoff controls, open Settings (``Shortcut: workbench.action.ope
 
 * **Local sessions on this computer:** Require the installed VS Code (not connected to a remote window), ``chat.agentHost.githubEnvironments.enabled``, ``chat.remoteAgentHostsEnabled``, and [[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) availability.
 
-* **Cloud sessions:** Require [cloud sessions](/docs/agents/run/cloud-sandbox-sessions.md#prerequisites) (``chat.agentHost.cloudSandbox.enabled`` and ``chat.remoteAgentHostsEnabled``).
+* **Cloud sessions:** Require [cloud sessions](/docs/agents/run/cloud-sandbox-sessions.md#prerequisites) (``chat.remoteAgentHostsEnabled`` and service access).
 
 * **Mobile handoff:** Requires GitHub Mobile on iOS or Android, signed in with the same [product.prodname_github] account you use in VS Code. The **Continue on Mobile** dialog includes download links if the app isn't installed yet.
 
@@ -16659,8 +16820,8 @@ A folder move uses the destination's existing files, without moving or copying t
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/sessions/organize-sessions.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/sessions/organize-sessions
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/sessions/organize-sessions.md
-- **SHA256_FINGERPRINT**: `7f61d246c1c2e827559017d48fedffbfeef31b4bf78ff226915a514210d2c12d`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.605456+00:00
+- **SHA256_FINGERPRINT**: `7d19bde55398df0ad07ce92780a91ed71e22161d8e59b553cce1264071afa335`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.287889+00:00
 ---
 
 **MetaDescription**: Organize agent sessions and triage work that needs attention in the Agents window without archiving it.
@@ -16798,21 +16959,9 @@ Inbox evaluates up to 10 priorities and ignores HTML comments and a single top-l
 > [!NOTE]
 > Automatic prioritization requires a signed-in Copilot account and applies across the application. It sends each eligible session's title and last agent message, plus your `inbox.md` priorities when enabled, to a Copilot decision model. Each check evaluates the 30 most recently updated visible, unarchived sessions without changing their Inbox categories. Administrators can disable both capabilities with the `ChatSessionsDecisionModels` device policy.
 
-## Fix checks and address comments from the sessions list
+## Fix checks and address comments in a session
 
-`feature(sessions-list-inline-actions)`
-
-Ask an agent to resolve failing checks or existing review feedback without leaving your current conversation. These actions work across grouping modes and don't require Inbox mode.
-
-1. Enable ``sessions.list.inlineActions`` in Settings (``Shortcut: workbench.action.openSettings``). It is off by default.
-
-1. Select **Fix Checks**, **Address Comments**, or **Fix Checks & Address Comments** beneath the relevant session or nested chat. The combined action addresses checks and comments for the same pull request.
-
-The request runs in that row's chat without opening it or changing your active draft. A top-level session row targets its main chat. Selecting multiple rows doesn't apply the action to all of them.
-
-Actions appear for chats that have finished responding and can accept requests, with failed required checks or supported review feedback already available. Remote sessions must be connected.
-
-Turning on this setting doesn't start work automatically, enable [[copilot.agent_merge]](/docs/agents/run/agents-window.md#finish-a-pull-request-with-agent-merge), or change permissions. A corresponding pull request action is hidden when [copilot.agent_merge] is handling that blocker.
+Open the session or nested session associated with the pull request. If a banner above the chat input shows failing checks or unreviewed comments, use its actions to ask the agent to address them. For the available actions and other ways to resolve feedback, see [Address review comments and failing CI checks](/docs/agents/guides/review-pull-request.md#4-address-review-comments-and-failing-ci-checks).
 
 ## Move chats between sessions (Experimental)
 

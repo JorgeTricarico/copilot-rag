@@ -476,7 +476,7 @@ These legacy settings don't configure the default Copilot sandbox:
 
 * ``chat.agent.sandbox.fileSystem.mac`` and ``chat.agent.sandbox.fileSystem.linux`` are deprecated platform-specific path settings.
 * ``chat.agent.sandbox.retryWithAllowNetworkRequests`` is a deprecated Local terminal setting for requesting a network-enabled retry.
-* The former ``chat.agent.sandbox.allowNetwork`` setting migrates to ``chat.agent.sandbox.network.allowNetwork``.
+* If ``chat.agent.sandbox.network.allowNetwork`` isn't already configured, VS Code migrates the value from `chat.agent.sandbox.allowNetwork`.
 
 See [Move to Copilot](/docs/agents/run/move-to-copilot.md) when migrating an existing workflow.
 

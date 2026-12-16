@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 01_Architecture_And_Agent_Harnesses
-- **Generado (UTC)**: 2026-12-15T09:48:06.324710+00:00
-- **Total Palabras**: 26,039 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-16T05:43:58.903375+00:00
+- **Total Palabras**: 26,280 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -70,8 +70,8 @@ When auditing, ensure docs accurately cover these areas:
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/best-practices.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/best-practices
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/best-practices.md
-- **SHA256_FINGERPRINT**: `c469191be976e51326f48629030395b4d42c88f5ed691a4caf21ffa53e14a171`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.456523+00:00
+- **SHA256_FINGERPRINT**: `3cb1b824f2870acf2b670ab86bb9b1fb23fc9570e9ef720812a3af9422c73add`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:53.961954+00:00
 ---
 
 **MetaDescription**: Use AI effectively in VS Code by choosing the right workflow, writing focused prompts, and reviewing results.
@@ -98,6 +98,14 @@ AI in VS Code offers several interaction modes. Choosing the right one for the t
 | [Agents](/docs/agents/overview.md) | Single-file or multi-file tasks that benefit from tool calls, workspace search, terminal checks, or iteration | Implementing a feature, fixing a failing test, updating project configuration |
 | [Plan](/docs/agents/run/planning.md) | Structured planning before implementation | Designing an architecture or migration strategy |
 | [Smart actions](/docs/editing/copilot-smart-actions.md) | Built-in, specialized one-step tasks | Generating commit messages, fixing errors, renaming symbols |
+
+### Know when to edit manually
+
+An agent isn't always the fastest or safest choice. Switch to direct editing or inline tools when:
+
+* **You already know the exact change in familiar code:** For a small edit in one file, typing the change yourself or using [inline chat](/docs/chat/inline-chat.md) is faster than running an agent loop and reviewing a diff.
+* **You lack a reliable way to verify the change:** Avoid delegating high-risk edits, such as authentication, billing, or irreversible migrations, when you don't have tests or checks to confirm the behavior.
+* **Two or three corrections haven't converged:** If steering the agent still misses your intent, stop prompting. [Restore a checkpoint](/docs/agents/guides/get-agent-back-on-track.md#recover-unwanted-changes) if needed, make the core edit yourself, or narrow the task in a fresh chat.
 
 ## Apply the workflow to your project
 
@@ -220,6 +228,16 @@ AI-generated code can contain bugs, security issues, or subtle logic errors. Alw
 * **Recover from unresponsive turns.** If an agent stops responding, select **Stop** to cancel the turn, check whether a terminal command or approval prompt is waiting for input, and verify your sign-in if an authorization error appears.
 
 * **Check for security issues.** Review AI-generated code for common vulnerabilities such as injection flaws, hardcoded secrets, or missing input validation. Avoid pasting credentials or sensitive data into prompts.
+
+### Watch for almost-right changes
+
+Generated code often compiles and looks plausible while hiding subtle defects. Before you commit, check the diff for these recurring issues:
+
+* **Weakened or skipped tests:** Confirm that the agent didn't delete assertions, relax expectations, or add overly broad mocks just to make tests pass.
+* **Unrequested scope changes:** Look for unrelated refactoring, renamed symbols, formatting churn, or edits outside the files you asked to change.
+* **Outdated or invented APIs:** Verify newly introduced library calls, configuration keys, and package imports against the versions installed in your project.
+* **Missing edge cases and error paths:** Check how the code handles empty inputs, timeouts, failed network calls, and unexpected states.
+* **Logic you can't explain:** If a change looks right but you can't trace why it works, switch to **Ask** and have the agent walk through the control flow and assumptions before you commit.
 
 For more information, see [GitHub Copilot security](/docs/agents/run/security.md) and the [GitHub Copilot Trust Center](https://copilot.github.trust.page/faq).
 
@@ -1476,8 +1494,8 @@ For keyboard, screen reader, and low-vision workflows, learn how to use the [Acc
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/agent-harnesses.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/agent-harnesses
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/agent-harnesses.md
-- **SHA256_FINGERPRINT**: `eda4c38e569d068bff734b321ded48c146b1cde0a06703dec327eec546749d44`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.937228+00:00
+- **SHA256_FINGERPRINT**: `1c1450f5f3cfec3cb88fa92c6b259c26c133834ac77b3fb4ee3d3f047b80326a`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.140301+00:00
 ---
 
 **MetaDescription**: Compare agent harnesses and built-in agents in Visual Studio Code, select one for a session, and review provider requirements.
@@ -1656,7 +1674,7 @@ Use a cloud session to work interactively with an agent on managed compute and r
 
 `feature(cloud-sessions)`
 
-With ``chat.agentHost.cloudSandbox.enabled`` on, new **Cloud** sessions use a managed environment running the Copilot runtime. In the Agents window, this replaces the Copilot cloud agent workflow on [product.prodname_github] Actions for new **Cloud** sessions. You can send follow-ups and reconnect to the session without keeping your own machine online. Connections require ``chat.remoteAgentHostsEnabled`` and service access for your account.
+New **Cloud** sessions use a managed environment running the Copilot runtime. In the Agents window, this replaces the Copilot cloud agent workflow on [product.prodname_github] Actions for new **Cloud** sessions. You can send follow-ups and reconnect to the session without keeping your own machine online. Connections require ``chat.remoteAgentHostsEnabled`` and service access for your account.
 
 The cloud environment has its own workspace and tools. Choosing another model doesn't change the harness. Enabling cloud sessions doesn't move a local conversation or local files into the cloud.
 
@@ -1759,8 +1777,8 @@ Yes. In the Local session's chat input, open the **Session Target** dropdown and
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/setup/copilot.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/setup/copilot
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/setup/copilot.md
-- **SHA256_FINGERPRINT**: `fb2ac5c9b4b990d6bfabaf909111357173b0585050e57e83ed2accd11197f69c`
-- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.788549+00:00
+- **SHA256_FINGERPRINT**: `680cb8c73ef6a9f38fba4fe1b09198b421e7d1103c586ef3e0acb7265ea716e8`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.323371+00:00
 ---
 
 **MetaDescription**: Set up GitHub Copilot in VS Code, understand billing and data use, and manage your account.
@@ -1869,7 +1887,7 @@ Follow these steps to choose which account to use within your [product.prodname_
 1. Choose the [product.prodname_github] account you want to use for Copilot in the current workspace and profile.
 
 > [!NOTE]
-> **Manage Extension Account Preferences** switches accounts within a single authentication provider ([product.prodname_github].com or GHE.com). To use a GHE.com account, follow [Continue with GHE.com](#use-copilot-with-a-ghe-account) first. Only if an existing GHE.com workspace does not detect your enterprise authentication provider, add `"github.copilot.advanced": { "authProvider": "github-enterprise" }` to your user or workspace `settings.json` file and sign in again.
+> **Manage Extension Account Preferences** switches accounts within a single authentication provider ([product.prodname_github].com or GHE.com). To use a GHE.com account, follow [Continue with GHE.com](#use-copilot-with-a-ghe-account) first.
 
 ## Remove AI features from VS Code
 

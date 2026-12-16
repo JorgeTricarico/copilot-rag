@@ -104,7 +104,7 @@ Follow these steps to choose which account to use within your [product.prodname_
 1. Choose the [product.prodname_github] account you want to use for Copilot in the current workspace and profile.
 
 > [!NOTE]
-> **Manage Extension Account Preferences** switches accounts within a single authentication provider ([product.prodname_github].com or GHE.com). To use a GHE.com account, follow [Continue with GHE.com](#use-copilot-with-a-ghe-account) first. Only if an existing GHE.com workspace does not detect your enterprise authentication provider, add `"github.copilot.advanced": { "authProvider": "github-enterprise" }` to your user or workspace `settings.json` file and sign in again.
+> **Manage Extension Account Preferences** switches accounts within a single authentication provider ([product.prodname_github].com or GHE.com). To use a GHE.com account, follow [Continue with GHE.com](#use-copilot-with-a-ghe-account) first.
 
 ## Remove AI features from VS Code
 

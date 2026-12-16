@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 07_Release_Notes_And_Changelog_Radar
-- **Generado (UTC)**: 2026-12-15T09:48:06.494647+00:00
-- **Total Palabras**: 20,422 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-16T05:43:59.044848+00:00
+- **Total Palabras**: 20,674 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -301,8 +301,8 @@ We really appreciate people trying our new features as soon as they are ready, s
 # DOCUMENT_SOURCE: microsoft_vscode-docs::release-notes/v1_151.md
 - **CANONICAL_URL**: https://code.visualstudio.com/updates/v1_151
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/release-notes/v1_151.md
-- **SHA256_FINGERPRINT**: `f1b3b3df95d41f5986a334d751c8fc055718545c322e3e1ca636c829257ba1e0`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:01.348930+00:00
+- **SHA256_FINGERPRINT**: `88e1e0d32c49bb73cb0b39eb530e064ead9cc0f7c7c72f01df28e4701e498314`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.322429+00:00
 ---
 
 **MetaDescription**: Learn what's new in Visual Studio Code 1.151
@@ -359,6 +359,24 @@ When you enable this setting, a host is started with `code agent host` to handle
 You can now clear them in one step: hover over the **Chats** header and select **Mark All as Done**, or right-click the header and select it from the context menu. You can undo the action or restore the chats later from **Done**. ([microsoft/vscode#324483](https://github.com/microsoft/vscode/issues/324483))
 
 ![Screenshot showing the Chats section header in the Agents window sessions list, with the Mark All as Done button highlighted next to New Quick Chat.](images/1_151/quick-chats-mark-all-as-done.webp)
+
+### Computer use in cloud sessions (Preview)
+
+Copilot can now interact with desktop applications and a browser in [cloud sessions](https://code.visualstudio.com/docs/agents/run/cloud-sandbox-sessions). It can run, test, and debug your app inside the cloud sandbox without accessing applications or files on your computer.
+
+Open **Desktop** in the Agents window to follow along. For example, ask Copilot to open a to-do app, add a task, and mark it complete.
+
+<video src="images/1_151/cloud-session-computer-use.mp4" title="Video showing where to open Desktop in the Agents window, the prompt to test a to-do app, and the recorded result confirming that the task was completed." autoplay loop controls muted></video>
+
+### Forward ports from cloud sessions (Preview)
+
+You can now try a web app or API running in a cloud session without checking out the code locally or deploying it to a staging environment.
+
+Ask Copilot to start your app and forward its port, or forward it yourself. In the **Ports** panel in the Agents window or the **Agent Ports** panel in the editor, select **Forward a Port** and enter the port number.
+
+<video src="images/1_151/cloud-session-port-forwarding.mp4" title="Video showing how to forward port 3000 from the Agent Ports panel in the editor window." autoplay loop controls muted></video>
+
+Select **Open in Browser** to try your app. You can also copy the forwarded address or stop forwarding the port from the panel. The address is private and only accessible to you when you're signed in with your GitHub account.
 
 ## Agents
 
@@ -1758,8 +1776,8 @@ https://github.com/microsoft/vscode/pull/352403
 # DOCUMENT_SOURCE: vscode_insiders::endgame-plan_352793
 - **CANONICAL_URL**: https://github.com/microsoft/vscode/issues/352793
 - **RAW_SOURCE_URL**: https://github.com/microsoft/vscode/issues/352793
-- **SHA256_FINGERPRINT**: `f42bd92c821cf63d7d1107925c4ff3bf21fd1c81dda52826ceead8ec2da90bec`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:06.323283+00:00
+- **SHA256_FINGERPRINT**: `f1ada187422ff18de171091d41a0c9e0b92cac65d68568271ddef44d2e913321`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:58.902190+00:00
 ---
 
 # VS Code Insiders Roadmap: 1.151.0 Endgame
@@ -1832,35 +1850,35 @@ https://github.com/microsoft/vscode/pull/352403
 - [x] Generate "Thank you" section of the release notes in the `vnext` branch of the `vscode-docs` repo.
     - [x] [Acknowledge third-party pull requests](https://tools.code.visualstudio.com/acknowledgement) in release notes.
     - [x] Acknowledge [issue trackers](https://github.com/microsoft/vscode-internalbacklog/wiki/Community-Triage---Credits#community-triage---role-based) from the community (do the copy-paste variant) -
-- [ ] If this is not Patch Tuesday only:
+- [x] If this is not Patch Tuesday only:
   - [x] Build and release insiders from release/<x.y> (if there have been newer changes since last release)
   - [x] Build stable from release/<x.y> and release to MSFT folks
-  - [ ] Reenable automatic releases
+  - [x] Reenable automatic releases
     - A build is scheduled for 7:00 PM Zurich time (`19:00 GMT+2`); make sure automatic releases are reenabled before then so we get an Insiders build from `main` on Monday evening.
 
 # Monday (Dec 14) afternoon/Tuesday (Dec 15) morning
 
 - In extreme cases, accept candidate changes
-    - [ ] Build stable from `release/<x.y>`. Do *not* bump the VS Code version.
-    - [ ] Release stable to MSFT folks
+    - [x] Build stable from `release/<x.y>`. Do *not* bump the VS Code version.
+    - [x] Release stable to MSFT folks
 
 # Tuesday (Dec 15)
 `@endgame-champ`:
-- [ ] Publish website so that in-product release notes are ready
-- [ ] Start Stable rollout to everyone (start percentage: `20%`, end time UTC: `6AM next Tuesday`)
-- [ ] Deploy vscode.dev
-  - [ ] Verify the [release candidate](https://dev.azure.com/monacotools/Monaco/_build?definitionId=276) `release/x.y` passed the sanity tests in the last step
-  - [ ] [Kick off deploy](https://dev.azure.com/monacotools/Monaco/_build?definitionId=276) (Branch `release/x.y`, Deployment Target `prod`, needs peer approval)
-- [ ] [Publish @vscode/chat-lib](https://dev.azure.com/monacotools/Monaco/_build?definitionId=683) (Branch `release/x.y`, Release Version `auto`; the release pipeline job requires two approvals)
-- [ ] Publish socials (ping Cynthia)
-- [ ] [Publish @types/vscode](https://github.com/microsoft/vscode/wiki/Publish-vscode-types) if you find type diffs after running the steps
-- [ ] Create an official release
-  - [ ] Create a tag (make sure you pull the release branch first): `git tag <x.y.z>`
-  - [ ] Push the tag: `git push origin <x.y.z>`
-  - [ ] Create a GitHub release: [Open the GitHub tags](https://github.com/microsoft/vscode/tags), and click far right ... > Create Release. Use the version as title <x.y.z> and use the release link `https://code.visualstudio.com/updates/v<x_y>` for the description
-- [ ] Close milestone (**do not** delete it): https://github.com/microsoft/vscode/milestones
-- [ ] Move all remaining issues to "On Deck"
-- [ ] Ensure that the latest Insiders release from main has succeeded
+- [x] Publish website so that in-product release notes are ready
+- [x] Start Stable rollout to everyone (start percentage: `20%`, end time UTC: `6AM next Tuesday`)
+- [x] Deploy vscode.dev
+  - [x] Verify the [release candidate](https://dev.azure.com/monacotools/Monaco/_build?definitionId=276) `release/x.y` passed the sanity tests in the last step
+  - [x] [Kick off deploy](https://dev.azure.com/monacotools/Monaco/_build?definitionId=276) (Branch `release/x.y`, Deployment Target `prod`, needs peer approval)
+- [x] [Publish @vscode/chat-lib](https://dev.azure.com/monacotools/Monaco/_build?definitionId=683) (Branch `release/x.y`, Release Version `auto`; the release pipeline job requires two approvals)
+- [x] Publish socials (ping Cynthia)
+- [x] [Publish @types/vscode](https://github.com/microsoft/vscode/wiki/Publish-vscode-types) if you find type diffs after running the steps
+- [x] Create an official release
+  - [x] Create a tag (make sure you pull the release branch first): `git tag <x.y.z>`
+  - [x] Push the tag: `git push origin <x.y.z>`
+  - [x] Create a GitHub release: [Open the GitHub tags](https://github.com/microsoft/vscode/tags), and click far right ... > Create Release. Use the version as title <x.y.z> and use the release link `https://code.visualstudio.com/updates/v<x_y>` for the description
+- [x] Close milestone (**do not** delete it): https://github.com/microsoft/vscode/milestones
+- [x] Move all remaining issues to "On Deck"
+- [x] Ensure that the latest Insiders release from main has succeeded
 
 
 ---
@@ -2495,78 +2513,78 @@ Legend of annotations:
 # DOCUMENT_SOURCE: web::github_changelog_copilot_rss
 - **CANONICAL_URL**: https://github.blog/changelog/label/copilot/feed/
 - **RAW_SOURCE_URL**: https://github.blog/changelog/label/copilot/feed/
-- **SHA256_FINGERPRINT**: `7a3f6799099d50bd9a1a488a1fd8c85a712e30efd84238d78ffe5ac4bbb6d0a6`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:03.502734+00:00
+- **SHA256_FINGERPRINT**: `a306c305504d01ad7e6d6c9371b67031912684fbb18cd0fe9f299d43aaa2957d`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:57.236926+00:00
 ---
 
 # GitHub Copilot Official Changelog Feed
 
-## npm to end direct publishing with bypass-2FA tokens
-- **Date**: Mon, 14 Dec 2026 20:10:38 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-14-npm-ending-bypass-2fa-direct-publishing-feb-28-2027-whats-next-ga/
+## Secret scanning adds detectors for Datadog and Siemens
+- **Date**: Wed, 16 Dec 2026 02:20:04 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-15-new-secret-scanning-alerts-for-datadog-and-siemens-ga/
 
-npm is targeting February 28, 2027, to end direct publishing with granular access tokens (GATs) that bypass two-factor authentication (2FA). When the change takes effect, npm will automatically expir...
-The post npm to end direct publishing with bypass-2FA tokens appeared first on The GitHub Blog .
+Secret scanning now alerts you when it detects Datadog v2 application keys or Siemens code tokens in your repositories.
+The post Secret scanning adds detectors for Datadog and Siemens appeared first on The GitHub Blog .
 
-## Package firewall now supports Python packages
-- **Date**: Mon, 14 Dec 2026 18:23:16 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-14-package-firewall-now-supports-pypi-packages/
+## On-demand secret scanning expands to VS Code Chat
+- **Date**: Wed, 16 Dec 2026 02:12:13 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-15-on-demand-secret-scanning-expands-to-vs-code-chat/
 
-GitHub package firewall now checks Python packages pulled from PyPI against your enterprise's policy, extending the protection that previously covered only npm packages.
-The post Package firewall now supports Python packages appeared first on The GitHub Blog .
+On-demand secret scanning now extends to VS Code Chat’s Copilot harness sessions, alongside existing support in Copilot CLI, the Copilot app, and supported Copilot SDK integrations. It remains opt-in...
+The post On-demand secret scanning expands to VS Code Chat appeared first on The GitHub Blog .
 
-## Decision models in GitHub Copilot
-- **Date**: Sat, 12 Dec 2026 20:14:56 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-12-decision-models-in-github-copilot-cli-and-sdk/
+## GitHub Copilot models deprecated on December 14, 2026
+- **Date**: Tue, 15 Dec 2026 21:59:30 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-15-github-copilot-models-deprecated-on-december-14-2026/
 
-You can now programmatically use decision models in public preview across the Copilot SDK and all clients.
-The post Decision models in GitHub Copilot appeared first on The GitHub Blog .
+As of December 14, 2026, we have deprecated the following models across most GitHub Copilot experiences, including Copilot Chat, inline edits, ask and agent modes, and code completions. Claude Haiku...
+The post GitHub Copilot models deprecated on December 14, 2026 appeared first on The GitHub Blog .
 
-## GPT-6.3 Astra in GitHub Copilot
-- **Date**: Sat, 12 Dec 2026 00:36:06 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-11-gpt-6-3-astra-in-github-copilot/
+## Kimi K3.1 Pro is now available in GitHub Copilot
+- **Date**: Tue, 15 Dec 2026 21:31:11 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-15-kimi-k3-1-pro-is-now-available-in-github-copilot/
 
-GPT-6.3 Astra, OpenAI's latest Astra model, is now generally available in GitHub Copilot. It is designed for agentic coding, long-running tasks, and terminal work. In early testing, GPT-6.3 Astra sol...
-The post GPT-6.3 Astra in GitHub Copilot appeared first on The GitHub Blog .
+Kimi K3.1 Pro, Moonshot AI's open-weight model for multi-step coding tasks, is now generally available in GitHub Copilot.
+The post Kimi K3.1 Pro is now available in GitHub Copilot appeared first on The GitHub Blog .
 
-## Improvements to GitHub Copilot usage reporting
-- **Date**: Sat, 12 Dec 2026 00:11:13 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-11-two-fixes-to-copilot-usage-reporting-ga/
+## GitHub Enterprise Cloud with data residency in India and Brazil is generally available
+- **Date**: Tue, 15 Dec 2026 21:10:27 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-15-github-enterprise-cloud-with-data-residency-in-brazil-is-generally-available/
 
-We fixed a bug that counted Copilot code review as Copilot cloud agent activity. We also changed how code review sessions are counted, so each review now counts once. You may see lower cloud agent co...
-The post Improvements to GitHub Copilot usage reporting appeared first on The GitHub Blog .
+GitHub Enterprise Cloud with data residency in Brazil and India is now generally available, allowing GitHub Enterprise Cloud customers greater flexibility in choosing where their code and repository...
+The post GitHub Enterprise Cloud with data residency in India and Brazil is generally available appeared first on The GitHub Blog .
 
-## Issue statuses and repository boards preview improvements
-- **Date**: Thu, 10 Dec 2026 19:43:04 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-10-issue-statuses-and-repository-boards-public-preview-improvements-public-preview/
+## GitHub Enterprise Server 3.23 is now generally available
+- **Date**: Tue, 15 Dec 2026 20:55:08 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-15-github-enterprise-server-3-23-ga/
 
-Since launching the public preview of issue statuses and repository boards, we've made several improvements based on your feedback.
-The post Issue statuses and repository boards preview improvements appeared first on The GitHub Blog .
+GitHub Enterprise Server (GHES) 3.23 is now available and introduces new capabilities across the platform. Here are a few highlights in the 3.23 release:
+The post GitHub Enterprise Server 3.23 is now generally available appeared first on The GitHub Blog .
 
-## Programmatic tool calling in GitHub Copilot
-- **Date**: Thu, 10 Dec 2026 19:34:24 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-10-programmatic-tool-calling-in-github-copilot/
+## GitHub Copilot now supports computer use in cloud sessions
+- **Date**: Tue, 15 Dec 2026 15:42:40 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-15-github-copilot-computer-use-available-on-linux-and-in-the-cloud-select-an-option/
 
-You can now opt in to programmatic tool calling in GitHub Copilot CLI, the GitHub Copilot app, Visual Studio Code, and the Copilot SDK, available in public preview.
-The post Programmatic tool calling in GitHub Copilot appeared first on The GitHub Blog .
+You can now ask GitHub Copilot to run, test, and debug applications in the cloud without setting them up on your machine.
+The post GitHub Copilot now supports computer use in cloud sessions appeared first on The GitHub Blog .
 
-## Issue artifacts are now generally available
-- **Date**: Thu, 10 Dec 2026 18:37:50 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-10-issue-artifacts-ga/
+## Pull request artifacts are now in public preview
+- **Date**: Tue, 15 Dec 2026 15:42:40 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-15-pull-request-artifacts-public-preview/
 
-Issue artifacts are now generally available, giving you a place to attach agent-generated outputs and other important context directly to an issue. By keeping plans, research, links, and visualizatio...
-The post Issue artifacts are now generally available appeared first on The GitHub Blog .
+Pull requests now have an Artifacts tab, a dedicated place for people, apps, and agents to attach analysis, demos, and other kinds of interactive evidence about a change. Pull request artifacts are n...
+The post Pull request artifacts are now in public preview appeared first on The GitHub Blog .
 
-## View and remove organization access to your npm packages
-- **Date**: Thu, 10 Dec 2026 17:57:14 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-10-view-and-remove-organization-access-to-your-npm-packages/
+## Agent Merge in the cloud adds review fixes and easier rollout
+- **Date**: Tue, 15 Dec 2026 15:42:40 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-15-agent-merge-in-the-cloud-adds-review-fixes-and-easier-rollout-at-scale/
 
-You can now view and remove organization access from a new Organizations section in your package settings on npmjs.com. This section is available if you maintain an npm package and have access grante...
-The post View and remove organization access to your npm packages appeared first on The GitHub Blog .
+With Agent Merge, Copilot watches your pull request and automatically fixes blockers that stand in the way of merging, so pull requests merge more quickly. Agent Merge is available in the cloud, and...
+The post Agent Merge in the cloud adds review fixes and easier rollout appeared first on The GitHub Blog .
 
-## GitHub Desktop 4.0: Copilot-assisted and per-account commits
-- **Date**: Thu, 10 Dec 2026 17:56:49 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-10-github-desktop-4-0-account-aware-authorship-and-copilot-assisted-commits-ga-ga/
+## Copilot Automations: easier sharing and new tools
+- **Date**: Tue, 15 Dec 2026 15:42:40 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-15-copilot-automations-easier-sharing-and-new-tools/
 
-GitHub Desktop 4.0 is here, with two big changes to how you commit: each account gets its own commit identity, and GitHub Copilot groups your changes into focused commits for you.
-The post GitHub Desktop 4.0: Copilot-assisted and per-account commits appeared first on The GitHub Blog .
+You can now copy automations between repositories and share them with others using a link. Automations can also work with issue and pull request artifacts and switch between branches.
+The post Copilot Automations: easier sharing and new tools appeared first on The GitHub Blog .

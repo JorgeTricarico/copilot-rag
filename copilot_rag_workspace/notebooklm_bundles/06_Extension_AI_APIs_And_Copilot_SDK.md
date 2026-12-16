@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 06_Extension_AI_APIs_And_Copilot_SDK
-- **Generado (UTC)**: 2026-12-05T06:51:59.370490+00:00
-- **Total Palabras**: 125,522 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-16T05:43:59.041916+00:00
+- **Total Palabras**: 125,692 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -3351,13 +3351,13 @@ File-backed command hooks receive `COPILOT_HOOK_DIR`, the directory containing t
 # DOCUMENT_SOURCE: github_docs::content/copilot/how-tos/copilot-sdk/features/fleet-mode.md
 - **CANONICAL_URL**: https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/fleet-mode
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/docs/main/content/copilot/how-tos/copilot-sdk/features/fleet-mode.md
-- **SHA256_FINGERPRINT**: `39b2f154384ce6df007665396d2c80d269721c8969b65ac8dc946d7ede52db56`
-- **LAST_VERIFIED_UTC**: 2026-10-20T22:05:32.744931+00:00
+- **SHA256_FINGERPRINT**: `5adf5c33365261ec2463489a2626f86f32ae11f7e3c3a04980829895e867ffb9`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.828626+00:00
 ---
 
 **title**: Fleet mode
 **shortTitle**: Fleet Mode
-**intro**: >-
+**intro**: Fleet mode is Copilot's parallel orchestration pattern for work that can be split across independent sub-agents. In the runtime research notes, fleet mode is described as "the runtime's built-in pattern for dispatching multiple sub-agents in parallel via the `task` tool, with SQL todos as the shared coordination state." Use it when one parent session should coordinate several workers, collect their results, and continue the conversation with the combined context.
 
 ## When to use fleet mode
 
@@ -3564,7 +3564,7 @@ def handle_event(event):
 unsubscribe = session.on(handle_event)
 ```
 
-For hook configuration that is already exposed at the SDK layer, see [AUTOTITLE](/copilot/how-tos/copilot-sdk/features/hooks). For sub-agent event payloads, see [AUTOTITLE](/copilot/how-tos/copilot-sdk/features/custom-agents).
+For hook configuration that is already exposed at the SDK layer, see [Hooks](https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/hooks). For sub-agent event payloads, see [Custom Agents](https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/custom-agents).
 
 ## Plugin sub-agents
 
@@ -3580,6 +3580,8 @@ Run the workers in parallel and summarize only high-confidence findings.
 ```
 
 Keep plugin-provided sub-agent types narrow and descriptive so the orchestrator can choose them reliably.
+
+To include GitHub [product.prodname_secret_scanning] detectors in an SDK security review, set the `SECURITY_REVIEW_FINE_TUNED_MODEL` feature flag to `true` when creating the session. Starting [copilot.secret_scanning_on_demand_default_date], secret scanning will be on by default for eligible on-demand security reviews. Configure GitHub authentication on `CopilotClient`, for example with a token obtained through GitHub CLI sign-in. A model-provider API key alone is not enough, and tokens issued by an OAuth app you created are not currently supported for secret scanning. You can delegate to the `security-review` agent or call `session.rpc.tasks.startAgent` with `agentType: "security-review"`. For details, see [Use Secret Scanning In Security Review](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/use-secret-scanning-in-security-review) and [Authenticate](https://docs.github.com/en/copilot/how-tos/copilot-sdk/auth/authenticate).
 
 ## Best practices
 
@@ -3607,8 +3609,8 @@ Keep plugin-provided sub-agent types narrow and descriptive so the orchestrator 
 
 ## See also
 
-* [AUTOTITLE](/copilot/how-tos/copilot-sdk/features/custom-agents)
-* [AUTOTITLE](/copilot/how-tos/copilot-sdk/features/hooks)
+* [Custom Agents](https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/custom-agents)
+* [Hooks](https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/hooks)
 
 
 ---
@@ -17386,8 +17388,8 @@ You can get started with a [basic example project](https://github.com/microsoft/
 # DOCUMENT_SOURCE: microsoft_vscode-docs::api/extension-guides/ai/language-model-tutorial.md
 - **CANONICAL_URL**: https://code.visualstudio.com/api/extension-guides/ai/language-model-tutorial
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/api/extension-guides/ai/language-model-tutorial.md
-- **SHA256_FINGERPRINT**: `eb627309ad2030ef650705fe2eed7a6f6f4b005f6a0d8607291a34670ff2f50b`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:44:53.404324+00:00
+- **SHA256_FINGERPRINT**: `a50d062fd9a92043e71639b5060a4109b0f5106166e25077bd8f7353c587e36e`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:53.986451+00:00
 ---
 
 **MetaDescription**: Tutorial that walks you through creating a VS Code extension that uses the Language Model API to generate AI-powered code annotations.
@@ -17467,13 +17469,13 @@ Open the `src/extension.ts` file and change the `registerCommand` method so that
 const disposable = vscode.commands.registerCommand('code-tutor.annotate', () => {
 ```
 
-Run the extension by pressing ``F5``. This will open a new VS Code instance with the extension installed. Open the Command Palette by pressing ``Shortcut: workbench.action.showCommands``, and search for "tutor". You should see the "Tutor Annotations" command.
+Run the extension by pressing ``F5``. This will open a new VS Code instance with the extension installed. Open the Command Palette by pressing ``Shortcut: workbench.action.showCommands``, and search for "tutor". You should see the "Toggle Tutor Annotations" command.
 
 ![The "Toggle Tutor Annotations" command in the VS Code Command Palette](../images/ai/lm-api/tutor-command-command-palette.png)
 
-If you select the "Tutor Annotations" command, you'll see a "Hello World" notification message.
+If you select the "Toggle Tutor Annotations" command, you'll see a "Hello World" notification message.
 
-![The message 'Hello World from Code Tutor' displayed in a notification](../images/ai/lm-api/code-tutor-hello-world.png)
+![The message 'Hello World from Code Tutor!' displayed in a notification](../images/ai/lm-api/code-tutor-hello-world.png)
 
 ## Implement the "annotate" command
 

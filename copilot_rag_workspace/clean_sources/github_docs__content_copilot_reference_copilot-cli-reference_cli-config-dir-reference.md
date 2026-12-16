@@ -734,6 +734,7 @@ Only settings with a public description can be changed with `/settings KEY VALUE
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
+| `aiSecretDetection` | `boolean` | `false` | Enable GitHub [product.prodname_secret_scanning] detectors when running the `security-review` agent. When enabled, the scan uses provider patterns and a fine-tuned model to detect secrets in current changes. The default changes to `true` for eligible on-demand security reviews on [copilot.secret_scanning_on_demand_default_date]. See [Use Secret Scanning In Security Review](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/use-secret-scanning-in-security-review#billing-notice-for-on-demand-security-reviews). |
 | `allowedUrls` | `string[]` | `[]` | URLs or domains allowed without prompting. Supports exact URLs, domain patterns, and wildcard subdomains (for example, `"*.github.com"`). |
 | `askUser` | `boolean` | `true` | Allow the agent to ask clarifying questions. Set to `false` for fully autonomous operation. Can also be set with `--no-ask-user`. |
 | `autoTier` | `"efficiency"` \| `"balance"` \| `"intelligence"` | unset | Default Auto routing tier for new conversations when the selected model is `auto`. See the `/model` slash command. `"fast"` is no longer selectable and falls back to `"balance"` with a warning if set. |

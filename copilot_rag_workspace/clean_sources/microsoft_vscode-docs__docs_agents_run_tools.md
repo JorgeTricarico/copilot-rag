@@ -176,7 +176,7 @@ Learn more in [Programmatic tool calling for GitHub Copilot](https://docs.github
 
 Use [copilot.computer_use] when a task needs a desktop application that the agent's other tools can't reach. For web applications, use [browser tools](#interact-with-the-browser) instead.
 
-[copilot.computer_use_caps] is available for local [Copilot harness sessions](/docs/agents/run/agent-harnesses.md#copilot) on macOS and Windows. It isn't available for the Local, Claude, or Codex harnesses, Linux, or remote or cloud hosts.
+Local [copilot.computer_use] is available for local [Copilot harness sessions](/docs/agents/run/agent-harnesses.md#copilot) on macOS and Windows. It isn't available for the Local, Claude, or Codex harnesses, Linux, or remote hosts on your own machines. To let Copilot interact with desktop apps and a browser inside a managed cloud sandbox without accessing applications or files on your computer, see [[copilot.computer_use] in cloud sessions (Preview)](/docs/agents/run/cloud-sandbox-sessions.md#use-computer-use-and-preview-the-desktop-preview).
 
 For shared capabilities, permission controls, and limitations, see [[product.prodname_github]'s [copilot.computer_use] guide](https://docs.github.com/en/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/computer-use).
 

@@ -22,7 +22,6 @@ Use the following links to jump to the settings for a specific area:
 
 | Setting and Description | Default |
 |------------------------|---------------|
-| ``chat.commandCenter.enabled``<br/>Controls whether to show the Chat menu in the VS Code title bar. | `true` |
 | ``workbench.settings.showAISearchToggle``<br/>Enable searching settings with AI in the Settings editor. | `true` |
 | ``workbench.commandPalette.experimental.askChatLocation`` _(Experimental)_<br/>Controls where the Command Palette should ask chat questions. | `"chatView"` |
 | ``search.searchView.semanticSearchBehavior`` _(Preview)_<br/>Configure when to run semantic search in the Search view: manually (default), when no text search results are found, or always. | `"manual"` |
@@ -52,7 +51,6 @@ Use the following links to jump to the settings for a specific area:
 | Setting and Description | Default |
 |------------------------|---------------|
 | ``github.copilot.chat.localeOverride``<br/>Specify a locale for chat responses, such as `en` or `fr`. | `"auto"` |
-| ``github.copilot.chat.useProjectTemplates``<br/>Use relevant GitHub projects as starter projects when using `/new`. | `true` |
 | ``github.copilot.chat.terminalChatLocation``<br/>Controls where chat queries from the terminal should be opened. | `"chatView"` |
 | ``chat.detectParticipant.enabled``<br/>Control detection of [deprecated chat participants](/docs/agent-customization/migrate-customizations.md#replace-chat-participants) in Local harness chat `feature(local-harness)`. Does not apply to the Copilot harness. | `true` |
 | ``chat.stickyScroll.enabled``<br/>Controls whether the current prompt is pinned to the top of the chat transcript while scrolling. | `true` |
@@ -108,7 +106,6 @@ Use the following links to jump to the settings for a specific area:
 | ``chat.agentHost.browserUse.enabled`` _(Preview)_<br/>Offer [browser use](/docs/agents/run/browser-tools.md#use-chrome-or-edge-with-browser-use-preview) for local Copilot sessions to work in Chrome or Edge. Requires the browser extension, Node.js 22 or later, and plugin enablement. Restart VS Code after changing this setting. | `false` |
 | ``chat.useClaudeMdFile``<br/>Enable or disable using `CLAUDE.md` files as always-on custom instructions. | `true` |
 | ``chat.useNestedAgentsMdFiles`` `feature(nested-agents-md-files)`<br/>List `AGENTS.md` files in workspace subfolders for on-demand loading in Local harness sessions `feature(local-harness)`. Requires ``chat.useAgentsMdFile`` to be enabled. Does not affect other harnesses. | `false` |
-| ``github.copilot.chat.customOAIModels`` _(Deprecated)_<br/>Configure custom OpenAI-compatible models for chat. Deprecated in favor of the [Custom Endpoint](/docs/agent-customization/model-providers.md#add-a-custom-endpoint-model) provider, which supports Chat Completions, Responses, and Messages APIs. | `[]` |
 | ``chat.utilityModel``<br/>Override the language model used for built-in [utility flows](/docs/agent-customization/language-models.md#change-the-model-for-utility-tasks), such as generating titles, summaries, and fallback responses. | `"Default"` |
 | ``chat.utilitySmallModel``<br/>Override the language model used for fast, lightweight [utility flows](/docs/agent-customization/language-models.md#change-the-model-for-utility-tasks), such as commit messages, pull request titles and descriptions, rename suggestions, and intent detection. A fast, inexpensive model is recommended. | `"Default"` |
 | ``chat.byokUtilityModelDefault``<br/>Control which model built-in [utility flows](/docs/agent-customization/language-models.md#configure-the-default-utility-model-for-byok-models) use when the main agent model is a [BYOK](/docs/agent-customization/model-providers.md#bring-your-own-language-model-key) model. Choose the main agent model, GitHub Copilot utility models, or no default utility model. Has no effect when the main agent model is provided by GitHub Copilot. | `"GitHub Copilot"` |
@@ -143,7 +140,6 @@ Use the following links to jump to the settings for a specific area:
 | Setting and Description | Default |
 |------------------------|---------------|
 | ``chat.tools.compressOutput.enabled`` _(Preview)_<br/>Compress large terminal output before sending it to the model to reduce context window usage. Collapses unchanged diff hunks, drops lockfile diffs, and strips install progress. | `false` |
-| ``chat.tools.terminal.autoReplyToPrompts`` <br/>Automatically reply to terminal prompts with a default answer. | `false` |
 | ``chat.permissions.assisted.instructions``<br/>Give the [[copilot.assisted_permissions] reviewer](/docs/agents/run/approvals.md#customize-assisted-permissions) instructions for Copilot sessions. Applies to open sessions without overriding permission rules, organization policy, or sandbox restrictions. | `""` |
 | `setting(chat.tools.terminal.terminalProfile.<platform>)`<br/>Configure which terminal profile to use for chat terminal commands on each platform. | `""` |
 | ``chat.tools.terminal.outputLocation`` _(Experimental)_<br/>Configure where terminal command output appears: inline in chat or in the integrated terminal. | `"chat"` |
@@ -169,8 +165,6 @@ Use the following links to jump to the settings for a specific area:
 | ``chat.agent.thinkingStyle`` _(Experimental)_<br/>Configure how thinking is rendered in chat: `collapsed` collapses thinking by default and can separate reasoning from grouped tool calls, `collapsedPreview` starts expanded and collapses after non-thinking content appears, and `fixedScrolling` shows thinking in a fixed-height auto-scrolling panel that you can expand. | `fixedScrolling` |
 | ``chat.tools.eligibleForAutoApproval``<br/>Configure which tools require manual approval before they can be used by agents. | `[]` |
 | ``chat.tools.terminal.blockDetectedFileWrites`` `feature(terminal-block-detected-file-writes)`<br/>Configure approval for detected file writes in the integrated terminal tool. It doesn't configure the default or Agent Host custom Copilot shell tool. | `outsideWorkspace` |
-| ``github.copilot.chat.additionalReadAccessFolders``<br/>Grant read-only access to additional folders outside the current workspace for built-in agent tools. | `[]` |
-| ``github.copilot.chat.claudeAgent.allowDangerouslySkipPermissions`` <br/>Bypass all permission checks for the Claude agent. Only enable this in isolated sandbox environments. | `false` |
 
 ### Sandboxing and network access
 
@@ -198,7 +192,6 @@ The following settings configure the Local harness sandbox `feature(local-harnes
 
 | Setting and Description | Default |
 |------------------------|---------------|
-| ``chat.agent.sandbox.allowNetwork`` _(Deprecated)_<br/>Former network access setting. Its value migrates to ``chat.agent.sandbox.network.allowNetwork``. | `true` |
 | ``chat.agent.sandbox.retryWithAllowNetworkRequests`` _(Preview, deprecated, Local harness only)_<br/>Allow a blocked terminal command in a Local harness session to retry inside the sandbox with unrestricted network access after user confirmation. | `true` |
 | ``chat.agent.sandbox.fileSystem.linux`` _(Preview, deprecated)_<br/>Configure Local harness sandbox file system access on Linux with `allowRead`, `allowWrite`, `denyRead`, and `denyWrite`. | `{}` |
 | ``chat.agent.sandbox.fileSystem.mac`` _(Preview, deprecated)_<br/>Configure Local harness sandbox file system access on macOS with `allowRead`, `allowWrite`, `denyRead`, and `denyWrite`. | `{}` |
@@ -207,11 +200,9 @@ The following settings configure the Local harness sandbox `feature(local-harnes
 
 | Setting and Description | Default |
 |------------------------|---------------|
-| ``chat.planWidget.inlineEditor.enabled`` <br/>Use an inline editor inside the plan control to edit plans, instead of opening a separate editor tab. | `true` |
 | ``chat.planAgent.defaultModel`` <br/>Select a default language model for the plan agent. | `"Auto (Vendor Default)"`|
 | ``github.copilot.chat.implementAgent.model`` _(Experimental)_<br/>Select the language model used for the implementation step after planning. | `` |
 | ``github.copilot.chat.planAgent.additionalTools`` _(Experimental)_<br/>Give the plan agent access to additional tools during research and planning phases. | `[]` |
-| ``github.copilot.chat.claudeAgent.enabled`` <br/>Enable or disable support for Claude agent sessions powered by Anthropic's Claude Agent SDK, subject to [enterprise-managed restrictions](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability). | `true` |
 | ``github.copilot.chat.summarizeAgentConversationHistory.enabled`` _(Experimental)_<br/>Automatically summarize the agent conversation history when the context window is full. | `true` |
 | ``github.copilot.chat.virtualTools.threshold`` _(Experimental)_<br/>Tool count over which virtual tools should be used. Virtual tools group similar sets of tools together and enable the model to activate them on-demand. Enables you to go beyond the limit of 128 tools for a chat request. | `128` |
 
@@ -235,7 +226,6 @@ Use the [session lists](/docs/agents/run/sessions/manage-sessions.md#find-and-re
 | ``sessions.list.inboxHighPriority.enabled`` _(Experimental)_<br/>[Mark sessions as high priority](/docs/agents/run/sessions/organize-sessions.md#mark-sessions-as-high-priority-experimental) from their context menu in Inbox mode so flagged sessions appear first in their current section. Requires ``sessions.list.inboxEnabled``. Turning this off hides flags without clearing them. | `true` |
 | ``sessions.list.needsYou.enabled`` _(Experimental)_<br/>Flag finished sessions whose last message asks for your response with the waiting-for-input icon and raise them in Inbox mode. See [automatically prioritize sessions](/docs/agents/run/sessions/organize-sessions.md#automatically-prioritize-sessions-experimental). | `false` |
 | ``sessions.list.inboxPriorities.enabled`` _(Experimental)_<br/>Match Inbox sessions against priorities in `~/.copilot/inbox.md` and list matching sessions first in their Inbox section. Requires ``sessions.list.inboxEnabled``. See [automatically prioritize sessions](/docs/agents/run/sessions/organize-sessions.md#automatically-prioritize-sessions-experimental). | `false` |
-| ``sessions.list.inlineActions`` `feature(sessions-list-inline-actions)`<br/>Show [Fix Checks and Address Comments actions](/docs/agents/run/sessions/organize-sessions.md#fix-checks-and-address-comments-from-the-sessions-list) beneath eligible sessions and chats in the Agents window. Actions run in the background without opening the chat or changing permissions. | `false` |
 | ``chat.agentSessions.sessionStorageCleanupSuggestion.enabled`` _(Experimental)_<br/>Show [worktree cleanup suggestions](/docs/agents/run/worktrees.md#configure-cleanup-suggestions) in the Agents window when inactive worktrees use at least 5 GiB, 20 worktrees qualify, or a local worktree's disk is low on space. Doesn't show suggestions in the regular editor window or monitor remote free disk space. | `true` |
 | ``chat.agentSessions.autoMarkAsDoneMergedSessionsAfterDays`` `feature(automatic-session-cleanup)`<br/>Control the number of inactive days before an eligible session with a merged pull request is [automatically marked as done](/docs/agents/run/sessions/manage-sessions.md#automatically-clean-up-merged-sessions). Set to `0` to disable automatic cleanup. The recommended value is `15`. | `0` |
 | ``chat.agentSessions.autoDeleteMarkedAsDoneMergedSessionsAfterDays`` `feature(automatic-session-cleanup)`<br/>Control the number of days after an eligible session is automatically marked as done before it is permanently deleted. Sessions that you mark as done manually aren't deleted automatically. Set to `0` to disable permanent deletion. The recommended value is `15`. | `0` |
@@ -245,13 +235,11 @@ Use the [session lists](/docs/agents/run/sessions/manage-sessions.md#find-and-re
 | ``chat.agentHost.moveChats.enabled`` _(Experimental)_<br/>[Move chats between sessions or into a new session](/docs/agents/run/sessions/organize-sessions.md#move-chats-between-sessions-experimental) in the Agents window. Moving between harnesses also requires ``chat.agentHost.multipleChatProviders.enabled``. | `true` (Insiders)<br/>`false` (Stable) |
 | ``sessions.chat.compareAgents.enabled``<br/>Enable [model comparison](/docs/agents/run/compare-models.md) for eligible new sessions in the Agents window. Run the same prompt with multiple models in independent chats or isolated worktrees. | `true` |
 | ``sessions.chat.compareAgents.tools.enabled`` `feature(agent-driven-model-comparisons)`<br/>Allow agents to [launch model comparisons and read their results](/docs/agents/run/compare-models.md#ask-an-agent-to-run-a-comparison). Requires ``sessions.chat.compareAgents.enabled``. Disabling this setting doesn't affect manual comparisons. | `false` |
-| ``sessions.chat.unifiedWorkspacePicker.enabled``<br/>Use the unified workspace picker in the Agents window to search local, GitHub, and remote workspaces and, when supported, start a session without a workspace. | `true` |
 | ``sessions.chat.experimental.environmentPicker``<br/>Show a separate Environment picker for new sessions in the Agents window. Requires the unified workspace picker. When off, environment choices remain in the workspace and harness pickers. | `true` |
 | ``sessions.chat.experimental.environmentPickerManageRemotes`` _(Experimental)_<br/>Enable [remote environment management](/docs/agents/run/remote-agent-sessions.md#manage-remote-environments-experimental) and its picker visibility preferences. Requires the Environment picker and ``chat.remoteAgentHostsEnabled``. Turning this off ignores saved visibility preferences without deleting them. | `true` |
 | ``sessions.chat.experimental.welcomePhrases`` _(Experimental)_<br/>Show rotating welcome phrases above the new-session composer in the Agents window. | `false` |
 | ``sessions.chat.experimental.welcomeName`` _(Experimental)_<br/>Set the name in new-session welcome messages. Leave empty to use the first name from the signed-in GitHub profile when available. | `""` |
 | ``sessions.chat.experimental.welcomeMessages`` _(Experimental)_<br/>Add custom welcome phrases to the defaults with `append`, or use only custom phrases with `replace`. Use `{name}` to position the welcome name in a phrase. | `{"mode": "append", "phrases": []}` |
-| ``chat.editMode.hidden`` <br/>Restore the deprecated Edit mode for multi-file code edits. | `true` |
 | ``chat.agentsControl.enabled`` _(Experimental)_<br/>Control how the [session status indicator](/docs/agents/run/chat-view.md#session-status-indicator-experimental) appears in the title-bar command center: `hidden`, `badge`, or `compact`. Values other than `hidden` enable ``window.commandCenter``. Unread and in-progress badges require ``chat.viewSessions.enabled``. | `"compact"` |
 | ``sessions.showApplicationBadge`` _(Preview)_<br/>Show the number of unarchived sessions that need attention on the [application icon](/docs/agents/run/agents-window-configuration.md#monitor-sessions-from-the-application-icon-preview). | `true` (Insiders)<br/>`false` (Stable) |
 | ``chat.agentSessions.appearanceTools.enabled``<br/>Enable the agent tools and built-in skill for [generating and setting chat backgrounds](/docs/chat/chat-overview.md#generate-a-chat-background) in the Agents window. Disabling the setting doesn't remove existing backgrounds or affect manual background controls. | `true` |
@@ -304,9 +292,9 @@ Use the [session lists](/docs/agents/run/sessions/manage-sessions.md#find-and-re
 | ``chat.agentHost.devContainer.environments.enabled`` _(Experimental)_<br/>[Create standalone Dev Containers](/docs/agents/run/dev-containers.md#create-a-container-without-a-project-experimental) from Remote Environments on this computer or connected SSH, Tunnel, or WSL hosts with Docker, WSL containers (Windows hosts), or Apple container (macOS hosts). Requires ``chat.agentHost.devContainer.enabled`` and ``chat.remoteAgentHostsEnabled``. | `false` |
 | ``chat.agentHost.devContainer.handoff.enabled`` _(Experimental)_<br/>Let agents [create a Dev Container and continue a task in a new session inside it](/docs/agents/run/dev-containers.md#ask-the-agent-to-continue-in-a-new-container-experimental). Requires ``chat.agentHost.devContainer.environments.enabled`` and also provides the remote session tools. | `false` |
 | ``chat.agentHost.devContainer.stateVolume.enabled`` `feature(dev-container-state-volume)`<br/>[Preserve user and agent state across Dev Container rebuilds](/docs/devcontainers/create-dev-container.md#preserve-chat-sessions-across-rebuilds) in the Agents window with a per-container volume. Applies to newly created containers, not existing ones. | `false` |
-| ``chat.agentHost.cloudSandbox.enabled`` `feature(cloud-sessions)`<br/>Create and discover [cloud sessions](/docs/agents/run/cloud-sandbox-sessions.md). In the Agents window, use cloud sessions instead of the Copilot cloud agent workflow on [product.prodname_github] Actions for new **Cloud** sessions. Requires ``chat.remoteAgentHostsEnabled`` and service access. | `false` |
 | ``chat.agentHost.cloudSandbox.autoConnectOnOpen`` `feature(cloud-sessions)`<br/>Connect to or wake a cloud environment when opening or restoring its chat in the Agents window. Turn off to wait until you start composing or explicitly connect. | `true` |
-| ``chat.agentHost.cloudSandbox.earlyPreparation`` `feature(cloud-sessions)`<br/>Prepare an eligible cloud environment while composing a new Cloud chat. This can allocate compute before the prompt is sent. | `false` |
+| ``chat.agentHost.cloudSandbox.portForwarding.enabled`` _(Preview)_<br/>Show the **Ports** panel in the Agents window and the **Agent Ports** panel in the editor window to [forward ports from a cloud session](/docs/agents/run/cloud-sandbox-sessions.md#forward-ports-from-a-cloud-session-preview) to private URLs. Requires port forwarding to be enabled for your [product.prodname_github] account. | `false` |
+| ``sessions.sessionDesktop.enabled`` _(Preview)_<br/>Show **Desktop** to [preview and interact with the desktop](/docs/agents/run/cloud-sandbox-sessions.md#use-computer-use-and-preview-the-desktop-preview) of a supported session in the desktop VS Code app. For cloud sessions, also requires ``chat.agentHost.cloudSandbox.portForwarding.enabled``. | `false` |
 | ``chat.agentHost.openOnWebAndMobile.enabled`` `feature(continue-on-web-and-mobile)`<br/>Offer [Continue on Web and Mobile](/docs/agents/run/sessions/manage-sessions.md#continue-a-session-on-the-web-or-mobile) actions in the session's context and **More Actions** menus and in the toolbar of its last completed response. Supports cloud sessions, sessions on computers shared as [copilot.github_environments], eligible local sessions, and dev tunnel sessions (web only). | `false` |
 | ``chat.agentHost.agentOrchestrationLimits`` _(Experimental)_<br/>Control [per-session creation and messaging limits](/docs/agents/run/tools.md#coordinate-work-across-sessions) over a sliding one-hour window and recursive session creation depth. Set to `off` to remove the limits without changing confirmation or validation requirements. | `"on"` |
 | ``chat.remoteAgentHostsEnabled`` _(Experimental)_<br/>Turn off to prevent this client from connecting to [remote machines for agent sessions](/docs/agents/run/remote-agent-sessions.md) or [cloud sessions](/docs/agents/run/cloud-sandbox-sessions.md). | `true` |
@@ -388,7 +376,6 @@ Learn how to [migrate agent customizations](/docs/agent-customization/migrate-cu
 | Setting and Description | Default |
 |------------------------|---------------|
 | ``chat.agentFilesLocations``<br/>Additional custom agent locations discovered by the editor and forwarded to Agent Host harnesses. Supported, but not recommended for Copilot workflows because other clients do not inherit this setting. Prefer [native harness locations](/docs/agent-customization/migrate-customizations.md#move-customizations-from-configured-locations). | `{ ".github/agents": true, ".claude/agents": true, "~/.copilot/agents": true }` |
-| ``github.copilot.chat.cli.customAgents.enabled`` <br/>Enable using custom agents in Copilot harness sessions. | `false` |
 | ``github.copilot.chat.organizationCustomAgents.enabled`` <br/>Enable discovery of custom agents defined at the GitHub organization level. | `true` |
 
 ## Agent skills settings

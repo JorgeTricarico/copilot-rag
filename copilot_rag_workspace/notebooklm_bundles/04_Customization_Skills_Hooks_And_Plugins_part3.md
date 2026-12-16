@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 04_Customization_Skills_Hooks_And_Plugins_part3
-- **Generado (UTC)**: 2026-12-15T09:48:06.397035+00:00
-- **Total Palabras**: 449,838 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-16T05:43:58.962062+00:00
+- **Total Palabras**: 449,572 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -45329,6 +45329,37 @@ Identify why a page is slow.
 
 
 ---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/chromium-tab-visibility/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/chromium-tab-visibility/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/chromium-tab-visibility/SKILL.md
+- **SHA256_FINGERPRINT**: `2f57d27e9db29d3ef5113e79e65b9a7dd6751aa0329872aa1a0f79587fc44d3d`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:56.370369+00:00
+---
+
+**description**: Diagnose missing visibilitychange events when a Chromium tab goes into the background, especially when a Playwright test behaves differently from the browser desktop. Use for background polling, media pause and resume, or page lifecycle tests.
+
+# Diagnose Chromium tab visibility
+
+## Observe a real tab switch
+
+1. Open the bundled `assets/visibility.html` probe in a disposable Chromium desktop. A local copy of the HTML works. For a remote desktop that only accepts public URLs, try the [Page Visibility Indicator demo](https://webdevpuneet.com/ui-snippets/page-visibility-indicator/), which keeps an event history on screen.
+2. Open a second tab in the same browser window. Use the browser's tab strip to switch away from the probe and back. Keep the remote viewer tab selected if you're using an embedded desktop. Switch tabs inside the desktop.
+3. Read the recorded `visibilitychange` entries. A switch away and back should append `hidden` and then `visible`. The fixture records `document.hasFocus()` separately. A blur can occur while the page is still visible.
+4. Repeat with the app. Observe the behavior driven by the transition, such as polling stopping while hidden and starting once when visible. Record which event fired and what changed.
+
+For a public page with a visible event history, use a separate local Chrome profile or a [disposable Chrome desktop](https://cloudbrowser.tv/browser-sandbox). The latter runs the page remotely. Use public test content in that desktop.
+
+## Compare with Playwright
+
+- Record the browser version, headed or headless mode, and whether the test launched Chromium or attached to it. Capture the observable event sequence and application result before changing the app.
+- Playwright can apply focus emulation. For a control run in an already running disposable Chrome, attach with `chromium.connectOverCDP(endpoint, { noDefaults: true })` and use the existing default context from `browser.contexts()[0]`. Use Playwright 1.60 or later, which supports `noDefaults`. For earlier versions, use the desktop tab-strip check above. Keep the endpoint private and close only the tabs created for the check. See [the Playwright 1.60 release notes](https://playwright.dev/docs/release-notes#version-160).
+- When using `bringToFront()`, confirm it caused an actual `visibilitychange` on the page under test. Wait with a bounded numeric polling interval if reading a background tab. The default animation-frame polling may stall there. If tab activation changes focus but produces no visibility transition, repeat with the desktop tab strip.
+- A synthetic event can verify a handler receives an event. Use a native browser transition to verify that the application pauses and resumes at the intended times.
+
+Report the visible → hidden → visible sequence, any different focus sequence, and which run reproduced the application's behavior. Refer to [MDN's Page Visibility API guide](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API) for event semantics.
+
+
+---
 # DOCUMENT_SOURCE: github_awesome-copilot::skills/cli-mastery/SKILL.md
 - **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/cli-mastery/SKILL.md
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/cli-mastery/SKILL.md
@@ -76899,110 +76930,3 @@ perl -CS -pe 's/\x{FFFD}/ /g'
 - [em dash in retrospective](https://medium.com/the-jabber-journal/an-era-to-its-knee-an-em-dash-retrospective-cb5c3c52e4d2)
 - [Punctuation](https://www.niu.edu/writing-tutorial/punctuation/index.shtml)
 - [Punctuation Guide](https://www.thepunctuationguide.com/)
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/email-drafter/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/email-drafter/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/email-drafter/SKILL.md
-- **SHA256_FINGERPRINT**: `eb4a8aa75c0b1011c30c8654f0ed355385e852714c1e5b8e132d09668c122758`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.453005+00:00
----
-
-**description**: Draft and review professional emails that match your personal writing style. Analyzes your sent emails for tone, greeting, structure, and sign-off patterns via WorkIQ, then generates context-aware drafts for any recipient. USE FOR: draft email, write email, compose email, reply email, follow-up email, analyze email tone, email style.
-
-# Email Drafter
-
-Draft professional emails that match your established writing style and tone. Uses WorkIQ to analyze your sent emails and prior correspondence with recipients, then produces context-aware drafts you can review and refine.
-
-## When to Use
-
-- "Draft an email to [person] about [topic]"
-- "Write a follow-up email to [customer] regarding [project]"
-- "Reply to [person]'s email about [subject]"
-- "Compose a proposal email for [initiative]"
-- "Analyze my email tone with [recipient]"
-
-## Workflow
-
-### Step 1 — Gather Context
-
-Before drafting, collect:
-
-1. **Recipient(s)** — who is the email for?
-2. **Purpose** — what is the email about? (proposal, follow-up, technical guidance, introduction, status update, etc.)
-3. **Key points** — what needs to be communicated?
-4. **Relationship context** — use WorkIQ to check prior email history with the recipient if available
-
-If the user provides all of these upfront, proceed directly. Otherwise, ask clarifying questions (max 3).
-
-### Step 2 — Analyze Tone
-
-When drafting for a recipient, use WorkIQ to understand the user's established communication patterns:
-
-1. Pull 3–5 recent sent emails from the user to the same recipient or similar recipients
-2. Identify patterns:
-   - **Greeting style** — formal ("Dear"), standard ("Hello"), casual ("Hi"), or direct (no greeting)
-   - **Structure** — short paragraphs vs. bullet lists vs. numbered steps
-   - **Sign-off** — what closing and name format the user typically uses
-   - **Formality level** — professional, friendly-professional, casual
-   - **Language** — which language the user writes in with this recipient
-3. Apply those patterns to the draft
-
-If WorkIQ is unavailable or no prior emails exist, use sensible professional defaults and note that the tone was inferred.
-
-### Step 3 — Draft the Email
-
-Apply the discovered (or default) style rules:
-
-**Greeting:**
-- Match whatever greeting style was found in Step 2
-- Default: "Hello [FirstName]," for external, "Hi [FirstName]," for internal
-- For multiple recipients: "Hello [Name1], [Name2],"
-
-**Tone:**
-- Direct and concise — no filler language
-- Friendly but professional
-- Get to the point quickly
-- Offer help proactively where appropriate ("Happy to discuss further", "Let me know if you need anything")
-
-**Structure:**
-- Short emails (1–2 points): simple paragraphs, no bullets needed
-- Longer emails (proposals, multi-point updates): use bullet points or numbered lists
-- Include context from prior conversations when relevant ("Following our recent conversation about...")
-
-**Sign-off:**
-- Match the user's established sign-off pattern from Step 2
-- Default: "Best regards," followed by the user's first name on the next line
-
-**Language:**
-- Default to English unless the user specifies otherwise
-- Match the recipient's language if prior correspondence was in another language
-
-### Step 4 — Output
-
-1. Present the draft for review with a brief note on the tone/style applied
-2. Apply edits as the user requests — iterate until satisfied
-3. Save the final draft to `outputs/<year>/<month>/` with a descriptive filename (e.g., `2026-03-26-email-acme-followup.md`)
-
-## Important Rules
-
-- **Never send emails** — only draft them as files for the user to review and send manually
-- Always check WorkIQ for prior context with the recipient when available
-- If the user says "draft email" or "write email", activate this skill automatically
-- Save drafts using the `outputs/<year>/<month>/` folder convention
-- Respect privacy: do not include sensitive information from unrelated email threads
-
-## Example Prompts
-
-- "Draft an email to Sarah about the project timeline"
-- "Write a follow-up to the customer about their migration questions"
-- "Compose a proposal email for the new training initiative"
-- "Reply to John's email — agree with his approach but suggest we add monitoring"
-- "Analyze my email tone with the Acme team"
-
-## Requirements
-
-- **WorkIQ MCP tool** is recommended for tone analysis and recipient context (Microsoft 365 / Outlook)
-- Without WorkIQ, the skill still works but uses professional defaults instead of personalized tone matching
-- Output is saved as markdown files in the workspace

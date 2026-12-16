@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 04_Customization_Skills_Hooks_And_Plugins_part6
-- **Generado (UTC)**: 2026-12-15T09:48:06.482783+00:00
-- **Total Palabras**: 146,677 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-16T05:43:59.030029+00:00
+- **Total Palabras**: 146,637 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -16439,8 +16439,8 @@ For supported harness directories, `SKILL.md` YAML frontmatter fields, forked su
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agent-customization/automatic-model-selection.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agent-customization/automatic-model-selection
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agent-customization/automatic-model-selection.md
-- **SHA256_FINGERPRINT**: `874e9a23440837e210198afe01b9cd5d8993eae2354a15b9d1415ca7bad46fe6`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.212128+00:00
+- **SHA256_FINGERPRINT**: `0d4219ec9a5ec151c7050dbbffb37a6d95d5b387f920d478a4060e58a376795b`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:53.972373+00:00
 ---
 
 **MetaDescription**: Configure Auto model selection, Copilot Fusion, and model routers to choose language models automatically in VS Code.
@@ -16489,13 +16489,11 @@ For details about orchestration, effort levels, availability, and AI credit usag
 
 To use Copilot Fusion:
 
-1. Verify that ``chat.copilot.dynamicAutoTiers.enabled`` is enabled in the Settings editor. Changing it restarts the Copilot runtime after active requests finish.
-
 1. Start a new chat with the [Copilot harness](/docs/agents/run/agent-harnesses.md#copilot).
 
 1. In the model picker, select **Copilot Fusion**, then choose an available tier: **Standard**, **High**, or **Max**.
 
-Enabling the setting doesn't grant access to Fusion tiers. If the service doesn't offer a Fusion tier that your account can run, the picker continues to show **Auto** instead.
+If the service doesn't offer a Fusion tier that your account can run, the picker shows **Auto** instead.
 
 ## Use model routers
 
@@ -17490,8 +17488,8 @@ For an old Local setup, **Chat: Configure Hooks** lists its files, and the **Git
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agent-customization/language-models.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agent-customization/language-models
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agent-customization/language-models.md
-- **SHA256_FINGERPRINT**: `c9ae418c55940c2165354dd967c2a90ef8bb29d40421fb0f5ee6851fdf3808c8`
-- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:48.185895+00:00
+- **SHA256_FINGERPRINT**: `abe24221a9149a5e423c1b10afd9ebf4623a53140acc1d3a4d40c99edaef090b`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:53.997639+00:00
 ---
 
 **MetaDescription**: Choose and configure language models for chat, inline editing, and utility tasks in VS Code.
@@ -17570,9 +17568,6 @@ To configure model parameters:
     ![Screenshot showing the model configuration submenu, with different effort levels and context size options.](images/language-models/thinking-effort-submenu.png)
 
 The model configuration is remembered per session, so revisiting an earlier session keeps the same effort level and context size it was using. New conversations start from the effort level and context size you last set for that model.
-
-> [!NOTE]
-> The ``github.copilot.chat.anthropic.thinking.effort`` and ``github.copilot.chat.responsesApiReasoningEffort`` settings are deprecated. Configure thinking effort directly from the language model picker.
 
 ## Automatic model selection and routing
 
@@ -18447,8 +18442,8 @@ A separate report, [microsoft/vscode#342961](https://github.com/microsoft/vscode
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agent-customization/model-providers.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agent-customization/model-providers
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agent-customization/model-providers.md
-- **SHA256_FINGERPRINT**: `9248c412dbdfd70850e2994440f26ed1766c144eac7c1c6e35539c276b2a0e49`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.243223+00:00
+- **SHA256_FINGERPRINT**: `233da66736914940134dbd4fe682ea666e4928f29d8164a498f23bb8f375cab4`
+- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:53.948195+00:00
 ---
 
 **MetaDescription**: Add BYOK model providers, custom API endpoints, and on-device or local models in VS Code.
@@ -18602,7 +18597,7 @@ To add a model with the Custom Endpoint provider:
 1. After configuring the model, select it from the model picker in chat. Restart VS Code if the model does not appear immediately.
 
 > [!NOTE]
-> The Custom Endpoint provider replaces the deprecated OpenAI Compatible provider and supports additional API types. The ``github.copilot.chat.customOAIModels`` setting is deprecated.
+> Use the Custom Endpoint provider for new configurations. It replaces the OpenAI Compatible provider and supports additional API types. Existing models from `github.copilot.chat.customOAIModels` migrate to an OpenAI Compatible provider group.
 
 ### Verify your BYOK setup
 
