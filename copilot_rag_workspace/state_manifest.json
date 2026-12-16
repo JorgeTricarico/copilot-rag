@@ -1,7 +1,7 @@
 {
   "schema_version": "2.1",
-  "last_sync_utc": "2026-12-16T05:43:59.050429+00:00",
-  "total_documents": 2168,
+  "last_sync_utc": "2026-12-16T20:54:27.596273+00:00",
+  "total_documents": 2167,
   "documents": {
     "anthropics_skills::README.md": {
       "doc_id": "anthropics_skills::README.md",
@@ -21701,9 +21701,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-js",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "444a8c6734baa8cfaf1ce6fd762e050348407d6593d10acd6479a8bcbf7d509c",
+      "content_sha256": "667dd69bbebd1f5b9d3d4d9b21d78bee674a7f9fe01859f3879a4084e973565b",
       "word_count": 16366,
-      "last_updated_utc": "2026-12-16T05:43:57.816146+00:00",
+      "last_updated_utc": "2026-12-16T20:54:25.679325+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-js.md"
     },
     "langgraph::changelog-py": {
@@ -21712,9 +21712,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-py",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "444a8c6734baa8cfaf1ce6fd762e050348407d6593d10acd6479a8bcbf7d509c",
+      "content_sha256": "667dd69bbebd1f5b9d3d4d9b21d78bee674a7f9fe01859f3879a4084e973565b",
       "word_count": 16366,
-      "last_updated_utc": "2026-12-16T05:43:57.692212+00:00",
+      "last_updated_utc": "2026-12-16T20:54:25.435978+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-py.md"
     },
     "langgraph::checkpointers": {
@@ -22811,10 +22811,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/reference/ai-settings.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/reference/ai-settings",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "69a226a8fc47a98ad196989f3160ee3a4589ed45",
-      "content_sha256": "17fe40cee5a654ffc90f21ba5358198e3aa51dbcf730043dea65af391dd30e44",
-      "word_count": 8475,
-      "last_updated_utc": "2026-12-16T05:43:54.138253+00:00",
+      "git_blob_sha": "151fc87128e512fc8e41a0967a3eff8373fe1f01",
+      "content_sha256": "ac60a07e06e0a7de2b55f7b594c5ef7cf766060cd80ffbb1d0b53b11735a5cf1",
+      "word_count": 8493,
+      "last_updated_utc": "2026-12-16T20:54:19.818073+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_reference_ai-settings.md"
     },
     "microsoft_vscode-docs::docs/agents/reference/chat-pet.md": {
@@ -23251,10 +23251,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/release-notes/v1_152.md",
       "canonical_web_url": "https://code.visualstudio.com/updates/v1_152",
       "bundle_name": "07_Release_Notes_And_Changelog_Radar",
-      "git_blob_sha": "529d71369050578795718f11d59736651500ba6e",
-      "content_sha256": "b9a6b497c1e271cf653fa4e8c7fb347d528e02b7292af52c0b50f54d2d784efd",
-      "word_count": 228,
-      "last_updated_utc": "2026-12-15T09:48:01.335540+00:00",
+      "git_blob_sha": "6b5c610a99fab0f2f897079a051d6e096dafde98",
+      "content_sha256": "3c851a24790dc9b4e1506e0d550d9c921521b35f349a61942e07d5e2190ef4db",
+      "word_count": 551,
+      "last_updated_utc": "2026-12-16T20:54:19.812012+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__release-notes_v1_152.md"
     },
     "microsoft_vscode::extensions/copilot/.agents/skills/launch/SKILL.md": {
@@ -23300,17 +23300,6 @@
       "word_count": 2936,
       "last_updated_utc": "2026-12-11T05:34:07.120661+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode__src_vs_workbench_contrib_chat_common_plugins_AGENTS_PLUGINS.md"
-    },
-    "microsoft_vscode::src/vscode-dts/vscode.proposed.agentEditorComments.d.ts": {
-      "doc_id": "microsoft_vscode::src/vscode-dts/vscode.proposed.agentEditorComments.d.ts",
-      "source_url": "https://raw.githubusercontent.com/microsoft/vscode/main/src/vscode-dts/vscode.proposed.agentEditorComments.d.ts",
-      "canonical_web_url": "https://github.com/microsoft/vscode/blob/main/src/vscode-dts/vscode.proposed.agentEditorComments.d.ts",
-      "bundle_name": "06_Extension_AI_APIs_And_Copilot_SDK",
-      "git_blob_sha": "912db67a41e7cbdb4921ee5af0dfc1b802519b37",
-      "content_sha256": "a3fb2bc6994074143cbfbe1c04e2f989f97e927236fc4d5699e45e466a2bc091",
-      "word_count": 532,
-      "last_updated_utc": "2026-10-21T03:44:57.253074+00:00",
-      "local_clean_path": "clean_sources/microsoft_vscode__src_vscode-dts_vscode.proposed.agentEditorComments.d.ts.md"
     },
     "microsoft_vscode::src/vscode-dts/vscode.proposed.agentsWindowConfiguration.d.ts": {
       "doc_id": "microsoft_vscode::src/vscode-dts/vscode.proposed.agentsWindowConfiguration.d.ts",
@@ -23758,9 +23747,9 @@
       "canonical_web_url": "https://github.com/microsoft/vscode/issues/352793",
       "bundle_name": "07_Release_Notes_And_Changelog_Radar",
       "git_blob_sha": null,
-      "content_sha256": "f1ada187422ff18de171091d41a0c9e0b92cac65d68568271ddef44d2e913321",
+      "content_sha256": "193a55e68b1ac0e9dfa6f3df4927e20edba1e8a5e8b35d843ce03f226315374d",
       "word_count": 824,
-      "last_updated_utc": "2026-12-16T05:43:58.902190+00:00",
+      "last_updated_utc": "2026-12-16T20:54:27.563877+00:00",
       "local_clean_path": "clean_sources/vscode_insiders__endgame-plan_352793.md"
     },
     "vscode_insiders::iteration-plan_271045": {
@@ -23835,9 +23824,9 @@
       "canonical_web_url": "https://github.blog/changelog/label/copilot/feed/",
       "bundle_name": "07_Release_Notes_And_Changelog_Radar",
       "git_blob_sha": null,
-      "content_sha256": "a306c305504d01ad7e6d6c9371b67031912684fbb18cd0fe9f299d43aaa2957d",
-      "word_count": 659,
-      "last_updated_utc": "2026-12-16T05:43:57.236926+00:00",
+      "content_sha256": "7fa0ae967c7a759697346edc6d17358f947b5d53e3d70b0f6d9682e3d7511c3b",
+      "word_count": 653,
+      "last_updated_utc": "2026-12-16T20:54:24.802305+00:00",
       "local_clean_path": "clean_sources/web__github_changelog_copilot_rss.md"
     },
     "web::vscode_api_contribution_points": {

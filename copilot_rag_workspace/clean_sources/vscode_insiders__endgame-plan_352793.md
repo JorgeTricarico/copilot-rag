@@ -1,7 +1,7 @@
 # VS Code Insiders Roadmap: 1.151.0 Endgame
 - **Issue Number**: #352793
 - **Category**: `endgame-plan`
-- **State**: open
+- **State**: closed
 - **Source Issue**: https://github.com/microsoft/vscode/issues/352793
 
 [Endgame guide](https://github.com/microsoft/vscode-internalbacklog/blob/main/guidelines/endgame-guide.md)

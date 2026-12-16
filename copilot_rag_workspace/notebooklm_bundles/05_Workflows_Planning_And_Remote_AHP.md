@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 05_Workflows_Planning_And_Remote_AHP
-- **Generado (UTC)**: 2026-12-16T05:43:59.036611+00:00
-- **Total Palabras**: 183,000 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-16T20:54:27.566940+00:00
+- **Total Palabras**: 183,018 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -9942,8 +9942,8 @@ For unattended repository work, [cloud automations](/docs/agents/run/automations
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/reference/ai-settings.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/reference/ai-settings
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/reference/ai-settings.md
-- **SHA256_FINGERPRINT**: `17fe40cee5a654ffc90f21ba5358198e3aa51dbcf730043dea65af391dd30e44`
-- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.138253+00:00
+- **SHA256_FINGERPRINT**: `ac60a07e06e0a7de2b55f7b594c5ef7cf766060cd80ffbb1d0b53b11735a5cf1`
+- **LAST_VERIFIED_UTC**: 2026-12-16T20:54:19.818073+00:00
 ---
 
 **MetaDescription**: Configure AI features and agents in Visual Studio Code, including chat, agent sessions, dictation, and accessibility settings.
@@ -10113,6 +10113,7 @@ Use the following links to jump to the settings for a specific area:
 | ``chat.agent.thinkingStyle`` _(Experimental)_<br/>Configure how thinking is rendered in chat: `collapsed` collapses thinking by default and can separate reasoning from grouped tool calls, `collapsedPreview` starts expanded and collapses after non-thinking content appears, and `fixedScrolling` shows thinking in a fixed-height auto-scrolling panel that you can expand. | `fixedScrolling` |
 | ``chat.tools.eligibleForAutoApproval``<br/>Configure which tools require manual approval before they can be used by agents. | `[]` |
 | ``chat.tools.terminal.blockDetectedFileWrites`` `feature(terminal-block-detected-file-writes)`<br/>Configure approval for detected file writes in the integrated terminal tool. It doesn't configure the default or Agent Host custom Copilot shell tool. | `outsideWorkspace` |
+| ``github.copilot.chat.additionalReadAccessPaths``<br/>Grant read-only access to additional folders outside the current workspace for built-in agent tools. | `[]` |
 
 ### Sandboxing and network access
 

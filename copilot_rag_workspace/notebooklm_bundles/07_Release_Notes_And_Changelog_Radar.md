@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 07_Release_Notes_And_Changelog_Radar
-- **Generado (UTC)**: 2026-12-16T05:43:59.044848+00:00
-- **Total Palabras**: 20,674 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-16T20:54:27.584777+00:00
+- **Total Palabras**: 20,991 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -568,8 +568,8 @@ We really appreciate people trying our new features as soon as they are ready, s
 # DOCUMENT_SOURCE: microsoft_vscode-docs::release-notes/v1_152.md
 - **CANONICAL_URL**: https://code.visualstudio.com/updates/v1_152
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/release-notes/v1_152.md
-- **SHA256_FINGERPRINT**: `b9a6b497c1e271cf653fa4e8c7fb347d528e02b7292af52c0b50f54d2d784efd`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:01.335540+00:00
+- **SHA256_FINGERPRINT**: `3c851a24790dc9b4e1506e0d550d9c921521b35f349a61942e07d5e2190ef4db`
+- **LAST_VERIFIED_UTC**: 2026-12-16T20:54:19.812012+00:00
 ---
 
 **MetaDescription**: Learn what's new in Visual Studio Code 1.152 (Insiders)
@@ -580,7 +580,7 @@ Follow us on [LinkedIn](https://www.linkedin.com/showcase/vs-code), [X](https://
 
 ---
 
-_Last updated: December 15, 2026_
+_Last updated: December 16, 2026_
 
 Welcome to the 1.152  release of Visual Studio Code.
 
@@ -591,6 +591,17 @@ Happy Coding!
 ## December 15, 2026
 
 * Extend the default Dev Container idle timeout to 15 minutes, show idle-stopped containers as stopped, and restart them when you interact with them. _[#353277: Dev Container idle timeout feels aggressive and the disconnected UX looks like a failure](https://github.com/microsoft/vscode/issues/353277)_
+* Show as many actions as fit in the editor title toolbar instead of limiting it to nine. _[#226423: Allow more than 9 items in the title bar](https://github.com/microsoft/vscode/issues/226423)_
+* Add an option to keep minimized editor groups from expanding when you activate them. _[#338183: Disable automatic expansion of editor group on click](https://github.com/microsoft/vscode/issues/338183)_
+* Add an option to maximize editor windows opened with commands such as **Move Editor into New Window**. _[#340504: When using "Move into New Window", there should be an option for the new window to be maximized automatically.](https://github.com/microsoft/vscode/issues/340504)_
+* Double-click empty space in the Agents window chat tab bar to add a chat to the current session. _[#322347: Feature Request: double clicking on chat bar should create a new chat](https://github.com/microsoft/vscode/issues/322347)_
+* Choose a maximum width for messages and the input box or use all available width in **Chat** and the Agents window. _[#340650: Request: Width setting for VS Code workbench (eg. for GitHub Copilot Chat)](https://github.com/microsoft/vscode/issues/340650)_
+* Hold Alt (Option on macOS) on the **Start Debugging** button in **Run and Debug** to select **Run Without Debugging**. _[#243751: Add `Run Without Debug` button in `Run and Debug` Activity Bar](https://github.com/microsoft/vscode/issues/243751)_
+* Show a notification if `serverReadyAction` fails to start browser debugging. _[#71177: No clue that server ready action is running](https://github.com/microsoft/vscode/issues/71177)_
+* Select and remove multiple breakpoints at once in the **Breakpoints** view. _[#282251: Allow Ctrl and Shift select functions when deleting breakpoints](https://github.com/microsoft/vscode/issues/282251)_
+* Show a source's origin on hover in **Loaded Scripts** and dim scripts the debugger marks as less relevant. _[#62277: Surface the 'origin and 'presentationHint' attributes of a Source in the Loaded Scripts Explorer](https://github.com/microsoft/vscode/issues/62277)_
+* Automatically expand the first three scopes in the **Variables** view, skipping scopes the debugger marks as expensive. _[#205821: Option to auto-expand groups in variables panel while debugging](https://github.com/microsoft/vscode/issues/205821)_
+* Close the **Disassembly** editor by default when its debug session ends, but keep it open on restart. _[#138237: Disassembly editor is not getting closed automatically after debug session ended](https://github.com/microsoft/vscode/issues/138237)_
 
 ## December 14, 2026
 
@@ -1776,14 +1787,14 @@ https://github.com/microsoft/vscode/pull/352403
 # DOCUMENT_SOURCE: vscode_insiders::endgame-plan_352793
 - **CANONICAL_URL**: https://github.com/microsoft/vscode/issues/352793
 - **RAW_SOURCE_URL**: https://github.com/microsoft/vscode/issues/352793
-- **SHA256_FINGERPRINT**: `f1ada187422ff18de171091d41a0c9e0b92cac65d68568271ddef44d2e913321`
-- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:58.902190+00:00
+- **SHA256_FINGERPRINT**: `193a55e68b1ac0e9dfa6f3df4927e20edba1e8a5e8b35d843ce03f226315374d`
+- **LAST_VERIFIED_UTC**: 2026-12-16T20:54:27.563877+00:00
 ---
 
 # VS Code Insiders Roadmap: 1.151.0 Endgame
 - **Issue Number**: #352793
 - **Category**: `endgame-plan`
-- **State**: open
+- **State**: closed
 - **Source Issue**: https://github.com/microsoft/vscode/issues/352793
 
 [Endgame guide](https://github.com/microsoft/vscode-internalbacklog/blob/main/guidelines/endgame-guide.md)
@@ -2513,11 +2524,46 @@ Legend of annotations:
 # DOCUMENT_SOURCE: web::github_changelog_copilot_rss
 - **CANONICAL_URL**: https://github.blog/changelog/label/copilot/feed/
 - **RAW_SOURCE_URL**: https://github.blog/changelog/label/copilot/feed/
-- **SHA256_FINGERPRINT**: `a306c305504d01ad7e6d6c9371b67031912684fbb18cd0fe9f299d43aaa2957d`
-- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:57.236926+00:00
+- **SHA256_FINGERPRINT**: `7fa0ae967c7a759697346edc6d17358f947b5d53e3d70b0f6d9682e3d7511c3b`
+- **LAST_VERIFIED_UTC**: 2026-12-16T20:54:24.802305+00:00
 ---
 
 # GitHub Copilot Official Changelog Feed
+
+## Assign code scanning alerts to agentic autofix via REST API
+- **Date**: Wed, 16 Dec 2026 19:42:21 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-16-assign-code-scanning-alerts-to-agentic-autofix-with-github-rest-api/
+
+You can now use the GitHub REST API to assign up to 25 GitHub code scanning alerts from the same repository to a single agentic autofix session. This lets you automate the same workflow as selecting...
+The post Assign code scanning alerts to agentic autofix via REST API appeared first on The GitHub Blog .
+
+## MCP Apps in the GitHub Copilot app
+- **Date**: Wed, 16 Dec 2026 16:50:08 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-16-mcp-apps-in-ghcp-app-public-preview/
+
+You can now use interactive Model Context Protocol (MCP) Apps in the GitHub Copilot app in public preview.
+The post MCP Apps in the GitHub Copilot app appeared first on The GitHub Blog .
+
+## New IP ranges for GitHub Enterprise Importer
+- **Date**: Wed, 16 Dec 2026 16:11:41 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-16-adding-new-github-enterprise-importer-gei-ip-ranges-to-support-gc-cus-02-traffic/
+
+If you've configured an allowlist for migrations to GitHub Enterprise Cloud, you'll need to add six new outbound IP ranges as part of an infrastructure transition:
+The post New IP ranges for GitHub Enterprise Importer appeared first on The GitHub Blog .
+
+## Download GitHub Enterprise Server licenses with the REST API
+- **Date**: Wed, 16 Dec 2026 14:49:35 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-16-ghes-metered-license-apis-ga/
+
+GitHub Enterprise owners can now download the latest metered GitHub Enterprise Server license through the REST API. This lets you automate license retrieval without visiting the website or supplying...
+The post Download GitHub Enterprise Server licenses with the REST API appeared first on The GitHub Blog .
+
+## Weekly scheduled AI scans for repositories
+- **Date**: Wed, 16 Dec 2026 11:50:25 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-16-code-scanning-automatic-triggers-for-full-repo-ai-scans-public-preview/
+
+You can now schedule AI Scan for repositories to run weekly on the default branch, so you can keep scans running without manually starting each one. Weekly scans can be enabled in repository settings...
+The post Weekly scheduled AI scans for repositories appeared first on The GitHub Blog .
 
 ## Secret scanning adds detectors for Datadog and Siemens
 - **Date**: Wed, 16 Dec 2026 02:20:04 +0000
@@ -2553,38 +2599,3 @@ The post Kimi K3.1 Pro is now available in GitHub Copilot appeared first on The 
 
 GitHub Enterprise Cloud with data residency in Brazil and India is now generally available, allowing GitHub Enterprise Cloud customers greater flexibility in choosing where their code and repository...
 The post GitHub Enterprise Cloud with data residency in India and Brazil is generally available appeared first on The GitHub Blog .
-
-## GitHub Enterprise Server 3.23 is now generally available
-- **Date**: Tue, 15 Dec 2026 20:55:08 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-15-github-enterprise-server-3-23-ga/
-
-GitHub Enterprise Server (GHES) 3.23 is now available and introduces new capabilities across the platform. Here are a few highlights in the 3.23 release:
-The post GitHub Enterprise Server 3.23 is now generally available appeared first on The GitHub Blog .
-
-## GitHub Copilot now supports computer use in cloud sessions
-- **Date**: Tue, 15 Dec 2026 15:42:40 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-15-github-copilot-computer-use-available-on-linux-and-in-the-cloud-select-an-option/
-
-You can now ask GitHub Copilot to run, test, and debug applications in the cloud without setting them up on your machine.
-The post GitHub Copilot now supports computer use in cloud sessions appeared first on The GitHub Blog .
-
-## Pull request artifacts are now in public preview
-- **Date**: Tue, 15 Dec 2026 15:42:40 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-15-pull-request-artifacts-public-preview/
-
-Pull requests now have an Artifacts tab, a dedicated place for people, apps, and agents to attach analysis, demos, and other kinds of interactive evidence about a change. Pull request artifacts are n...
-The post Pull request artifacts are now in public preview appeared first on The GitHub Blog .
-
-## Agent Merge in the cloud adds review fixes and easier rollout
-- **Date**: Tue, 15 Dec 2026 15:42:40 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-15-agent-merge-in-the-cloud-adds-review-fixes-and-easier-rollout-at-scale/
-
-With Agent Merge, Copilot watches your pull request and automatically fixes blockers that stand in the way of merging, so pull requests merge more quickly. Agent Merge is available in the cloud, and...
-The post Agent Merge in the cloud adds review fixes and easier rollout appeared first on The GitHub Blog .
-
-## Copilot Automations: easier sharing and new tools
-- **Date**: Tue, 15 Dec 2026 15:42:40 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-15-copilot-automations-easier-sharing-and-new-tools/
-
-You can now copy automations between repositories and share them with others using a link. Automations can also work with issue and pull request artifacts and switch between branches.
-The post Copilot Automations: easier sharing and new tools appeared first on The GitHub Blog .
