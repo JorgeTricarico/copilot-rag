@@ -1,5 +1,19 @@
 # GitHub Copilot Official Changelog Feed
 
+## Secret risk assessments now show enterprise public leaks
+- **Date**: Thu, 17 Dec 2026 16:46:51 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-17-secret-risk-assessments-show-enterprise-public-leaks/
+
+You can now see how many secrets GitHub public monitoring has attributed to your enterprise in a secret risk assessment, even if your enterprise doesn't have GitHub Secret Protection. This feature is...
+The post Secret risk assessments now show enterprise public leaks appeared first on The GitHub Blog .
+
+## GitHub Code Quality checks billing before you enable it
+- **Date**: Thu, 17 Dec 2026 16:20:31 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-17-billing-prerequisites-for-enabling-code-quality-ga/
+
+On GitHub Team and GitHub Enterprise Cloud, you now need billing set up for your organization or enterprise to enable GitHub Code Quality on private or internal repositories. This check leaves existi...
+The post GitHub Code Quality checks billing before you enable it appeared first on The GitHub Blog .
+
 ## GitHub Copilot is now generally available in Xcode
 - **Date**: Thu, 17 Dec 2026 01:09:56 +0000
 - **URL**: https://blog.github.com/changelog/2026-12-16-github-copilot-in-xcode-now-in-stable-ga/
@@ -55,17 +69,3 @@ The post Download GitHub Enterprise Server licenses with the REST API appeared f
 
 You can now schedule AI Scan for repositories to run weekly on the default branch, so you can keep scans running without manually starting each one. Weekly scans can be enabled in repository settings...
 The post Weekly scheduled AI scans for repositories appeared first on The GitHub Blog .
-
-## Secret scanning adds detectors for Datadog and Siemens
-- **Date**: Wed, 16 Dec 2026 02:20:04 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-15-new-secret-scanning-alerts-for-datadog-and-siemens-ga/
-
-Secret scanning now alerts you when it detects Datadog v2 application keys or Siemens code tokens in your repositories.
-The post Secret scanning adds detectors for Datadog and Siemens appeared first on The GitHub Blog .
-
-## On-demand secret scanning expands to VS Code Chat
-- **Date**: Wed, 16 Dec 2026 02:12:13 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-15-on-demand-secret-scanning-expands-to-vs-code-chat/
-
-On-demand secret scanning now extends to VS Code Chat’s Copilot harness sessions, alongside existing support in Copilot CLI, the Copilot app, and supported Copilot SDK integrations. It remains opt-in...
-The post On-demand secret scanning expands to VS Code Chat appeared first on The GitHub Blog .

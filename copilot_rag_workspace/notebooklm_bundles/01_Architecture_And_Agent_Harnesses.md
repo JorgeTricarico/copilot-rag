@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 01_Architecture_And_Agent_Harnesses
-- **Generado (UTC)**: 2026-12-16T05:43:58.903375+00:00
-- **Total Palabras**: 26,280 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-17T17:47:41.278700+00:00
+- **Total Palabras**: 28,297 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -269,8 +269,8 @@ For monorepos or projects with multiple services, use [multi-root workspaces](/d
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/concepts/agent-harnesses.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/concepts/agent-harnesses
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/concepts/agent-harnesses.md
-- **SHA256_FINGERPRINT**: `7033f3d762afe6cf7aa35148c4d6ae625b0d8237f1d07bc7a3949a2985ac109b`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.537315+00:00
+- **SHA256_FINGERPRINT**: `7dc7674c4f1713709b4adb116edc64870a957d22f27f1d3858b3993cc2d35a2d`
+- **LAST_VERIFIED_UTC**: 2026-12-17T17:47:35.706914+00:00
 ---
 
 **MetaDescription**: Understand agent harnesses, model access, execution environments, and code isolation in VS Code.
@@ -314,9 +314,9 @@ Several choices determine how an agent works. They work together, but they are n
 
 ### Model access
 
-You can access models through GitHub Copilot, another account supported by the selected harness, or a configured model provider that uses your API key. Access might require a subscription or usage-based billing. The service that provides access is not necessarily the model developer. For example, Copilot can provide access to Claude-family models developed by Anthropic.
+Model access and harness choice are separate. Each harness determines which models and credential options it supports, and signing in to one service doesn't enable every harness. For example, selecting a Claude-family model through Copilot doesn't switch to the Claude harness. Your account and organization policies also affect availability.
 
-Model access and harness choice are separate. A Copilot subscription can provide access to models in multiple supported harnesses, but signing in does not make every harness available. Each harness determines which models and access options it supports. Selecting a Claude model in the Copilot harness does not switch to the Claude harness. Your account and organization policies also affect availability. Learn how to [configure model access and choose a model](/docs/agent-customization/language-models.md).
+Learn about subscriptions, BYOK, and local model hosting in [model access, hosting, and BYOK](/docs/agents/concepts/language-models.md#model-access-hosting-and-byok), or [configure model access](/docs/agent-customization/language-models.md).
 
 ### Harness and host
 
@@ -377,8 +377,8 @@ A worktree is a Git code-isolation boundary, not a security boundary. It does no
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/concepts/agent-host.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/concepts/agent-host
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/concepts/agent-host.md
-- **SHA256_FINGERPRINT**: `7bfc65e33557e32f300e49774cb37dd180627becf596adbe01d40d1793d0dc4e`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.488153+00:00
+- **SHA256_FINGERPRINT**: `5d56366d462812b9d6f14a048d04d16c49efe6c2df2b08e1e1a65eebc6d551d9`
+- **LAST_VERIFIED_UTC**: 2026-12-17T17:47:35.712264+00:00
 ---
 
 **MetaDescription**: Understand how the VS Code Agent Host manages sessions, execution environments, and connected clients.
@@ -412,7 +412,7 @@ The components have different responsibilities:
 
 The extension host remains responsible for extensions. Extensions can contribute tools, MCP servers, and custom agents without running the agent harness itself. Tools from extensions are available only in chats in an editor window where the extension is running.
 
-![Screenshot showing VS Code communicating with extension-host customizations and the Agent Host, which contains adapters for Copilot, Claude, and Codex.](../images/concepts/agent-host-transition.svg)
+![Diagram showing VS Code communicating with extension-host customizations and the Agent Host, which contains adapters for Copilot, Claude, and Codex.](../images/concepts/agent-host-transition.svg)
 
 The Agent Host can run as a local utility process or as a standalone server on a remote machine. VS Code uses a message port for local IPC and AHP JSON-RPC over WebSocket for remote connections.
 
@@ -420,25 +420,15 @@ Agent adapters run inside the Agent Host process. An adapter translates between 
 
 ## Where sessions run
 
-The Agent Host runs next to the workspace: on your machine, inside a Dev Container, or on a remote machine. Workspace file edits and commands use the environment that contains the host. This does not determine where the language model runs.
+Like [VS Code Remote Development](/docs/remote/remote-overview.md), the Agent Host runs next to the workspace so file operations and commands execute close to your source code and development tools, while the user interface stays on the connected client. Where the Agent Host runs doesn't determine where the language model processes requests.
 
-The Agents window can connect to an Agent Host on the same machine or on a connected SSH, Tunnel, or WSL host. SSH and dev tunnels provide VS Code-specific access to a remote host. A dev tunnel also supports the [browser-based Agents window](/docs/agents/run/remote-agent-sessions.md#use-the-agents-window-in-the-browser), where the browser is a client, not the host that runs the session.
+The following diagram illustrates how desktop and browser clients connect to Agent Host processes running on a local machine, inside a Dev Container, or on a remote host via a dev tunnel.
 
-[[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) extend continuity across supported Copilot clients. Register an existing machine with your [product.prodname_github] account to access its agent sessions from VS Code, the GitHub Copilot app, Copilot CLI, GitHub.com, or GitHub Mobile. Supported sessions and actions differ by client. Registration doesn't move the workspace or provision compute, and the host must remain running.
+![Diagram showing desktop and browser clients connecting to Agent Hosts. The desktop client can use a host workspace or a Dev Container, while the browser connects to a development machine through a dev tunnel.](../images/concepts/agent-host-deployment.svg)
 
-The following diagram illustrates local, container, and dev tunnel deployments.
+Clients display and control sessions. The Agent Host owns them. Desktop and browser clients can connect to the same tunnel host or registered [[copilot.github_environment]](/docs/agents/run/remote-agent-sessions.md#github-environments). Inside a Dev Container, the Agent Host process runs inside the container itself and uses the container's tools and dependencies. In [cloud sessions](/docs/agents/run/cloud-sandbox-sessions.md) `feature(cloud-sessions)`, the service provisions and manages the remote runtime environment.
 
-![Screenshot showing desktop and browser clients connecting to Agent Hosts. The desktop client can use a host workspace or a Dev Container, while the browser connects to a development machine through a dev tunnel.](../images/concepts/agent-host-deployment.svg)
-
-Clients display and control sessions. The Agent Host owns them. Desktop and browser clients can connect to the same tunnel host.
-
-For a Dev Container session, the Agent Host runs inside the project's container. The container can run on your machine or on a supported SSH, Tunnel, or WSL host, while the Agents window remains on your machine. Workspace file edits and commands use the tools and dependencies inside the container, rather than those installed directly on the source host.
-
-Dev Container execution is an environment choice, not a different harness. See the [session execution options diagram](/docs/agents/concepts/agent-harnesses.md#relate-execution-environments-and-code-isolation) for how local, connected-host, container, and cloud execution relate. For setup steps, see [Work with agents in Dev Containers](/docs/agents/run/dev-containers.md).
-
-Like [VS Code Remote Development](/docs/remote/remote-overview.md), the user interface stays on the client while workspace operations run close to the source code and development tools.
-
-The **Cloud** target is a separate choice that uses provider-managed infrastructure. [Cloud sessions](/docs/agents/run/cloud-sandbox-sessions.md) `feature(cloud-sessions)` run the Copilot runtime in a managed environment that you can reconnect to from a client. Unlike registering your own machine as a [copilot.github_environment], this provisions cloud execution.
+To compare execution environments and code isolation, see [Relate execution environments and code isolation](/docs/agents/concepts/agent-harnesses.md#relate-execution-environments-and-code-isolation). To compare remote connection and continuity options, see [Remote and synced sessions](/docs/agents/concepts/sessions.md#remote-and-synced-sessions).
 
 ## Session lifetime and client dependencies
 
@@ -499,8 +489,8 @@ The process boundary also affects how you review edits, configure the agent, and
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/concepts/agents.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/concepts/agents
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/concepts/agents.md
-- **SHA256_FINGERPRINT**: `2b870612472ce8843d4d4e9f060046d8308dccd52054d8860bb10c43e2aee83a`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.555948+00:00
+- **SHA256_FINGERPRINT**: `f7ad1d935da70856b0364554728ab369e27ef5ef4fa87a511f08fe2736e3066d`
+- **LAST_VERIFIED_UTC**: 2026-12-17T17:47:35.715000+00:00
 ---
 
 **MetaDescription**: Understand how agents in VS Code use models, context, and tools to complete coding tasks.
@@ -513,12 +503,9 @@ You choose the goal, control which actions require approval, and review the resu
 
 For an overview of AI workflows in VS Code and where to work with agents, see [Build with AI in VS Code](/docs/agents/overview.md).
 
-<div class="docs-action" data-show-in-doc="false" data-show-in-sidebar="true" title="Get started with agents">
 Complete a short quickstart to create and validate an app with an agent in VS Code.
 
 * [Start the agents quickstart](/docs/agents/quickstart.md)
-
-</div>
 
 ## Start with the essentials
 
@@ -531,7 +518,13 @@ You don't need to configure every agent option before your first task. Read this
 1. [Sessions and chats](/docs/agents/concepts/sessions.md): how to organize conversations and keep code changes separate.
 1. [Trust and safety](/docs/agents/concepts/trust-and-safety.md): how to control actions, review results, and understand data handling.
 
-When you have recurring team workflows, explore [agent customization](/docs/agents/concepts/customization.md). For deeper runtime internals, see [Agent Host architecture](/docs/agents/concepts/agent-host.md). These are optional next steps, not prerequisites for the [agents quickstart](/docs/agents/quickstart.md).
+When you have recurring team workflows, explore [agent customization](/docs/agents/concepts/customization.md) and [agent automations](/docs/agents/concepts/automations.md). For deeper runtime internals, see [Agent Host architecture](/docs/agents/concepts/agent-host.md). These are optional next steps, not prerequisites for the [agents quickstart](/docs/agents/quickstart.md).
+
+## Beyond inline suggestions
+
+Not every AI feature in VS Code runs an agent loop. Editor assistance features such as [inline suggestions](/docs/editing/ai-powered-suggestions.md), [copilot.next_edit_suggestions_caps], and [Smart Actions](/docs/editing/copilot-smart-actions.md) make fast, single-pass predictions around your cursor or recent edits without calling tools or running commands. Inline suggestions also continue to use the GitHub Copilot service even when you configure your own API key (BYOK) for chat.
+
+Use an agent when a task benefits from gathering workspace context, editing multiple files, running tests, and iterating on the results. See [Choose how you work](/docs/agents/overview.md#choose-how-you-work) to compare editor and agent interfaces.
 
 ## How the concepts fit together
 
@@ -593,21 +586,15 @@ Sessions can run in parallel. Both the [Chat view](/docs/agents/run/chat-view.md
 
 ## Agent harnesses and execution environments
 
-An agent harness is the runtime that coordinates the agent loop. It manages the session and connects the language model to tools. Different harnesses offer different tools and workflows, even when they use the same model. See [choose an agent harness](/docs/agents/run/agent-harnesses.md) for available options and organization restrictions.
+An agent harness is the runtime that coordinates the agent loop, connecting the language model to tools and managing session state. Different harnesses offer different tools, permissions, and workflows even when they use the same model. See [choose an agent harness](/docs/agents/run/agent-harnesses.md) for available options and organization restrictions.
 
-Where you interact with an agent and where its work happens are separate:
+Where you interact with an agent (**client**), where workspace tools edit files and run commands (**execution environment**), and where the language model processes prompts (**model hosting**) are separate choices. For example, an agent can edit files on your machine or on a remote host while sending model requests to a hosted provider.
 
-* **Client**: the interface where you send requests, approve actions, and review results, such as the editor, Agents window, or a supported browser interface. The client can be on the same machine as the workspace or connect from another device.
-* **Execution environment**: where workspace tools run and code changes are made. It can be on your machine, a connected host, inside a Dev Container, or in cloud infrastructure, depending on harness support.
-* **Model hosting**: where the language model processes requests. This is independent of the client and execution environment. An agent can edit local files while sending model requests to a hosted provider.
-
-For example, you can use a browser on your laptop to control a supported session on a remote development machine. The browser displays the session, while workspace files and commands stay on the remote machine.
-
-The diagram shows how these parts connect in Agent Host-backed sessions, with local, Dev Container, remote, and managed cloud examples.
+The diagram shows how these parts connect in Agent Host-backed sessions across local, Dev Container, remote, and managed cloud environments.
 
 ![Diagram of a client connected to an Agent Host, with a harness coordinating context, model requests, permissions, and workspace tools. Deployment examples distinguish execution on your machine, in a Dev Container, on another machine, and in managed cloud compute.](../images/concepts/agent-execution-2026112601.svg)
 
-Learn more about [agent harnesses and execution environments](/docs/agents/concepts/agent-harnesses.md#relate-execution-environments-and-code-isolation).
+Learn more about [agent harnesses and execution environments](/docs/agents/concepts/agent-harnesses.md#relate-execution-environments-and-code-isolation) and [continuing sessions across devices](/docs/agents/concepts/sessions.md#remote-and-synced-sessions).
 
 ## Capabilities that extend agent work
 
@@ -625,6 +612,16 @@ A main agent can delegate bounded subtasks, such as independent code research or
 
 Memory retains selected preferences and codebase knowledge separately from conversation history so an agent can reuse project facts across conversations. Saved facts are not a full transcript and must still be retrieved to inform a response. Compare [context, instructions, and memory](/docs/agents/concepts/context.md#context-knowledge-and-memory) or learn how to [use agent memory](/docs/agents/run/memory.md).
 
+### Automations
+
+Automations run a saved prompt and session configuration on demand, on a recurring schedule, or on supported repository events. Run them locally when a task needs your development environment, or in [product.prodname_github]'s cloud `feature(cloud-automations)` for unattended repository work. Learn about [agent automation concepts](/docs/agents/concepts/automations.md).
+
+### Canvases
+
+`feature(canvases)`
+
+Canvases are interactive visual surfaces, such as boards or diagrams, that you and an agent update together alongside chat. Each canvas is contributed by a canvas extension in supported Copilot sessions. Learn how to [use canvases with agents](/docs/agents/run/canvases.md).
+
 ### Customization
 
 Tailor the agent loop for recurring project needs with [custom instructions](/docs/agent-customization/custom-instructions.md), [agent skills](/docs/agent-customization/agent-skills.md), [custom agents](/docs/agent-customization/custom-agents.md), [hooks](/docs/agent-customization/hooks.md), and external tool integrations. Learn how these pieces fit together in [agent customization concepts](/docs/agents/concepts/customization.md).
@@ -637,11 +634,90 @@ Tailor the agent loop for recurring project needs with [custom instructions](/do
 
 
 ---
+# DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/concepts/automations.md
+- **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/concepts/automations
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/concepts/automations.md
+- **SHA256_FINGERPRINT**: `3c91cafb18c7d08cfc36d09aaf75e5b967d49d278b0fb65c6a53f1d259d31eb9`
+- **LAST_VERIFIED_UTC**: 2026-12-17T17:47:35.720536+00:00
+---
+
+**MetaDescription**: Understand local and cloud agent automations, triggers, ownership, and safety boundaries in VS Code.
+
+# Understand agent automations
+
+An automation runs an agent task from a saved prompt and session configuration without requiring you to start each session manually. Use automations for repeatable tasks such as summarizing recent commits, checking for stale documentation, or triaging repository activity.
+
+This article explains how automations differ from interactive sessions, Autopilot mode, and hooks, how local and cloud automations compare, and what ownership and safety boundaries apply to unattended runs. For setup steps, see [Create and manage agent automations](/docs/agents/run/automations.md).
+
+Save a repeatable prompt as a local or cloud automation and review a manual run before enabling a schedule.
+
+* [Create and manage agent automations](/docs/agents/run/automations.md)
+
+## How automations differ from related features
+
+Several features in VS Code reduce manual effort, but they work at different points in the agent lifecycle:
+
+| Feature | What starts it | Where it runs | Typical use |
+|---------|----------------|---------------|-------------|
+| **[Interactive session](/docs/agents/concepts/sessions.md)** | You send prompts directly. | Local, remote host, Dev Container, or cloud. | Exploratory coding, feature work, and interactive reviews. |
+| **[Autopilot mode](/docs/agents/concepts/trust-and-safety.md#permission-levels-and-autopilot-mode)** | Your prompt in an active session. | Within that ongoing session across multiple turns. | Letting an interactive agent finish a multi-step task without prompting after every turn. |
+| **Automation** | A manual trigger, a recurring schedule, or a supported repository event. | Starts a new run locally or on [product.prodname_github] cloud. | Routine summaries, periodic checks, and event-driven repository triage. |
+| **[Hook](/docs/agents/concepts/customization.md#model-driven-vs-deterministic-behavior)** | A harness lifecycle event inside an active turn, such as after a file edit. | Deterministic command or script configured for the harness. | Enforcing formatting, linting, or checks whenever an agent takes an action. |
+
+An automation starts new agent runs on a trigger. By contrast, a hook executes deterministic code during an existing turn, and Autopilot keeps an interactive session moving across turns.
+
+For a one-time delayed request in a new session or an existing chat, use [Send Later](/docs/agents/run/automations.md#send-a-request-later) `feature(agents-window-send-later)` rather than creating a recurring automation.
+
+## Local and cloud automations
+
+You can run an automation locally on a development machine or in [product.prodname_github]'s cloud, depending on what the task needs:
+
+| Aspect | Local automation | Cloud automation `feature(cloud-automations)` |
+|--------|------------------|----------------------------------------------|
+| **Where it runs** | Your machine (or a connected [[copilot.github_environment]](/docs/agents/run/remote-agent-sessions.md#github-environments) host). | Managed [product.prodname_github] cloud infrastructure. |
+| **Workspace access** | Uses your local workspace, tools, dependencies, and optional Git worktree. | Runs against an eligible private GitHub.com repository without your local working tree or uncommitted changes. |
+| **Triggers** | Manual or recurring schedule. | Manual, recurring schedule, or supported repository issue and pull request events. |
+| **Host availability** | Requires the machine to stay awake and the Agent Host to remain running. | Continues on schedule or on events even when VS Code and your computer are off. |
+
+A cloud automation is also different from an interactive [cloud session](/docs/agents/run/cloud-sandbox-sessions.md) `feature(cloud-sessions)`. Creating a cloud session starts an interactive workspace you reconnect to manually. It doesn't create a schedule or event trigger.
+
+## Ownership and visibility
+
+Cloud automations `feature(cloud-automations)` distinguish who owns the definition from who can inspect its runs:
+
+* **Personal (`Only me`)**: only you can view and edit the automation definition, and its runs act as your account.
+
+* **Repository-owned**: the definition belongs to the private repository and runs as Copilot. Anyone with read access can view the definition, and anyone with write access can edit and run it.
+
+You can't change the owner after creating a cloud automation. Even when a definition is set to **Only me**, its run sessions and logs can remain visible to people who have repository access. Never place secrets or sensitive data in an automation prompt.
+
+## Safety boundaries for unattended work
+
+Unattended runs operate without you watching every step, so configure scope and permissions before turning on a schedule or event trigger:
+
+* **Validate manually first.** Run the automation manually and check its output, tool calls, and side effects before enabling recurring or event-driven runs.
+
+* **Grant minimal tools and permissions.** Cloud automations select no tools by default so you can allow only what the task requires. Local automations follow the configured agent and [permission level](/docs/agents/concepts/trust-and-safety.md#permission-levels-and-autopilot-mode) without bypassing organization policies.
+
+* **Separate local and cloud controls.** Local approval rules and [agent sandboxing](/docs/agents/concepts/trust-and-safety.md#agent-sandboxing) settings don't configure [product.prodname_github]'s cloud execution environment.
+
+* **Disable triggers and stop runs separately.** Closing VS Code doesn't disable cloud triggers. Disable an automation to prevent future runs, and stop an active run separately if it is already in progress. Stopping doesn't undo completed actions.
+
+Scheduled and event-triggered runs consume usage under the applicable local model plan or [product.prodname_github] automation service terms. Scope triggers and schedules deliberately so noisy repository activity doesn't generate unexpected runs.
+
+## Related resources
+
+* [Create and manage agent automations](/docs/agents/run/automations.md)
+* [Trust and safety](/docs/agents/concepts/trust-and-safety.md)
+* [Sessions and chats](/docs/agents/concepts/sessions.md)
+
+
+---
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/concepts/context.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/concepts/context
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/concepts/context.md
-- **SHA256_FINGERPRINT**: `308209ec8fea45d043ef84646e3caad2140fe3cf6a9efa0e8ebc23bf0dcc0486`
-- **LAST_VERIFIED_UTC**: 2026-11-11T05:26:58.306529+00:00
+- **SHA256_FINGERPRINT**: `05381b6a7feda837d37bde6399429a4dffd6399d4c52088d241fd70b1ec72644`
+- **LAST_VERIFIED_UTC**: 2026-12-17T17:47:35.718089+00:00
 ---
 
 **MetaDescription**: Understand AI context, conversation history, instructions, and memory in VS Code.
@@ -676,6 +752,15 @@ Adding context is not the same as training a model. Correcting an answer can gui
 
 For example, put a required project test command in [custom instructions](/docs/agent-customization/custom-instructions.md) rather than relying on an earlier chat. Use [memory](/docs/agents/run/memory.md) for supported preferences and reusable facts, and review saved information for accuracy.
 
+### How memory differs from custom instructions
+
+[[copilot.copilot_memory]](/docs/agents/run/memory.md#copilot-memory) stores facts in two scopes with different audiences:
+
+* **User memory**: personal coding and workflow preferences that follow your account across repositories.
+* **Repository memory**: codebase conventions backed by code citations and shared with collaborators who have access to the repository.
+
+Saved memories are validated against the codebase over time, and unused memories are deleted automatically after 28 days. Keep personal preferences and emerging observations in memory, and promote stable, team-reviewed standards into source-controlled [custom instructions](/docs/agent-customization/custom-instructions.md) so they stay versioned with the code.
+
 ## How VS Code assembles context
 
 Each time the agent sends a request to the language model, VS Code assembles a prompt from multiple sources:
@@ -694,6 +779,8 @@ The context changes as the agent works. For example, the output of a code search
 
 The agent can also retrieve context from external services through [Copilot connectors](/docs/agent-customization/copilot-connectors.md) `feature(copilot-connectors)` or other MCP tools. Connecting a service doesn't automatically load its data into the context. Results become tool output when an agent retrieves them.
 
+The order of these layers also affects [prompt caching](/docs/agents/concepts/language-models.md#prompt-caching). Stable early layers, such as system instructions, customizations, and enabled tool definitions, form a reusable prefix across turns in a session, whereas changing them mid-conversation can force the model provider to reprocess more input tokens.
+
 ## Workspace indexing
 
 VS Code uses a semantic index to find code by meaning rather than only by exact keywords. The index helps the agent locate relevant snippets quickly, especially in a large codebase. It doesn't add your entire workspace to every model request.
@@ -707,11 +794,11 @@ Learn more about [workspace indexing](/docs/agents/reference/workspace-context.m
 VS Code can use your editor activity to provide context to a request or suggest an attachment. This behavior depends on the interface, harness, and context settings:
 
 * In the Chat view, the active file, notebook, or selected text can provide editor context.
-* With the Local harness `feature(local-harness)` and the default context settings, **Ask** includes active editor context. **Agent** suggests the active file as an attachment, while selected text is included.
-* Agent Host sessions, such as Copilot, can also receive active editor context automatically. The Local harness `feature(local-harness)` behavior doesn't apply to every agent.
+* Agent Host sessions, such as Copilot, can receive active editor context automatically in the Chat view.
 * In the Agents window, implicit editor context is off by default. Add the files or project context that the request needs.
+* In deprecated Local harness sessions `feature(local-harness)` with default context settings, **Ask** includes active editor context, while **Agent** suggests the active file as an attachment and includes selected text.
 
-A suggested attachment isn't the same as an explicitly attached file. When a source is important, [add it to the request](/docs/chat/copilot-chat-context.md#add-files-as-context) instead of assuming that an open editor supplies the full file. The agent can also gather more context through its tools.
+A suggested attachment isn't the same as an explicitly attached file. When a source is important, [add it to the request](/docs/chat/copilot-chat-context.md#add-files-and-folders-as-context) instead of assuming that an open editor supplies the full file. The agent can also gather more context through its tools.
 
 ## Explicit context
 
@@ -776,8 +863,8 @@ The referenced file gives the agent a starting point, and the request identifies
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/concepts/customization.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/concepts/customization
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/concepts/customization.md
-- **SHA256_FINGERPRINT**: `b3badd371c3a4706ccf85fd386673cd1998217b9c91a535b5fbd8e1a4d04295c`
-- **LAST_VERIFIED_UTC**: 2026-11-11T05:26:58.329589+00:00
+- **SHA256_FINGERPRINT**: `65ea73cac2e11a06e117a1781e01e5aef3364b71af7cafd90ad592a0bf394dd9`
+- **LAST_VERIFIED_UTC**: 2026-12-17T17:47:35.722223+00:00
 ---
 
 **MetaDescription**: Compare agent customization types and understand their scope and behavior in VS Code.
@@ -790,12 +877,9 @@ Focused customizations reduce repeated prompting and corrective work, which can 
 
 This article explains how customization types differ, when they apply, and what they can and can't control. Use it to choose the right building blocks for your workflow. To install, create, and verify a customization, see [Customize agents for your workflow](/docs/agent-customization/overview.md).
 
-<div class="docs-action" data-show-in-doc="false" data-show-in-sidebar="true" title="Get started with customizations">
 Follow a hands-on tutorial to discover the customization options and configure them for your project.
 
 * [Customize AI for your project](/docs/agents/guides/customize-copilot-guide.md)
-
-</div>
 
 ## Customization building blocks
 
@@ -808,7 +892,8 @@ Each customization type contributes something different to the agent's work:
 | [Custom agents](/docs/agent-customization/custom-agents.md) | Specialized roles with their own instructions and tool configuration. An agent can use skills as part of its work. |
 | [Tools and integrations](/docs/agents/run/tools.md) | Capabilities to query systems or take actions. Connect external services through [MCP servers](/docs/agent-customization/mcp-servers.md) or managed [Copilot connectors](/docs/agent-customization/copilot-connectors.md) `feature(copilot-connectors)`. |
 | [Hooks](/docs/agent-customization/hooks.md) | Code that the harness runs at configured events, without relying on the model to request it. |
-| [Plugins](/docs/agent-customization/agent-plugins.md) | Bundles of related customizations for installation and sharing. [Marketplaces](#marketplaces-and-reusable-customizations) help you discover them. |
+| [Canvases](/docs/agents/run/canvases.md) `feature(canvases)` | Interactive visual surfaces provided by canvas extensions that let you and an agent inspect and edit structured views alongside chat. |
+| [Plugins](/docs/agent-customization/agent-plugins.md) | Bundles of related customizations, including skills, agents, hooks, MCP servers, or canvas extensions, for installation and sharing. [Marketplaces](#marketplaces-and-reusable-customizations) help you discover them. |
 
 Skills can come from project or personal files, marketplaces and plugins, extensions, or MCP servers `feature(mcp-skills)`. Their source doesn't change their role as task-specific guidance. See [Where skills come from](/docs/agent-customization/agent-skills.md#where-skills-come-from) for source and harness requirements.
 
@@ -828,6 +913,8 @@ The instructions guide the implementation within the skill's workflow. The hook 
 
 Instructions, skills, and custom agents can all contain guidance. Keep shared project conventions in instructions, task-specific steps in skills, and role-specific guidance in custom agents. Avoid repeating the same rules across them, which makes updates harder and can introduce contradictions.
 
+Use custom instructions for reviewed, source-controlled requirements that every contributor should follow, rather than relying on [agent memory](/docs/agents/concepts/context.md#how-memory-differs-from-custom-instructions) for team standards.
+
 ## Model-driven vs. deterministic behavior
 
 **Model-driven behavior** depends on the model interpreting and following guidance. Even when guidance is loaded into context, the model can misunderstand, partially follow, or ignore it. Instructions are not enforcement.
@@ -846,7 +933,7 @@ For example, an instruction to 'run the formatter after editing' can be ignored.
 
 Deterministic triggering doesn't guarantee success or identical results. Hook execution still depends on discovery, enablement, trust, filters, timeouts, and error handling. Review actual tool and hook activity rather than relying only on the model's response.
 
-Neither instructions nor hooks alone establish a security boundary.
+Neither instructions nor hooks alone establish a security boundary. Hooks also differ from [agent automations](/docs/agents/concepts/automations.md): a hook runs deterministic code at a lifecycle event inside an active turn, whereas an automation starts a new agent run on demand, on a schedule, or on a repository event.
 
 ## Customization scope
 
@@ -912,8 +999,8 @@ The Agent Customizations editor provides a unified marketplace experience (Previ
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/concepts/language-models.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/concepts/language-models
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/concepts/language-models.md
-- **SHA256_FINGERPRINT**: `08d127cabfbaed2d45ad3d5c5edbfb00ccadd131f75a4c4dd5aee0cdb9eae5b0`
-- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:48.605487+00:00
+- **SHA256_FINGERPRINT**: `ddfd3ac1dd20449d726f42b2466fe9a9516fd8a5942cf019ed78be57478b1b48`
+- **LAST_VERIFIED_UTC**: 2026-12-17T17:47:35.727100+00:00
 ---
 
 **MetaDescription**: Understand language models, tokens, context limits, and model choices for AI tasks in VS Code.
@@ -939,6 +1026,8 @@ Some key characteristics of language models include:
 
 Review explanations against their sources and validate generated code. A convincing response or a detailed reasoning summary is not a substitute for checking the result.
 
+Many language models accept images alongside text as input. In Copilot sessions, generating or editing images uses a separate dedicated image-generation model with its own configuration and AI credit usage. Learn how to [generate and edit images](/docs/chat/chat-overview.md#generate-and-edit-images).
+
 ## Tokens
 
 Models process text in units called **tokens**. A token can represent a word, part of a word, punctuation, or another piece of text. Token counts are not the same as word or character counts and vary by model.
@@ -953,9 +1042,15 @@ The context window is the amount of information a model can process in a single 
 
 A larger window can accommodate more information, but doesn't automatically include your whole repository or guarantee that the model uses every detail correctly. Focused, relevant context still matters.
 
-As a conversation approaches its limit, supported harnesses compact older content into a summary to make room. Details can be compressed or omitted, so a long conversation is not a perfect record of everything the model can still use.
+As a conversation approaches its limit, supported harnesses compact older content into a summary to make room. Learn more about [how VS Code assembles and compacts context](/docs/agents/concepts/context.md#context-window-and-compaction).
 
-Learn more about [how VS Code assembles context](/docs/agents/concepts/context.md) and [context compaction](/docs/agents/run/sessions/manage-sessions.md#compact-conversation-context).
+## Prompt caching
+
+Some model providers can reuse an unchanged prefix from an earlier request in the same session instead of processing all those input tokens again. Prompt caching is provider and model dependent, and when it hits it can reduce both latency and input token cost.
+
+Because caching matches from the beginning of the assembled prompt, changes to earlier components reduce how much of the prefix stays reusable. Switching models, editing shared instructions, or adding and removing MCP tools mid-session can trigger a cache miss on the next turn. Choose session options and required tools up front when practical, while still prioritizing response quality and task correctness over cache hit rate.
+
+To inspect cache reuse, token counts, and request duration, use the [Cache Explorer](/docs/agents/agent-troubleshooting/cache-explorer.md), [Agent Debug Logs](/docs/agents/agent-troubleshooting/chat-debug-view.md), or [OpenTelemetry monitoring](/docs/agents/guides/monitoring-agents.md).
 
 ## Thinking and reasoning
 
@@ -1020,7 +1115,7 @@ A model router selects from routes you define for recurring work. Each route des
 
 Use a router when you already have model preferences for different tasks and want to reuse them. For example, choose a reasoning model for multi-file changes and a faster model for small edits. Routing and guidance are model-driven, not guarantees about the result or its cost.
 
-Model routers are available in VS Code Insiders for Copilot harness sessions. Learn how to [create and use a model router](/docs/agent-customization/automatic-model-selection.md#use-model-routers).
+Model routers are available for Copilot harness sessions on desktop and are off by default. Learn how to [create and use a model router](/docs/agent-customization/automatic-model-selection.md#use-model-routers).
 
 ### AI credits and model costs
 
@@ -1051,8 +1146,8 @@ For setup steps and supported providers, see [Add model providers and local mode
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/concepts/sessions.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/concepts/sessions
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/concepts/sessions.md
-- **SHA256_FINGERPRINT**: `9a3624c6b7d0af0a6aeaf83875c795c0e9a428ebcd182b33005c1675d1f02eab`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.492195+00:00
+- **SHA256_FINGERPRINT**: `8c68eb80d6922fcfa0a64452ced1df2e6f7f705424740d09703a01e5ed183ea9`
+- **LAST_VERIFIED_UTC**: 2026-12-17T17:47:35.724332+00:00
 ---
 
 **MetaDescription**: Understand sessions and chats in VS Code, and choose when to start a chat, fork, or create a session.
@@ -1106,7 +1201,22 @@ A fork can open as another chat in the same session or as a new session, dependi
 > [!IMPORTANT]
 > Separate conversations don't guarantee separate files. If two chats or sessions use the same folder or worktree, their edits affect the same files. Choose separate worktrees for nested or top-level sessions, where supported, when changes must stay separate. Learn how to [choose where an agent makes changes](/docs/agents/run/worktrees.md#choose-folder-or-worktree-isolation).
 
-Sessions can run in parallel and keep running when you switch between them. To return an existing conversation and affected workspace files to an earlier point instead of branching the conversation, see [Restore a checkpoint](/docs/agents/run/review-code-edits.md#restore-a-checkpoint).
+Sessions can run in parallel and keep running when you switch between them.
+
+## Change review and recovery
+
+Agents save file edits directly to the session folder or worktree so that builds, tests, and running apps use the updated files immediately. Where supported, working-set **Keep** and **Undo** controls manage pending review of supported file-edit tool changes. They aren't Git staging, and they don't track files modified by terminal commands, scripts, or external tools.
+
+Different recovery controls affect conversation history, workspace files, and external side effects differently:
+
+| Control | Conversation history | Workspace files | Terminal or external actions |
+|---------|----------------------|-----------------|------------------------------|
+| [**Steer**, **Queue**, or **Stop and Send**](/docs/chat/chat-overview.md#send-messages-while-a-request-is-running) | Redirects, queues, or cancels the active turn. | Keeps edits that already completed. | Doesn't reverse completed commands or external requests. |
+| [**Undo** (working set)](/docs/agents/run/review-code-edits.md#review-pending-edits-with-the-working-set) | Unchanged. | Reverts tracked pending edits. | Doesn't reverse terminal or external actions. |
+| [**Restore Checkpoint**](/docs/agents/run/review-code-edits.md#restore-a-checkpoint) | Rewinds to the selected earlier turn. | Restores affected workspace files to that point. | Doesn't reverse terminal commands or changes to external services. |
+| [**Fork**](/docs/agents/run/sessions/manage-sessions.md#fork-a-chat-session) | Copies conversation history up to the fork point into a new branch of discussion. | Leaves files unchanged and can share the original folder or worktree. | Doesn't affect completed actions. |
+
+Learn more in [Review and revert agent changes](/docs/agents/run/review-code-edits.md) and [Get an agent back on track](/docs/agents/guides/get-agent-back-on-track.md).
 
 ## Sessions across surfaces
 
@@ -1125,15 +1235,19 @@ Handoff continues ongoing work with a different agent configuration and carries 
 
 For example, use the [Plan agent](/docs/agents/run/planning.md) to produce a reviewed plan, then hand off to an implementation agent. To work in a [cloud session](/docs/agents/run/cloud-sandbox-sessions.md), start a separate session because cloud sessions don't receive local-session handoffs.
 
-Learn how to [hand off an ongoing session](/docs/agents/run/agent-harnesses.md#continue-with-a-different-harness), including transitioning from legacy Local harness sessions `feature(local-harness)`.
+Learn how to [hand off an ongoing session](/docs/agents/run/agent-harnesses.md#continue-with-a-different-harness), including transitioning from Local harness sessions `feature(local-harness)`.
 
 ## Remote and synced sessions
 
-A session doesn't have to run on your local machine, and it doesn't have to stay on one device:
+A session doesn't have to run on your local machine, and it doesn't have to stay on one device. Choose an option based on where code should execute and whether you need live continuation or read-only history:
 
-* **Remote sessions** run on a machine other than the one you work from. Register that machine as a [[copilot.github_environment]](/docs/agents/run/remote-agent-sessions.md#github-environments) for access across supported Copilot clients. For VS Code-specific access, connect over [SSH or a dev tunnel](/docs/agents/run/remote-agent-sessions.md#choose-how-to-connect). The host, workspace, and running session stay on the remote machine.
-* **Cloud sessions** `feature(cloud-sessions)` run in managed cloud environments rather than on a machine you register. [Reopen the existing cloud session](/docs/agents/run/cloud-sandbox-sessions.md#continue-an-existing-cloud-session) to reconnect and continue work. This doesn't migrate an existing local conversation, and environment lifetime is managed by the service.
-* **Synced sessions** `feature(session-sync)` upload read-only history to your [product.prodname_github] account so you can view and search past work across devices. Sharing the same machine as a [copilot.github_environment] makes those sessions continuable remotely. Learn more about [syncing sessions](/docs/agents/run/sessions/session-history.md).
+| Option | Where code and tools run | Live continuation | Host requirement |
+|--------|--------------------------|-------------------|------------------|
+| **Local on your machine** | Your computer (folder, worktree, or local Dev Container). | Yes, in VS Code on that machine. | Your computer and owning app must stay running. |
+| [**[copilot.github_environments_caps]**](/docs/agents/run/remote-agent-sessions.md#github-environments) | Your registered host machine. | Yes, across supported Copilot clients (desktop, web, CLI, mobile). | The registered host and Agent Host must stay online. |
+| [**SSH or dev tunnels**](/docs/agents/run/remote-agent-sessions.md#choose-how-to-connect) | The remote SSH or tunnel host (or its Dev Container). | Yes, from VS Code (dev tunnels also support the browser-based Agents window). | The remote host must stay online and reachable. |
+| [**Cloud sessions**](/docs/agents/run/cloud-sandbox-sessions.md) `feature(cloud-sessions)` | Managed cloud infrastructure. | Yes, by reopening the existing cloud session. Doesn't migrate an existing local chat. | Managed by the service. Your local machine can be offline. |
+| [**Session sync**](/docs/agents/run/sessions/session-history.md) `feature(session-sync)` | Runs locally and uploads history to [product.prodname_github]. | Read-only history and search across devices. Combine with [copilot.github_environments] on the same machine for live continuation without duplicates. | None for viewing past history. |
 
 Saved history and live execution are different. Access to a conversation doesn't mean its agent is still running or its workspace is available. For work on your own machine, the host must remain running. For cloud sessions, the service manages the environment's lifetime. See [session lifetime and client dependencies](/docs/agents/concepts/agent-host.md#session-lifetime-and-client-dependencies) for the architecture details.
 
@@ -1154,8 +1268,8 @@ For exact steps and worktree or container cleanup behavior, see [Finish and rest
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/concepts/tools.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/concepts/tools
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/concepts/tools.md
-- **SHA256_FINGERPRINT**: `855e3a55f5d3106864936d30fa0aebe348e96df82906b9ef2dad3e47a33c787c`
-- **LAST_VERIFIED_UTC**: 2026-11-11T05:26:58.421750+00:00
+- **SHA256_FINGERPRINT**: `512b235630c3900aa82df8ec78c940a8f76bc32963ba2b4925f54cfee8fdb057`
+- **LAST_VERIFIED_UTC**: 2026-12-17T17:47:35.781032+00:00
 ---
 
 **MetaDescription**: Understand how tools let AI agents act in VS Code, including built-in, MCP, and extension tools.
@@ -1166,7 +1280,7 @@ A tool is a capability that lets an [agent](/docs/agents/concepts/agents.md) gat
 
 When the agent uses a tool, it makes a **tool call** with the inputs that the tool needs. The tool runs and returns **tool output**, which becomes part of the [context](/docs/agents/concepts/context.md) for the next step in the [agent loop](/docs/agents/concepts/agents.md#agent-loop).
 
-This article explains how tools fit into the agent loop, the types of tools available in VS Code, and how you control their use.
+This article explains how tools fit into the agent loop, the origins and capability classes of tools in VS Code, where tools run, and how you control their use.
 
 ## Tools in the agent loop
 
@@ -1196,6 +1310,25 @@ An MCP server can also supply [skills](/docs/agent-customization/agent-skills.md
 
 Use a connector for a supported service when you want a managed connection, an [MCP server](/docs/agent-customization/mcp-servers.md) for a custom integration, or an [agent plugin](/docs/agent-customization/agent-plugins.md) when the integration is part of a packaged workflow. Connectors require a Copilot harness session. Follow the [connector guide](/docs/agent-customization/copilot-connectors.md) for availability and setup.
 
+## What tools enable
+
+Beyond where a tool comes from, different capability classes change how an agent verifies work and what it can affect:
+
+* **Workspace inspection and execution**: read and search files, apply code edits, and run terminal commands to build, lint, and test changes in the session's environment.
+* **Browser feedback loops**: built-in [browser tools](/docs/agents/run/browser-tools.md) let an agent open a web app, interact with elements, read console errors, and inspect screenshots to verify behavior directly. Agent-opened pages use isolated ephemeral sessions, while pages you explicitly share expose your existing cookies and sign-in state.
+* **Desktop [copilot.computer_use]**: `feature(computer-use)` lets an agent inspect and interact with desktop applications outside the editor when workspace or browser tools aren't enough. It can run on supported local platforms or inside an isolated [cloud session sandbox](/docs/agents/run/cloud-sandbox-sessions.md#use-computer-use-and-preview-the-desktop-preview).
+* **Multi-step execution and orchestration**: experimental [programmatic tool calling](/docs/agents/run/tools.md#chain-tool-calls-with-programmatic-tool-calling-experimental) lets an agent chain dependent tool calls and filter large outputs locally before returning a concise result to the model, reducing round trips and context noise. Supported Agent Host sessions can also [coordinate work across nested or separate sessions](/docs/agents/run/tools.md#coordinate-work-across-sessions).
+
+## Where tools run
+
+In Agent Host sessions, tools fall into two runtime locations:
+
+* **Host-owned tools** run next to the workspace in the session's execution environment, such as on your machine, on a remote host, in a Dev Container, or in the cloud. These tools continue working even if you close an editor window while the host remains running.
+
+* **Client-contributed tools** run in a connected client window, such as tools from installed VS Code extensions or the integrated browser. The Agent Host routes calls back to that window, so these tools require the contributing client to remain connected.
+
+Learn more about [session lifetime and client dependencies](/docs/agents/concepts/agent-host.md#session-lifetime-and-client-dependencies).
+
 ## How agents choose tools
 
 By default, the agent chooses from the enabled tools based on your request and the current context. You can give the agent a high-level goal without naming each tool that it should use.
@@ -1206,7 +1339,7 @@ To direct the agent to a specific tool or group of tools, add a `#` reference to
 
 An available tool comes from VS Code, an installed extension, or an MCP server. To add MCP tools, configure a server, connect a Copilot connector, or install an agent plugin that bundles a server. An enabled tool is one that the agent is permitted to choose for a request.
 
-Limit enabled tools to the capabilities that are relevant to your task. A focused set helps the agent choose appropriate tools, reduces the chance of unnecessary actions, and limits the tool output added to the [context window](/docs/agents/concepts/language-models.md#context-window).
+Limit enabled tools to the capabilities that are relevant to your task. Every enabled tool adds its definition to the prompt, and large tool results consume space in the [context window](/docs/agents/concepts/language-models.md#context-window). A focused set helps the agent choose appropriate tools, reduces the chance of unnecessary actions, and keeps prompt definitions stable for [prompt caching](/docs/agents/concepts/language-models.md#prompt-caching).
 
 Tool selection and how long it persists depend on the harness. Tools can also be configured for a reusable [custom agent](/docs/agent-customization/custom-agents.md). Learn how to [manage available tools](/docs/agents/run/tools.md#manage-available-tools).
 
@@ -1217,8 +1350,8 @@ An enabled tool isn't automatically approved to run. The agent can request it, b
 Tools can edit files, modify your environment, or access external services. VS Code provides controls for reviewing and limiting these actions:
 
 * **Approval prompts**: based on your permission level, a tool call can require confirmation before it runs.
-* **URL approval**: when a tool accesses a URL, a two-step process verifies both the request and the response content.
-* **Permission levels**: the [permissions picker](/docs/agents/run/approvals.md#permission-levels) controls how much autonomy the agent has, from requiring manual approval to fully autonomous operation.
+* **URL approval**: controls whether a tool can contact a website. In Copilot sessions, web fetch approves contacting the destination. In deprecated Local harness sessions `feature(local-harness)`, separate prompts verify the request and the returned response content.
+* **Permission levels**: the [permissions picker](/docs/agents/run/approvals.md#permission-levels) controls which actions require confirmation (**Manual permissions**, **[copilot.assisted_permissions_caps]**, or **Allow all**). This is separate from [Autopilot mode](/docs/agents/run/approvals.md#autopilot-mode), which controls whether the agent continues across turns without waiting for another prompt.
 
 Review the tool name and inputs before you approve a call. Learn more about [trust and safety](/docs/agents/concepts/trust-and-safety.md).
 
@@ -1233,8 +1366,8 @@ Review the tool name and inputs before you approve a call. Learn more about [tru
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/concepts/trust-and-safety.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/concepts/trust-and-safety
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/concepts/trust-and-safety.md
-- **SHA256_FINGERPRINT**: `9264196bb7929d1e2b0967af1c7f9ae71e656b033cf190dcd6ad0d28cb9cf92e`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.581645+00:00
+- **SHA256_FINGERPRINT**: `db86190d4b8202c317bcc240b32dc4f558b015e40d0a7e665b37097a76c9f402`
+- **LAST_VERIFIED_UTC**: 2026-12-17T17:47:35.825498+00:00
 ---
 
 **MetaDescription**: Understand AI limitations, data handling, approvals, and isolation in VS Code.
@@ -1245,12 +1378,9 @@ Agents can change files and act on external systems, so using them requires more
 
 This article explains AI limitations, where information goes, and how approvals, trust, and isolation work together. Use it to understand the protections you need before following the [security setup guidance](/docs/agents/run/security.md).
 
-<div class="docs-action" data-show-in-doc="false" data-show-in-sidebar="true" title="Learn more about AI safety">
 Understand the control mechanisms and safety considerations for using AI in VS Code.
 
 * [Learn about AI safety](/docs/agents/run/security.md)
-
-</div>
 
 ## AI limitations to watch for
 
@@ -1264,17 +1394,57 @@ Treat AI-generated output as a draft that requires your judgment. For nondetermi
 
 ## Stay in control
 
-Agents can read files, edit code, run terminal commands, and call external services. VS Code's trust model layers several control mechanisms so you remain in charge of what reaches your codebase:
+Agents can read files, edit code, run terminal commands, and call external services. VS Code's trust model layers five independent controls so you remain in charge of what reaches your codebase:
 
-* **Review before integrating.** Agents can save edits directly in the session folder or worktree. Inspect the changes in a diff before you commit, merge, or create a pull request. For supported sessions, [checkpoints](/docs/agents/run/review-code-edits.md#restore-a-checkpoint) restore affected workspace files and chat to an earlier point.
-* **Review actions that need confirmation.** With [Manual permissions](/docs/agents/run/approvals.md#permission-levels) in Copilot sessions, runtime decisions, rules, and saved approvals can permit actions automatically. Other actions require confirmation. [Sensitive-file approval](/docs/agents/run/review-code-edits.md#require-approval-before-sensitive-edits) adds review for supported edits, but isn't a filesystem restriction or a guarantee of prompts in every permission mode.
-* **Constrain autonomy.** Choose the [available tools](/docs/agents/run/tools.md#manage-available-tools) and the [permission level](/docs/agents/run/approvals.md#permission-levels) appropriate for the task. Making a tool available and approving a specific use of that tool are separate decisions.
-* **Restrict process access.** [Agent sandboxing](#agent-sandboxing) limits the file system and network resources that covered processes can access. It complements approval checks rather than replacing them.
-* **Trust boundaries.** VS Code uses trust decisions for workspaces, extensions, MCP servers, and network domains. Workspace MCP servers inherit Workspace Trust.
+1. **Organization policies** set outer limits on harnesses, models, tools, permission levels, and sandboxing on managed devices.
+1. **Trust boundaries** require explicit trust for workspaces, extension publishers, MCP servers, and network destinations before code or services run.
+1. **Permissions and approvals** determine which tool calls require confirmation before execution.
+1. **Agent sandboxing** restricts which file paths and network destinations covered shell and server processes can access at the operating-system level.
+1. **Review before integrating** lets you inspect saved diffs and validation results before committing, merging, or creating a pull request.
 
 For approval rules, sensitive-file protection, sandboxing setup, and organization policies, see [AI security in VS Code](/docs/agents/run/security.md).
 
-Always review AI-generated code before committing. Verify that it handles edge cases, follows your project's conventions, and doesn't introduce security issues. Stopping a request or restoring workspace files doesn't reverse completed terminal commands, network requests, deployments, or changes to external services.
+Always review AI-generated code before committing. Verify that it handles edge cases, follows your project's conventions, and doesn't introduce security issues. Stopping a request or restoring [checkpoints](/docs/agents/run/review-code-edits.md#restore-a-checkpoint) doesn't reverse completed terminal commands, network requests, deployments, or changes to external services.
+
+## Permissions, approvals, and autonomy
+
+Making a tool available, letting it run without asking, and letting an agent continue across turns are separate decisions.
+
+### Permission levels and Autopilot mode
+
+In Copilot sessions, the permission level controls when tool calls pause for your confirmation:
+
+| Permission level | How actions are reviewed |
+|------------------|--------------------------|
+| **Manual permissions** (default) | You review actions that aren't already permitted by runtime decisions, terminal rules, or saved approvals. Manual doesn't mean every action prompts. |
+| **[copilot.assisted_permissions_caps]** | A model evaluates proposed actions against safety guidance and any custom approval instructions you provide, asking you about actions that need review. The reviewer can make mistakes. |
+| **Allow all** | Skips ordinary tool confirmations, including for destructive actions. Doesn't override organization policy or expand sandbox restrictions. |
+
+**Autopilot** is a continuation mode, not a permission level. It lets the agent keep working across multiple turns until it determines the task is complete, while still following the session's selected permission level and sandbox restrictions.
+
+Other harnesses have their own approval models rather than sharing Copilot permission levels. [product.prodname_anthropic_claude_short] provides permission modes (from **Ask Before Edits** to **Auto Mode** and **Bypass Permissions**), and [product.prodname_openai_codex_short] provides approval presets (**Default Permissions**, **Auto-Review**, **Full Access**) that combine review behavior with sandbox access. See [approval behavior by harness](/docs/agents/run/approvals.md#how-approvals-work).
+
+### Approval scopes
+
+When you approve a tool call in a Copilot session, you choose how broadly that approval persists:
+
+* **Allow Once** permits only the current call without saving a rule.
+* **In this Session** applies to matching requests while you continue or resume the current session.
+* **Always Allow** saves the approval for future sessions on the same Agent Host, including after a restart.
+
+[Sensitive-file approval](/docs/agents/run/review-code-edits.md#require-approval-before-sensitive-edits) adds review for supported edits to sensitive files, though it isn't a filesystem restriction and auto-approval modes can bypass it.
+
+### Organization policies
+
+On enterprise-managed devices and plans, administrators can restrict available harnesses, models, tools, permission levels, session sync, and sandboxing through [enterprise AI policies](/docs/enterprise/manage-ai-settings.md). User settings, saved approvals, and customizations can't override organization policies.
+
+### Unattended and external actions
+
+Some capabilities run unattended or reach beyond your project folder and need extra care:
+
+* **[Agent automations](/docs/agents/concepts/automations.md)** run saved prompts on a schedule or repository event without interactive prompting. Validate a manual run first, grant only required tools, and note that local approval and sandbox settings don't configure cloud automations `feature(cloud-automations)`.
+* **Desktop [copilot.computer_use]** `feature(computer-use)` can inspect and interact with applications outside your workspace. Review application-access requests and avoid exposing sensitive windows.
+* **Shared browser tabs** give an agent access to the tab's existing cookies and sign-in state, unlike isolated agent-opened tabs. Revoke sharing when the task finishes.
 
 ## Trust boundaries
 

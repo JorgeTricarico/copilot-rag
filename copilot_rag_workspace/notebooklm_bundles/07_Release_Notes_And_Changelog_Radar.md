@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 07_Release_Notes_And_Changelog_Radar
-- **Generado (UTC)**: 2026-12-17T05:12:33.670107+00:00
-- **Total Palabras**: 20,999 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-17T17:47:41.293077+00:00
+- **Total Palabras**: 21,233 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -568,8 +568,8 @@ We really appreciate people trying our new features as soon as they are ready, s
 # DOCUMENT_SOURCE: microsoft_vscode-docs::release-notes/v1_152.md
 - **CANONICAL_URL**: https://code.visualstudio.com/updates/v1_152
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/release-notes/v1_152.md
-- **SHA256_FINGERPRINT**: `3c851a24790dc9b4e1506e0d550d9c921521b35f349a61942e07d5e2190ef4db`
-- **LAST_VERIFIED_UTC**: 2026-12-16T20:54:19.812012+00:00
+- **SHA256_FINGERPRINT**: `61f00b21d66dc80b5d26831008c80a796ee2ce71b55d404c2c0995f3a6878f48`
+- **LAST_VERIFIED_UTC**: 2026-12-17T17:47:35.802502+00:00
 ---
 
 **MetaDescription**: Learn what's new in Visual Studio Code 1.152 (Insiders)
@@ -580,13 +580,24 @@ Follow us on [LinkedIn](https://www.linkedin.com/showcase/vs-code), [X](https://
 
 ---
 
-_Last updated: December 16, 2026_
+_Last updated: December 17, 2026_
 
 Welcome to the 1.152  release of Visual Studio Code.
 
 Happy Coding!
 
 ---
+
+## December 16, 2026
+
+* Choose whether pages in the **Integrated Browser** follow your system or VS Code theme, or prefer light or dark mode. _[#353863: Integrated Browser should respect the VS Code color theme](https://github.com/microsoft/vscode/issues/353863)_
+* View and respond to comment threads, including pull request reviews, directly in the Markdown editor. _[#353448: Markdown editor: show the comment threads of all comment controllers](https://github.com/microsoft/vscode/issues/353448)_
+* Create a branch from the Agents window branch picker when starting a session with **Folder** isolation. _[#303634: Sessions: Want to be able to create new branch from branch picker](https://github.com/microsoft/vscode/issues/303634)_
+* Save named **Debug Console** filter presets in your settings and apply them from the filter menu. _[#202340: Feature: Debug console filters in settings.json](https://github.com/microsoft/vscode/issues/202340)_
+* See how many lines match an active **Debug Console** filter and press Escape in the filter box to clear it. _[#142922: Debug Console Filter is a bit confusing](https://github.com/microsoft/vscode/issues/142922)_
+* Use **Disconnect Single Session** to detach from one debug session without stopping the others in the compound. _[#158575: Add "Disconnect single session" command](https://github.com/microsoft/vscode/issues/158575)_
+* Show hexadecimal values from the **Variables** view header menu when your debugger supports value formatting. _[#148125: Support DAP's ValueFormat for formatting values in variables list](https://github.com/microsoft/vscode/issues/148125)_
+* Jump directly to an instruction address with **Go to Address** in the **Disassembly** editor. _[#129538: Disassembly view: support keyboard navigation](https://github.com/microsoft/vscode/issues/129538)_
 
 ## December 15, 2026
 
@@ -2524,11 +2535,25 @@ Legend of annotations:
 # DOCUMENT_SOURCE: web::github_changelog_copilot_rss
 - **CANONICAL_URL**: https://github.blog/changelog/label/copilot/feed/
 - **RAW_SOURCE_URL**: https://github.blog/changelog/label/copilot/feed/
-- **SHA256_FINGERPRINT**: `fac6a60c9b5a8b4833a772c926ff977eea31329b9387e58d6575d455a3072b5f`
-- **LAST_VERIFIED_UTC**: 2026-12-17T05:12:31.480988+00:00
+- **SHA256_FINGERPRINT**: `05d9285610987a441855b9246330181cf7c79e366b4d7d5cad460d0328a3f6ea`
+- **LAST_VERIFIED_UTC**: 2026-12-17T17:47:38.471155+00:00
 ---
 
 # GitHub Copilot Official Changelog Feed
+
+## Secret risk assessments now show enterprise public leaks
+- **Date**: Thu, 17 Dec 2026 16:46:51 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-17-secret-risk-assessments-show-enterprise-public-leaks/
+
+You can now see how many secrets GitHub public monitoring has attributed to your enterprise in a secret risk assessment, even if your enterprise doesn't have GitHub Secret Protection. This feature is...
+The post Secret risk assessments now show enterprise public leaks appeared first on The GitHub Blog .
+
+## GitHub Code Quality checks billing before you enable it
+- **Date**: Thu, 17 Dec 2026 16:20:31 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-17-billing-prerequisites-for-enabling-code-quality-ga/
+
+On GitHub Team and GitHub Enterprise Cloud, you now need billing set up for your organization or enterprise to enable GitHub Code Quality on private or internal repositories. This check leaves existi...
+The post GitHub Code Quality checks billing before you enable it appeared first on The GitHub Blog .
 
 ## GitHub Copilot is now generally available in Xcode
 - **Date**: Thu, 17 Dec 2026 01:09:56 +0000
@@ -2585,17 +2610,3 @@ The post Download GitHub Enterprise Server licenses with the REST API appeared f
 
 You can now schedule AI Scan for repositories to run weekly on the default branch, so you can keep scans running without manually starting each one. Weekly scans can be enabled in repository settings...
 The post Weekly scheduled AI scans for repositories appeared first on The GitHub Blog .
-
-## Secret scanning adds detectors for Datadog and Siemens
-- **Date**: Wed, 16 Dec 2026 02:20:04 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-15-new-secret-scanning-alerts-for-datadog-and-siemens-ga/
-
-Secret scanning now alerts you when it detects Datadog v2 application keys or Siemens code tokens in your repositories.
-The post Secret scanning adds detectors for Datadog and Siemens appeared first on The GitHub Blog .
-
-## On-demand secret scanning expands to VS Code Chat
-- **Date**: Wed, 16 Dec 2026 02:12:13 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-15-on-demand-secret-scanning-expands-to-vs-code-chat/
-
-On-demand secret scanning now extends to VS Code Chat’s Copilot harness sessions, alongside existing support in Copilot CLI, the Copilot app, and supported Copilot SDK integrations. It remains opt-in...
-The post On-demand secret scanning expands to VS Code Chat appeared first on The GitHub Blog .

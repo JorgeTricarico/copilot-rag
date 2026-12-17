@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 05_Workflows_Planning_And_Remote_AHP
-- **Generado (UTC)**: 2026-12-16T20:54:27.566940+00:00
-- **Total Palabras**: 183,018 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-17T17:47:41.282377+00:00
+- **Total Palabras**: 183,269 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -273,8 +273,8 @@ For a complete list of slash commands for Copilot CLI, see [Cli Command Referenc
 # DOCUMENT_SOURCE: github_docs::content/copilot/reference/copilot-cli-reference/cli-command-reference.md
 - **CANONICAL_URL**: https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/docs/main/content/copilot/reference/copilot-cli-reference/cli-command-reference.md
-- **SHA256_FINGERPRINT**: `fba2fafff80fcbe3ecb81b6cef743e380480aecfecafc1e211752d89f3b8c089`
-- **LAST_VERIFIED_UTC**: 2026-12-12T05:30:21.121378+00:00
+- **SHA256_FINGERPRINT**: `9584e5de8ee13f333dc74024329812f78bacc1eeeb5ddb8d5e874622069621f5`
+- **LAST_VERIFIED_UTC**: 2026-12-17T17:47:36.208008+00:00
 ---
 
 **title**: GitHub Copilot CLI command reference
@@ -930,6 +930,8 @@ In the schedule manager opened by a bare `/every` or `/after`, use <kbd>↑</kbd
 
 The footer shows an "N scheduled" indicator by default whenever the session has active schedules, even if `/every` and `/after` are not enabled for you.
 
+The CLI stops a recurring schedule after eight consecutive access denials (HTTP 403) or eight consecutive invalid-request failures (HTTP 400). A successful run or a different outcome resets the count. When the CLI stops the schedule, it shows a warning in the timeline explaining why.
+
 `/plugin` flags an installed plugin or marketplace when a newer version is available upstream, and offers an **Update** action from the dashboard.
 
 `/mcp list`/`ls` and `/plugin list`/`ls` (including bare `/plugin`) are read-only and can run while the agent is busy processing a turn. All other `/mcp` and `/plugin` subcommands are blocked until the turn finishes.
@@ -1124,6 +1126,7 @@ Use `--model=MODEL` or the `COPILOT_MODEL` environment variable to select the AI
 | `gpt-6.1-sol` | Recommended, opt-in (not the automatic default) |
 | `gpt-6.1-terra` | Recommended, opt-in (not the automatic default) |
 | `gpt-6.2-astra` | Recommended, opt-in (not the automatic default) |
+| `gpt-6.3-astra` | Recommended, opt-in (not the automatic default) |
 | `gpt-6-astra` | Recommended, opt-in (not the automatic default) |
 | `gpt-6-luna` | Recommended, opt-in (not the automatic default) |
 | `claude-opus-5.5` | Recommended, high-capability complex tasks |
@@ -1448,6 +1451,10 @@ The `--registry` option and other npm configuration options (`--userconfig`, `--
 Remote MCP servers that use OAuth may show a `needs-auth` status when a token expires or when a different account is required. Use `/mcp auth <server-name>` to trigger a fresh OAuth flow. This opens a browser authentication prompt, allowing you to sign in or switch accounts. After completing the flow, the server reconnects automatically.
 
 On Windows, remote MCP servers protected by Microsoft Entra ID authenticate through the OS authentication broker (Web Account Manager) instead, usually with no prompt. On Linux and macOS, where no OS broker exists, the CLI instead silently mints a per-resource token from the Entra account established via `/login` → Microsoft Entra. If that account can't silently satisfy the request—for example, no signed-in Entra identity, an ambiguous account, or a resource pre-authorized for a different client—sign-in falls back to the browser flow described above. Passing `--device-code` bypasses the broker and forces the OAuth device code flow rather than the browser flow, and Windows machines without the broker library also fall back to the browser flow.
+
+### Single sign-on for connectors
+
+If your GitHub token lacks single sign-on (SSO) authorization for the organization or enterprise that provides your Copilot subscription, no connectors load in Copilot CLI. The CLI explains how to authorize your token. After you update your credentials, your connectors reconnect automatically.
 
 ### Account-derived WorkIQ
 
@@ -2131,8 +2138,8 @@ OTel is off by default with zero overhead. It activates when any of the followin
 # DOCUMENT_SOURCE: github_docs::content/copilot/reference/copilot-cli-reference/cli-config-dir-reference.md
 - **CANONICAL_URL**: https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/docs/main/content/copilot/reference/copilot-cli-reference/cli-config-dir-reference.md
-- **SHA256_FINGERPRINT**: `c4db4847d8c370f291b0d51b4575eb012e61c1e2ba21e94e1e49eb9689b5d7f9`
-- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.823823+00:00
+- **SHA256_FINGERPRINT**: `af76dbcdef66a2444afa4e18acaec38e57d441927e6ef4b46a17eeefbf30a969`
+- **LAST_VERIFIED_UTC**: 2026-12-17T17:47:36.221889+00:00
 ---
 
 **title**: GitHub Copilot CLI configuration directory
@@ -2920,6 +2927,7 @@ Only settings with a public description can be changed with `/settings KEY VALUE
 | `programmaticToolCalling` | `boolean` | `false` | Turn on [copilot.copilot_ptc], which lets Copilot call tools from a short program that it writes. Takes effect after you restart Copilot CLI. Can't be set in repository settings. See [Programmatic Tool Calling](https://docs.github.com/en/copilot/concepts/prompting-and-context/programmatic-tool-calling). |
 | `proxyKerberosServicePrincipal` | `string` | unset | Service principal name (SPN) for Kerberos/Negotiate proxy authentication, overriding the derived `HTTP/<proxy-host>`. |
 | `proxyUrl` | `string` | unset | Proxy URL for HTTP(S) requests (for example, `http://proxy.corp.example:3128`). Must use an `http`, `https`, or SOCKS scheme, include a host, and use a port from 1 to 65535. Invalid values are rejected when saved. Overridden by the `HTTP_PROXY` or `HTTPS_PROXY` environment variables (any casing). |
+| `reasoningSummary` | `"auto"` \| `"none"` \| `"concise"` \| `"detailed"` | `"auto"` | Choose reasoning summaries across models. Set to `"none"` to suppress summaries without disabling reasoning. Restart the CLI to apply changes. |
 | `remoteSessions` | `boolean` | `false` | Enable remote control by default for interactive sessions when remote control is available. Use `/remote on` or `/remote off` to change remote control for the current session. This is separate from the `remoteExport` setting for session syncing. |
 | `renderHexColors` | `boolean` | `true` | Show six-digit hex color codes written as inline code (for example, `` `#FF0000` ``) as color swatches. |
 | `renderMarkdown` | `boolean` | `true` | Render Markdown in terminal output. |
@@ -9942,8 +9950,8 @@ For unattended repository work, [cloud automations](/docs/agents/run/automations
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/reference/ai-settings.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/reference/ai-settings
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/reference/ai-settings.md
-- **SHA256_FINGERPRINT**: `ac60a07e06e0a7de2b55f7b594c5ef7cf766060cd80ffbb1d0b53b11735a5cf1`
-- **LAST_VERIFIED_UTC**: 2026-12-16T20:54:19.818073+00:00
+- **SHA256_FINGERPRINT**: `181608ef5ba3f5285f1f4fd3bd86baef12e6e26f945259154e2766dc30f86ea6`
+- **LAST_VERIFIED_UTC**: 2026-12-17T17:47:35.823734+00:00
 ---
 
 **MetaDescription**: Configure AI features and agents in Visual Studio Code, including chat, agent sessions, dictation, and accessibility settings.
@@ -10123,7 +10131,7 @@ The sandbox settings below apply to Copilot harness sessions that use the defaul
 |------------------------|---------------|
 | ``chat.agent.sandbox.enabled``<br/>Control [sandboxing](/docs/agents/run/agent-sandboxing.md) on all platforms. Possible values are `off` and `on`. | `off` |
 | ``chat.agent.sandbox.network.allowNetwork``<br/>Permit external network access for sandboxed processes. | `true` |
-| ``chat.agent.sandbox.network.allowLocalNetwork``<br/>Permit sandboxed processes to access local network resources. | `false` |
+| ``chat.agent.sandbox.network.allowLocalNetwork``<br/>Permit sandboxed processes to access local network resources. | `true` |
 | ``chat.agent.sandbox.allowUnsandboxedCommands``<br/>Allow the agent to request confirmation to run a command outside the sandbox when sandbox restrictions block it. | `true` |
 | ``chat.agent.sandbox.fileSystem.userConfiguredPaths``<br/>Configure additional execution-host paths with `readwritePaths`, `readonlyPaths`, and `deniedPaths` arrays. Denied access takes precedence over read-only access, which takes precedence over read-write access. The working directory is granted automatically. | `{ "readwritePaths": [], "readonlyPaths": [], "deniedPaths": [] }` |
 | ``chat.agent.sandbox.fileSystem.allowDevToolAccess``<br/>Grant access to directories, configuration, and caches for developer tools. These locations can include credentials such as package registry tokens. | `true` |
@@ -11582,8 +11590,8 @@ Use **Add Context** or drag items into chat to attach other context, such as ima
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/agent-sandboxing.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/agent-sandboxing
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/agent-sandboxing.md
-- **SHA256_FINGERPRINT**: `0d0def114b079b743a52597591f174c1004769e38a6b6e653e68fe14f2309f08`
-- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.179423+00:00
+- **SHA256_FINGERPRINT**: `8ab96a803fae9c5c7db478e0ce1c4b1f8c26ce4bb08c6a7484c5a556119b9997`
+- **LAST_VERIFIED_UTC**: 2026-12-17T17:47:35.830320+00:00
 ---
 
 **MetaDescription**: Configure file system and network isolation for Copilot agents and troubleshoot sandbox failures.
@@ -11596,7 +11604,7 @@ This guide covers Copilot harness sessions in VS Code using the default shell on
 
 ## Sandboxing by harness
 
-The **Sandboxing for terminal** toggle described in this guide applies to the Copilot harness. Turning it on doesn't configure sandboxing for [product.prodname_anthropic_claude_short] or [product.prodname_openai_codex_short] sessions.
+The **Sandbox** toggle described in this guide applies to the Copilot harness. Turning it on doesn't configure sandboxing for [product.prodname_anthropic_claude_short] or [product.prodname_openai_codex_short] sessions.
 
 | Harness | Sandbox controls |
 |---|---|
@@ -11612,7 +11620,7 @@ In Copilot sessions, [permissions and approvals](/docs/agents/run/approvals.md) 
 
 The sandbox covers terminal commands and their child processes. It can also cover [MCP and language servers managed for the session](#configure-managed-servers-and-credentials). It doesn't cover every agent tool. Tools that don't start operating system processes have their own permission checks.
 
-The working directory is writable by default, but it isn't the only location the sandbox can access. Common developer-tool directories and caches are also accessible by default. Use the [effective policy report](#inspect-the-effective-sandbox-policy) to see the restrictions for your specific session rather than assuming everything outside the workspace is blocked.
+The working directory (and any additional workspace folders in a multi-root session) is writable by default, but it isn't the only location the sandbox can access. Common developer-tool directories and caches are also accessible by default. Use the [effective policy report](#inspect-the-effective-sandbox-policy) to see the restrictions for your specific session rather than assuming everything outside the workspace is blocked.
 
 Sandboxed processes still run under your account on the execution machine. Sandboxing isn't a virtual machine, a user-account boundary, or a replacement for endpoint security. It is also different from running the session in a [Dev Container](#use-sandboxing-in-dev-containers) or a [managed cloud environment](/docs/agents/run/cloud-sandbox-sessions.md) `feature(cloud-sessions)`. For the security model and limitations, see [Trust and safety](/docs/agents/concepts/trust-and-safety.md#agent-sandboxing).
 
@@ -11629,7 +11637,7 @@ To enable sandboxing for the current session:
 
 1. Check the [platform requirements](#check-platform-availability) on the machine running the session.
 
-1. In a Copilot session, open the permissions picker and turn on **Sandboxing for terminal**.
+1. In a Copilot session, open the permissions picker and turn on **Sandbox** (labeled **Sandboxing in Dev Container** in Dev Container sessions).
 
 1. Enter `/sandbox policy` in the chat input to [verify the effective restrictions](#inspect-the-effective-sandbox-policy).
 
@@ -11713,7 +11721,7 @@ Choose the narrowest scope that meets the task:
 |---|---|
 | **Allow for This Session** (default) | All chats in this session, including after reload or resume. It doesn't change User or Workspace settings or apply to unrelated sessions. |
 | **Allow for This Workspace** (when available) | Sessions with the same set of workspace folders on the same Agent Host. Access is saved on that host and survives reopening the workspace, without changing settings files. |
-| **Allow for This User** | Saved in local User settings under ``chat.agent.sandbox.fileSystem.userConfiguredPaths``. Applies across sessions and workspaces and is forwarded to connected Agent Hosts. |
+| **Allow for This User** | Saved in local User settings under ``chat.agent.sandbox.fileSystem.userConfiguredPaths``. Applies across sessions and workspaces on your local machine. On non-local Agent Hosts, only `deniedPaths` from local User settings are forwarded. Configure per-host path grants with [sandbox profiles](#use-sandbox-profiles-for-remote-hosts) or remote User settings. |
 | **Skip** | Declines this request without saving access or a permanent deny rule. |
 
 Path approvals remain subject to organization restrictions. The prompt requires [bypass requests to be permitted](#control-approval-and-fallback-behavior), but accepting a path approval doesn't approve execution outside the sandbox.
@@ -11750,18 +11758,18 @@ The working directory and runtime defaults also contribute to the effective poli
 
 Files and folders you explicitly [attach to a message](/docs/chat/copilot-chat-context.md#add-files-as-context) can receive read access for the sandboxed session without changing settings. In **Manual permissions**, reading those attachments doesn't require another outside-workspace read approval. This doesn't permit edits.
 
-File and folder attachments on disk don't override denied paths or an organization's explicit read-only path list. Pasted images, pasted text, and unsaved editors stay readable under those restrictions without adding sandbox path exceptions. A folder attachment doesn't include symlink targets outside that folder. Attaching a parent of the workspace or another writable folder doesn't grant read access to that whole parent. Attach specific files instead.
+File and folder attachments on disk, including saved files with unsaved edits and embedded host image files, don't override denied paths or an organization's explicit read-only path list. Pasted images, pasted text, and untitled editors stay readable under those restrictions without adding sandbox path exceptions. A folder attachment doesn't include symlink targets outside that folder. Attaching a parent of the workspace or another writable folder doesn't grant read access to that whole parent. Attach specific files instead.
 
 ## Configure network access
 
-By default, outbound network access is allowed and local-network access is off. Choose the access the task needs:
+By default, both outbound network access and local-network access are enabled. Choose the access the task needs:
 
 | Your task | Configuration |
 |---|---|
 | Keep outbound access available. | Leave ``chat.agent.sandbox.network.allowNetwork`` at `true`. Domain restrictions still apply. |
 | Block outbound access. | Set ``chat.agent.sandbox.network.allowNetwork`` to `false`. This also blocks outbound access for the integrated browser in the sandboxed session. |
 | Limit network destinations. | Keep outbound access on and configure ``chat.agent.sandbox.network.allowedDomains`` and ``chat.agent.sandbox.network.deniedDomains``. |
-| Reach a service on the execution machine or private network. | Turn on ``chat.agent.sandbox.network.allowLocalNetwork`` only if the task needs that access. |
+| Block access to services on the execution machine or private network. | Turn off ``chat.agent.sandbox.network.allowLocalNetwork`` (default `true`). Review the Windows proxy requirement below before turning it off on Windows. |
 
 A nonempty allowed-domain list limits destinations to matching entries. Denied domains take precedence. Both lists support patterns such as `*.example.com`. In a sandboxed session, an empty allowed-domain list adds no restriction. To block outbound access, set ``chat.agent.sandbox.network.allowNetwork`` to `false`.
 
@@ -11778,7 +11786,7 @@ For example, this configuration allows outbound connections to `api.github.com` 
 
 Add other destinations only when the task needs them. These domain restrictions also apply to the integrated browser in sandboxed Copilot sessions. Restart VS Code after changing domain settings so new integrated browser sessions use the updated policy.
 
-On Windows, using a proxy, domain restrictions, or credential masking requires ``chat.agent.sandbox.network.allowLocalNetwork`` to be `true`. Sandboxed processes use it to reach a local proxy listener. Without it, commands that need the proxy can't launch. Turning it on also permits additional access to the local network.
+On Windows, using a proxy, domain restrictions, or credential masking requires ``chat.agent.sandbox.network.allowLocalNetwork`` to remain `true`. Sandboxed processes use it to reach a local proxy listener. If you turn it off, commands that need the proxy can't launch. Leaving it on also permits access to the local network.
 
 Your organization can enforce narrower network restrictions. Use `/sandbox policy` to inspect the effective configuration rather than relying on your settings alone.
 
@@ -11793,19 +11801,17 @@ When the sandbox blocks an operation, check what the command needs before changi
 * **A network destination:** review the [network settings](#configure-network-access).
 * **Access blocked by organization policy:** contact your administrator. A tool approval doesn't override policy.
 
-If the command can't run inside the sandbox, the agent can request **Allow Outside Sandbox** when your settings and organization permit it. This is separate from approving a command or allowing a path.
+If the command can't run inside the sandbox, the agent can ask to **Run in terminal outside the sandbox?** when your settings and organization permit it. This is separate from approving a command or allowing a path.
 
 Use ``chat.agent.sandbox.allowUnsandboxedCommands`` to control these requests:
 
-* `true` (default): the agent can ask to run outside the sandbox. Where offered, you can approve one operation or the current session.
+* `true` (default): the agent can ask to run a command outside the sandbox. You can approve that single operation with **Allow** or decline it with **Skip**. Sandbox bypass approvals are one-time only and aren't saved for future commands.
 * `false`: requests to run outside the sandbox fail instead of prompting. Commands that comply with the sandbox policy can still run.
 
 Prompts for additional sandbox path access also require bypass to be allowed by your settings and managed policy. Allowing requests doesn't automatically approve either path access or unsandboxed execution.
 
 > [!CAUTION]
-> Approving execution outside the sandbox removes its file and network restrictions for that operation. A session-wide bypass also removes those restrictions from subsequent terminal commands until you turn sandboxing back on. Prefer a narrow path permission when it can meet the task.
-
-![Screenshot showing a prompt to run a command outside the agent sandbox.](../images/agent-sandboxing/sandbox-prompt.png)
+> Approving execution outside the sandbox removes its file and network restrictions for that operation. Turning off the **Sandbox** toggle removes those restrictions for subsequent commands in the session until you turn sandboxing back on. Prefer a narrow path permission when it can meet the task.
 
 ## Configure managed servers and credentials
 
@@ -11851,14 +11857,14 @@ For the configuration reference, see [AI sandbox and network settings](/docs/age
 
 ## Use sandbox profiles for remote hosts
 
-Connecting to a remote session keeps command execution on the remote machine, where file paths and network destinations are evaluated. For example, a local development server on the remote machine isn't a server on your laptop. By default, VS Code forwards your Settings editor sandbox values, including [user-level path permissions](#choose-the-scope-of-a-path-approval), to connected Agent Hosts.
+Connecting to a remote session keeps command execution on the remote machine, where file paths and network destinations are evaluated. For example, a local development server on the remote machine isn't a server on your laptop. By default, VS Code forwards your Settings editor sandbox values to connected Agent Hosts. For ``chat.agent.sandbox.fileSystem.userConfiguredPaths``, only `deniedPaths` are forwarded to non-local hosts so local path grants aren't applied on another machine.
 
 When you work across multiple remote environments with different security needs, create named **sandbox profiles** and assign them per host in **Manage Remote Environments** in the Agents window.
 
 When a new Copilot session starts on a remote host, VS Code resolves sandbox configuration in this order, from highest to lowest precedence:
 
 1. **Organization-managed sandbox policy:** Managed restrictions always apply and can't be relaxed by a profile or session control.
-1. **Current session toggle:** The **Sandboxing for terminal** toggle in the permissions picker overrides only that session. New sessions start with the host's assigned profile again.
+1. **Current session toggle:** The **Sandbox** toggle in the permissions picker overrides only that session. New sessions start with the host's assigned profile again.
 1. **Assigned host sandbox profile:** Overrides the default sandbox settings for new sessions on that remote host.
 1. **Settings editor sandbox values:** Used when the host is set to **Default**, and for settings that profiles don't include, such as ``chat.agent.sandbox.credentials.envVars``.
 
@@ -11966,13 +11972,13 @@ There is no standalone sandbox package. Open **Settings > Windows Update > Check
 
 ### Check Windows sandbox proxy access
 
-If a sandboxed command can't reach the local proxy, open the [Settings editor](/docs/configure/settings.md#settings-editor) and find ``chat.agent.sandbox.network.allowLocalNetwork``. Turn it on only if you accept the additional access to the execution machine and private network.
+If a sandboxed command can't reach the local proxy, open the [Settings editor](/docs/configure/settings.md#settings-editor) and confirm that ``chat.agent.sandbox.network.allowLocalNetwork`` is turned on (default `true`). Enable it only if you accept the additional access to the execution machine and private network.
 
 This requirement applies when using a proxy, domain restrictions, or credential masking. If your organization manages the setting, contact your administrator. See [network access](#configure-network-access) for the security implications.
 
 ### Trust the sandbox CA certificate on Windows and macOS
 
-If chat reports **Sandbox trusted CA is not installed**, a tool that relies on the operating system's certificate store might fail when using sandbox credentials. Installing the sandbox's **certificate authority (CA) certificate** lets those tools trust the credential proxy's HTTPS connections.
+If chat reports **Sandbox trusted CA is not installed (optional)**, a tool that relies on the operating system's certificate store might fail when using sandbox credentials. Installing the sandbox's **certificate authority (CA) certificate** lets those tools trust the credential proxy's HTTPS connections.
 
 Installation is optional. Tools that support the runtime's per-process certificate bundle can work without it. Missing OS trust doesn't prevent chat from starting, and opening a chat never changes certificate trust. On Linux, the runtime supplies a per-process bundle rather than installing a system trust root.
 
@@ -11988,7 +11994,7 @@ Choose the procedure for the machine where the agent runs. Installing the CA on 
 
 For sessions running on your Windows or macOS computer, use VS Code to install the sandbox CA certificate in the operating system's trust store.
 
-1. Select **Install** in the **Sandbox trusted CA is not installed** notice, or run **Sandbox: Manage Trusted CA** from the Command Palette (``Shortcut: workbench.action.showCommands``) in a local desktop window.
+1. Select **Install** in the **Sandbox trusted CA is not installed (optional)** notice, or run **Sandbox: Manage Trusted CA** from the Command Palette (``Shortcut: workbench.action.showCommands``) in a local desktop window.
 
 1. Confirm the target computer and operation, then complete any OS authorization.
 
@@ -12682,8 +12688,8 @@ Run the same prompt with multiple models or harnesses to compare responses or is
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/approvals.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/approvals
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/approvals.md
-- **SHA256_FINGERPRINT**: `23472a33a296f3ebca52048564f1cde95ced7f01287471307c02d104033f8395`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.956111+00:00
+- **SHA256_FINGERPRINT**: `a92c1000f812170c82c151688cd39e73539708740e57d84d7a95edebaa191ddf`
+- **LAST_VERIFIED_UTC**: 2026-12-17T17:47:35.841379+00:00
 ---
 
 **MetaDescription**: Choose approval controls for each agent harness and manage terminal command approvals in VS Code.
@@ -12849,9 +12855,9 @@ Sandboxing limits which files a terminal command can read or change and which ne
 
 Your permission level determines when Copilot asks to run a command. Approving the command doesn't change its sandbox limits. For example, even with **Allow all**, a command can't write to a folder the sandbox marks read-only. With **Manual permissions**, a sandboxed command can run without a prompt and still face the same restriction.
 
-If a command needs more file access, prefer [allowing access to the specific path](/docs/agents/run/agent-sandboxing.md#choose-the-scope-of-a-path-approval) when offered. The command retries inside the sandbox. **Allow Outside Sandbox** is a different approval: it lets the command run without the sandbox's file and network restrictions.
+If a command needs more file access, prefer [allowing access to the specific path](/docs/agents/run/agent-sandboxing.md#choose-the-scope-of-a-path-approval) when offered. The command retries inside the sandbox. Approving a **Run in terminal outside the sandbox?** prompt is a separate one-time approval that lets that single command run without the sandbox's file and network restrictions.
 
-To turn sandboxing on or off for the current session, select **Sandboxing for terminal** in the permissions picker. Your organization can require sandboxing. See [agent sandboxing](/docs/agents/run/agent-sandboxing.md) for platform support and configuration.
+To turn sandboxing on or off for the current session, select **Sandbox** (or **Sandboxing in Dev Container** in a Dev Container) in the permissions picker. Your organization can require sandboxing. See [agent sandboxing](/docs/agents/run/agent-sandboxing.md) for platform support and configuration.
 
 ### Advanced approval options
 
@@ -13078,8 +13084,8 @@ The agent can also use the `#artifactRules` tool to override the extraction rule
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/automations.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/automations
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/automations.md
-- **SHA256_FINGERPRINT**: `344fca9dea310354cb21a806fd8698d1831c5dabf4d030ccf2345ddf3eb8ae57`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.991981+00:00
+- **SHA256_FINGERPRINT**: `6b02a6a4518843dc949cc44b2e438660a35cb56593801b8b802a833bd0d5569f`
+- **LAST_VERIFIED_UTC**: 2026-12-17T17:47:35.844077+00:00
 ---
 
 **MetaDescription**: Automate routine agent tasks locally or in GitHub from the Agents window, with schedules, repository triggers, and run history.
@@ -13090,7 +13096,7 @@ Automations run agent tasks from a saved prompt and session configuration. Use t
 
 Run an automation locally when the task needs your development environment. Run it in GitHub's cloud `feature(cloud-automations)` when you want recurring repository work to continue while VS Code and your computer are off.
 
-This article explains how to choose between local and cloud automations, and how to create, monitor, and safely manage them.
+This article explains how to choose between local and cloud automations, and how to create, monitor, and safely manage them. To understand how automations differ from interactive sessions, Autopilot mode, and hooks, see [Understand agent automations](/docs/agents/concepts/automations.md).
 
 For a one-time request in a new session or an existing conversation, use [Send Later](#send-a-request-later) `feature(agents-window-send-later)`.
 

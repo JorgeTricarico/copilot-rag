@@ -29,7 +29,7 @@ The components have different responsibilities:
 
 The extension host remains responsible for extensions. Extensions can contribute tools, MCP servers, and custom agents without running the agent harness itself. Tools from extensions are available only in chats in an editor window where the extension is running.
 
-![Screenshot showing VS Code communicating with extension-host customizations and the Agent Host, which contains adapters for Copilot, Claude, and Codex.](../images/concepts/agent-host-transition.svg)
+![Diagram showing VS Code communicating with extension-host customizations and the Agent Host, which contains adapters for Copilot, Claude, and Codex.](../images/concepts/agent-host-transition.svg)
 
 The Agent Host can run as a local utility process or as a standalone server on a remote machine. VS Code uses a message port for local IPC and AHP JSON-RPC over WebSocket for remote connections.
 
@@ -37,25 +37,15 @@ Agent adapters run inside the Agent Host process. An adapter translates between 
 
 ## Where sessions run
 
-The Agent Host runs next to the workspace: on your machine, inside a Dev Container, or on a remote machine. Workspace file edits and commands use the environment that contains the host. This does not determine where the language model runs.
+Like [VS Code Remote Development](/docs/remote/remote-overview.md), the Agent Host runs next to the workspace so file operations and commands execute close to your source code and development tools, while the user interface stays on the connected client. Where the Agent Host runs doesn't determine where the language model processes requests.
 
-The Agents window can connect to an Agent Host on the same machine or on a connected SSH, Tunnel, or WSL host. SSH and dev tunnels provide VS Code-specific access to a remote host. A dev tunnel also supports the [browser-based Agents window](/docs/agents/run/remote-agent-sessions.md#use-the-agents-window-in-the-browser), where the browser is a client, not the host that runs the session.
+The following diagram illustrates how desktop and browser clients connect to Agent Host processes running on a local machine, inside a Dev Container, or on a remote host via a dev tunnel.
 
-[[copilot.github_environments]](/docs/agents/run/remote-agent-sessions.md#github-environments) extend continuity across supported Copilot clients. Register an existing machine with your [product.prodname_github] account to access its agent sessions from VS Code, the GitHub Copilot app, Copilot CLI, GitHub.com, or GitHub Mobile. Supported sessions and actions differ by client. Registration doesn't move the workspace or provision compute, and the host must remain running.
+![Diagram showing desktop and browser clients connecting to Agent Hosts. The desktop client can use a host workspace or a Dev Container, while the browser connects to a development machine through a dev tunnel.](../images/concepts/agent-host-deployment.svg)
 
-The following diagram illustrates local, container, and dev tunnel deployments.
+Clients display and control sessions. The Agent Host owns them. Desktop and browser clients can connect to the same tunnel host or registered [[copilot.github_environment]](/docs/agents/run/remote-agent-sessions.md#github-environments). Inside a Dev Container, the Agent Host process runs inside the container itself and uses the container's tools and dependencies. In [cloud sessions](/docs/agents/run/cloud-sandbox-sessions.md) `feature(cloud-sessions)`, the service provisions and manages the remote runtime environment.
 
-![Screenshot showing desktop and browser clients connecting to Agent Hosts. The desktop client can use a host workspace or a Dev Container, while the browser connects to a development machine through a dev tunnel.](../images/concepts/agent-host-deployment.svg)
-
-Clients display and control sessions. The Agent Host owns them. Desktop and browser clients can connect to the same tunnel host.
-
-For a Dev Container session, the Agent Host runs inside the project's container. The container can run on your machine or on a supported SSH, Tunnel, or WSL host, while the Agents window remains on your machine. Workspace file edits and commands use the tools and dependencies inside the container, rather than those installed directly on the source host.
-
-Dev Container execution is an environment choice, not a different harness. See the [session execution options diagram](/docs/agents/concepts/agent-harnesses.md#relate-execution-environments-and-code-isolation) for how local, connected-host, container, and cloud execution relate. For setup steps, see [Work with agents in Dev Containers](/docs/agents/run/dev-containers.md).
-
-Like [VS Code Remote Development](/docs/remote/remote-overview.md), the user interface stays on the client while workspace operations run close to the source code and development tools.
-
-The **Cloud** target is a separate choice that uses provider-managed infrastructure. [Cloud sessions](/docs/agents/run/cloud-sandbox-sessions.md) `feature(cloud-sessions)` run the Copilot runtime in a managed environment that you can reconnect to from a client. Unlike registering your own machine as a [copilot.github_environment], this provisions cloud execution.
+To compare execution environments and code isolation, see [Relate execution environments and code isolation](/docs/agents/concepts/agent-harnesses.md#relate-execution-environments-and-code-isolation). To compare remote connection and continuity options, see [Remote and synced sessions](/docs/agents/concepts/sessions.md#remote-and-synced-sessions).
 
 ## Session lifetime and client dependencies
 

@@ -175,7 +175,7 @@ The sandbox settings below apply to Copilot harness sessions that use the defaul
 |------------------------|---------------|
 | ``chat.agent.sandbox.enabled``<br/>Control [sandboxing](/docs/agents/run/agent-sandboxing.md) on all platforms. Possible values are `off` and `on`. | `off` |
 | ``chat.agent.sandbox.network.allowNetwork``<br/>Permit external network access for sandboxed processes. | `true` |
-| ``chat.agent.sandbox.network.allowLocalNetwork``<br/>Permit sandboxed processes to access local network resources. | `false` |
+| ``chat.agent.sandbox.network.allowLocalNetwork``<br/>Permit sandboxed processes to access local network resources. | `true` |
 | ``chat.agent.sandbox.allowUnsandboxedCommands``<br/>Allow the agent to request confirmation to run a command outside the sandbox when sandbox restrictions block it. | `true` |
 | ``chat.agent.sandbox.fileSystem.userConfiguredPaths``<br/>Configure additional execution-host paths with `readwritePaths`, `readonlyPaths`, and `deniedPaths` arrays. Denied access takes precedence over read-only access, which takes precedence over read-write access. The working directory is granted automatically. | `{ "readwritePaths": [], "readonlyPaths": [], "deniedPaths": [] }` |
 | ``chat.agent.sandbox.fileSystem.allowDevToolAccess``<br/>Grant access to directories, configuration, and caches for developer tools. These locations can include credentials such as package registry tokens. | `true` |
