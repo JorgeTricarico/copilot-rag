@@ -1,6 +1,6 @@
 {
   "schema_version": "2.1",
-  "last_sync_utc": "2026-12-16T20:54:27.596273+00:00",
+  "last_sync_utc": "2026-12-17T05:12:33.677669+00:00",
   "total_documents": 2167,
   "documents": {
     "anthropics_skills::README.md": {
@@ -2604,10 +2604,10 @@
       "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/gem-browser-tester.agent.md",
       "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/agents/gem-browser-tester.agent.md",
       "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
-      "git_blob_sha": "404fb24adc70a72ebf9cd29ceeff9a0d8bc815d7",
-      "content_sha256": "fb8b5a68b3c1aa0e15b39be7de9f2bdf920cb4890da21d59d2cfb0427dcb0751",
-      "word_count": 502,
-      "last_updated_utc": "2026-12-14T03:31:36.524632+00:00",
+      "git_blob_sha": "e6896e12858e06009443542b64b8f3972b0b103d",
+      "content_sha256": "9ffbf873422b74f8ea27c92d8dde919d9fbceed3e1fffa008bd119890d66fe04",
+      "word_count": 490,
+      "last_updated_utc": "2026-12-17T05:12:27.590565+00:00",
       "local_clean_path": "clean_sources/github_awesome-copilot__agents_gem-browser-tester.agent.md"
     },
     "github_awesome-copilot::agents/gem-code-simplifier.agent.md": {
@@ -2615,10 +2615,10 @@
       "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/gem-code-simplifier.agent.md",
       "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/agents/gem-code-simplifier.agent.md",
       "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
-      "git_blob_sha": "05acf17342be38b0a6f8816a702a212c04dcc9d5",
-      "content_sha256": "200cbceaee9328325af87b433c40918797631c3167f782ee540e19e1a84a503f",
-      "word_count": 477,
-      "last_updated_utc": "2026-12-14T03:31:36.536834+00:00",
+      "git_blob_sha": "458c0b44c69d9fa33a254cab1ad6bf2c9601b536",
+      "content_sha256": "14ba3eea48d413d4b1d18e950716c68e59d37a93f058c717fa9f08b7dc58987a",
+      "word_count": 445,
+      "last_updated_utc": "2026-12-17T05:12:27.584604+00:00",
       "local_clean_path": "clean_sources/github_awesome-copilot__agents_gem-code-simplifier.agent.md"
     },
     "github_awesome-copilot::agents/gem-debugger.agent.md": {
@@ -2626,10 +2626,10 @@
       "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/gem-debugger.agent.md",
       "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/agents/gem-debugger.agent.md",
       "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
-      "git_blob_sha": "a3d49b5c272b161b7771e587a6005eb68c2be224",
-      "content_sha256": "2672509dd04118fc182f79d9a21ed9cb7640c0cd4ba888e535a9da773da71c76",
-      "word_count": 460,
-      "last_updated_utc": "2026-12-14T03:31:36.532328+00:00",
+      "git_blob_sha": "a1199b9682481a9b5426ed36f8809049b082c9f2",
+      "content_sha256": "7546b604262479f0c260954f3d8eb626c1c664594a597624e1ce2e97df46a5b2",
+      "word_count": 454,
+      "last_updated_utc": "2026-12-17T05:12:27.591108+00:00",
       "local_clean_path": "clean_sources/github_awesome-copilot__agents_gem-debugger.agent.md"
     },
     "github_awesome-copilot::agents/gem-devops.agent.md": {
@@ -2637,10 +2637,10 @@
       "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/gem-devops.agent.md",
       "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/agents/gem-devops.agent.md",
       "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
-      "git_blob_sha": "23b2dbc613afefeda2f8aa86b9646f4f014c7994",
-      "content_sha256": "724655a72f83e14783fb158be07cc5343f8540bf9d8fe4ea8e879745aa4aafb2",
-      "word_count": 438,
-      "last_updated_utc": "2026-12-14T03:31:36.538115+00:00",
+      "git_blob_sha": "5dcce312509b57e7a28aa471c5bfda9f197661ee",
+      "content_sha256": "123492eb2d08c5095125b0b012d1c06d09bbd849fc49bb10e1f155925dff8b43",
+      "word_count": 428,
+      "last_updated_utc": "2026-12-17T05:12:27.590006+00:00",
       "local_clean_path": "clean_sources/github_awesome-copilot__agents_gem-devops.agent.md"
     },
     "github_awesome-copilot::agents/gem-documentation-writer.agent.md": {
@@ -2648,10 +2648,10 @@
       "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/gem-documentation-writer.agent.md",
       "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/agents/gem-documentation-writer.agent.md",
       "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
-      "git_blob_sha": "2cf5529dc94a6f90e6f0dfcd7454feb5dc207a28",
-      "content_sha256": "4e096969f92d3e1887fb169b34a91eea41886c1b13278381ef61b2a78efb0944",
-      "word_count": 388,
-      "last_updated_utc": "2026-12-14T03:31:36.546101+00:00",
+      "git_blob_sha": "52bc1b88d8f5abc77ee1042983f2e3ddcbfd9533",
+      "content_sha256": "66589116544c1df3878eaf14012262e5654350eda84a640448d783b1d01be242",
+      "word_count": 392,
+      "last_updated_utc": "2026-12-17T05:12:27.580976+00:00",
       "local_clean_path": "clean_sources/github_awesome-copilot__agents_gem-documentation-writer.agent.md"
     },
     "github_awesome-copilot::agents/gem-implementer.agent.md": {
@@ -2659,10 +2659,10 @@
       "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/gem-implementer.agent.md",
       "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/agents/gem-implementer.agent.md",
       "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
-      "git_blob_sha": "5943bc37ca1c13cf931853ced09776de5f66c92a",
-      "content_sha256": "52bbd1151821d10a9bbfbac5a5d8b33c6cf70e0bda7fdd27685b9525a2556ba2",
-      "word_count": 686,
-      "last_updated_utc": "2026-12-14T03:31:36.525179+00:00",
+      "git_blob_sha": "646874da9e729fbc73b02f7aa8e9fc35e01986f6",
+      "content_sha256": "f0eb9d6635dd983b6b5259aae2b86d6c7a35daf468c69dcff2977ce519996f62",
+      "word_count": 570,
+      "last_updated_utc": "2026-12-17T05:12:27.577235+00:00",
       "local_clean_path": "clean_sources/github_awesome-copilot__agents_gem-implementer.agent.md"
     },
     "github_awesome-copilot::agents/gem-mobile-tester.agent.md": {
@@ -2670,10 +2670,10 @@
       "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/gem-mobile-tester.agent.md",
       "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/agents/gem-mobile-tester.agent.md",
       "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
-      "git_blob_sha": "90d370cc8828fabad4cc035aa5bbccc3ab42c59f",
-      "content_sha256": "3bd6727b39b68a252ff629b4a00f147377e469802bf3e7ac155ba073fdd2081e",
-      "word_count": 518,
-      "last_updated_utc": "2026-12-14T03:31:36.530260+00:00",
+      "git_blob_sha": "ad4cd7ebc8fc28bf162f619eaca70c5fe3f8de7b",
+      "content_sha256": "aa25c0687078d70bc970a0628bc6b128004bfe164c119a60a57513f38c35a618",
+      "word_count": 495,
+      "last_updated_utc": "2026-12-17T05:12:27.587695+00:00",
       "local_clean_path": "clean_sources/github_awesome-copilot__agents_gem-mobile-tester.agent.md"
     },
     "github_awesome-copilot::agents/gem-orchestrator.agent.md": {
@@ -2681,10 +2681,10 @@
       "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/gem-orchestrator.agent.md",
       "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/agents/gem-orchestrator.agent.md",
       "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
-      "git_blob_sha": "9210fee789343d76e01088e67b7ca77efcc51c9c",
-      "content_sha256": "c88f6c403969297eb43d2a05183ca5e4dd7020ebf4a519e6ca67dc7b11ba1827",
-      "word_count": 2530,
-      "last_updated_utc": "2026-12-14T03:31:36.519034+00:00",
+      "git_blob_sha": "74f272b43d0845e0ff9d7dfe25c399bf8417bc55",
+      "content_sha256": "f67c699dc7588f96b32f599b3fa80ea4be0209565194ddcc4f87a633d878a2b3",
+      "word_count": 2119,
+      "last_updated_utc": "2026-12-17T05:12:27.588805+00:00",
       "local_clean_path": "clean_sources/github_awesome-copilot__agents_gem-orchestrator.agent.md"
     },
     "github_awesome-copilot::agents/gem-planner.agent.md": {
@@ -2692,10 +2692,10 @@
       "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/gem-planner.agent.md",
       "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/agents/gem-planner.agent.md",
       "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
-      "git_blob_sha": "03be459b7137a9263f08962e68ed4575b8487192",
-      "content_sha256": "380a1fb57d1bf2d70adf296ba8908294a39ca7a302148f657fe91425f89e6513",
-      "word_count": 1226,
-      "last_updated_utc": "2026-12-14T03:31:36.593617+00:00",
+      "git_blob_sha": "c29262a95cbd8cc399cd5afa7c07705bf56abcfb",
+      "content_sha256": "c4a82f462d5ccb9dfcbee6c663fb67f1b8c3a0ecc376ac11b1bd0340bba4456f",
+      "word_count": 1188,
+      "last_updated_utc": "2026-12-17T05:12:27.657832+00:00",
       "local_clean_path": "clean_sources/github_awesome-copilot__agents_gem-planner.agent.md"
     },
     "github_awesome-copilot::agents/gem-researcher.agent.md": {
@@ -2703,10 +2703,10 @@
       "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/gem-researcher.agent.md",
       "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/agents/gem-researcher.agent.md",
       "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
-      "git_blob_sha": "ae2ff75346dff1f22078b3b57a1bde26d17a82b9",
-      "content_sha256": "d4a53420d89702660a7909729f6766c08a363d391404ca263196068834c932a7",
-      "word_count": 556,
-      "last_updated_utc": "2026-12-14T03:31:36.596195+00:00",
+      "git_blob_sha": "36fb8d1e9b4840cd80fe93f6bca4db354f0e229b",
+      "content_sha256": "fec31d9ad5078a9d5952225a072f073664745a454c0970ba1981370af99c96d3",
+      "word_count": 512,
+      "last_updated_utc": "2026-12-17T05:12:27.653007+00:00",
       "local_clean_path": "clean_sources/github_awesome-copilot__agents_gem-researcher.agent.md"
     },
     "github_awesome-copilot::agents/gem-reviewer.agent.md": {
@@ -2714,10 +2714,10 @@
       "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/gem-reviewer.agent.md",
       "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/agents/gem-reviewer.agent.md",
       "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
-      "git_blob_sha": "16f75fc18e37964c6585f392822177c2d7baad3c",
-      "content_sha256": "54d94c062d6ec14b93ab422064a11b5bc19a4a915a8a795b048299b3138b5248",
-      "word_count": 1162,
-      "last_updated_utc": "2026-12-14T03:31:36.590390+00:00",
+      "git_blob_sha": "96a48a19227f31ca2c0efa6758c29665491b0794",
+      "content_sha256": "b06385e6abea6eb3cf2608ef7bc237461a009e8bd9630b631272df6a9940de4c",
+      "word_count": 996,
+      "last_updated_utc": "2026-12-17T05:12:27.667698+00:00",
       "local_clean_path": "clean_sources/github_awesome-copilot__agents_gem-reviewer.agent.md"
     },
     "github_awesome-copilot::agents/gem-skill-creator.agent.md": {
@@ -2725,10 +2725,10 @@
       "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/gem-skill-creator.agent.md",
       "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/agents/gem-skill-creator.agent.md",
       "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
-      "git_blob_sha": "b00099d4c1324e895f80467c73ee420cad695a4c",
-      "content_sha256": "71e3c1471a5ebfb86213f375284df4f8f556d1ec7e4ac6cc7cccb0d2f4b7f749",
-      "word_count": 379,
-      "last_updated_utc": "2026-12-14T03:31:36.608953+00:00",
+      "git_blob_sha": "12bef2cd116983b0707e68c7befa0c33c1594ac1",
+      "content_sha256": "d430800b9db199ac6f028972629bc1dc906b3196a220018983e4f713af37041c",
+      "word_count": 420,
+      "last_updated_utc": "2026-12-17T05:12:27.664153+00:00",
       "local_clean_path": "clean_sources/github_awesome-copilot__agents_gem-skill-creator.agent.md"
     },
     "github_awesome-copilot::agents/gilfoyle.agent.md": {
@@ -12031,10 +12031,10 @@
       "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-hosted-agent-copilotkit/references/troubleshooting.md",
       "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/foundry-hosted-agent-copilotkit/references/troubleshooting.md",
       "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
-      "git_blob_sha": "e24f9ed29a1e2cad4aa982e67404cd4c9c549793",
-      "content_sha256": "39da5821e6163794550af1663fbadd1e0ba5efe198d2fc2ff97e438529440c5b",
-      "word_count": 1173,
-      "last_updated_utc": "2026-10-21T03:45:28.535587+00:00",
+      "git_blob_sha": "5eee7184a09b2f749ce75f7eeff518a26db557a4",
+      "content_sha256": "8066a68e90852786f295ab80c4f6d937ffa0b120e3c75b961af77a2e03b3a73f",
+      "word_count": 1350,
+      "last_updated_utc": "2026-12-17T05:12:27.664716+00:00",
       "local_clean_path": "clean_sources/github_awesome-copilot__skills_foundry-hosted-agent-copilotkit_references_troubleshooting.md"
     },
     "github_awesome-copilot::skills/foundry-hosted-agent-copilotkit/references/wiring.md": {
@@ -12042,10 +12042,10 @@
       "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-hosted-agent-copilotkit/references/wiring.md",
       "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/foundry-hosted-agent-copilotkit/references/wiring.md",
       "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
-      "git_blob_sha": "366ada3992685903618952399872d55b3b38bfc9",
-      "content_sha256": "1dc73614ae5d783af31a87b1dcbee99556c2509974e12c72f26a8ac4efbf8384",
-      "word_count": 2328,
-      "last_updated_utc": "2026-10-21T03:45:28.450463+00:00",
+      "git_blob_sha": "73c971e6a0afbcb379c402db9fac45dd0caf0a20",
+      "content_sha256": "c66ecc981b4afdaf13777bd0bf2cfe39209396ca1e331d3d5dd3b8c3ff425018",
+      "word_count": 2422,
+      "last_updated_utc": "2026-12-17T05:12:27.672986+00:00",
       "local_clean_path": "clean_sources/github_awesome-copilot__skills_foundry-hosted-agent-copilotkit_references_wiring.md"
     },
     "github_awesome-copilot::skills/freecad-scripts/SKILL.md": {
@@ -21701,9 +21701,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-js",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "667dd69bbebd1f5b9d3d4d9b21d78bee674a7f9fe01859f3879a4084e973565b",
+      "content_sha256": "fb796e3e1bfeed72ae839b970070983ca70a1f91fa6c2144cc5e52779bd46481",
       "word_count": 16366,
-      "last_updated_utc": "2026-12-16T20:54:25.679325+00:00",
+      "last_updated_utc": "2026-12-17T05:12:32.249729+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-js.md"
     },
     "langgraph::changelog-py": {
@@ -21712,9 +21712,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-py",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "667dd69bbebd1f5b9d3d4d9b21d78bee674a7f9fe01859f3879a4084e973565b",
+      "content_sha256": "fb796e3e1bfeed72ae839b970070983ca70a1f91fa6c2144cc5e52779bd46481",
       "word_count": 16366,
-      "last_updated_utc": "2026-12-16T20:54:25.435978+00:00",
+      "last_updated_utc": "2026-12-17T05:12:32.126787+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-py.md"
     },
     "langgraph::checkpointers": {
@@ -23824,9 +23824,9 @@
       "canonical_web_url": "https://github.blog/changelog/label/copilot/feed/",
       "bundle_name": "07_Release_Notes_And_Changelog_Radar",
       "git_blob_sha": null,
-      "content_sha256": "7fa0ae967c7a759697346edc6d17358f947b5d53e3d70b0f6d9682e3d7511c3b",
-      "word_count": 653,
-      "last_updated_utc": "2026-12-16T20:54:24.802305+00:00",
+      "content_sha256": "fac6a60c9b5a8b4833a772c926ff977eea31329b9387e58d6575d455a3072b5f",
+      "word_count": 661,
+      "last_updated_utc": "2026-12-17T05:12:31.480988+00:00",
       "local_clean_path": "clean_sources/web__github_changelog_copilot_rss.md"
     },
     "web::vscode_api_contribution_points": {

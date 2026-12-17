@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 07_Release_Notes_And_Changelog_Radar
-- **Generado (UTC)**: 2026-12-16T20:54:27.584777+00:00
-- **Total Palabras**: 20,991 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-17T05:12:33.670107+00:00
+- **Total Palabras**: 20,999 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -2524,11 +2524,32 @@ Legend of annotations:
 # DOCUMENT_SOURCE: web::github_changelog_copilot_rss
 - **CANONICAL_URL**: https://github.blog/changelog/label/copilot/feed/
 - **RAW_SOURCE_URL**: https://github.blog/changelog/label/copilot/feed/
-- **SHA256_FINGERPRINT**: `7fa0ae967c7a759697346edc6d17358f947b5d53e3d70b0f6d9682e3d7511c3b`
-- **LAST_VERIFIED_UTC**: 2026-12-16T20:54:24.802305+00:00
+- **SHA256_FINGERPRINT**: `fac6a60c9b5a8b4833a772c926ff977eea31329b9387e58d6575d455a3072b5f`
+- **LAST_VERIFIED_UTC**: 2026-12-17T05:12:31.480988+00:00
 ---
 
 # GitHub Copilot Official Changelog Feed
+
+## GitHub Copilot is now generally available in Xcode
+- **Date**: Thu, 17 Dec 2026 01:09:56 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-16-github-copilot-in-xcode-now-in-stable-ga/
+
+With Xcode 27.3, you can use GitHub Copilot directly in Xcode's built-in coding assistant without installing a beta version of Xcode. This integration brings Copilot's agentic coding capabilities int...
+The post GitHub Copilot is now generally available in Xcode appeared first on The GitHub Blog .
+
+## GitHub CLI: Expiring tokens by default for new sign-ins
+- **Date**: Wed, 16 Dec 2026 21:58:26 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-16-github-cli-expiring-tokens-by-default-for-new-logins-ga/
+
+Starting with GitHub CLI 2.108, when you sign in with gh auth login through the OAuth device flow in your browser, GitHub CLI will request short-lived OAuth access tokens by default. Since October, y...
+The post GitHub CLI: Expiring tokens by default for new sign-ins appeared first on The GitHub Blog .
+
+## Enterprise teams now support up to 15,000 members
+- **Date**: Wed, 16 Dec 2026 21:24:56 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-16-enterprise-teams-now-support-up-to-15000-members/
+
+You can now manage access and assign GitHub Copilot seats to larger groups without splitting them across multiple enterprise teams. On GitHub Enterprise Cloud, the default limit has tripled from 5,00...
+The post Enterprise teams now support up to 15,000 members appeared first on The GitHub Blog .
 
 ## Assign code scanning alerts to agentic autofix via REST API
 - **Date**: Wed, 16 Dec 2026 19:42:21 +0000
@@ -2578,24 +2599,3 @@ The post Secret scanning adds detectors for Datadog and Siemens appeared first o
 
 On-demand secret scanning now extends to VS Code Chat’s Copilot harness sessions, alongside existing support in Copilot CLI, the Copilot app, and supported Copilot SDK integrations. It remains opt-in...
 The post On-demand secret scanning expands to VS Code Chat appeared first on The GitHub Blog .
-
-## GitHub Copilot models deprecated on December 14, 2026
-- **Date**: Tue, 15 Dec 2026 21:59:30 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-15-github-copilot-models-deprecated-on-december-14-2026/
-
-As of December 14, 2026, we have deprecated the following models across most GitHub Copilot experiences, including Copilot Chat, inline edits, ask and agent modes, and code completions. Claude Haiku...
-The post GitHub Copilot models deprecated on December 14, 2026 appeared first on The GitHub Blog .
-
-## Kimi K3.1 Pro is now available in GitHub Copilot
-- **Date**: Tue, 15 Dec 2026 21:31:11 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-15-kimi-k3-1-pro-is-now-available-in-github-copilot/
-
-Kimi K3.1 Pro, Moonshot AI's open-weight model for multi-step coding tasks, is now generally available in GitHub Copilot.
-The post Kimi K3.1 Pro is now available in GitHub Copilot appeared first on The GitHub Blog .
-
-## GitHub Enterprise Cloud with data residency in India and Brazil is generally available
-- **Date**: Tue, 15 Dec 2026 21:10:27 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-15-github-enterprise-cloud-with-data-residency-in-brazil-is-generally-available/
-
-GitHub Enterprise Cloud with data residency in Brazil and India is now generally available, allowing GitHub Enterprise Cloud customers greater flexibility in choosing where their code and repository...
-The post GitHub Enterprise Cloud with data residency in India and Brazil is generally available appeared first on The GitHub Blog .

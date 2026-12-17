@@ -1,501 +1,7 @@
 # COMPENDIO RAG NOTEBOOKLM: 04_Customization_Skills_Hooks_And_Plugins_part4
-- **Generado (UTC)**: 2026-12-16T05:43:58.985090+00:00
-- **Total Palabras**: 449,295 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-17T05:12:33.592001+00:00
+- **Total Palabras**: 449,119 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/email-drafter/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/email-drafter/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/email-drafter/SKILL.md
-- **SHA256_FINGERPRINT**: `eb4a8aa75c0b1011c30c8654f0ed355385e852714c1e5b8e132d09668c122758`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.453005+00:00
----
-
-**description**: Draft and review professional emails that match your personal writing style. Analyzes your sent emails for tone, greeting, structure, and sign-off patterns via WorkIQ, then generates context-aware drafts for any recipient. USE FOR: draft email, write email, compose email, reply email, follow-up email, analyze email tone, email style.
-
-# Email Drafter
-
-Draft professional emails that match your established writing style and tone. Uses WorkIQ to analyze your sent emails and prior correspondence with recipients, then produces context-aware drafts you can review and refine.
-
-## When to Use
-
-- "Draft an email to [person] about [topic]"
-- "Write a follow-up email to [customer] regarding [project]"
-- "Reply to [person]'s email about [subject]"
-- "Compose a proposal email for [initiative]"
-- "Analyze my email tone with [recipient]"
-
-## Workflow
-
-### Step 1 — Gather Context
-
-Before drafting, collect:
-
-1. **Recipient(s)** — who is the email for?
-2. **Purpose** — what is the email about? (proposal, follow-up, technical guidance, introduction, status update, etc.)
-3. **Key points** — what needs to be communicated?
-4. **Relationship context** — use WorkIQ to check prior email history with the recipient if available
-
-If the user provides all of these upfront, proceed directly. Otherwise, ask clarifying questions (max 3).
-
-### Step 2 — Analyze Tone
-
-When drafting for a recipient, use WorkIQ to understand the user's established communication patterns:
-
-1. Pull 3–5 recent sent emails from the user to the same recipient or similar recipients
-2. Identify patterns:
-   - **Greeting style** — formal ("Dear"), standard ("Hello"), casual ("Hi"), or direct (no greeting)
-   - **Structure** — short paragraphs vs. bullet lists vs. numbered steps
-   - **Sign-off** — what closing and name format the user typically uses
-   - **Formality level** — professional, friendly-professional, casual
-   - **Language** — which language the user writes in with this recipient
-3. Apply those patterns to the draft
-
-If WorkIQ is unavailable or no prior emails exist, use sensible professional defaults and note that the tone was inferred.
-
-### Step 3 — Draft the Email
-
-Apply the discovered (or default) style rules:
-
-**Greeting:**
-- Match whatever greeting style was found in Step 2
-- Default: "Hello [FirstName]," for external, "Hi [FirstName]," for internal
-- For multiple recipients: "Hello [Name1], [Name2],"
-
-**Tone:**
-- Direct and concise — no filler language
-- Friendly but professional
-- Get to the point quickly
-- Offer help proactively where appropriate ("Happy to discuss further", "Let me know if you need anything")
-
-**Structure:**
-- Short emails (1–2 points): simple paragraphs, no bullets needed
-- Longer emails (proposals, multi-point updates): use bullet points or numbered lists
-- Include context from prior conversations when relevant ("Following our recent conversation about...")
-
-**Sign-off:**
-- Match the user's established sign-off pattern from Step 2
-- Default: "Best regards," followed by the user's first name on the next line
-
-**Language:**
-- Default to English unless the user specifies otherwise
-- Match the recipient's language if prior correspondence was in another language
-
-### Step 4 — Output
-
-1. Present the draft for review with a brief note on the tone/style applied
-2. Apply edits as the user requests — iterate until satisfied
-3. Save the final draft to `outputs/<year>/<month>/` with a descriptive filename (e.g., `2026-03-26-email-acme-followup.md`)
-
-## Important Rules
-
-- **Never send emails** — only draft them as files for the user to review and send manually
-- Always check WorkIQ for prior context with the recipient when available
-- If the user says "draft email" or "write email", activate this skill automatically
-- Save drafts using the `outputs/<year>/<month>/` folder convention
-- Respect privacy: do not include sensitive information from unrelated email threads
-
-## Example Prompts
-
-- "Draft an email to Sarah about the project timeline"
-- "Write a follow-up to the customer about their migration questions"
-- "Compose a proposal email for the new training initiative"
-- "Reply to John's email — agree with his approach but suggest we add monitoring"
-- "Analyze my email tone with the Acme team"
-
-## Requirements
-
-- **WorkIQ MCP tool** is recommended for tone analysis and recipient context (Microsoft 365 / Outlook)
-- Without WorkIQ, the skill still works but uses professional defaults instead of personalized tone matching
-- Output is saved as markdown files in the workspace
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/embedding-anisotropy-check/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/embedding-anisotropy-check/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/embedding-anisotropy-check/SKILL.md
-- **SHA256_FINGERPRINT**: `ca17095cf2d4d2412f10dccfa97b01712aba3479853ea268c2273eb05e77ac69`
-- **LAST_VERIFIED_UTC**: 2026-11-02T05:12:37.471667+00:00
----
-
-**description**: Use before reporting any cosine similarity computed over embeddings or transformer hidden states, whether the agent computed the vectors or loaded them. Measures the anisotropy of each side, centres by the population mean, and scores matched pairs against a permuted floor taken from the same comparison. Use when comparing one model''s embeddings across precisions, runtimes or layers, when evaluating retrieval, probes or adapters, or before calling a similarity high, two conditions in agreement, or a small gap a null.
-
-# Embedding anisotropy check
-
-Raw cosine between embeddings is rarely centred on zero. Most sentence encoders and most hidden-state layers place
-every vector near one shared direction, so two unrelated inputs can score 0.6, 0.9 or 0.99. A matched pair at 0.9 is
-then not evidence of anything by itself, and a gap of 0.01 between two conditions can be the whole signal or none of
-it. This skill makes every such comparison carry its own floor.
-
-## How an agent reaches this skill
-
-The agent does not vectorise anything here. The skill applies at the point where the agent is about to report a cosine
-number, whoever produced the vectors:
-
-- **The agent wrote the evaluation.** A request such as "write a retrieval eval for our index" or "check that the 4-bit
-  export of this encoder still matches bf16" ends in a script that prints a mean cosine. Before the agent says
-  "0.91, the export is fine", it runs the same model's unrelated pairs through the script and reports the floor beside
-  the matched figure.
-- **The vectors already exist in the workspace.** An `embeddings.npy`, a probe or adapter evaluated on saved hidden
-  states, a vector-store dump. Asked "are these two layers encoding the same thing" or "did the fine-tune move the
-  representations", the agent loads the arrays and runs the check before answering.
-- **A claim is being written.** The agent is drafting a README, a PR description or a results table that calls a
-  similarity high, says two conditions agree, or calls a small difference a null. The number in that sentence is the
-  trigger.
-
-## When to use this skill
-
-- The same inputs under one model at two precisions (bf16 against 4-bit), in two runtimes, or at two nearby layers,
-  which share one coordinate space.
-- Query and passage, image and caption, or any other paired evaluation inside one embedding space.
-- Any sentence claiming that a similarity is high, that two conditions agree, or that a small difference is a null.
-
-Not for two independently trained models as they stand. A rotation of one model's space keeps its geometry and changes
-every cosine against the other model, and centring does not align the two bases. Fit an explicit map first, for
-example orthogonal Procrustes on a train split of paired rows, and compare the mapped rows; or compare each model's
-own within-space similarities instead.
-
-## Procedure
-
-1. Save the compared rows as two `.npy` arrays of shape `(n, d)`, row `i` of A paired with row `i` of B.
-2. Choose where the means come from. The best source is a train split from the same domain, model and modality as the
-   compared rows. A mean fitted on another domain mis-centres: it can leave part of the shared direction in place,
-   remove too much of it, or add a direction of its own, and what it leaves then looks like an effect of whatever
-   differs between the domains.
-3. Run the bundled script:
-
-   ```bash
-   python scripts/anisotropy_check.py A.npy B.npy --fit-a trainA.npy --fit-b trainB.npy
-   ```
-
-   Pass `--shared` when A and B come from one model and one population, so that both sides are centred by one mean.
-   Without `--fit-a` and `--fit-b` the means are fitted on the compared rows themselves, and the output's `means`
-   field says, for each side, which rows its mean came from.
-4. Report, side by side: the anisotropy of each side, matched against floor before centring, matched against floor
-   after centring, and `partner_ranked_first` against its chance rate `1/n`.
-
-## Reading the output
-
-- `anisotropy` is the mean cosine between different rows of one side. For large `n` it is close to the squared length
-  of the mean of the unit rows, so it measures how much the rows share one common direction, which is what centring
-  removes. It does not detect every departure from isotropy: rows spread along one axis in both directions score near
-  0 and still give raw cosines of +1 and -1. A value near 0 says there is little within-side mean direction to remove,
-  not that raw cosine can be read without its floor. Above about 0.3, rows within that side cluster strongly around a
-  mean direction (the script adds a warning); check `raw.floor` to see how much of that direction is shared across
-  sides, and report both the raw and centred matched-versus-floor readings (centring changes the scoring function and
-  does not replace evaluating an index that searches by raw cosine).
-- `raw.floor` is what an unrelated pair scores in this comparison. A matched cosine means something only through its
-  distance from this floor.
-- `centred.gap_over_floor_sd` and `centred.cohens_d` say whether matched pairs separate from unrelated ones at all.
-  When unrelated pairs all score the same, the floor has no spread and `gap_over_floor_sd` is `null`: the gap cannot
-  be expressed in floor standard deviations, and the plain `gap` is the figure to read.
-- `partner_ranked_first` is the retrieval view of the same pairs. Centring can move a ranking either way, so report it
-  both ways rather than assuming it transfers.
-
-## Rules that go with the numbers
-
-- Average the signed difference across seeds or items, then take its absolute value. Averaging absolute differences
-  is biased upward, and the bias is greatest when the gap is small relative to its noise.
-- Give a gap with its spread and the smallest effect the test could have detected. An underpowered comparison is not
-  a refutation, and the report should say which of the two it is.
-- Put the floor from the same comparison beside every result. A floor copied from another run, model or domain does
-  not correct this one.
-
-## Example
-
-bge-small-en-v1.5 on the first 100 documents of `mteb/scifact`'s corpus, each split into its first and second half at
-the middle sentence boundary, with the halves of one abstract as the matched pair and one mean shared by both sides
-(`--shared`). `scripts/example_scifact_halves.py` rebuilds it: it pins the corpus at revision `cf10ab6` and the model
-at `5c38ec7`, states the sentence split, and needs `datasets` and `sentence-transformers` besides numpy. With datasets
-5.0.1, sentence-transformers 6.0.1, torch 2.13.0 and numpy 2.5.1 it gives (rounded to four decimal places):
-
-| | matched | floor (unrelated halves) | gap over floor sd |
-| --- | ---: | ---: | ---: |
-| raw cosine | 0.8636 | 0.6024 | 4.38 |
-| centred cosine | 0.6487 | -0.0131 | 5.87 |
-
-The anisotropy is 0.5956 and 0.6148, and here the two sides share one space, so before centring an unrelated half
-already scores 70% of what the matching half scores. Both spaces separate matched from unrelated halves (4.38 floor sd
-raw and 5.87 centred) and put the partner first for most abstracts (97 and 98 of 100), while centring removes the
-0.6024 baseline offset.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/entra-agent-user/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/entra-agent-user/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/entra-agent-user/SKILL.md
-- **SHA256_FINGERPRINT**: `decc86b26f3fbcca7f911671f22780d80d9982384492d906db9bfc9b2d59fc21`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.448919+00:00
----
-
-**description**: Create Agent Users in Microsoft Entra ID from Agent Identities, enabling AI agents to act as digital workers with user identity capabilities in Microsoft 365 and Azure environments.
-
-# SKILL: Creating Agent Users in Microsoft Entra Agent ID
-
-## Overview
-
-An **agent user** is a specialized user identity in Microsoft Entra ID that enables AI agents to act as digital workers. It allows agents to access APIs and services that strictly require user identities (e.g., Exchange mailboxes, Teams, org charts), while maintaining appropriate security boundaries.
-
-Agent users receive tokens with `idtyp=user`, unlike regular agent identities which receive `idtyp=app`.
-
----
-
-## Prerequisites
-
-- A **Microsoft Entra tenant** with Agent ID capabilities
-- An **agent identity** (service principal of type `ServiceIdentity`) created from an **agent identity blueprint**
-- One of the following **permissions**:
-  - `AgentIdUser.ReadWrite.IdentityParentedBy` (least privileged)
-  - `AgentIdUser.ReadWrite.All`
-  - `User.ReadWrite.All`
-- The caller must have at minimum the **Agent ID Administrator** role (in delegated scenarios)
-
-> **Important:** The `identityParentId` must reference a true agent identity (created via an agent identity blueprint), NOT a regular application service principal. You can verify by checking that the service principal has `@odata.type: #microsoft.graph.agentIdentity` and `servicePrincipalType: ServiceIdentity`.
-
----
-
-## Architecture
-
-```
-Agent Identity Blueprint (application template)
-    │
-    ├── Agent Identity (service principal - ServiceIdentity)
-    │       │
-    │       └── Agent User (user - agentUser) ← 1:1 relationship
-    │
-    └── Agent Identity Blueprint Principal (service principal in tenant)
-```
-
-| Component | Type | Token Claim | Purpose |
-|---|---|---|---|
-| Agent Identity | Service Principal | `idtyp=app` | Backend/API operations |
-| Agent User | User (`agentUser`) | `idtyp=user` | Act as a digital worker in M365 |
-
----
-
-## Step 1: Verify the Agent Identity Exists
-
-Before creating an agent user, confirm the agent identity is a proper `agentIdentity` type:
-
-```http
-GET https://graph.microsoft.com/beta/servicePrincipals/{agent-identity-id}
-Authorization: Bearer <token>
-```
-
-Verify the response contains:
-```json
-{
-  "@odata.type": "#microsoft.graph.agentIdentity",
-  "servicePrincipalType": "ServiceIdentity",
-  "agentIdentityBlueprintId": "<blueprint-id>"
-}
-```
-
-### PowerShell
-
-```powershell
-Connect-MgGraph -Scopes "Application.Read.All" -TenantId "<tenant>" -UseDeviceCode -NoWelcome
-Invoke-MgGraphRequest -Method GET `
-  -Uri "https://graph.microsoft.com/beta/servicePrincipals/<agent-identity-id>" | ConvertTo-Json -Depth 3
-```
-
-> **Common mistake:** Using an app registration's `appId` or a regular application service principal's `id` will fail. Only agent identities created from blueprints work.
-
----
-
-## Step 2: Create the Agent User
-
-### HTTP Request
-
-```http
-POST https://graph.microsoft.com/beta/users/microsoft.graph.agentUser
-Content-Type: application/json
-Authorization: Bearer <token>
-
-{
-  "accountEnabled": true,
-  "displayName": "My Agent User",
-  "mailNickname": "my-agent-user",
-  "userPrincipalName": "my-agent-user@yourtenant.onmicrosoft.com",
-  "identityParentId": "<agent-identity-object-id>"
-}
-```
-
-### Required Properties
-
-| Property | Type | Description |
-|---|---|---|
-| `accountEnabled` | Boolean | `true` to enable the account |
-| `displayName` | String | Human-friendly name |
-| `mailNickname` | String | Mail alias (no spaces/special chars) |
-| `userPrincipalName` | String | UPN — must be unique in the tenant (`alias@verified-domain`) |
-| `identityParentId` | String | Object ID of the parent agent identity |
-
-### PowerShell
-
-```powershell
-Connect-MgGraph -Scopes "User.ReadWrite.All" -TenantId "<tenant>" -UseDeviceCode -NoWelcome
-
-$body = @{
-  accountEnabled    = $true
-  displayName       = "My Agent User"
-  mailNickname      = "my-agent-user"
-  userPrincipalName = "my-agent-user@yourtenant.onmicrosoft.com"
-  identityParentId  = "<agent-identity-object-id>"
-} | ConvertTo-Json
-
-Invoke-MgGraphRequest -Method POST `
-  -Uri "https://graph.microsoft.com/beta/users/microsoft.graph.agentUser" `
-  -Body $body -ContentType "application/json" | ConvertTo-Json -Depth 3
-```
-
-### Key Notes
-
-- **No password** — agent users cannot have passwords. They authenticate via their parent agent identity's credentials.
-- **1:1 relationship** — each agent identity can have at most one agent user. Attempting to create a second returns `400 Bad Request`.
-- The `userPrincipalName` must be unique. Don't reuse an existing user's UPN.
-
----
-
-## Step 3: Assign a Manager (Optional)
-
-Assigning a manager allows the agent user to appear in org charts (e.g., Teams).
-
-```http
-PUT https://graph.microsoft.com/beta/users/{agent-user-id}/manager/$ref
-Content-Type: application/json
-Authorization: Bearer <token>
-
-{
-  "@odata.id": "https://graph.microsoft.com/beta/users/{manager-user-id}"
-}
-```
-
-### PowerShell
-
-```powershell
-$managerBody = '{"@odata.id":"https://graph.microsoft.com/beta/users/<manager-user-id>"}'
-Invoke-MgGraphRequest -Method PUT `
-  -Uri "https://graph.microsoft.com/beta/users/<agent-user-id>/manager/`$ref" `
-  -Body $managerBody -ContentType "application/json"
-```
-
----
-
-## Step 4: Set Usage Location and Assign Licenses (Optional)
-
-A license is needed for the agent user to have a mailbox, Teams presence, etc. Usage location must be set first.
-
-### Set Usage Location
-
-```http
-PATCH https://graph.microsoft.com/beta/users/{agent-user-id}
-Content-Type: application/json
-Authorization: Bearer <token>
-
-{
-  "usageLocation": "US"
-}
-```
-
-### List Available Licenses
-
-```http
-GET https://graph.microsoft.com/beta/subscribedSkus?$select=skuPartNumber,skuId,consumedUnits,prepaidUnits
-Authorization: Bearer <token>
-```
-
-Requires `Organization.Read.All` permission.
-
-### Assign a License
-
-```http
-POST https://graph.microsoft.com/beta/users/{agent-user-id}/assignLicense
-Content-Type: application/json
-Authorization: Bearer <token>
-
-{
-  "addLicenses": [
-    { "skuId": "<sku-id>" }
-  ],
-  "removeLicenses": []
-}
-```
-
-### PowerShell (all in one)
-
-```powershell
-Connect-MgGraph -Scopes "User.ReadWrite.All","Organization.Read.All" -TenantId "<tenant>" -NoWelcome
-
-# Set usage location
-Invoke-MgGraphRequest -Method PATCH `
-  -Uri "https://graph.microsoft.com/beta/users/<agent-user-id>" `
-  -Body '{"usageLocation":"US"}' -ContentType "application/json"
-
-# Assign license
-$licenseBody = '{"addLicenses":[{"skuId":"<sku-id>"}],"removeLicenses":[]}'
-Invoke-MgGraphRequest -Method POST `
-  -Uri "https://graph.microsoft.com/beta/users/<agent-user-id>/assignLicense" `
-  -Body $licenseBody -ContentType "application/json"
-```
-
-> **Tip:** You can also assign licenses via the **Entra admin center** under Identity → Users → All users → select the agent user → Licenses and apps.
-
----
-
-## Provisioning Times
-
-| Service | Estimated Time |
-|---|---|
-| Exchange mailbox | 5–30 minutes |
-| Teams availability | 15 min – 24 hours |
-| Org chart / People search | Up to 24–48 hours |
-| SharePoint / OneDrive | 5–30 minutes |
-| Global Address List | Up to 24 hours |
-
----
-
-## Agent User Capabilities
-
-- ✅ Added to Microsoft Entra groups (including dynamic groups)
-- ✅ Access user-only APIs (`idtyp=user` tokens)
-- ✅ Own a mailbox, calendar, and contacts
-- ✅ Participate in Teams chats and channels
-- ✅ Appear in org charts and People search
-- ✅ Added to administrative units
-- ✅ Assigned licenses
-
-## Agent User Security Constraints
-
-- ❌ Cannot have passwords, passkeys, or interactive sign-in
-- ❌ Cannot be assigned privileged admin roles
-- ❌ Cannot be added to role-assignable groups
-- ❌ Permissions similar to guest users by default
-- ❌ Custom role assignment not available
-
----
-
-## Troubleshooting
-
-| Error | Cause | Fix |
-|---|---|---|
-| `Agent user IdentityParent does not exist` | `identityParentId` points to a non-existent or non-agent-identity object | Verify the ID is an `agentIdentity` service principal, not a regular app |
-| `400 Bad Request` (identityParentId already linked) | The agent identity already has an agent user | Each agent identity supports only one agent user |
-| `409 Conflict` on UPN | The `userPrincipalName` is already taken | Use a unique UPN |
-| License assignment fails | Usage location not set | Set `usageLocation` before assigning licenses |
-
----
-
-## References
-
-- [Agent identities](https://learn.microsoft.com/en-us/entra/agent-id/identity-platform/agent-identities)
-- [Agent users](https://learn.microsoft.com/en-us/entra/agent-id/identity-platform/agent-users)
-- [Agent service principals](https://learn.microsoft.com/en-us/entra/agent-id/identity-platform/agent-service-principals)
-- [Create agent identity blueprint](https://learn.microsoft.com/en-us/entra/agent-id/identity-platform/create-blueprint)
-- [Create agent identities](https://learn.microsoft.com/en-us/entra/agent-id/identity-platform/create-delete-agent-identities)
-- [agentUser resource type (Graph API)](https://learn.microsoft.com/en-us/graph/api/resources/agentuser?view=graph-rest-beta)
-- [Create agentUser (Graph API)](https://learn.microsoft.com/en-us/graph/api/agentuser-post?view=graph-rest-beta)
 
 
 ---
@@ -18805,8 +18311,8 @@ Work top-down:
 # DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-hosted-agent-copilotkit/references/troubleshooting.md
 - **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-hosted-agent-copilotkit/references/troubleshooting.md
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-hosted-agent-copilotkit/references/troubleshooting.md
-- **SHA256_FINGERPRINT**: `39da5821e6163794550af1663fbadd1e0ba5efe198d2fc2ff97e438529440c5b`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:28.535587+00:00
+- **SHA256_FINGERPRINT**: `8066a68e90852786f295ab80c4f6d937ffa0b120e3c75b961af77a2e03b3a73f`
+- **LAST_VERIFIED_UTC**: 2026-12-17T05:12:27.664716+00:00
 ---
 
 # Troubleshooting and upgrades
@@ -18824,6 +18330,7 @@ Reproduce at the lowest failing layer first: hosted agent → gateway (`curl -N`
 | Remote build fails but local works | Meta-package `agent-framework` pulls optional extras, or unpinned pre-releases resolve differently | Depend on specific `agent-framework-*` packages; pin versions |
 | Deployed agent still runs old code | Traffic pinned to an older version | `azd ai agent show`; move traffic to the latest version |
 | 400 "Hosted agents can only be called through the agent endpoint" | Called with `agent_reference` on the project Responses endpoint | Use `.../agents/<name>/endpoint/protocols/openai/responses`, or `FoundryAgent(agent_name=...)` |
+| Hosted agent returns `status: completed` with empty `output: []` and `output_tokens: 0` | `FoundryChatClient` calling a model deployment incompatible with the project Responses endpoint (`*.services.ai.azure.com/api/projects/.../openai/v1/responses`; observed with `gpt-6.2-astra`) | Switch to a supported project-endpoint deployment (e.g. `gpt-5.4`), or use `OpenAIChatClient` against `*.cognitiveservices.azure.com/openai/v1` and grant `Cognitive Services User` on the parent account to the agent's instance identity |
 | `ImportError` for `agent_framework.azure` / `agent-framework-azure-ai` | Superseded package | Migrate to `agent-framework-foundry` |
 
 ## Gateway / AG-UI
@@ -18837,6 +18344,7 @@ Reproduce at the lowest failing layer first: hosted agent → gateway (`curl -N`
 | `RUN_ERROR` `APPROVAL_RESUME_REQUIRED`: "Pending interrupts require a resume entry for every interruptId" | Approval sent as a tool message only (v1-style `confirm_changes` respond) | Resolve with `useInterrupt` (it sends `resume`); in curl, add a `resume` array |
 | Approve → a second approval request instead of execution | Each run hits a new Foundry conversation | `use_service_session=True` + `service_session_id_from_thread_id=True` with `conv_...` thread IDs |
 | After an approval, every turn returns `RUN_STARTED` → `RUN_FINISHED` with nothing | Duplicate interrupt tool message reached the adapter | Gateway shim in wiring §2 |
+| `ValueError: AG-UI endpoint authorization must be explicit` | `agent-framework-ag-ui` 1.8+ fails closed unless an authorization mode is declared on `add_agent_framework_fastapi_endpoint` | Pass `authorization_scope_resolver` (a FastAPI dependency returning a non-empty caller scope) for authenticated apps, or `single_user=True` for local/single-user prototypes ([wiring §2](wiring.md#2-ag-ui-gateway-wiring-a)) |
 | `ValueError: use_service_session=True requires snapshot persistence` | Service sessions without a way to map threads to conversations | Add `service_session_id_from_thread_id=True` and use `conv_...` IDs as thread IDs ([wiring §2](wiring.md#2-ag-ui-gateway-wiring-a)) |
 | HTTP 500 `server_error` from Foundry on the first turn | Thread ID is not a Foundry conversation ID (for example, a UUID generated by CopilotKit) while `service_session_id_from_thread_id=True` | Create the conversation first (`POST .../endpoint/protocols/openai/conversations`) and pass its `conv_...` ID as `threadId` |
 | `RUN_ERROR` "No pending approval interrupt found for resume interruptId" | Gateway restarted, or a different replica received the resume | Ask again (the tool didn't run); use session affinity across replicas |
@@ -18855,6 +18363,8 @@ Reproduce at the lowest failing layer first: hosted agent → gateway (`curl -N`
 | "Failed to execute 'fetch' on 'Window': Illegal invocation" | A library calls a captured `fetch` without its `this` | Upgrade; or pass `fetch.bind(window)` where a fetch option exists |
 | CORS errors from the browser | Browser calling the gateway directly | Browser → CopilotKit route (same origin) → gateway server-side; otherwise use an explicit CORS allowlist |
 | Hook not exported / renamed after upgrade | v1 names (`useCopilotAction`, `useCoAgent`, `CopilotKit` provider) used against `/v2` | Use v2 imports from `@copilotkit/react-core/v2`; check the bundled `.d.ts` |
+| TypeScript error: `Property 'args' does not exist on type 'DefaultRenderProps'` | `@copilotkit/react-core` 1.92+ `useDefaultRenderTool` passes `parameters` instead of `args` | Destructure `{ name, parameters, result, status }` in your `useDefaultRenderTool` render function |
+| `GET /threads` or `POST /threads/clear` returns HTTP 403 | `@copilotkit/runtime` 1.92+ requires an explicit caller identity for thread management routes | Pass `identifyUser: (request) => ({ id, name })` to `CopilotRuntime` (or `threads: { access: "open" }` for single-user dev) |
 | Dev warning "The agent called the tool ... and no renderer is registered"; tool results invisible | No tool renderer registered | `useDefaultRenderTool(...)` or `useRenderTool({ name, ... })` |
 | Playwright: typed text stays in the input; no `/agent/.../run` request | Typed before hydration, or `fill()` didn't trigger the input handler | Wait for `networkidle`, `click()`, `pressSequentially(text)`, then `press("Enter")` and assert the box clears |
 | Tool call renders while streaming, then disappears | Final `MESSAGES_SNAPSHOT` differs from live events | Upgrade; test the DOM after `RUN_FINISHED` |
@@ -18875,8 +18385,8 @@ Always move to the **latest** releases, and move everything together:
 # DOCUMENT_SOURCE: github_awesome-copilot::skills/foundry-hosted-agent-copilotkit/references/wiring.md
 - **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/foundry-hosted-agent-copilotkit/references/wiring.md
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/foundry-hosted-agent-copilotkit/references/wiring.md
-- **SHA256_FINGERPRINT**: `1dc73614ae5d783af31a87b1dcbee99556c2509974e12c72f26a8ac4efbf8384`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:28.450463+00:00
+- **SHA256_FINGERPRINT**: `c66ecc981b4afdaf13777bd0bf2cfe39209396ca1e331d3d5dd3b8c3ff425018`
+- **LAST_VERIFIED_UTC**: 2026-12-17T05:12:27.672986+00:00
 ---
 
 # Wiring reference
@@ -18969,10 +18479,10 @@ from ag_ui.core import EventType
 from agent_framework.foundry import FoundryAgent
 from agent_framework_ag_ui import AgentFrameworkAgent, add_agent_framework_fastapi_endpoint
 from azure.identity.aio import DefaultAzureCredential
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 
 class HostedApprovalSafeAgent(AgentFrameworkAgent):
-    """Interop fixes verified with agent-framework-ag-ui 1.4.0 + CopilotKit 1.76 / @ag-ui/client 1.0.1.
+    """Interop fixes verified with agent-framework-ag-ui 1.4.0–1.8.2 + CopilotKit 1.76–1.92.1 / @ag-ui/client 1.0.1–1.0.5.
 
     1. CopilotKit sends an interrupt decision twice: as `resume` AND as a tool message keyed by
        the interrupt id. The duplicate makes the adapter skip the model's reply and leaves the
@@ -18998,6 +18508,10 @@ class HostedApprovalSafeAgent(AgentFrameworkAgent):
                 continue
             yield event
 
+def resolve_user_scope(request: Request) -> str:
+    """Return the authenticated caller identity (required by agent-framework-ag-ui >= 1.8)."""
+    return request.headers.get("x-ms-client-principal-id") or "local-dev-user"
+
 hosted = FoundryAgent(
     project_endpoint=os.environ["FOUNDRY_PROJECT_ENDPOINT"],
     agent_name=os.environ["FOUNDRY_AGENT_NAME"],   # same name as in azure.yaml
@@ -19010,6 +18524,7 @@ add_agent_framework_fastapi_endpoint(
     HostedApprovalSafeAgent(agent=hosted, use_service_session=True,
                             service_session_id_from_thread_id=True),  # threadId == Foundry conv_ id
     "/",
+    authorization_scope_resolver=resolve_user_scope,  # or single_user=True for local prototypes
 )
 ```
 
@@ -19022,7 +18537,7 @@ Dependencies: `agent-framework-ag-ui`, `agent-framework-foundry`, `azure-identit
   - The same conversation keeps working, so the user simply asks again.
 
   Everything else survives restarts. For more than one replica, use session affinity so a resume reaches the replica that issued the approval.
-- **Authorization:** the gateway trusts the thread ID it receives. In a multi-user app, record which user created each conversation (in the §3 route) and reject other users' thread IDs. This mapping is written once per conversation, not on every turn.
+- **Authorization:** `agent-framework-ag-ui` 1.8+ fails closed at startup unless you pass `authorization_scope_resolver` (a FastAPI dependency returning a non-empty caller scope, such as an Entra principal ID) or explicitly declare `single_user=True` for local/single-user prototypes. In a multi-user app, also record which user created each conversation (in the §3 route) and reject other users' thread IDs. This mapping is written once per conversation, not on every turn.
 - Resume shape, for curl tests: `"resume": [{"interruptId": "<mcpr_ id from RUN_FINISHED.outcome.interrupts>", "status": "resolved", "payload": {"approved": true}}]`. Send it with the previous `MESSAGES_SNAPSHOT` as `messages`.
 
 ## 3. CopilotKit runtime and React
@@ -19041,7 +18556,7 @@ export const GET = handler;
 export const POST = handler;
 ```
 
-For Hono or Express servers, use `createCopilotHonoHandler` / `createCopilotExpressHandler` from `@copilotkit/runtime/v2`.
+For Hono or Express servers, use `createCopilotHonoHandler` / `createCopilotExpressHandler` from `@copilotkit/runtime/v2`. In CopilotKit 1.92+, `GET /threads` and `POST /threads/clear` return HTTP 403 unless `CopilotRuntime` is given `identifyUser: (request) => ({ id, name })` (or `threads: { access: "open" }` for single-user dev).
 
 Create the Foundry conversation server-side. Its ID becomes the AG-UI thread ID. Put this in `app/api/thread/route.ts` (needs `@azure/identity`, plus `FOUNDRY_PROJECT_ENDPOINT` and `FOUNDRY_AGENT_NAME` in the Next.js server env):
 
@@ -19076,9 +18591,10 @@ import { ApprovalUI } from "./approval";   // useInterrupt, see hitl.md
 
 function ToolRows() {
   // Hosted tools run remotely; without a renderer their results are invisible in the chat.
+  // DefaultRenderProps exposes `parameters` (not `args`) in @copilotkit/react-core 1.92+.
   useDefaultRenderTool({
-    render: ({ name, result }) => name === "confirm_changes" ? null :
-      <div>{name}: {typeof result === "string" ? result : JSON.stringify(result ?? "")}</div>,
+    render: ({ name, parameters, result }) => name === "confirm_changes" ? null :
+      <div>{name}({JSON.stringify(parameters ?? {})}): {typeof result === "string" ? result : JSON.stringify(result ?? "")}</div>,
   });
   return null;
 }
@@ -84219,3 +83735,662 @@ const response: MessageCollectionResponse = await graphClient
 
 const messages = response.value ?? [];
 ```
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/msstore-cli/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/msstore-cli/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/msstore-cli/SKILL.md
+- **SHA256_FINGERPRINT**: `e161ab6ac322d075b0c005ed2407860f7186dfad32e9798720fc059acad2421b`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.891214+00:00
+---
+
+**description**: Microsoft Store Developer CLI (msstore) for publishing Windows applications to the Microsoft Store. Use when asked to configure Store credentials, list Store apps, check submission status, publish submissions, manage package flights, set up CI/CD for Store publishing, or integrate with Partner Center. Supports Windows App SDK/WinUI, UWP, .NET MAUI, Flutter, Electron, React Native, and PWA applications.
+
+# Microsoft Store Developer CLI (msstore)
+
+The Microsoft Store Developer CLI (`msstore`) is a cross-platform command-line interface for publishing and managing applications in the Microsoft Store. It integrates with Partner Center APIs and supports automated publishing workflows for various application types.
+
+## When to Use This Skill
+
+Use this skill when you need to:
+
+- Configure Store credentials for API access
+- List applications in your Store account
+- Check the status of a submission
+- Publish submissions to the Store
+- Package applications for Store submission
+- Initialize projects for Store publishing
+- Manage package flights (beta testing)
+- Set up CI/CD pipelines for automated Store publishing
+- Manage gradual rollouts of submissions
+- Update submission metadata programmatically
+
+## Prerequisites
+
+- Windows 10+, macOS, or Linux
+- .NET 9 Desktop Runtime (Windows) or .NET 9 Runtime (macOS/Linux)
+- Partner Center account with appropriate permissions
+- Azure AD app registration with Partner Center API access
+- msstore CLI installed via one of these methods:
+  - **Microsoft Store**: [Download](https://www.microsoft.com/store/apps/9P53PC5S0PHJ)
+  - **WinGet**: `winget install "Microsoft Store Developer CLI"`
+  - **Manual**: Download from [GitHub Releases](https://aka.ms/msstoredevcli/releases)
+
+### Partner Center Setup
+
+Before using msstore, you need to create an Azure AD application with Partner Center access:
+
+1. Go to [Partner Center](https://partner.microsoft.com/dashboard)
+2. Navigate to **Account settings** > **User management** > **Azure AD applications**
+3. Create a new application and note the **Tenant ID**, **Client ID**, and **Client Secret**
+4. Grant the application appropriate permissions (Manager or Developer role)
+
+## Core Commands Reference
+
+### info - Print Configuration
+
+Display the current credential configuration.
+
+```bash
+msstore info
+```
+
+**Options:**
+
+| Option | Description |
+| ------ | ----------- |
+| `-v, --verbose` | Print verbose output |
+
+### reconfigure - Configure Credentials
+
+Configure or update Microsoft Store API credentials.
+
+```bash
+msstore reconfigure [options]
+```
+
+**Options:**
+
+| Option | Description |
+| ------ | ----------- |
+| `-t, --tenantId` | Azure AD Tenant ID |
+| `-s, --sellerId` | Partner Center Seller ID |
+| `-c, --clientId` | Azure AD Application Client ID |
+| `-cs, --clientSecret` | Client Secret for authentication |
+| `-ct, --certificateThumbprint` | Certificate thumbprint (alternative to client secret) |
+| `-cfp, --certificateFilePath` | Certificate file path (alternative to client secret) |
+| `-cp, --certificatePassword` | Certificate password |
+| `--reset` | Reset credentials without full reconfiguration |
+
+**Examples:**
+
+```bash
+# Configure with client secret
+msstore reconfigure --tenantId $TENANT_ID --sellerId $SELLER_ID --clientId $CLIENT_ID --clientSecret $CLIENT_SECRET
+
+# Configure with certificate
+msstore reconfigure --tenantId $TENANT_ID --sellerId $SELLER_ID --clientId $CLIENT_ID --certificateFilePath ./cert.pfx --certificatePassword MyPassword
+```
+
+### settings - CLI Settings
+
+Change settings of the Microsoft Store Developer CLI.
+
+```bash
+msstore settings [options]
+```
+
+**Options:**
+
+| Option | Description |
+| ------ | ----------- |
+| `-t, --enableTelemetry` | Enable (true) or disable (false) telemetry |
+
+#### Set Publisher Display Name
+
+```bash
+msstore settings setpdn <publisherDisplayName>
+```
+
+Sets the default Publisher Display Name for the `init` command.
+
+### apps - Application Management
+
+List and retrieve application information.
+
+#### List Applications
+
+```bash
+msstore apps list
+```
+
+Lists all applications in your Partner Center account.
+
+#### Get Application Details
+
+```bash
+msstore apps get <productId>
+```
+
+**Arguments:**
+
+| Argument | Description |
+| -------- | ----------- |
+| `productId` | The Store product ID (e.g., 9NBLGGH4R315) |
+
+**Example:**
+
+```bash
+# Get details of a specific app
+msstore apps get 9NBLGGH4R315
+```
+
+### submission - Submission Management
+
+Manage Store submissions.
+
+| Sub-Command | Description |
+| ----------- | ----------- |
+| `status` | Get submission status |
+| `get` | Get submission metadata and package info |
+| `getListingAssets` | Get listing assets of a submission |
+| `updateMetadata` | Update submission metadata |
+| `poll` | Poll submission status until complete |
+| `publish` | Publish a submission |
+| `delete` | Delete a submission |
+
+#### Get Submission Status
+
+```bash
+msstore submission status <productId>
+```
+
+#### Get Submission Details
+
+```bash
+msstore submission get <productId>
+```
+
+#### Update Metadata
+
+```bash
+msstore submission updateMetadata <productId> <metadata>
+```
+
+Where `<metadata>` is a JSON string with the updated metadata. Because JSON contains characters that shells interpret (quotes, braces, etc.), you must quote and/or escape the value appropriately:
+
+- **Bash/Zsh**: Wrap the JSON in single quotes so the shell passes it through literally.
+  ```bash
+  msstore submission updateMetadata 9NBLGGH4R315 '{"description":"My updated app"}'
+  ```
+- **PowerShell**: Use single quotes (or escape double quotes inside a double-quoted string).
+  ```powershell
+  msstore submission updateMetadata 9NBLGGH4R315 '{"description":"My updated app"}'
+  ```
+- **cmd.exe**: Escape each inner double quote with a backslash.
+  ```cmd
+  msstore submission updateMetadata 9NBLGGH4R315 "{\"description\":\"My updated app\"}"
+  ```
+
+> **Tip:** For complex or multi-line metadata, save the JSON to a file and pass its contents instead to avoid quoting issues:
+> ```bash
+> msstore submission updateMetadata 9NBLGGH4R315 "$(cat metadata.json)"
+> ```
+
+**Options:**
+
+| Option | Description |
+| ------ | ----------- |
+| `-s, --skipInitialPolling` | Skip initial status polling |
+
+#### Publish Submission
+
+```bash
+msstore submission publish <productId>
+```
+
+#### Poll Submission
+
+```bash
+msstore submission poll <productId>
+```
+
+Polls until the submission status is PUBLISHED or FAILED.
+
+#### Delete Submission
+
+```bash
+msstore submission delete <productId>
+```
+
+**Options:**
+
+| Option | Description |
+| ------ | ----------- |
+| `--no-confirm` | Skip confirmation prompt |
+
+### init - Initialize Project for Store
+
+Initialize a project for Microsoft Store publishing. Automatically detects project type and configures Store identity.
+
+```bash
+msstore init <pathOrUrl> [options]
+```
+
+**Arguments:**
+
+| Argument | Description |
+| -------- | ----------- |
+| `pathOrUrl` | Project directory path or PWA URL |
+
+**Options:**
+
+| Option | Description |
+| ------ | ----------- |
+| `-n, --publisherDisplayName` | Publisher Display Name |
+| `--package` | Also package the project |
+| `--publish` | Package and publish (implies --package) |
+| `-f, --flightId` | Publish to a specific flight |
+| `-prp, --packageRolloutPercentage` | Gradual rollout percentage (0-100) |
+| `-a, --arch` | Architecture(s): x86, x64, arm64 |
+| `-o, --output` | Output directory for packages |
+| `-ver, --version` | Version to use when building |
+
+**Supported Project Types:**
+
+- Windows App SDK / WinUI 3
+- UWP
+- .NET MAUI
+- Flutter
+- Electron
+- React Native for Desktop
+- PWA (Progressive Web Apps)
+
+**Examples:**
+
+```bash
+# Initialize WinUI project
+msstore init ./my-winui-app
+
+# Initialize PWA
+msstore init https://contoso.com --output ./pwa-package
+
+# Initialize and publish
+msstore init ./my-app --publish
+```
+
+### package - Package for Store
+
+Package an application for Microsoft Store submission.
+
+```bash
+msstore package <pathOrUrl> [options]
+```
+
+**Arguments:**
+
+| Argument | Description |
+| -------- | ----------- |
+| `pathOrUrl` | Project directory path or PWA URL |
+
+**Options:**
+
+| Option | Description |
+| ------ | ----------- |
+| `-o, --output` | Output directory for the package |
+| `-a, --arch` | Architecture(s): x86, x64, arm64 |
+| `-ver, --version` | Version for the package |
+
+**Examples:**
+
+```bash
+# Package for default architecture
+msstore package ./my-app
+
+# Package for multiple architectures
+msstore package ./my-app --arch x64,arm64 --output ./packages
+
+# Package with specific version
+msstore package ./my-app --version 1.2.3.0
+```
+
+### publish - Publish to Store
+
+Publish an application to the Microsoft Store.
+
+```bash
+msstore publish <pathOrUrl> [options]
+```
+
+**Arguments:**
+
+| Argument | Description |
+| -------- | ----------- |
+| `pathOrUrl` | Project directory path or PWA URL |
+
+**Options:**
+
+| Option | Description |
+| ------ | ----------- |
+| `-i, --inputFile` | Path to existing .msix or .msixupload file |
+| `-id, --appId` | Application ID (if not initialized) |
+| `-nc, --noCommit` | Keep submission in draft state |
+| `-f, --flightId` | Publish to a specific flight |
+| `-prp, --packageRolloutPercentage` | Gradual rollout percentage (0-100) |
+
+**Examples:**
+
+```bash
+# Publish project
+msstore publish ./my-app
+
+# Publish existing package
+msstore publish ./my-app --inputFile ./packages/MyApp.msixupload
+
+# Publish as draft
+msstore publish ./my-app --noCommit
+
+# Publish with gradual rollout
+msstore publish ./my-app --packageRolloutPercentage 10
+```
+
+### flights - Package Flight Management
+
+Manage package flights (beta testing groups).
+
+| Sub-Command | Description |
+| ----------- | ----------- |
+| `list` | List all flights for an app |
+| `get` | Get flight details |
+| `delete` | Delete a flight |
+| `create` | Create a new flight |
+| `submission` | Manage flight submissions |
+
+#### List Flights
+
+```bash
+msstore flights list <productId>
+```
+
+#### Get Flight Details
+
+```bash
+msstore flights get <productId> <flightId>
+```
+
+#### Create Flight
+
+```bash
+msstore flights create <productId> <friendlyName> --group-ids <group-ids>
+```
+
+**Options:**
+
+| Option | Description |
+| ------ | ----------- |
+| `-g, --group-ids` | Flight group IDs (comma-separated) |
+| `-r, --rank-higher-than` | Flight ID to rank higher than |
+
+#### Delete Flight
+
+```bash
+msstore flights delete <productId> <flightId>
+```
+
+#### Flight Submissions
+
+```bash
+# Get flight submission
+msstore flights submission get <productId> <flightId>
+
+# Publish flight submission
+msstore flights submission publish <productId> <flightId>
+
+# Check flight submission status
+msstore flights submission status <productId> <flightId>
+
+# Poll flight submission
+msstore flights submission poll <productId> <flightId>
+
+# Delete flight submission
+msstore flights submission delete <productId> <flightId>
+```
+
+#### Flight Rollout Management
+
+```bash
+# Get rollout status
+msstore flights submission rollout get <productId> <flightId>
+
+# Update rollout percentage
+msstore flights submission rollout update <productId> <flightId> <percentage>
+
+# Halt rollout
+msstore flights submission rollout halt <productId> <flightId>
+
+# Finalize rollout (100%)
+msstore flights submission rollout finalize <productId> <flightId>
+```
+
+## Common Workflows
+
+### Workflow 1: First-Time Store Setup
+
+```bash
+# 1. Install the CLI
+winget install "Microsoft Store Developer CLI"
+
+# 2. Configure credentials (get these from Partner Center)
+msstore reconfigure --tenantId $TENANT_ID --sellerId $SELLER_ID --clientId $CLIENT_ID --clientSecret $CLIENT_SECRET
+
+# 3. Verify configuration
+msstore info
+
+# 4. List your apps to confirm access
+msstore apps list
+```
+
+### Workflow 2: Initialize and Publish New App
+
+```bash
+# 1. Navigate to project
+cd my-winui-app
+
+# 2. Initialize for Store (creates/updates app identity)
+msstore init .
+
+# 3. Package the application
+msstore package . --arch x64,arm64
+
+# 4. Publish to Store
+msstore publish .
+
+# 5. Check submission status
+msstore submission status <productId>
+```
+
+### Workflow 3: Update Existing App
+
+```bash
+# 1. Build your updated application
+dotnet publish -c Release
+
+# 2. Package and publish
+msstore publish ./my-app
+
+# Or publish from existing package
+msstore publish ./my-app --inputFile ./artifacts/MyApp.msixupload
+```
+
+### Workflow 4: Gradual Rollout
+
+```bash
+# 1. Publish with initial rollout percentage
+msstore publish ./my-app --packageRolloutPercentage 10
+
+# 2. Monitor and increase rollout
+msstore submission poll <productId>
+
+# 3. (After validation) Finalize to 100%
+# This completes via Partner Center or submission update
+```
+
+### Workflow 5: Beta Testing with Flights
+
+```bash
+# 1. Create a flight group in Partner Center first
+# Then create a flight
+msstore flights create <productId> "Beta Testers" --group-ids "group-id-1,group-id-2"
+
+# 2. Publish to the flight
+msstore publish ./my-app --flightId <flightId>
+
+# 3. Check flight submission status
+msstore flights submission status <productId> <flightId>
+
+# 4. After testing, publish to production
+msstore publish ./my-app
+```
+
+### Workflow 6: CI/CD Pipeline Integration
+
+```yaml
+# GitHub Actions example
+name: Publish to Store
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Install msstore CLI
+        run: winget install "Microsoft Store Developer CLI" --accept-package-agreements --accept-source-agreements
+
+      - name: Configure Store credentials
+        run: |
+          msstore reconfigure --tenantId ${{ secrets.TENANT_ID }} --sellerId ${{ secrets.SELLER_ID }} --clientId ${{ secrets.CLIENT_ID }} --clientSecret ${{ secrets.CLIENT_SECRET }}
+
+      - name: Build application
+        run: dotnet publish -c Release
+
+      - name: Publish to Store
+        run: msstore publish ./src/MyApp
+```
+
+## Integration with winapp CLI
+
+The winapp CLI (v0.2.0+) integrates with msstore via the `winapp store` subcommand:
+
+```bash
+# These commands are equivalent:
+msstore reconfigure --tenantId xxx --clientId xxx --clientSecret xxx
+winapp store reconfigure --tenantId xxx --clientId xxx --clientSecret xxx
+
+# List apps
+msstore apps list
+winapp store apps list
+
+# Publish
+msstore publish ./my-app
+winapp store publish ./my-app
+```
+
+Use `winapp store` when you want a unified CLI experience for both packaging and publishing.
+
+## Troubleshooting
+
+| Issue | Solution |
+| ----- | -------- |
+| Authentication failed | Verify credentials with `msstore info`; re-run `msstore reconfigure` |
+| App not found | Ensure the product ID is correct; run `msstore apps list` to verify |
+| Insufficient permissions | Check Azure AD app role in Partner Center (needs Manager or Developer) |
+| Package validation failed | Ensure package meets Store requirements; check Partner Center for details |
+| Submission stuck | Run `msstore submission poll <productId>` to check status |
+| Flight not found | Verify flight ID with `msstore flights list <productId>` |
+| Rollout percentage invalid | Value must be between 0 and 100 |
+| Init fails for PWA | Ensure URL is publicly accessible and has valid web app manifest |
+
+## Environment Variables
+
+The CLI supports environment variables for credentials:
+
+| Variable | Description |
+| -------- | ----------- |
+| `MSSTORE_TENANT_ID` | Azure AD Tenant ID |
+| `MSSTORE_SELLER_ID` | Partner Center Seller ID |
+| `MSSTORE_CLIENT_ID` | Azure AD Application Client ID |
+| `MSSTORE_CLIENT_SECRET` | Client Secret |
+
+## References
+
+- [Microsoft Store Developer CLI Documentation](https://learn.microsoft.com/windows/apps/publish/msstore-dev-cli/overview)
+- [CLI Commands Reference](https://learn.microsoft.com/windows/apps/publish/msstore-dev-cli/commands)
+- [GitHub Repository](https://github.com/microsoft/msstore-cli)
+- [Partner Center API](https://learn.microsoft.com/windows/uwp/monetize/using-windows-store-services)
+- [App Submission API](https://learn.microsoft.com/windows/uwp/monetize/create-and-manage-submissions-using-windows-store-services)
+- [Package Flights Overview](https://learn.microsoft.com/windows/uwp/publish/package-flights)
+- [Gradual Package Rollout](https://learn.microsoft.com/windows/uwp/publish/gradual-package-rollout)
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/multi-stage-dockerfile/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/multi-stage-dockerfile/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/multi-stage-dockerfile/SKILL.md
+- **SHA256_FINGERPRINT**: `afae2a13d372fa18d41332d4a1547ad7eb89d42afb7d10ed5b90b204c0992df2`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.916547+00:00
+---
+
+**description**: Create optimized multi-stage Dockerfiles for any language or framework
+
+Your goal is to help me create efficient multi-stage Dockerfiles that follow best practices, resulting in smaller, more secure container images.
+
+## Multi-Stage Structure
+
+- Use a builder stage for compilation, dependency installation, and other build-time operations
+- Use a separate runtime stage that only includes what's needed to run the application
+- Copy only the necessary artifacts from the builder stage to the runtime stage
+- Use meaningful stage names with the `AS` keyword (e.g., `FROM node:18 AS builder`)
+- Place stages in logical order: dependencies → build → test → runtime
+
+## Base Images
+
+- Start with official, minimal base images when possible
+- Specify exact version tags to ensure reproducible builds (e.g., `python:3.11-slim` not just `python`)
+- Consider distroless images for runtime stages where appropriate
+- Use Alpine-based images for smaller footprints when compatible with your application
+- Ensure the runtime image has the minimal necessary dependencies
+
+## Layer Optimization
+
+- Organize commands to maximize layer caching
+- Place commands that change frequently (like code changes) after commands that change less frequently (like dependency installation)
+- Use `.dockerignore` to prevent unnecessary files from being included in the build context
+- Combine related RUN commands with `&&` to reduce layer count
+- Consider using COPY --chown to set permissions in one step
+
+## Security Practices
+
+- Avoid running containers as root - use `USER` instruction to specify a non-root user
+- Remove build tools and unnecessary packages from the final image
+- Scan the final image for vulnerabilities
+- Set restrictive file permissions
+- Use multi-stage builds to avoid including build secrets in the final image
+
+## Performance Considerations
+
+- Use build arguments for configuration that might change between environments
+- Leverage build cache efficiently by ordering layers from least to most frequently changing
+- Consider parallelization in build steps when possible
+- Set appropriate environment variables like NODE_ENV=production to optimize runtime behavior
+- Use appropriate healthchecks for the application type with the HEALTHCHECK instruction
