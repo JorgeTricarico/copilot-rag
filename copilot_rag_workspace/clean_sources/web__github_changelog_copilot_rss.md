@@ -1,5 +1,19 @@
 # GitHub Copilot Official Changelog Feed
 
+## AI Scan adds alerts for weak and classical cryptography
+- **Date**: Fri, 18 Dec 2026 13:37:18 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-18-ai-scan-support-for-cryptographic-strength-and-pqc-migration-alerts-public-previ/
+
+You can now use AI Scan for repositories in GitHub code scanning to spot weak cryptography and prepare for a move to post-quantum cryptography (PQC).
+The post AI Scan adds alerts for weak and classical cryptography appeared first on The GitHub Blog .
+
+## Separate policy for Copilot in GitHub Mobile
+- **Date**: Fri, 18 Dec 2026 13:32:36 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-18-standalone-policy-for-copilot-in-github-mobile-ga/
+
+You can now control whether your teams can use GitHub Copilot in GitHub Mobile from an enterprise setting. The policy is generally available.
+The post Separate policy for Copilot in GitHub Mobile appeared first on The GitHub Blog .
+
 ## Corrected VS Code agent counts in Copilot usage metrics
 - **Date**: Fri, 18 Dec 2026 00:58:37 +0000
 - **URL**: https://blog.github.com/changelog/2026-12-17-corrected-vs-code-agent-counts-in-copilot-usage-metrics/
@@ -55,17 +69,3 @@ The post GitHub Code Quality checks billing before you enable it appeared first 
 
 With Xcode 27.3, you can use GitHub Copilot directly in Xcode's built-in coding assistant without installing a beta version of Xcode. This integration brings Copilot's agentic coding capabilities int...
 The post GitHub Copilot is now generally available in Xcode appeared first on The GitHub Blog .
-
-## GitHub CLI: Expiring tokens by default for new sign-ins
-- **Date**: Wed, 16 Dec 2026 21:58:26 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-16-github-cli-expiring-tokens-by-default-for-new-logins-ga/
-
-Starting with GitHub CLI 2.108, when you sign in with gh auth login through the OAuth device flow in your browser, GitHub CLI will request short-lived OAuth access tokens by default. Since October, y...
-The post GitHub CLI: Expiring tokens by default for new sign-ins appeared first on The GitHub Blog .
-
-## Enterprise teams now support up to 15,000 members
-- **Date**: Wed, 16 Dec 2026 21:24:56 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-16-enterprise-teams-now-support-up-to-15000-members/
-
-You can now manage access and assign GitHub Copilot seats to larger groups without splitting them across multiple enterprise teams. On GitHub Enterprise Cloud, the default limit has tripled from 5,00...
-The post Enterprise teams now support up to 15,000 members appeared first on The GitHub Blog .
