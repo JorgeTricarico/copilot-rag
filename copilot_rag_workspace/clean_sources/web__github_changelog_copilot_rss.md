@@ -1,5 +1,40 @@
 # GitHub Copilot Official Changelog Feed
 
+## Corrected VS Code agent counts in Copilot usage metrics
+- **Date**: Fri, 18 Dec 2026 00:58:37 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-17-corrected-vs-code-agent-counts-in-copilot-usage-metrics/
+
+We fixed a bug in Copilot usage metrics that counted Copilot agent activity in Visual Studio Code twice. Your developers' actual Copilot usage hasn't changed. Only how it's counted has.
+The post Corrected VS Code agent counts in Copilot usage metrics appeared first on The GitHub Blog .
+
+## GitHub Copilot app versions now available in the usage metrics API
+- **Date**: Fri, 18 Dec 2026 00:46:43 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-17-copilot-app-versions-now-available-in-the-usage-metrics-api-ga/
+
+You can now see the latest Copilot app version recorded for each user in per-user Copilot usage metrics reports.
+The post GitHub Copilot app versions now available in the usage metrics API appeared first on The GitHub Blog .
+
+## List GitHub Code Quality findings with the GitHub MCP server
+- **Date**: Thu, 17 Dec 2026 21:38:38 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-17-list-github-code-quality-findings-with-the-github-mcp-server/
+
+The GitHub MCP server now includes a list_code_quality_findings tool, so your AI agents can find and triage GitHub Code Quality findings in a repository without you looking up finding numbers first.
+The post List GitHub Code Quality findings with the GitHub MCP server appeared first on The GitHub Blog .
+
+## Rerun checks and manage reviews from pull request Overview
+- **Date**: Thu, 17 Dec 2026 20:17:50 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-17-pull-request-overview-page-improvements-public-preview/
+
+You can now rerun failed checks and manage reviews more easily from the new pull request Overview page.
+The post Rerun checks and manage reviews from pull request Overview appeared first on The GitHub Blog .
+
+## Customize GitHub Copilot in the cloud with dotfiles
+- **Date**: Thu, 17 Dec 2026 17:45:23 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-17-sync-your-copilot-customizations-to-the-cloud-with-dotfiles/
+
+You can now bring your personal skills, custom agents, and custom instructions into Copilot in the cloud by pushing them to your dotfiles repository. Your customizations follow you across cloud sessi...
+The post Customize GitHub Copilot in the cloud with dotfiles appeared first on The GitHub Blog .
+
 ## Secret risk assessments now show enterprise public leaks
 - **Date**: Thu, 17 Dec 2026 16:46:51 +0000
 - **URL**: https://blog.github.com/changelog/2026-12-17-secret-risk-assessments-show-enterprise-public-leaks/
@@ -34,38 +69,3 @@ The post GitHub CLI: Expiring tokens by default for new sign-ins appeared first 
 
 You can now manage access and assign GitHub Copilot seats to larger groups without splitting them across multiple enterprise teams. On GitHub Enterprise Cloud, the default limit has tripled from 5,00...
 The post Enterprise teams now support up to 15,000 members appeared first on The GitHub Blog .
-
-## Assign code scanning alerts to agentic autofix via REST API
-- **Date**: Wed, 16 Dec 2026 19:42:21 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-16-assign-code-scanning-alerts-to-agentic-autofix-with-github-rest-api/
-
-You can now use the GitHub REST API to assign up to 25 GitHub code scanning alerts from the same repository to a single agentic autofix session. This lets you automate the same workflow as selecting...
-The post Assign code scanning alerts to agentic autofix via REST API appeared first on The GitHub Blog .
-
-## MCP Apps in the GitHub Copilot app
-- **Date**: Wed, 16 Dec 2026 16:50:08 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-16-mcp-apps-in-ghcp-app-public-preview/
-
-You can now use interactive Model Context Protocol (MCP) Apps in the GitHub Copilot app in public preview.
-The post MCP Apps in the GitHub Copilot app appeared first on The GitHub Blog .
-
-## New IP ranges for GitHub Enterprise Importer
-- **Date**: Wed, 16 Dec 2026 16:11:41 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-16-adding-new-github-enterprise-importer-gei-ip-ranges-to-support-gc-cus-02-traffic/
-
-If you've configured an allowlist for migrations to GitHub Enterprise Cloud, you'll need to add six new outbound IP ranges as part of an infrastructure transition:
-The post New IP ranges for GitHub Enterprise Importer appeared first on The GitHub Blog .
-
-## Download GitHub Enterprise Server licenses with the REST API
-- **Date**: Wed, 16 Dec 2026 14:49:35 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-16-ghes-metered-license-apis-ga/
-
-GitHub Enterprise owners can now download the latest metered GitHub Enterprise Server license through the REST API. This lets you automate license retrieval without visiting the website or supplying...
-The post Download GitHub Enterprise Server licenses with the REST API appeared first on The GitHub Blog .
-
-## Weekly scheduled AI scans for repositories
-- **Date**: Wed, 16 Dec 2026 11:50:25 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-16-code-scanning-automatic-triggers-for-full-repo-ai-scans-public-preview/
-
-You can now schedule AI Scan for repositories to run weekly on the default branch, so you can keep scans running without manually starting each one. Weekly scans can be enabled in repository settings...
-The post Weekly scheduled AI scans for repositories appeared first on The GitHub Blog .

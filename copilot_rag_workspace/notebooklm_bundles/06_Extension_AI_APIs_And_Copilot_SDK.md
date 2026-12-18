@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 06_Extension_AI_APIs_And_Copilot_SDK
-- **Generado (UTC)**: 2026-12-16T20:54:27.578309+00:00
-- **Total Palabras**: 125,125 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-18T04:39:26.784159+00:00
+- **Total Palabras**: 125,173 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -21896,8 +21896,8 @@ declare module 'vscode' {
 # DOCUMENT_SOURCE: microsoft_vscode::src/vscode-dts/vscode.proposed.chatParticipantPrivate.d.ts
 - **CANONICAL_URL**: https://github.com/microsoft/vscode/blob/main/src/vscode-dts/vscode.proposed.chatParticipantPrivate.d.ts
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode/main/src/vscode-dts/vscode.proposed.chatParticipantPrivate.d.ts
-- **SHA256_FINGERPRINT**: `705a1678a06168557dbbcd9291457d3d87bf47b2c07607987c6b4c78ab21e8c4`
-- **LAST_VERIFIED_UTC**: 2026-11-25T07:44:03.674498+00:00
+- **SHA256_FINGERPRINT**: `2d5ef60a7fcf94ce7ca804d099728cede775fc430c550cbddd36dd51962091df`
+- **LAST_VERIFIED_UTC**: 2026-12-18T04:39:22.632859+00:00
 ---
 
 # VS Code Proposed AI API Definition: `src/vscode-dts/vscode.proposed.chatParticipantPrivate.d.ts`
@@ -22248,6 +22248,8 @@ declare module 'vscode' {
 		chatSessionResource?: Uri;
 		chatInteractionId?: string;
 		terminalCommand?: string;
+		/** The canonical URI approved during preparation of a built-in external read. */
+		resolvedReadPath?: Uri;
 		/**
 		 * The working directory URI for the session, if set.
 		 * In the agents window, each session can have its own working directory
@@ -22304,6 +22306,8 @@ declare module 'vscode' {
 	export interface PreparedToolInvocation {
 		pastTenseMessage?: string | MarkdownString;
 		presentation?: 'hidden' | 'hiddenAfterComplete' | undefined;
+		/** The requested URI (with its parent folder resolved) and the canonical URI checked by the built-in external read confirmation. */
+		externalReadTarget?: { readonly requested: Uri; readonly resolved: Uri; readonly isDirectory: boolean };
 	}
 
 	export class ExtendedLanguageModelToolResult extends LanguageModelToolResult {

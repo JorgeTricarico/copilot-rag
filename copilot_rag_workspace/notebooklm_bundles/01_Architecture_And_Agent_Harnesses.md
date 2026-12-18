@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 01_Architecture_And_Agent_Harnesses
-- **Generado (UTC)**: 2026-12-17T17:47:41.278700+00:00
-- **Total Palabras**: 28,297 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-18T04:39:26.654706+00:00
+- **Total Palabras**: 28,306 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -2198,8 +2198,8 @@ observation, or a user-facing interruption classification.
 # DOCUMENT_SOURCE: microsoft_vscode::src/vs/workbench/contrib/chat/common/plugins/AGENTS_PLUGINS.md
 - **CANONICAL_URL**: https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/chat/common/plugins/AGENTS_PLUGINS.md
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/chat/common/plugins/AGENTS_PLUGINS.md
-- **SHA256_FINGERPRINT**: `af1b764cf85ad8430743af4ba673c7125529148d4ca53596274037fe23e0ef67`
-- **LAST_VERIFIED_UTC**: 2026-12-11T05:34:07.120661+00:00
+- **SHA256_FINGERPRINT**: `77874863bb5344f2338ffa08b67cf8c24cd44a4e3a0fc8d7868741974d46dd3e`
+- **LAST_VERIFIED_UTC**: 2026-12-18T04:39:23.071122+00:00
 ---
 
 # Agent Plugins Architecture
@@ -2289,7 +2289,7 @@ Subclasses implement `_discoverPluginSources()` to determine *which* plugin URIs
 
 **MarketplaceAgentPluginDiscovery** — resolves entries from `IPluginMarketplaceService.installedPlugins`, publishes only targets that still exist as directories, and delegates exact-URI removal and source cleanup to `IPluginInstallService`.
 
-**CopilotCliAgentPluginDiscovery** — lists the plugins that the Copilot runtime installed, using the local Agent Host's plugin inventory, and refreshes when the host starts or reports changed customizations. Their installed folders are read without watchers inside them, so the runtime can replace them atomically on Windows. Enablement and uninstall go through the runtime, which owns the complete transaction; direct installs carry the runtime-compatible opaque source ID needed to disambiguate same-name sources, and VS Code never deletes the runtime's cache directories directly. These plugins serve Local chat and are never forwarded to other harnesses' sessions; Copilot sessions discover them natively.
+**CopilotCliAgentPluginDiscovery** — lists the plugins that the Copilot runtime installed using the Agent Host's plugin inventory. Discovery waits for an enabled, connected host rather than starting it, and refreshes when the host connects or reports changed customizations. Installed folders are read without watchers inside them, so the runtime can replace them atomically on Windows. Enablement and uninstall go through the runtime, which owns the complete transaction; direct installs carry the runtime-compatible opaque source ID needed to disambiguate same-name sources, and VS Code never deletes the runtime's cache directories directly. These plugins serve Local chat and are never forwarded to other harnesses' sessions; Copilot sessions discover them natively.
 
 ### Plugin Formats
 
