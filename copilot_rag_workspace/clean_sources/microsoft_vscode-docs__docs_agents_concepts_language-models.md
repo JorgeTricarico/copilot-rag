@@ -69,9 +69,9 @@ Learn how to [configure the thinking effort level](/docs/agent-customization/lan
 
 ## Choose the right model
 
-Start with Fusion, Auto, or an individual model, then evaluate results on your code.
+Get a starting recommendation based on your task, time, and usage budget.
 
-* [Compare and choose models](/docs/agents/guides/choose-a-model.md)
+* [Choose a model for your task](/docs/agents/guides/choose-a-model.md)
 
 Each model balances speed, reasoning depth, context size, and cost differently. As a general guideline:
 
@@ -79,26 +79,19 @@ Each model balances speed, reasoning depth, context size, and cost differently. 
 * **Reasoning models** excel at complex refactoring, architectural decisions, multi-step debugging, and tasks that require analyzing trade-offs.
 * **Large context models** accommodate more source material or conversation history. The agent still needs to find and include the relevant information.
 
-VS Code supports four approaches to choosing models, depending on how much control you want:
+You can select an individual model, let [Copilot Fusion](#copilot-fusion) or [Auto](#auto-model-selection) choose models, or define a [model router](#model-routers) with your own preferences.
 
-| Approach | Who chooses | How it runs | Best for |
-|----------|-------------|-------------|----------|
-| **[Auto](#auto-model-selection)** | Copilot | Selects one model per request based on task complexity and availability. | Everyday coding without manually switching models. |
-| **[Copilot Fusion](#copilot-fusion)** | Copilot | Selects one model or orchestrates multiple models (for example, drafting, reviewing, and revising) for a task. | Substantial, well-scoped tasks where extra review is worth additional time and AI credits. |
-| **[Model routers](#model-routers)** `feature(model-routers)` | Your rules | Routes requests automatically across models you specify for recurring task types. | Developers who already prefer specific models for different kinds of work. |
-| **Individual model** | You | Uses the explicit model, thinking effort, and context size you choose in the picker. | Tasks needing a specific capability, cost profile, or consistent behavior. |
-
-You can switch approaches at any time. For setup steps, see [Choose and configure language models](/docs/agent-customization/language-models.md#options-for-choosing-a-model). For a hands-on evaluation workflow on your own codebase, see [Compare and choose models for your coding tasks](/docs/agents/guides/choose-a-model.md).
+For a starting recommendation, task-specific model recommendations, and guidance on when to switch, see [Choose a model for your task](/docs/agents/guides/choose-a-model.md). For setup steps, see [Change and configure models](/docs/agent-customization/language-models.md#options-for-choosing-a-model).
 
 ### Auto model selection
 
 Auto model selection in GitHub Copilot routes each request to a single model based on task complexity and availability. It respects your organization's [model access settings](https://docs.github.com/en/copilot/how-tos/use-ai-models/configure-access-to-ai-models) and avoids models excluded by administrator or data-residency policies.
 
-In [Copilot harness sessions](/docs/agents/run/agent-harnesses.md#copilot), **Copilot Fusion** can replace **Auto** when dynamic Auto tiers are enabled and offered to your account. Learn how to [use auto model selection](/docs/agent-customization/automatic-model-selection.md#use-auto-model-selection) or read [About Copilot auto model selection](https://docs.github.com/en/copilot/concepts/auto-model-selection) in the GitHub documentation.
+In [Copilot harness sessions](/docs/agents/run/agent-harnesses.md#copilot), **Copilot Fusion** replaces **Auto** when offered to your account. Learn how to [use auto model selection](/docs/agent-customization/automatic-model-selection.md#use-auto-model-selection) or read [About Copilot auto model selection](https://docs.github.com/en/copilot/concepts/models/auto-model-selection) in the [product.prodname_github] documentation.
 
 ### Copilot Fusion
 
-Copilot Fusion is a model orchestration system rather than an individual model. Unlike Auto, which picks one model per request, Fusion can coordinate multiple models across passes, such as drafting, critiquing, and revising, and return one final response. Because each pass processes tokens, Fusion can take longer and consume more [AI credits](#ai-credits-and-model-costs) than a single-model request.
+Copilot Fusion is a model routing and orchestration system rather than an individual model. Standard selects one model for a task. High and Max can coordinate multiple models across passes, such as drafting, critiquing, and revising, and return one final response. Each pass processes tokens, so these additional calls can take longer and consume more [AI credits](#ai-credits-and-model-costs).
 
 Learn how to [use Copilot Fusion](/docs/agent-customization/automatic-model-selection.md#use-copilot-fusion) or read [GitHub Copilot Fusion](https://docs.github.com/en/copilot/concepts/models/copilot-fusion) in the GitHub documentation.
 
@@ -116,7 +109,7 @@ Model routers are available for Copilot harness sessions on desktop and are off 
 
 GitHub Copilot plans use [AI credits](https://docs.github.com/en/copilot/concepts/billing/usage-based-billing-for-individuals) to measure usage. Consumption depends on the model's rates and the tokens processed, not only the number of messages you send. Check your plan for its allowance and usage limits.
 
-Copilot Fusion can use multiple model passes for a task, such as drafting, critique, and revision. Each pass contributes to AI credit consumption, so an orchestrated workflow can take longer and use more credits than a single-model request.
+Copilot Fusion High and Max can use multiple model passes for a task, such as drafting, critique, and revision. Each pass contributes to AI credit consumption, so an orchestrated workflow can take longer and use more credits than a single-model request.
 
 Long context, reasoning, and repeated tool-and-model steps can increase usage. Prompt caching can reduce the cost of processing input reused from an earlier request. A lower-cost model isn't always cheaper for the whole task if it needs more retries or corrective work. For practical guidance, see [optimize AI credit usage](/docs/agents/guides/optimize-usage.md).
 

@@ -1,5 +1,26 @@
 # GitHub Copilot Official Changelog Feed
 
+## GitHub Copilot models deprecated on December 18, 2026
+- **Date**: Fri, 18 Dec 2026 19:18:01 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-18-github-copilot-models-deprecated-on-december-18-2026/
+
+As of today, December 18, 2026, we have deprecated the following models across all GitHub Copilot experiences (including Copilot Chat, inline edits, ask and agent modes, and code completions).
+The post GitHub Copilot models deprecated on December 18, 2026 appeared first on The GitHub Blog .
+
+## GitHub Apps now trust Actions workflows as credentials
+- **Date**: Fri, 18 Dec 2026 19:13:01 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-18-github-apps-now-trust-actions-workflows-as-credentials/
+
+As part of our continued efforts to strengthen GitHub Actions security, GitHub Apps introduced workload federation support for GitHub Actions workflows, now in public preview. A trusted workflow can...
+The post GitHub Apps now trust Actions workflows as credentials appeared first on The GitHub Blog .
+
+## Gemini Helium in GitHub Copilot
+- **Date**: Fri, 18 Dec 2026 18:58:43 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-18-gemini-helium-in-github-copilot/
+
+Google's Gemini Helium is now generally available in GitHub Copilot. Its intended use includes agentic coding, working through a task using a sequence of tool calls. Try it for tool-assisted, multist...
+The post Gemini Helium in GitHub Copilot appeared first on The GitHub Blog .
+
 ## AI Scan adds alerts for weak and classical cryptography
 - **Date**: Fri, 18 Dec 2026 13:37:18 +0000
 - **URL**: https://blog.github.com/changelog/2026-12-18-ai-scan-support-for-cryptographic-strength-and-pqc-migration-alerts-public-previ/
@@ -48,24 +69,3 @@ The post Rerun checks and manage reviews from pull request Overview appeared fir
 
 You can now bring your personal skills, custom agents, and custom instructions into Copilot in the cloud by pushing them to your dotfiles repository. Your customizations follow you across cloud sessi...
 The post Customize GitHub Copilot in the cloud with dotfiles appeared first on The GitHub Blog .
-
-## Secret risk assessments now show enterprise public leaks
-- **Date**: Thu, 17 Dec 2026 16:46:51 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-17-secret-risk-assessments-show-enterprise-public-leaks/
-
-You can now see how many secrets GitHub public monitoring has attributed to your enterprise in a secret risk assessment, even if your enterprise doesn't have GitHub Secret Protection. This feature is...
-The post Secret risk assessments now show enterprise public leaks appeared first on The GitHub Blog .
-
-## GitHub Code Quality checks billing before you enable it
-- **Date**: Thu, 17 Dec 2026 16:20:31 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-17-billing-prerequisites-for-enabling-code-quality-ga/
-
-On GitHub Team and GitHub Enterprise Cloud, you now need billing set up for your organization or enterprise to enable GitHub Code Quality on private or internal repositories. This check leaves existi...
-The post GitHub Code Quality checks billing before you enable it appeared first on The GitHub Blog .
-
-## GitHub Copilot is now generally available in Xcode
-- **Date**: Thu, 17 Dec 2026 01:09:56 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-16-github-copilot-in-xcode-now-in-stable-ga/
-
-With Xcode 27.3, you can use GitHub Copilot directly in Xcode's built-in coding assistant without installing a beta version of Xcode. This integration brings Copilot's agentic coding capabilities int...
-The post GitHub Copilot is now generally available in Xcode appeared first on The GitHub Blog .

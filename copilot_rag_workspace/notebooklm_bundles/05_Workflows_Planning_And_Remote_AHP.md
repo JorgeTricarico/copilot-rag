@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 05_Workflows_Planning_And_Remote_AHP
-- **Generado (UTC)**: 2026-12-17T17:47:41.282377+00:00
-- **Total Palabras**: 183,269 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-19T04:31:07.216111+00:00
+- **Total Palabras**: 185,727 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -4276,8 +4276,8 @@ If the evidence does not change, restore the previous configuration and investig
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/agent-troubleshooting/faq.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/agent-troubleshooting/faq
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/agent-troubleshooting/faq.md
-- **SHA256_FINGERPRINT**: `c5599311fe8eac24ec0f9eb30f4d51794cdcd20f8eee216b242d2d78234c9bf3`
-- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:53.952897+00:00
+- **SHA256_FINGERPRINT**: `465bf48f41e337e480e7cb4e231e298a0f50712bf71848d0e5f04547e106eaf8`
+- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:02.652020+00:00
 ---
 
 **MetaDescription**: Find answers about GitHub Copilot access, usage, chat, agents, inline suggestions, and troubleshooting in Visual Studio Code.
@@ -4438,6 +4438,8 @@ Agents handle complete coding tasks autonomously. They plan multi-step implement
 ### Does Copilot work with large codebases and monorepos?
 
 Yes. VS Code automatically indexes your workspace using semantic search, language intelligence (LSP), and GitHub's code search to provide deep understanding across your repository. For large repositories, [remote indexing](/docs/agents/reference/workspace-context.md#semantic-index-sources) uses GitHub's index for fast, comprehensive results across related repositories. Use [multi-root workspaces](/docs/editing/workspaces/multi-root-workspaces.md) to scope context in monorepos, and [custom instructions](/docs/agent-customization/custom-instructions.md) to describe your project's architecture. See [best practices for large codebases](/docs/agents/best-practices.md#work-with-large-codebases).
+
+For a practical workflow, follow [Work with AI in a large codebase](/docs/agents/guides/work-with-large-codebases.md) to focus discovery, trace shared dependencies, and choose validation for a bounded change.
 
 ### Why did the agent ignore my custom instructions?
 
@@ -4681,8 +4683,8 @@ Include the VS Code version, clear reproduction steps, the expected and actual r
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/agents-tutorial.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/agents-tutorial
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/agents-tutorial.md
-- **SHA256_FINGERPRINT**: `861af19ec23bb3d62c4bb15059f9e2ab5c349ffc760405c57577a51f7277699a`
-- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:48.401102+00:00
+- **SHA256_FINGERPRINT**: `8e04d8261fef8327b051008c13dbed9f4ce4ab0400d726d58a378882fccc72d6`
+- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:02.652472+00:00
 ---
 
 **MetaDescription**: Build an app with AI agents in VS Code and learn editor, browser, and source control workflows.
@@ -4771,7 +4773,7 @@ Before you send your first prompt in the Agents window, confirm that you are sig
     |---------|-------|-------------------|
     | **Session Target** | **Copilot** | Uses the Copilot agent harness to run the session on your machine. |
     | **Agent** | **Agent** | Uses tools to plan, edit files, run commands, and validate the result. |
-    | **Language model** | **Auto** | Automatically selects a model based on task complexity and availability. |
+    | **Language model** | **Copilot Fusion**, **Standard** | Automatically selects a model. If the picker shows **Auto** instead, use **Auto**. |
     | **Permissions** | **Manual permissions** | Requests your approval for running tools or accessing resources. The agent can make file edits in your project folder. |
 
     ![Screenshot showing the Copilot Session Target, Agent, and Manual permissions in the redesigned new-session input.](images/getting-started/agent-session-select-harness-role.png)
@@ -5356,167 +5358,77 @@ For browser capabilities, session isolation, and privacy controls, see [Use brow
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/choose-a-model.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/choose-a-model
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/choose-a-model.md
-- **SHA256_FINGERPRINT**: `2cc8bff47f43d8817c4a3c6be407fec51e6af56c2c8ff918c5719274dbb30c24`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.542157+00:00
+- **SHA256_FINGERPRINT**: `72d4d7c34b8ca29bb14ae699c483c8b5e2a660ca86e50d18a97771028f0fdb98`
+- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:02.640294+00:00
 ---
 
-**MetaDescription**: Decide when to use Copilot Fusion, Auto, or an individual model, and compare models on coding tasks to balance quality, time, and cost.
+**MetaDescription**: Choose an AI model for coding tasks in VS Code. Balance quality, speed, and AI credit usage.
 
-# Compare and choose models for your coding tasks
+# Choose a model for your task
 
-Choosing the right model can be difficult when you need to balance code quality, response time, and cost. This guide helps you decide when to let Copilot choose models, when to select one yourself, and when to compare results on your own code.
+For everyday coding, explanations, and routine changes with Copilot, start with **Copilot Fusion** at **Standard** when offered. If your model picker shows **Auto** instead, select **Auto**. Consider **Fusion High** for substantial tasks where additional review is worth extra time and AI credits. Choose an individual model when you need a specific capability or direct control over its configuration.
 
-**Project:** Your repository with working tests. **Harness:** Copilot. **Interface:** Chat view or Agents window (required for Compare Models).
+This guide helps you match a task to a starting option, decide whether the result meets your needs, and compare alternatives only when worthwhile. You don't need a repository, working tests, or a comparison run to choose a model.
 
-## Choose your path
+The automatic options below apply to the [Copilot harness](/docs/agents/run/agent-harnesses.md#copilot) in the Chat view or Agents window. Available models and Fusion effort levels depend on your account and organization policies. Other harnesses offer their own model choices.
 
-If you're unsure where to start, use Fusion or Auto for your next task and let it choose the model for you. Choose a different path when you need a specific capability or evidence about which model works better for your tasks.
+## Choose for your task and priorities
 
-<div class="card-grid">
-    <a class="card" href="#_let-fusion-or-auto-choose">
-        <div>
-            <p><strong>Let Fusion or Auto choose</strong></p>
-            <p>Start coding without hand-selecting a model for each task.</p>
-        </div>
-    </a>
-    <a class="card" href="#_choose-an-individual-model">
-        <div>
-            <p><strong>Choose an individual model</strong></p>
-            <p>Use a particular capability or control the model and its settings.</p>
-        </div>
-    </a>
-    <a class="card" href="#_compare-models-on-your-code-preview">
-        <div>
-            <p><strong>Compare models side by side</strong></p>
-            <p>Try the same task with different models, then choose based on the results.</p>
-        </div>
-    </a>
-</div>
+Use your task and constraints to choose a starting point, rather than looking for one model that's best at everything.
 
-The examples use the [Copilot harness](/docs/agents/run/agent-harnesses.md#copilot). [Set up GitHub Copilot](/docs/setup/copilot.md) first. Available models and Fusion tiers depend on your account and organization policies.
+| Your task or priority | Start with |
+|---|---|
+| Everyday coding, explanations, tests, or routine changes | **Fusion Standard**, which selects one model and balances quality, cost, and response time. To choose a model yourself, see the [current general-purpose model recommendations](https://docs.github.com/en/copilot/reference/ai-models/model-comparison#task-general-purpose-coding-and-writing). |
+| A difficult bug, a multi-file change, or architectural planning | Consider **Fusion High** when additional model review is worth the extra time and credits. For an individual model, see the [current reasoning and debugging recommendations](https://docs.github.com/en/copilot/reference/ai-models/model-comparison#task-deep-reasoning-and-debugging). |
+| Particularly demanding reasoning or thorough analysis | Consider **Fusion Max**, when available. Reserve it for work where the additional capability is worthwhile, and still validate the result. |
+| Fast responses and low usage costs for small, repetitive tasks | Choose an available model from the [current recommendations for fast, simple tasks](https://docs.github.com/en/copilot/reference/ai-models/model-comparison#task-fast-help-with-simple-or-repetitive-tasks). |
+| Understanding a screenshot, diagram, or other visual input | Choose a model that supports image input from the [current visual-task recommendations](https://docs.github.com/en/copilot/reference/ai-models/model-comparison#task-working-with-visuals-diagrams-screenshots). |
+| Working with a large amount of source material | Start with focused [workspace context](/docs/agents/reference/workspace-context.md) and the model's normal context size. If the task requires more material at once, choose a model with [extended context support](https://docs.github.com/en/copilot/reference/ai-models/supported-models#models-with-extended-capabilities) and configure its context size. A larger window doesn't automatically include your whole repository. |
 
-## Let Fusion or Auto choose
+Select **Copilot Fusion** and its effort level in the model picker. Fusion Standard selects one model for a task. High and Max can add model calls for drafting, review, and revision, which can increase time and credit usage. Learn how to [configure Fusion or Auto](/docs/agent-customization/automatic-model-selection.md).
 
-Use this path when you want to focus on the task rather than model selection. In a new chat, select **Copilot Fusion** or **Auto** from the model picker and send your task.
-
-* **Copilot Fusion** chooses the best model for the task. It can use one model or coordinate several, such as having one draft a solution and another review it. You receive one final response.
-
-* **Auto**, when shown, selects one model per request based on task complexity and model availability.
-
-![Screenshot of the model picker, showing the Copilot Fusion option.](../images/choose-a-model-guide/model-picker-copilot-fusion.png)
-
-Start with the recommended configuration. See [Fusion setup and effort levels](/docs/agent-customization/automatic-model-selection.md#use-copilot-fusion) or [Auto configuration](/docs/agent-customization/automatic-model-selection.md#use-auto-model-selection) for the available options.
-
-Review the result as you would any AI-generated change. If it meets your needs within your time and credit budget, keep using that approach. Fusion's additional model calls can use more time and AI credits. Compare alternatives if the extra work isn't helping.
-
-If you already prefer different models for recurring tasks, [create a model router](/docs/agent-customization/automatic-model-selection.md#use-model-routers) `feature(model-routers)` instead. Routers use your own model choices and routing criteria, with optional guidance for each kind of work. Model routers are available for Copilot harness sessions on desktop when you enable ``chat.copilot.modelRouter.enabled``.
+If the picker offers **Auto** rather than Fusion, use Auto to select one model per request. You don't need to find or enable Fusion to start your task.
 
 ## Choose an individual model
 
-Use this path when you already prefer a model, need a particular capability, or want control over its configuration. Use the [current model comparison reference](https://docs.github.com/en/copilot/reference/ai-models/model-comparison) to find candidates that fit your task:
+Choose an individual model when you need a specific input capability, want to control its configuration, or already prefer its results for your work. The task links above lead to named recommendations maintained in the [product.prodname_github] documentation.
 
-| Your task or constraint | What to look for |
+Select an available candidate in the [model picker](/docs/agent-customization/language-models.md#change-the-model-for-chat). Check its capabilities and pricing, and start with its recommended thinking effort and normal context size. Higher effort or a larger window isn't automatically better for your task.
+
+If a recommended model isn't listed, check [model availability for your plan and interface](https://docs.github.com/en/copilot/reference/ai-models/supported-models) and your organization's policies. For models accessed through your own API key or another harness, that provider's availability and billing apply.
+
+The chat model doesn't control every AI feature. To change inline suggestions or utility models, see [models for other features](/docs/agent-customization/language-models.md#configure-models-for-other-features).
+
+## Decide whether the result meets your needs
+
+The best choice for your task is one that produces an acceptable result within your time and usage budget. Review the result using these checks:
+
+| Check | What to consider |
 |---|---|
-| Routine edits or short questions | Fast responses and lower usage costs. |
-| Difficult debugging, planning, or multi-file changes | Reasoning capabilities, then verify the result on your code. |
-| Working from a screenshot or a large amount of context | Support for image input or a context window that fits the material. |
-
-Select the model in the model picker. Start with its recommended thinking effort rather than increasing it for every task. Learn how to [change models and configure their settings](/docs/agent-customization/language-models.md#change-the-model-for-chat).
-
-If two models both look suitable, use the comparison workflow below to choose based on your work rather than a general ranking.
-
-## Compare models on your code (Preview)
-
-Use the side by side model comparison functionality in the Agents window when you want to explore alternatives, improve an unsatisfactory result, or choose a model for a recurring task. It runs the same prompt with multiple explicit models in parallel, each in an isolated worktree.
-
-Find the full setup instructions and learn how to synthesize a result from multiple attempts.
-
-* [Open the model comparison reference](/docs/agents/run/compare-models.md)
-
-### Prepare a small task
-
-For this walkthrough:
-
-* Open a trusted Git repository with at least one commit and a Git remote.
-* Make sure you can run the relevant tests. Resolve setup problems before comparing models.
-* Preserve unrelated work and commit the starting code. Worktrees don't include your uncommitted changes. See [worktree requirements](/docs/agents/run/worktrees.md#prepare-a-worktree).
-
-Choose a bounded task with a result you can check. For example, if your app has a profile form:
-
-```prompt
-Require a display name of 1 to 50 characters in the profile form.
-Reject whitespace-only names and show an inline validation error.
-Preserve the existing styling and behavior of other fields.
-Add tests for valid, empty, whitespace-only, and overlong names.
-Run <test-command> and report the results, including anything you couldn't verify.
-```
-
-Replace the example with a task from your project and its actual test command. Keep the prompt, starting commit, harness, project instructions, tools, and permissions the same for each attempt. Start with two or three models, not the entire catalog.
-
-Each attempt and optional judge evaluation uses models and adds to your usage.
-
-> [!CAUTION]
-> Check the session's permissions before launching. **Allow all** skips tool approval prompts. Worktrees separate file changes, not access to your machine or network. Review [agent sandboxing](/docs/agents/run/agent-sandboxing.md) before running a comparison.
-
-### Run the comparison
-
-Follow [Configure a comparison](/docs/agents/run/compare-models.md#configure-a-comparison) in the Agents window to select two or three candidate models (using their recommended configurations), optionally configure a judge model, and send your prepared prompt.
-
-The attempts run concurrently in separate worktrees, and you can inspect each session's progress and changes. For additional options, including combining parts of multiple attempts, see [Compare model results](/docs/agents/run/compare-models.md).
-
-### Review the results and choose
-
-If you selected a judge, it evaluates the attempts and provides a scorecard with a recommendation, validation evidence, time, and token usage. Select **Open Attempt N** to inspect a session and its changes.
-
-![Screenshot showing the judge scorecard with a recommended attempt, time and token usage, and validation evidence.](../images/compare-models/bake-off-results.png)
-
-With or without a judge, make the final decision using these checks:
-
-| Check | How to decide |
-|---|---|
-| Correctness | Review the changes and run the relevant tests in the attempt's worktree. Reject results that miss the task's requirements, even if they are faster or cheaper. |
+| Correctness | Check the result against your requirements. For code changes, review the diff and run relevant tests. Reject incorrect results, even if they are faster or cheaper. |
 | Maintainability | Prefer focused changes that follow your project's conventions and don't require unrelated dependencies or edits. |
 | Time and effort | Include your review, follow-up prompts, and manual corrections, not only the initial response time. |
-| Cost | [Check reported AI credit usage](#check-credit-usage), including follow-ups. Account for judge usage separately as comparison overhead. |
+| Cost | [Monitor reported AI credit usage](/docs/agents/guides/optimize-usage.md#monitor-your-usage), including retries and corrections. A low token rate doesn't guarantee a lower total task cost. |
 
-The judge's recommendation isn't proof of correctness.
+If the result meets your needs, keep using that approach. No further comparison is required. If it misses your requirements, check the prompt, context, and project setup before changing models. Use [Get an agent back on track](/docs/agents/guides/get-agent-back-on-track.md) to choose a recovery action.
 
-#### Check credit usage
+## Compare alternatives when worthwhile
 
-Open an attempt's chat session to inspect its reported usage:
+Compare models when two candidates both look suitable, results remain unsatisfactory, or a recurring task justifies evaluating quality, time, and cost. You don't need to compare models before starting ordinary work.
 
-* **Per request:** hover over a chat response to see that turn's credit consumption.
+Choose a bounded, representative task with a result you can check. Start with two or three candidates and keep the prompt, project state, instructions, tools, and permissions the same. If you change harnesses too, you're comparing complete agent setups rather than only models.
 
-* **Per session:** select the context window control in the chat input. The **Session Info** popover shows the total reported credits under **Session Cost**.
+Follow [Compare models side by side](/docs/agents/run/compare-models.md) for the Agents window workflow, including Fusion, optional judging, and synthesis. It supports response-only comparisons without a repository and code comparisons in isolated worktrees. That article also covers [separate-session comparisons](/docs/agents/run/compare-models.md#compare-in-separate-sessions) for Auto or the editor Chat view.
 
-Compare each attempt's session total after any follow-up corrections. Account for the judge's session usage separately as comparison overhead, rather than adding it to one candidate's cost.
+## Reuse a choice for recurring work
 
-Token totals, including those in the judge's scorecard, can be incomplete and aren't AI credit costs. If credit usage isn't shown, treat it as unknown, not zero. For monthly usage details, see [Monitor your usage](/docs/agents/guides/optimize-usage.md#monitor-your-usage).
+Try a promising option on another representative task before treating it as your default. One successful attempt doesn't establish the best model for every task.
 
-Open the attempt that meets your requirements and continue there. Before keeping its implementation, [review and integrate the worktree changes](/docs/agents/run/review-code-edits.md). Selecting a result doesn't merge it into your original working tree.
+* [Pin a favorite model](/docs/agent-customization/language-models.md#pin-favorite-models) to keep it accessible in the picker.
 
-### Compare Fusion, Auto, or models in separate sessions
+* If you already prefer different models for recurring task types, [create a model router](/docs/agent-customization/automatic-model-selection.md#use-model-routers) `feature(model-routers)` to reuse those choices.
 
-**Compare Models** doesn't offer Fusion or Auto and isn't available in the Chat view. Use separate sessions for those comparisons. This is also an alternative when you need manual approvals that your worktree session doesn't offer.
-
-**Compare using separate sessions**
-
-1. Create separate worktrees from the same starting commit. Don't start a candidate from another attempt's changes.
-1. Open each worktree as its own workspace and start a fresh chat. For manual approvals, use folder sessions with a supported permission level.
-1. Keep the same harness, instructions, tools, permissions, and project setup. Select Fusion, Auto, or an individual model, and note its configuration.
-1. Send the same prompt without including other attempts' answers. Apply the [same review checks](#review-the-results-and-choose) to every result.
-
-Compare Fusion's complete result and usage, not an assumed underlying model. If you change harnesses too, you're comparing complete agent setups rather than only models.
-
-## Decide what to use next
-
-* **The result works for you:** keep the model or automatic selection approach for similar tasks. No further comparison is required.
-
-* **The result misses your requirements:** check the prompt, context, and project setup before changing models. Use [Get an agent back on track](/docs/agents/guides/get-agent-back-on-track.md) to choose a recovery action.
-
-* **You're choosing for recurring work:** try the promising option on another representative task before treating it as your default. One successful attempt doesn't establish the best model for every task.
-
-Revisit your choice when your work, available models, or pricing changes.
+Revisit your choice when your tasks, available models, or pricing change.
 
 ## Related resources
 
@@ -5528,8 +5440,8 @@ Revisit your choice when your work, available models, or pricing changes.
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/context-engineering-guide.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/context-engineering-guide
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/context-engineering-guide.md
-- **SHA256_FINGERPRINT**: `f444cae54135e25acdd96b8c9b3ba9531efb066e3fe6e07296db38e08fd9afbf`
-- **LAST_VERIFIED_UTC**: 2026-11-27T07:32:19.691416+00:00
+- **SHA256_FINGERPRINT**: `00094cdcb68128f43087cf92d2b00851a26b02b08fc4ee871825e74d3e85bcd9`
+- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:02.813759+00:00
 ---
 
 **MetaDescription**: Set up a context engineering workflow in VS Code with custom instructions, Agent Skills, and custom agents.
@@ -5789,7 +5701,7 @@ A successful context engineering setup should result in:
 
 **For teams**: Share context engineering setups through version control and establish team conventions for maintaining shared context.
 
-**For large projects**: Consider creating context hierarchies with project-wide, module-specific, and feature-specific context layers using [instructions files](/docs/agent-customization/custom-instructions.md).
+**For large projects**: Consider creating context hierarchies with project-wide, module-specific, and feature-specific context layers using [instructions files](/docs/agent-customization/custom-instructions.md). Follow [Work with AI in a large codebase](/docs/agents/guides/work-with-large-codebases.md) for a concrete example of project-wide guidance, targeted instructions, and a reusable testing skill.
 
 **For long-term projects**: Establish regular context review cycles to keep documentation current and remove outdated information.
 
@@ -6129,11 +6041,11 @@ Keep useful customizations in version control with their supporting files, and u
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/explore-a-codebase.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/explore-a-codebase
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/explore-a-codebase.md
-- **SHA256_FINGERPRINT**: `931674d35de3a14e1162dbddc9d7963d22941c4dae6e17d4647d9a2d15a3cbc4`
-- **LAST_VERIFIED_UTC**: 2026-12-04T13:14:13.434385+00:00
+- **SHA256_FINGERPRINT**: `5694bb8907bbb4911b2c0d54d14bf787321275522c00769b97d49776b0160ff3`
+- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:02.786757+00:00
 ---
 
-**MetaDescription**: Explore a codebase with an agent in VS Code, inspect how a feature works, and evaluate trade-offs before editing code.
+**MetaDescription**: Explore a codebase with an agent in VS Code, trace a feature, and evaluate trade-offs before editing code.
 
 # Explore a codebase with an agent
 
@@ -6156,6 +6068,8 @@ Review the [security guidance for working with agents](/docs/agents/run/security
 ## 1. Map the overall architecture
 
 Start with a broad view of the project so you know where application code, shared modules, configuration, and tests live.
+
+For a large repository or monorepo, start with one component rather than requesting a repository-wide map. Follow [Work with AI in a large codebase](/docs/agents/guides/work-with-large-codebases.md) for a bounded investigation that follows relevant dependencies.
 
 1. Open the [Chat view](/docs/agents/run/chat-view.md) and start a new chat.
 1. Keep **Copilot** selected as the **Session Target**, **Agent** as the role, and **Manual permissions** enabled.
@@ -7372,8 +7286,8 @@ To keep the cell that an agent is running in view, enable the ``github.copilot.c
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/optimize-usage.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/optimize-usage
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/optimize-usage.md
-- **SHA256_FINGERPRINT**: `eb125bf08a855d83be6d950c7404a1a86c527251e634a3b0d5d0d9dafb61e3f8`
-- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:48.884299+00:00
+- **SHA256_FINGERPRINT**: `63ef0f3e86de0b5d2046f240b0e9a6e537f1bbfe495fdb953a233130657834f0`
+- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:02.812030+00:00
 ---
 
 **MetaDescription**: Reduce AI credit usage in VS Code with efficient models, scoped tools, and focused context.
@@ -7388,9 +7302,9 @@ Each GitHub Copilot plan includes a monthly allowance of [AI credits](https://do
 
 The lowest-cost model does not always produce the lowest-cost result. A model that needs retries or creates rework can cost more than a capable model that completes the task reliably. The inverse is also true: not every task requires a complex, reasoning model, and routing simple or repetitive tasks to a lighter model avoids paying for capability you don't need.
 
-Follow the [Compare and choose models guide](/docs/agents/guides/choose-a-model.md) to evaluate Fusion, Auto, or explicit models on representative tasks. Compare correctness, reliability, time, and credit consumption, including retries and corrections. For current model capabilities, see the [AI model comparison table](https://docs.github.com/en/copilot/reference/ai-models/model-comparison).
+Follow [Choose a model for your task](/docs/agents/guides/choose-a-model.md) for a starting recommendation. Evaluate alternatives when a recurring task or unsatisfactory result justifies the effort, and include retries and corrections in the total cost. For current model capabilities, see the [AI model comparison table](https://docs.github.com/en/copilot/reference/ai-models/model-comparison).
 
-For a low-maintenance default, use [**auto model selection**](/docs/agent-customization/automatic-model-selection.md#use-auto-model-selection) to let VS Code route each request to an efficient model based on task complexity, model health, and availability. If you already know which models fit different recurring tasks, configure a [model router](/docs/agent-customization/automatic-model-selection.md#use-model-routers) `feature(model-routers)` to route simpler work to lower-cost models automatically. For repeatable workflows, you can also configure a preferred model in a [custom agent](/docs/agent-customization/custom-agents.md).
+For a low-maintenance starting point, use [**Copilot Fusion** at **Standard**](/docs/agent-customization/automatic-model-selection.md#use-copilot-fusion), or [**Auto**](/docs/agent-customization/automatic-model-selection.md#use-auto-model-selection) if that's what your picker shows. Fusion High and Max can add model calls and increase usage, so reserve them for tasks that justify the additional work. If you already know which models fit different recurring tasks, configure a [model router](/docs/agent-customization/automatic-model-selection.md#use-model-routers) `feature(model-routers)` to route simpler work to lower-cost models automatically. For repeatable workflows, you can also configure a preferred model in a [custom agent](/docs/agent-customization/custom-agents.md).
 
 The model picker in chat shows cost details in the hover menu, including cost per token type and a generic cost tier label (Low, Medium, High). Use the [Agent Debug Logs](/docs/agents/agent-troubleshooting/chat-debug-view.md) to compare token usage, tool calls, errors, and duration across test runs.
 
@@ -7459,6 +7373,8 @@ Relevant context helps an agent avoid failed searches, unnecessary tool calls, a
 
 Grounding should narrow the search space, not preload every available source. Include the smallest set of authoritative context that lets the agent complete the task.
 
+For a large repository, follow [Work with AI in a large codebase](/docs/agents/guides/work-with-large-codebases.md) to focus discovery without losing relevant dependencies.
+
 ## Exclude files from chat context
 
 Large generated files, build outputs, or irrelevant directories can increase token usage without adding value. Exclude these files to keep agent context focused:
@@ -7520,11 +7436,11 @@ Use these measurements as an optimization loop:
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/overview.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/overview
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/overview.md
-- **SHA256_FINGERPRINT**: `9539b187b6a509017f5c105b46df9820d423d23b5b12dece599407beca148c36`
-- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.121039+00:00
+- **SHA256_FINGERPRINT**: `30dac08793a16c89a893d924917b36712a5be349f45e8fbf5444cacf5795e8c7`
+- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:02.805520+00:00
 ---
 
-**MetaDescription**: Find agent tutorials, guides, and answers to common AI workflow questions for VS Code, from a first app to testing and project tasks.
+**MetaDescription**: Find agent tutorials, guides, and answers to common AI workflow questions in VS Code.
 
 # Agent tutorials and guides
 
@@ -7572,6 +7488,7 @@ Each guide below lists the project, agent harness, and interface it uses. Follow
 | Guide | What you'll do | Setup |
 |---|---|---|
 | [Explore a codebase](/docs/agents/guides/explore-a-codebase.md) | Trace a behavior without editing files and verify explanations against source references. | Your repository, Copilot in the Chat view. |
+| [Work with AI in a large codebase](/docs/agents/guides/work-with-large-codebases.md) | Prepare project context, verify the setup, then scope, implement, and validate a focused change. | Your repository, Copilot in the Chat view. |
 | [Debug and fix a bug](/docs/agents/guides/fix-a-bug-with-agents.md) | Capture runtime evidence, inspect live state with the debugger or runtime tools, add a failing regression test, and verify a minimal fix. | Your repository with a reproducible bug or failure, Copilot in the Chat view. |
 | [Add a feature](/docs/agents/guides/add-a-feature.md) | Plan a feature with `/plan`, implement and approve tool calls, and review diffs and tests in your own project. | Your repository with working tests, Copilot in the Chat view. |
 | [Refactor safely](/docs/agents/guides/refactor-safely.md) | Plan a multi-file refactor with `/plan`, close regression test gaps, and verify callers, checks, and diffs while preserving behavior. | Your repository with working tests, Copilot in the Chat view. |
@@ -7603,7 +7520,7 @@ To reproduce a defect with a regression test, see [Debug and fix a bug](/docs/ag
 
 | Guide | What you'll do | Setup |
 |---|---|---|
-| [Compare and choose models](/docs/agents/guides/choose-a-model.md) | Start with Fusion, Auto, or an individual model, then compare results side by side when you need more evidence. | Your repository with working tests, Copilot in the Chat view or Agents window. |
+| [Choose a model for your task](/docs/agents/guides/choose-a-model.md) | Get a starting recommendation for coding, debugging, or planning, then decide when an individual model or a comparison is worthwhile. | Copilot in the Chat view or Agents window. |
 | [Get an agent back on track](/docs/agents/guides/get-agent-back-on-track.md) | Decide whether to steer a request, recover unwanted changes, or reset conversation context. | Any workspace, Copilot in the Chat view or Agents window. |
 | [Reduce AI credit usage](/docs/agents/guides/optimize-usage.md) | Compare model costs and results, focus context, and scope tools to reduce unnecessary usage. | Any workspace, Copilot in the Chat view or Agents window. |
 
@@ -7616,11 +7533,15 @@ Use this table to jump straight to answers for common AI workflow questions and 
 | **The agent keeps ignoring my custom instructions.** | [Check customization diagnostics](/docs/agents/agent-troubleshooting/troubleshooting.md#check-customization-diagnostics) to verify discovery and activation, and review [model-driven versus deterministic behavior](/docs/agents/concepts/customization.md#model-driven-vs-deterministic-behavior) to move hard requirements to hooks or linters. |
 | **I'm not sure whether to use instructions, skills, custom agents, hooks, or MCP.** | Use the [customization decision table](/docs/agent-customization/overview.md#choose-how-to-customize) or compare [customization building blocks](/docs/agents/concepts/customization.md#customization-building-blocks) to pick the smallest option that fits. |
 | **The agent produced almost-right code or edited too many files.** | [Watch for almost-right changes](/docs/agents/best-practices.md#watch-for-almost-right-changes), [review and revert agent changes](/docs/agents/run/review-code-edits.md#choose-your-review-approach), or [choose a recovery action](/docs/agents/guides/get-agent-back-on-track.md#choose-a-recovery-action) to steer a running turn or restore a checkpoint. |
-| **I'm working in a large repository or monorepo.** | Start with a bounded component, exclude noisy folders, and scope the workspace using [large-codebase best practices](/docs/agents/best-practices.md#work-with-large-codebases) and [search exclusion settings](/docs/agents/reference/workspace-context.md#improve-agent-search-with-exclusion-settings). |
-| **Responses get worse in long chats, or context feels stale.** | Follow [keep sessions focused](/docs/agents/best-practices.md#keep-sessions-focused) to decide when to compact context with `/compact` or start a fresh chat. |
+| **I'm working in a large repository or monorepo.** | Follow [Work with AI in a large codebase](/docs/agents/guides/work-with-large-codebases.md) to trace a bounded behavior, preserve useful project guidance, and validate changes across dependencies. |
+| **Responses get worse in long chats, or context feels stale.** | [Keep sessions focused](/docs/agents/best-practices.md#keep-sessions-focused) to manage context pressure, or [reset conversation context](/docs/agents/guides/get-agent-back-on-track.md#reset-conversation-context) when earlier decisions or corrections conflict. |
 | **I'm running low on AI credits or hitting rate limits.** | Follow [Reduce AI credit usage](/docs/agents/guides/optimize-usage.md) to trim context and compare model costs. Check [rate-limit guidance](/docs/agents/agent-troubleshooting/faq.md#my-request-is-rate-limited) if requests are blocked while monthly credits remain. |
 | **I need safe defaults before running agents on a sensitive repository.** | Review the [recommended security baseline](/docs/agents/run/security.md#recommended-security-baseline) and confirm Workspace Trust, permissions, and sandboxing before running commands. |
 | **I'm not sure whether to use an agent, inline chat, or inline suggestions.** | Compare interaction modes in [pick the right tool for the task](/docs/agents/best-practices.md#pick-the-right-tool-for-the-task) or the [AI features cheat sheet](/docs/agents/reference/ai-features-cheat-sheet.md#choose-a-feature). |
+| **Which model should I choose for my task?** | Start with **Fusion Standard** when offered, or **Auto** if that's what your picker shows. Follow [Choose a model for your task](/docs/agents/guides/choose-a-model.md#choose-for-your-task-and-priorities) for task-specific recommendations. |
+| **How do I compare models on the same task?** | Use [Compare models side by side](/docs/agents/run/compare-models.md) in the Agents window to run the same prompt with multiple candidates and review their results. |
+| **Should I use the Chat view or Agents window, and where should the agent run?** | Use the [parallel-workflow decision table](/docs/agents/guides/parallel-agent-tasks.md#choose-your-parallel-workflow) to choose an interface and file isolation, and compare [execution environments](/docs/agents/concepts/agent-harnesses.md#relate-execution-environments-and-code-isolation) to decide where tools run. |
+| **My MCP server or tool isn't available, or the agent doesn't call it.** | [Troubleshoot MCP servers](/docs/agents/agent-troubleshooting/troubleshooting.md#troubleshoot-mcp-servers) to check status and logs. If the tool is available, [check why it isn't being invoked](/docs/agents/agent-troubleshooting/chat-debug-view.md#an-mcp-tool-is-not-being-invoked). |
 
 ## Experienced-agent fast track
 
@@ -8869,11 +8790,237 @@ The Local harness is deprecated `feature(local-harness)`. If you already use cus
 
 
 ---
+# DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/guides/work-with-large-codebases.md
+- **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/guides/work-with-large-codebases
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/work-with-large-codebases.md
+- **SHA256_FINGERPRINT**: `a38b3cf220a571bb948939c43c5819f5d4fd0f406da4e83c8e15b4588b249a39`
+- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:02.822371+00:00
+---
+
+**MetaDescription**: Prepare a large codebase for AI in VS Code, then scope, implement, and validate focused changes.
+
+# Work with AI in a large codebase
+
+In a large codebase, the component that displays a value, the code that calculates it, and the tests that protect it can live in different packages. Giving an agent the entire repository to explore can waste time, but restricting it to one folder can hide the dependency that matters.
+
+In this guide, you try a task in your repository, adjust the project setup where the agent needs help, and check whether the result improves. Then you follow dependencies across components while keeping edits and tests focused.
+
+The [public VS Code codebase](https://github.com/microsoft/vscode) is the running example. You'll see how the team organizes project instructions, scopes guidance to individual features, and chooses which tests to run. Adapt these practices to your own repository. You don't need to clone or build VS Code to follow along.
+
+## Prerequisites
+
+**Project:** Your repository. **Harness:** Copilot. **Interface:** Chat view (Agents window for the optional **Compare Models** feature).
+
+* [Set up GitHub Copilot](/docs/setup/copilot.md).
+* Before implementing changes, confirm that the repository's development environment and existing tests work.
+
+## Prepare your project once
+
+### 1. Try a representative task before changing the setup
+
+Open the repository root and start a fresh chat in **Ask**. Pick a feature you can check against a known implementation or regression test. If you're new to the project, start with a test that describes a behavior you recognize.
+
+The example feature is the VS Code minimap, the miniature view of your code beside the editor. Replace the minimap in this prompt with your feature. Leave out the file paths and commands you expect the agent to find:
+
+```prompt
+Before changing minimap layout, find the implementation and related tests.
+What behavior should I preserve? Cite the source for each constraint.
+Recommend checks, including commands, working directories, and prerequisites.
+Don't edit files or run commands.
+```
+
+Check the answer against the source, tests, contributor documentation, and build scripts. If the agent already finds the right code, constraints, and checks without repeated prompting, [start your task](#work-on-one-bounded-task).
+
+Otherwise, keep the prompt and first answer as your baseline. Note missing dependencies, unrelated searches, and corrections you had to supply. Choose the step that addresses the problem and [repeat the task](#5-verify-the-setup-in-a-fresh-chat) after each change.
+
+| What the agent missed | Example | Where it belongs |
+|---|---|---|
+| A dependency boundary | Shared utilities in `src/vs/base` must not import workbench code. | Project instructions |
+| A deliberate feature behavior | A translucent minimap background must reveal the code underneath. | Instructions scoped to the feature and its tests |
+| A build prerequisite | Core tests run against compiled JavaScript, not the TypeScript you just edited. | Project instructions with a pointer to the build procedure |
+| A detailed contract | Several clients depend on the same API response format. | The existing specification and contract tests, read when needed |
+| Evidence for this task | A failing assertion and the input that triggered it. | The current prompt and attachments |
+
+### 2. Check search and filter generated output
+
+If the agent misses a known file, check which folder the session uses. In a monorepo, opening only one package can leave shared code outside the workspace. Check which [parent project instructions](/docs/agents/reference/custom-instructions-reference.md#nested-project-instructions) apply, too.
+
+Open the Copilot status dashboard from the Status Bar to [check the semantic index](/docs/agents/reference/workspace-context.md#semantic-search). An index helps find code by meaning. Without one, the agent can still search for an exact error message, file name, or symbol.
+
+If searches keep finding generated copies of the same symbol, exclude the output folders. In a single-folder workspace, merge the relevant patterns into `search.exclude` in `.vscode/settings.json`. For example, the [shared settings in the VS Code repository](https://github.com/microsoft/vscode/blob/97d8ab30007122ade49feb8e42358476ef83f880/.vscode/settings.json#L81) exclude compiled output and extension bundles:
+
+```json
+{
+    "search.exclude": {
+        "out/**": true,
+        "extensions/**/dist/**": true
+    }
+}
+```
+
+Use your build's output paths rather than excluding an entire file type. For example, excluding all JavaScript might hide maintained code. Check that you can still find the source and tests. [Search exclusions](/docs/agents/reference/workspace-context.md#improve-agent-search-with-exclusion-settings) aren't security controls. For other layouts, see [workspace settings](/docs/configure/settings.md#workspace-settings).
+
+### 3. Create or update project instructions
+
+Add project instructions when the agent repeatedly chooses the wrong layer or command. Replace vague advice like 'follow the architecture' with a boundary the agent can check. Leave feature-specific details out of unrelated tasks.
+
+1. Run **Chat: Open Customizations** from the Command Palette and select **Instructions** for your Copilot session.
+1. Open existing project instructions, such as `AGENTS.md` or `.github/copilot-instructions.md`. If none exist, select **+** next to **Workspace** and choose the project instructions option offered by the editor.
+1. Add only the missing guidance you verified and save the file.
+
+For example, a short project file based on the [repository-wide guidance](https://github.com/microsoft/vscode/blob/97d8ab30007122ade49feb8e42358476ef83f880/.github/copilot-instructions.md#L3) could contain:
+
+```markdown
+# Project map and checks
+
+* Keep `src/vs/base` independent of the workbench.
+* Look in `src/vs/editor` for editor features and
+  `src/vs/workbench/contrib` for workbench features.
+* For client type checks, run `pnpm run typecheck-client` from the root.
+  For build tooling, run `pnpm run typecheck` from `build`.
+* Core tests use compiled JavaScript. Check that the output is current.
+```
+
+Use your own paths and commands. Keep full procedures in contributor documentation or a reusable skill. Say when to consult them. A link alone doesn't guarantee inclusion, so [ask the agent to read a required document or attach it](/docs/agents/reference/custom-instructions-reference.md#reference-other-files).
+
+### 4. Add scoped guidance where a feature needs it
+
+Use scoped guidance for behavior that a plausible change might break. For example, a minimap layout change can look correct at default zoom but fail at fractional zoom. Build tooling doesn't need that guidance.
+
+1. In the Agent Customizations editor's **Instructions** tab, select **+** next to **Workspace** and choose a new instructions file, not a project-wide file.
+1. Choose `.github/instructions` if prompted and give the file a feature-specific name, such as `minimap`. The file uses the `.instructions.md` suffix.
+1. Set `applyTo` to the relevant implementation and test paths, add the constraints, and save.
+
+For example, this scopes two minimap rules to its renderer and browser tests:
+
+```markdown
+---
+applyTo: 'src/vs/editor/browser/viewParts/minimap/**,src/vs/editor/test/browser/view/minimap*.test.ts'
+---
+# Minimap changes
+
+* A translucent minimap background is intentional: editor content
+  must remain visible underneath. Don't make it opaque as a cleanup.
+* Check layout at fractional zoom as well as default zoom.
+  Pixel-ratio defects might not appear at default zoom.
+```
+
+Check [patterns relative to the project root](/docs/agent-customization/custom-instructions.md#apply-instructions-to-specific-files-or-tasks) against a source file, a test, and an unrelated file. The example matches `minimap.ts` and `minimapLayout.test.ts` in the specified folders. It doesn't match `editorOptions.ts`, where the editor calculates minimap layout.
+
+If a rule applies to every change in a shared file, include that path. If it matters only for some tasks, [attach the instructions for that request](/docs/agent-customization/custom-instructions.md#attach-instructions-to-one-request) instead of applying them to the entire editor. Compare the [repository's minimap instructions](https://github.com/microsoft/vscode/blob/97d8ab30007122ade49feb8e42358476ef83f880/.github/instructions/editor-minimap.instructions.md), which also cover section headers and the overview ruler.
+
+### 5. Verify the setup in a fresh chat
+
+If you changed instructions, confirm that the Agent Customizations editor lists them without errors. Start a fresh chat in the same folder or worktree to keep your uncommitted changes available without carrying over the earlier conversation. Repeat the original prompt with the same model, harness, and tools. Don't restate the new rules.
+
+Compare the answer and tool activity with your baseline. For the minimap, check that the agent found both the renderer and the layout calculation, identified the transparency and fractional zoom requirements, and recognized that tests need current compiled output. Did it need fewer searches or corrections to get there?
+
+* **Missing files:** check the workspace and search exclusions.
+* **Wrong command:** verify the working directory and prerequisites for that component.
+* **Missed constraint:** check [which instructions reached the agent](/docs/agent-customization/custom-instructions.md#verify-your-instructions). If it received the rule, look for conflicting or vague guidance before adding another copy.
+
+Try a second component with different checks. For example, a build-tool task should use the `build` directory for type checking without requiring minimap checks. This read-only exercise tests the agent's recommendations. You still need to verify actual edits and test results.
+
+### Choose a model for your workload (optional)
+
+If the agent still misses dependencies on a recurring task or costs more than you expect, use **Compare Models** to review results side by side. Commit your project instructions first because each attempt runs in a separate Git worktree based on committed code.
+
+1. In the Agents window, select **New**, choose your repository, and select **Compare Models** from the model picker. Choose two models from the same harness and run your [original investigation prompt](#1-try-a-representative-task-before-changing-the-setup).
+1. Check correctness first. For the minimap, did each model find both the renderer and the layout calculation, identify the behavior to preserve, and recommend the right tests?
+1. For correct results, compare unnecessary searches, total time including review and corrections, and [AI credits used](/docs/agents/guides/optimize-usage.md#monitor-your-usage), including retries.
+
+If you're still testing uncommitted instructions, repeat the same prompt in fresh chats in the Chat view instead. Keep the same folder open and [select a different model](/docs/agent-customization/language-models.md#change-the-model-for-chat) for each chat.
+
+For detailed comparison setup, see [Compare models side by side](/docs/agents/run/compare-models.md).
+
+## Work on one bounded task
+
+### Start with the evidence you have
+
+Describe the result you need and what must stay unchanged. Give the agent a starting point rather than attaching an entire package:
+
+| Starting point | What to give the agent |
+|---|---|
+| A failing test | [Attach the failure](/docs/chat/copilot-chat-context.md#add-test-results-context) and ask where the actual value first differs from the expected value. |
+| An unfamiliar feature | Name the visible action or exact error and ask for the entry point and one test that exercises it. |
+| A change to a shared API | [Attach the contract and one caller](/docs/chat/copilot-chat-context.md#add-files-and-folders-as-context). Ask which other callers rely on the behavior you're changing. |
+
+### Follow one dependency at a time
+
+Suppose you're reviewing a proposal to simplify how the minimap rounds its scale. Use **Ask** to find out whether the rounding protects an existing behavior:
+
+```prompt
+Start where the minimap draws text. Trace where it gets its scale
+and how the editor calculates that value at different pixel ratios.
+Find a test that would catch a change in rounding. Cite the relevant
+files and symbols, then stop. Don't edit files or run commands.
+```
+
+Check each link in the answer against the source:
+
+1. The [renderer](https://github.com/microsoft/vscode/blob/97d8ab30007122ade49feb8e42358476ef83f880/src/vs/editor/browser/viewParts/minimap/minimap.ts#L183) reads the scale from the editor's layout information. If the answer ends there, ask which code supplies that value.
+1. The [layout calculation](https://github.com/microsoft/vscode/blob/97d8ab30007122ade49feb8e42358476ef83f880/src/vs/editor/common/config/editorOptions.ts#L2883) includes a tolerance so the minimap doesn't shrink abruptly just below a whole step.
+1. The [regression test](https://github.com/microsoft/vscode/blob/97d8ab30007122ade49feb8e42358476ef83f880/src/vs/editor/test/browser/config/editorLayoutProvider.test.ts#L667) expects the same scale at pixel ratios `1.9999998` and `2`. The nearby [minimap layout tests](https://github.com/microsoft/vscode/blob/97d8ab30007122ade49feb8e42358476ef83f880/src/vs/editor/test/browser/view/minimapLayout.test.ts#L79) check slider movement instead.
+
+You now have a reason to reject a simplification that changes that result. Following a dependency outside the starting folder doesn't mean you need to edit it.
+
+If the agent keeps reopening files or repeating broad searches without finding new evidence, [redirect it](/docs/agents/guides/get-agent-back-on-track.md#redirect-a-running-request). Name the last verified symbol and the missing link, for example: 'Find the test that checks `minimapScale` near a pixel ratio of two. Skip slider tests.'
+
+### Agree on scope, then implement
+
+For a change that spans packages, use **Ask** to get a plan you can verify in stages. Consider a hypothetical web app that needs a change to both its profile API and its web client:
+
+```prompt
+Plan a change to add an optional displayName to the profile API. The web client should
+show it when present and fall back to username for older responses.
+Identify clients that might reject an extra field. Propose separate
+API and web changes, with a test for each. Wait for my review.
+```
+
+Check the list of affected clients against actual usages. Switch to **Agent** with **Manual permissions** when you're ready to delegate work or make changes.
+
+If reviewing a client library is a substantial, independent task, [delegate it to a subagent](/docs/agents/run/subagents.md#delegate-a-task). Ask for a read-only review that returns incompatible callers, source references, and missing tests. This keeps intermediate results out of the main chat but adds model requests. Keep short lookups in the current chat.
+
+Once you agree on scope, ask the agent to implement one stage at a time and pause for review. Inspect command approvals and verify each stage before continuing:
+
+1. **API:** verify existing fields are unchanged and current clients accept the extra field. If a client rejects it, resolve compatibility before shipping the API change.
+1. **Web client:** verify that the page displays `displayName` when present and `username` for older responses.
+
+### Validate and finish the change
+
+Check existing task output before starting another build. Choose checks for the code you changed and the consumers you identified. For example, the [validation guidance for the VS Code repository](https://github.com/microsoft/vscode/blob/97d8ab30007122ade49feb8e42358476ef83f880/.github/copilot-instructions.md#L51) distinguishes these checks:
+
+| Changed area | Check when warranted | Run from |
+|---|---|---|
+| Main client TypeScript | `pnpm run typecheck-client` | Repository root |
+| Build tooling | `pnpm run typecheck` | `build` |
+| [Layer boundaries](https://github.com/microsoft/vscode/blob/97d8ab30007122ade49feb8e42358476ef83f880/build/checker/layersChecker.ts#L394) | `pnpm run valid-layers-check` | Repository root |
+
+For minimap changes, first confirm that compiled JavaScript is up to date. On a prepared Windows checkout of VS Code, run these suites from the repository root:
+
+```powershell
+.\scripts\test.bat --grep "Minimap|SectionHeaders|EditorLayoutProvider"
+```
+
+Check that the expected tests ran. An empty run isn't a pass, and transpiling the code doesn't type-check it. See the [unit-testing skill](https://github.com/microsoft/vscode/blob/97d8ab30007122ade49feb8e42358476ef83f880/.github/skills/unit-tests/SKILL.md) for build prerequisites and other platforms.
+
+[Review the complete diff](/docs/agents/run/review-code-edits.md) for unexpected files or weakened assertions. Compare the results with your acceptance criteria and note any checks you couldn't run. Protect behavior with regression tests and dependency boundaries with automated checks. Save recurring guidance where it applies, not every correction in the project instructions.
+
+If repeated tool output fills the [context window](/docs/agents/run/sessions/manage-sessions.md#keep-long-conversations-focused), [compact the conversation](/docs/agents/run/sessions/manage-sessions.md#compact-conversation-context) and specify the decisions, files, and test commands to retain. Start fresh for unrelated work.
+
+## Next steps
+
+* [Add a feature to an existing project](/docs/agents/guides/add-a-feature.md).
+* [Adapt agents to your project](/docs/agents/guides/customize-copilot-guide.md).
+* [Get an agent back on track](/docs/agents/guides/get-agent-back-on-track.md).
+
+
+---
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/quickstart.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/quickstart
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/quickstart.md
-- **SHA256_FINGERPRINT**: `113131d089ef79f742c0a6d54d1dd16b9da55850c26ced5a4d4ebdcbab8e0cfb`
-- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.023685+00:00
+- **SHA256_FINGERPRINT**: `3db173eca9e451622eee495217ba8af757100b9bfb07e5f1071ca59b9ce701fb`
+- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:02.783149+00:00
 ---
 
 **MetaDescription**: Build and validate a web app with an AI agent in VS Code, then review and recover changes.
@@ -8929,7 +9076,7 @@ If you prefer a dedicated window for agent tasks across projects, follow the **A
     |---------|-------|-------------------|
     | **Session Target** | **Copilot** | Selects the Copilot harness and its tools and workflow for the session. |
     | **Agent** | **Agent** | Uses tools to plan, edit files, run commands, and validate the result. |
-    | **Language model** | **Auto** | Automatically selects a model based on task complexity and availability. |
+    | **Language model** | **Copilot Fusion**, **Standard** | Automatically selects a model. If the picker shows **Auto** instead, use **Auto**. |
     | **Permissions** | **Manual permissions** | Requests your approval for running tools or accessing resources. The agent can make file edits in your project folder. |
 
     ![Screenshot of selecting the Copilot agent harness and the Agent role with Manual permissions.](images/agents-quickstart/agent-session-editor-select-harness-role-2.png)
@@ -8977,7 +9124,7 @@ The Agents window is a dedicated window for interacting with agents across diffe
     |---------|-------|-------------------|
     | **Session Target** | **Copilot** | Selects the Copilot harness and its tools and workflow for the session. |
     | **Agent** | **Agent** | Uses tools to plan, edit files, run commands, and validate the result. |
-    | **Language model** | **Auto** | Automatically selects a model based on task complexity and availability. |
+    | **Language model** | **Copilot Fusion**, **Standard** | Automatically selects a model. If the picker shows **Auto** instead, use **Auto**. |
     | **Permissions** | **Manual permissions** | Requests your approval for running tools or accessing resources. The agent can make file edits in your project folder. |
 
     ![Screenshot of selecting the Copilot agent harness, Agent role, and Manual permissions in the redesigned new-session input.](images/agents-quickstart/agent-session-select-harness-role-2.png)
@@ -9806,8 +9953,8 @@ Learn more about the Agent Skills standard at [agentskills.io](https://agentskil
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/reference/ai-features-cheat-sheet.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/reference/ai-features-cheat-sheet
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/reference/ai-features-cheat-sheet.md
-- **SHA256_FINGERPRINT**: `eacd82673d591f895c5b2fc0910bebcae060c875a38fb57bae7e447db75fc652`
-- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.124636+00:00
+- **SHA256_FINGERPRINT**: `96a20f5be5b2e11cac998a65401d322c8b0f99305bdcb11b935f373699f90647`
+- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:02.870248+00:00
 ---
 
 **MetaDescription**: Choose AI features in VS Code for coding, planning, testing, and reviewing changes.
@@ -9902,7 +10049,7 @@ Run the relevant tests and summarize the change and results.
 | I need to... | Action |
 |---|---|
 | Ground a request in my code | Select **Add Context** or type `#` to [attach files, symbols, or other context](/docs/chat/copilot-chat-context.md). Include relevant errors and test output. |
-| Balance quality, speed, and cost | Use the [model picker](/docs/agent-customization/language-models.md#change-the-model-for-chat) to select an available option. Follow the [model selection guide](/docs/agents/guides/choose-a-model.md) to choose between Fusion, Auto, and individual models. Changing the model doesn't change the harness. |
+| Choose a model for my task | Start with **Fusion Standard** when offered, or **Auto** if that's what your picker shows. Follow [Choose a model for your task](/docs/agents/guides/choose-a-model.md) for task-specific recommendations and individual model options. Changing the model doesn't change the harness. |
 | Compare models on the same task | For a new session in the Agents window, open the model picker and select [**Compare Models**](/docs/agents/run/compare-models.md#configure-a-comparison). Run the same prompt across multiple models and review their results side by side. Multiple attempts add model usage. |
 | Use another agent provider | Open **Session Target** and [choose a harness](/docs/agents/run/agent-harnesses.md#compare-agent-harnesses). Check its account and tool requirements. |
 | Use my own model credentials | Follow [BYOK setup](/docs/agent-customization/model-providers.md#bring-your-own-language-model-key) for Copilot sessions. `feature(agent-host-byok-models)` Inline suggestions and semantic search still require the GitHub Copilot service. |
@@ -9950,8 +10097,8 @@ For unattended repository work, [cloud automations](/docs/agents/run/automations
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/reference/ai-settings.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/reference/ai-settings
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/reference/ai-settings.md
-- **SHA256_FINGERPRINT**: `181608ef5ba3f5285f1f4fd3bd86baef12e6e26f945259154e2766dc30f86ea6`
-- **LAST_VERIFIED_UTC**: 2026-12-17T17:47:35.823734+00:00
+- **SHA256_FINGERPRINT**: `c36a0e0c490a09919b8aa4f537aabdd067558cbac01cd59bf2316b6d7b8fdee0`
+- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:02.994038+00:00
 ---
 
 **MetaDescription**: Configure AI features and agents in Visual Studio Code, including chat, agent sessions, dictation, and accessibility settings.
@@ -10191,7 +10338,7 @@ Use the [session lists](/docs/agents/run/sessions/manage-sessions.md#find-and-re
 | ``chat.agentHost.multipleChatProviders.enabled`` `feature(mixed-harness-chats)`<br/>[Use different harnesses for chats in one session](/docs/agents/run/sessions/manage-sessions.md#use-different-harnesses-in-a-session) in the Agents window, with each chat's own model and permission settings. | `false` |
 | ``chat.agentHost.moveChats.enabled`` _(Experimental)_<br/>[Move chats between sessions or into a new session](/docs/agents/run/sessions/organize-sessions.md#move-chats-between-sessions-experimental) in the Agents window. Moving between harnesses also requires ``chat.agentHost.multipleChatProviders.enabled``. | `true` (Insiders)<br/>`false` (Stable) |
 | ``sessions.chat.compareAgents.enabled``<br/>Enable [model comparison](/docs/agents/run/compare-models.md) for eligible new sessions in the Agents window. Run the same prompt with multiple models in independent chats or isolated worktrees. | `true` |
-| ``sessions.chat.compareAgents.tools.enabled`` `feature(agent-driven-model-comparisons)`<br/>Allow agents to [launch model comparisons and read their results](/docs/agents/run/compare-models.md#ask-an-agent-to-run-a-comparison). Requires ``sessions.chat.compareAgents.enabled``. Disabling this setting doesn't affect manual comparisons. | `false` |
+| ``sessions.chat.compareAgents.tools.enabled`` `feature(agent-driven-model-comparisons)`<br/>Allow agents to [launch model comparisons and read their results](/docs/agents/run/compare-models.md#ask-an-agent-to-run-a-comparison). Requires ``sessions.chat.compareAgents.enabled``. Disabling this setting doesn't affect manual comparisons. | `true` |
 | ``sessions.chat.experimental.environmentPicker``<br/>Show a separate Environment picker for new sessions in the Agents window. Requires the unified workspace picker. When off, environment choices remain in the workspace and harness pickers. | `true` |
 | ``sessions.chat.experimental.environmentPickerManageRemotes`` _(Experimental)_<br/>Enable [remote environment management](/docs/agents/run/remote-agent-sessions.md#manage-remote-environments-experimental) and its picker visibility preferences. Requires the Environment picker and ``chat.remoteAgentHostsEnabled``. Turning this off ignores saved visibility preferences without deleting them. | `true` |
 | ``sessions.chat.experimental.welcomePhrases`` _(Experimental)_<br/>Show rotating welcome phrases above the new-session composer in the Agents window. | `false` |
@@ -13961,8 +14108,8 @@ When you turn off an extension, its last-known canvas entries might remain visib
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/chat-view.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/chat-view
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/chat-view.md
-- **SHA256_FINGERPRINT**: `c51580b40fd9ff7891c0d92b4f1ca4c728fd2dc47f2014a99710ca451be19e1a`
-- **LAST_VERIFIED_UTC**: 2026-12-09T10:29:36.499477+00:00
+- **SHA256_FINGERPRINT**: `0c8b44411af3abeba363620758f3945c205505aad24a3a80874a5db4d852c99d`
+- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:02.975682+00:00
 ---
 
 **MetaDescription**: Use AI beside your code in the Chat view, ask questions, run agents, and choose a layout.
@@ -14029,10 +14176,10 @@ At narrower widths, the sessions list appears when no conversation is open and s
     |---------|---------------|-----------------|
     | **Session Target** | **Copilot** | The [agent harness](/docs/agents/run/agent-harnesses.md#compare-agent-harnesses) (the runtime, tools, and workflow around the model). |
     | **Agent** | **Agent** | The built-in or custom agent role that determines how requests are handled. |
-    | **Language model** | **Auto** or **Copilot Fusion** | The AI model used for responses. **Auto** picks a model for you. |
+    | **Language model** | **Copilot Fusion**, **Standard** | Automatically selects a model. If the picker shows **Auto** instead, use **Auto**. |
     | **Permissions** | **Manual permissions** | Whether tool actions and terminal commands ask for your approval before running. |
 
-    For a first coding task, follow the [agents quickstart](/docs/agents/quickstart.md) with **Copilot**, **Agent**, **Auto**, and **Manual permissions**.
+    For a first coding task, follow the [agents quickstart](/docs/agents/quickstart.md) with **Copilot**, **Agent**, **Copilot Fusion** at **Standard** (or **Auto** if shown), and **Manual permissions**. For other tasks, see [Choose a model for your task](/docs/agents/guides/choose-a-model.md).
 
 1. Enter a question or describe the task, and press ``Shortcut: workbench.action.chat.submit``. For example, start with a read-only question about your workspace:
 
@@ -14338,19 +14485,19 @@ The service manages cloud resources separately from the session list. Preserve w
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/compare-models.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/compare-models
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/compare-models.md
-- **SHA256_FINGERPRINT**: `1b068baae0e336f90e78fe1242c1102882c0720eec6658bb6f4d43f1fd756ffd`
-- **LAST_VERIFIED_UTC**: 2026-12-02T10:26:49.403600+00:00
+- **SHA256_FINGERPRINT**: `434bbab55122b5d0dedc84413c7eca8c4ae8ef47d4c7cd17b9eb275f0216bc9b`
+- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:02.982899+00:00
 ---
 
 **MetaDescription**: Compare model responses and code changes side by side in the Agents window, then continue with the strongest result.
 
-# Compare model results
+# Compare models side by side
 
 Run the same prompt with multiple models or agent harnesses in the Agents window, then compare their responses or implementations side by side. Use a folderless chat to compare ideas and plans, or a Git repository to compare code changes in isolated worktrees. Choose the strongest attempt or synthesize a combined result from the best parts of several attempts.
 
 Model comparison is available only in the Agents window. It isn't available in the editor Chat view.
 
-For help deciding when to compare models, evaluating results, and trying Fusion separately, follow the [Compare and choose models guide](/docs/agents/guides/choose-a-model.md).
+To choose a starting model or decide whether a comparison is worthwhile, see [Choose a model for your task](/docs/agents/guides/choose-a-model.md).
 
 ## Prerequisites
 
@@ -14361,11 +14508,15 @@ Before you start, make sure you have:
 
 For a folderless comparison, use a harness that supports [quick chats](/docs/agents/run/agents-window.md#start-a-quick-chat). Folderless comparisons run independent chats without worktrees.
 
+For a code comparison, use a trusted Git repository with at least one commit and a Git remote, and make sure the relevant tests run. Each attempt works in its own worktree based on committed code, without your uncommitted changes. Commit the starting code and project instructions before comparing. Git-ignored files and dependencies might also be absent. See [Prepare a worktree](/docs/agents/run/worktrees.md#prepare-a-worktree) for requirements and dependency setup.
+
 The models and harnesses available for comparison depend on your setup, credentials, and enterprise policies. Learn how to [configure and choose an agent harness](/docs/agents/run/agent-harnesses.md).
 
 ## Configure a comparison
 
 Model comparison is on by default. If **Compare Models** isn't shown for an eligible new session, check that ``sessions.chat.compareAgents.enabled`` is enabled in **Settings**.
+
+Start with two or three candidates. Each attempt, judge evaluation, and synthesis is separate model work and adds to your usage.
 
 1. In the Agents window, select **New**, and then select the Git repository for the task. To compare responses without a repository, [start a quick chat](/docs/agents/run/agents-window.md#start-a-quick-chat) instead.
 
@@ -14377,7 +14528,7 @@ Model comparison is on by default. If **Compare Models** isn't shown for an elig
 
     Choose from the models available to your agent harnesses. When available, you can mix Copilot, [product.prodname_anthropic_claude], and [product.prodname_openai_codex] attempts. [Copilot Fusion](/docs/agent-customization/automatic-model-selection.md#use-copilot-fusion) and its supported effort tiers are also available. **Auto** isn't available for comparisons.
 
-    For models that support thinking effort, add the same model more than once and select a different effort for each attempt.
+    For models that support thinking effort, open the model's details and use **Compare at another effort** to add another attempt of that model with a different effort level.
 
 1. Optionally select **Configure Judge**, and then choose a judge model to evaluate the attempts automatically.
 
@@ -14389,41 +14540,28 @@ Model comparison is on by default. If **Compare Models** isn't shown for an elig
 
 ## Run the same task across attempts
 
-Enter one bounded prompt that gives every attempt the same goal and success criteria. For a repository comparison, use a coding task such as:
+Enter one bounded prompt that gives every attempt the same goal and success criteria. Keep the starting code, project instructions, tools, and permissions the same when evaluating models. If you change harnesses too, you're comparing complete agent setups rather than only models. For a repository comparison, use a coding task such as:
 
 ```prompt
-Add validation to the profile form so the display name is required and no longer
-than 50 characters. Show an inline error, preserve the existing form styles, and
-add focused tests for valid, empty, and overlong names. Don't change other forms.
+Require a display name of 1 to 50 characters in the profile form.
+Reject whitespace-only names and show an inline validation error.
+Preserve the existing styling and behavior of other fields.
+Add tests for valid, empty, whitespace-only, and overlong names.
+Run <test-command> and report the results, including anything you couldn't verify.
 ```
+
+Replace the example with a task from your project and its actual test command.
 
 For a folderless comparison, ask a question or request a plan, such as outlining the trade-offs between two API designs.
 
-![Screenshot showing a comparison prompt and the Run 4 Attempts button.](../images/compare-models/bake-off-multiple-attempts.png)
+> [!CAUTION]
+> Check the draft's permissions before launching. Comparisons preserve the selected permissions for each harness. **Allow all** skips tool approval prompts. Worktrees separate edits, not the agent's access to your machine or network. Review [approvals and permissions](/docs/agents/run/approvals.md) and [agent sandboxing](/docs/agents/run/agent-sandboxing.md) before you run a comparison.
+
+![Screenshot showing a comparison prompt and the Run 2 Attempts button.](../images/compare-models/bake-off-multiple-attempts.png)
 
 Select **Run N Attempts**, where `N` is the number of attempts you configured. All attempts start concurrently as independent sessions. The results appear in a tiled grid by default, where you can monitor each attempt and open its session.
 
 ![Screenshot showing two model comparison attempts running side by side in a grid.](../images/compare-models/bake-off-grid.png)
-
-For repository comparisons, each attempt works in its own Git worktree based on the repository's committed state. It doesn't include changes that are uncommitted in your original working tree. Git-ignored files and dependencies might also be absent. For requirements and dependency setup, see [Prepare a worktree](/docs/agents/run/worktrees.md#prepare-a-worktree).
-
-> [!CAUTION]
-> Repository comparisons started from **Compare Models** use worktree sessions with **Allow all**, which skips tool approval prompts. Worktrees separate edits, not the agent's access to your machine or network. Review [approvals and permissions](/docs/agents/run/approvals.md) and [agent sandboxing](/docs/agents/run/agent-sandboxing.md) before you run a comparison.
-
-## Ask an agent to run a comparison
-
-`feature(agent-driven-model-comparisons)`
-
-Ask an agent in an existing conversation to compare available models on a task and summarize the results. Enable ``sessions.chat.compareAgents.tools.enabled`` (off by default) and ``sessions.chat.compareAgents.enabled`` first. Comparisons inherit the conversation's workspace and permissions. Synthesis remains a separate, user-initiated action.
-
-For example:
-
-```prompt
-Compare two available models on the task 'Suggest tests for a command-line calculator'.
-Use a judge to evaluate their answers.
-```
-
-The comparison appears beneath the conversation that started it in the sessions list. Select **Open Comparison** in the agent's tool response to open the results.
 
 ## Compare the results
 
@@ -14437,10 +14575,16 @@ If you configured a judge, evaluation starts automatically after the attempts fi
 
 Token values can be lower bounds rather than complete totals. The scorecard doesn't measure credit or currency costs.
 
-![Screenshot showing the judge scorecard with the recommended attempt, time and token usage, validation evidence, and Synthesize action.](../images/compare-models/bake-off-results.png)
+![Screenshot showing the judge scorecard with the recommended attempt, time and token usage, and validation evidence.](../images/compare-models/bake-off-results.png)
 
 > [!IMPORTANT]
 > A judge's assessment isn't proof that a result is correct. Verify the evidence. For code changes, review the code and run the project's tests before you integrate a result.
+
+### Check credit usage
+
+For Copilot attempts, inspect the reported per-request and session credit usage, including follow-up corrections. See [Monitor your usage](/docs/agents/guides/optimize-usage.md#monitor-your-usage) for the controls. Other harnesses use their providers' billing.
+
+Account for judge and synthesis usage separately as comparison overhead, rather than adding it to one candidate's cost. Token totals aren't AI credit costs. If credit usage isn't shown, treat it as unknown, not zero.
 
 ## Synthesize a combined result
 
@@ -14456,7 +14600,31 @@ Open the attempt or synthesized session that you want to continue. For a folderl
 
 When a repository result is ready, follow the [agent change review and worktree integration workflow](/docs/agents/run/review-code-edits.md). Comparison doesn't automatically merge, push, or create a pull request for the selected result.
 
-Each attempt, judge evaluation, and synthesis is separate model work. Consider the additional model usage when you choose the number of attempts and whether to enable evaluation or synthesis.
+## Ask an agent to run a comparison
+
+`feature(agent-driven-model-comparisons)`
+
+Ask an agent in an existing conversation to compare available models on a task and summarize the results. Both ``sessions.chat.compareAgents.tools.enabled`` and ``sessions.chat.compareAgents.enabled`` must be enabled and are on by default. Comparisons inherit the conversation's workspace and permissions. Synthesis remains a separate, user-initiated action.
+
+For example:
+
+```prompt
+Compare two available models on the task 'Suggest tests for a command-line calculator'.
+Use a judge to evaluate their answers.
+```
+
+Select **Open Comparison** in the agent's tool response to open the results.
+
+## Compare in separate sessions
+
+Use separate sessions to compare **Auto**, which isn't offered in **Compare Models**, or to compare results in the editor Chat view.
+
+1. For code changes, create separate worktrees from the same starting commit and open each as its own workspace. Don't start a candidate from another attempt's changes. For response-only comparisons, no worktree is needed.
+1. Start a fresh chat for each candidate. Keep the same harness, instructions, tools, permissions, and project setup.
+1. Select the model or automatic option and note its configuration. Send the same prompt without including other attempts' answers.
+1. Apply the [same review criteria](/docs/agents/guides/choose-a-model.md#decide-whether-the-result-meets-your-needs) to every result.
+
+For Fusion or Auto, compare the complete result and usage, not an assumed underlying model.
 
 ## Related resources
 
@@ -16244,8 +16412,8 @@ For Local harness sessions, use ``chat.editing.autoAcceptDelay`` to automaticall
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/security.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/security
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/security.md
-- **SHA256_FINGERPRINT**: `4001fe968521bd080960e2d7a8fa1c93fc9b90affe3537cf162cc23817f65b83`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:01.157919+00:00
+- **SHA256_FINGERPRINT**: `a53d74a28f06e340c4546fcef43bd141b45429d5f85f7deb800392e248a3c3c1`
+- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:02.953637+00:00
 ---
 
 **MetaDescription**: Choose controls for AI agent access, protect sensitive information, and review changes in VS Code.
@@ -16295,6 +16463,8 @@ A hook can inspect an action or record events, but its coverage and failure beha
 ## Protect credentials and external services
 
 Before sharing project information, check your organization's requirements for the model provider and connected services. Working on local files doesn't mean model processing stays on your computer. See [where information goes](/docs/agents/concepts/trust-and-safety.md#where-information-goes) for the distinction between model requests, tool calls, and stored history.
+
+With Copilot Business or Copilot Enterprise, ask your administrator to [configure content exclusions](https://docs.github.com/en/copilot/how-tos/configure-content-exclusion/exclude-content-from-copilot) for sensitive paths. Review the [supported clients and limitations](https://docs.github.com/en/copilot/concepts/security-governance-and-network-settings/content-exclusion) before relying on them. Exclusions aren't a filesystem security boundary, can miss indirect file access, and aren't guaranteed to apply to third-party MCP servers or clients. Use operating-system permissions and sandbox controls to restrict access.
 
 Use the authentication method supported by each integration. For MCP servers, follow the [authentication and secrets guidance](/docs/agents/reference/mcp-configuration.md#authentication-and-secrets). Don't commit tokens or populated authentication headers, and don't assume a personal configuration file is a secret store.
 

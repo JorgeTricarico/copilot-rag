@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 04_Customization_Skills_Hooks_And_Plugins_part6
-- **Generado (UTC)**: 2026-12-18T04:39:26.777820+00:00
-- **Total Palabras**: 146,637 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-19T04:31:07.209892+00:00
+- **Total Palabras**: 146,462 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -16439,27 +16439,25 @@ For supported harness directories, `SKILL.md` YAML frontmatter fields, forked su
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agent-customization/automatic-model-selection.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agent-customization/automatic-model-selection
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agent-customization/automatic-model-selection.md
-- **SHA256_FINGERPRINT**: `0d4219ec9a5ec151c7050dbbffb37a6d95d5b387f920d478a4060e58a376795b`
-- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:53.972373+00:00
+- **SHA256_FINGERPRINT**: `3ca2549a2ec564b2dcb7be54a62c6275e94257f2b8c614ce8d7d77cbdb9421fb`
+- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:02.654411+00:00
 ---
 
 **MetaDescription**: Configure Auto model selection, Copilot Fusion, and model routers to choose language models automatically in VS Code.
 
 # Automatic model selection and routing in VS Code
 
-Instead of picking an individual model for every chat request, you can let Visual Studio Code choose models automatically. Use Auto or Copilot Fusion when you want Copilot to decide for you, or define a model router when you want requests routed across models and workflows that you specify.
+Instead of picking an individual model for every chat request, you can let Visual Studio Code choose models automatically. This article covers setting up Copilot Fusion, Auto, and your own model routers. For a starting recommendation and effort level based on your task, see [Choose a model for your task](/docs/agents/guides/choose-a-model.md).
 
-For background on how these options work and how they affect [AI credit usage](/docs/agents/concepts/language-models.md#ai-credits-and-model-costs), see [Understand language models](/docs/agents/concepts/language-models.md#choose-the-right-model). To pick individual models, configure thinking effort, or manage model visibility, see [Choose and configure language models](/docs/agent-customization/language-models.md).
+For background on how these options work and how they affect [AI credit usage](/docs/agents/concepts/language-models.md#ai-credits-and-model-costs), see [Understand language models](/docs/agents/concepts/language-models.md#choose-the-right-model). To pick individual models, configure thinking effort, or manage model visibility, see [Change and configure models](/docs/agent-customization/language-models.md).
 
 ## Choose an automatic selection option
 
-| Option | Who chooses | How it works | When to use it |
-|--------|-------------|--------------|----------------|
-| **[Auto](#use-auto-model-selection)** | Copilot | Selects a single model per request based on task complexity and availability. | Everyday coding when you want good defaults without hand-picking models. |
-| **[Copilot Fusion](#use-copilot-fusion)** | Copilot | Chooses one model or orchestrates multiple models (for example, drafting, reviewing, and revising) for a task. | Substantial, well-scoped coding tasks where multi-step review is worth extra time and AI credits. |
-| **[Model routers](#use-model-routers)** `feature(model-routers)` | Your rules | Routes requests automatically using rules, models, and optional guidance that you define. | Recurring workflows where you already know which models you prefer for different kinds of work. |
+* **[Copilot Fusion](#use-copilot-fusion):** select Standard for single-model selection, or High or Max for workflows that can include additional model review.
 
-For a hands-on workflow to evaluate options on your own codebase, see [Compare and choose models for your coding tasks](/docs/agents/guides/choose-a-model.md).
+* **[Auto](#use-auto-model-selection):** select Auto if your picker offers it instead of Fusion.
+
+* **[Model routers](#use-model-routers)** `feature(model-routers)`: define your own routes after you have model preferences for recurring tasks.
 
 ## Use auto model selection
 
@@ -16467,7 +16465,7 @@ With auto model selection, VS Code evaluates task complexity and real-time model
 
 To use auto model selection, select **Auto** from the model picker in chat.
 
-In [Copilot harness sessions](/docs/agents/run/agent-harnesses.md#copilot), **Copilot Fusion** replaces **Auto** when dynamic Auto tiers are enabled and the service offers a Fusion tier your account can run. If the picker shows **Copilot Fusion**, follow the [Copilot Fusion instructions](#use-copilot-fusion) instead.
+In [Copilot harness sessions](/docs/agents/run/agent-harnesses.md#copilot), **Copilot Fusion** replaces **Auto** when the service offers a Fusion tier your account can run. If the picker shows **Copilot Fusion**, follow the [Copilot Fusion instructions](#use-copilot-fusion) instead.
 
 Use **Optimize for**, when available, to choose a tier that matches your priorities. The offered tiers depend on the service and can include:
 
@@ -16483,7 +16481,7 @@ You can see which model is used for generating a response by hovering over the c
 
 ## Use Copilot Fusion
 
-Copilot Fusion chooses models and a workflow to complete your task, so you don't need to select a model for each step. For background on how Fusion differs from Auto and when to use it, see [Copilot Fusion concepts](/docs/agents/concepts/language-models.md#copilot-fusion).
+Copilot Fusion chooses models and a workflow to complete your task, so you don't need to select a model for each step. Standard selects one model for everyday work. High and Max can add model calls for review and revision. For background on how Fusion works, see [Copilot Fusion concepts](/docs/agents/concepts/language-models.md#copilot-fusion).
 
 For details about orchestration, effort levels, availability, and AI credit usage, see [GitHub Copilot Fusion](https://docs.github.com/en/copilot/concepts/models/copilot-fusion) in the GitHub documentation.
 
@@ -16628,7 +16626,7 @@ A fallback isn't necessarily the best match for your task.
 
 * [Choose and configure language models](/docs/agent-customization/language-models.md)
 * [Understand language models](/docs/agents/concepts/language-models.md)
-* [Compare and choose models for your coding tasks](/docs/agents/guides/choose-a-model.md)
+* [Compare models side by side](/docs/agents/run/compare-models.md)
 
 
 ---
@@ -17488,17 +17486,17 @@ For an old Local setup, **Chat: Configure Hooks** lists its files, and the **Git
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agent-customization/language-models.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agent-customization/language-models
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agent-customization/language-models.md
-- **SHA256_FINGERPRINT**: `abe24221a9149a5e423c1b10afd9ebf4623a53140acc1d3a4d40c99edaef090b`
-- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:53.997639+00:00
+- **SHA256_FINGERPRINT**: `6ab65283d2f60bbbce7f58f58fc28299716d6abaef3d1a895b9aa5735818ddad`
+- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:02.635560+00:00
 ---
 
-**MetaDescription**: Choose and configure language models for chat, inline editing, and utility tasks in VS Code.
+**MetaDescription**: Configure language models for chat, inline editing, and utility tasks in VS Code.
 
-# AI language models in VS Code
+# Change and configure models in VS Code
 
 Visual Studio Code gives you access to multiple built-in language models, each optimized for different tasks. You can switch models for chat, inline suggestions, and utility tasks, and you can add more models by bringing your own API key.
 
-For background on how language models work, their characteristics, and how to choose the right model, see [Language models concepts](/docs/agents/concepts/language-models.md).
+For a starting recommendation based on your task, see [Choose a model for your task](/docs/agents/guides/choose-a-model.md). This article covers changing models, configuring their settings, and managing model access. For background on tokens, context, and reasoning, see [Language model concepts](/docs/agents/concepts/language-models.md).
 
 ## Choose how to access models
 
@@ -17513,20 +17511,19 @@ The model provides reasoning, the harness coordinates tools and workflow, and th
 
 ## Options for choosing a model
 
-VS Code offers four ways to choose models for chat and agent tasks:
+Use the model picker to select an individual model or an automatic selection option:
 
-| Option | How it works | When to use it |
-|--------|--------------|----------------|
-| **[Copilot Fusion](/docs/agent-customization/automatic-model-selection.md#use-copilot-fusion)** | Chooses one model or orchestrates multiple models (for example, drafting, reviewing, and revising) for a task. | Substantial, well-scoped coding tasks where multi-step review is worth extra time and AI credits. |
-| **[Auto](/docs/agent-customization/automatic-model-selection.md#use-auto-model-selection)** | Automatically selects a single model per request based on task complexity and availability. | Everyday work when you want good defaults without hand-picking models. |
-| **[Model routers](/docs/agent-customization/automatic-model-selection.md#use-model-routers)** `feature(model-routers)` | Routes requests automatically using rules and preferred models that you define. | Recurring workflows where you already know which models you prefer for different task types. |
-| **[Individual model](#change-the-model-for-chat)** | Uses a specific model you pick from the model picker, with optional [thinking effort and context size](#configure-thinking-effort-and-context-size). | Tasks that need a specific capability (fast edits, deep reasoning, vision, or a large context window) or direct control. |
+* **Automatic selection:** Configure [Copilot Fusion](/docs/agent-customization/automatic-model-selection.md#use-copilot-fusion), or [Auto](/docs/agent-customization/automatic-model-selection.md#use-auto-model-selection) if that's what your picker offers.
 
-For help deciding between these options and evaluating results on your own code, see [Compare and choose models for your coding tasks](/docs/agents/guides/choose-a-model.md). To run the same prompt across multiple models in parallel, use [Compare model results](/docs/agents/run/compare-models.md) in the Agents window.
+* **Individual model:** [Select a model](#change-the-model-for-chat), then optionally configure its [thinking effort and context size](#configure-thinking-effort-and-context-size).
+
+* **Your routing rules:** [Create a model router](/docs/agent-customization/automatic-model-selection.md#use-model-routers) `feature(model-routers)` to reuse model choices for recurring task types.
+
+To run the same prompt across multiple models in parallel, use [Compare models side by side](/docs/agents/run/compare-models.md) in the Agents window.
 
 ## Change the model for chat
 
-Different models have different strengths. Use a fast model for quick edits and simple questions, and a reasoning model for complex refactoring, architectural decisions, or multi-step tasks. Depending on the [harness](/docs/agents/concepts/agent-harnesses.md) you are using, the list of available models might differ.
+Depending on the [harness](/docs/agents/concepts/agent-harnesses.md) you are using, the list of available models might differ. For task-based recommendations, follow the [model selection guide](/docs/agents/guides/choose-a-model.md#choose-for-your-task-and-priorities).
 
 Use the language model picker in the chat input field to change the model for chat conversations and code editing.
 
@@ -17574,7 +17571,7 @@ The model configuration is remembered per session, so revisiting an earlier sess
 To let VS Code choose models automatically instead of picking an individual model for each request, see [Automatic model selection and routing](/docs/agent-customization/automatic-model-selection.md):
 
 * [Use auto model selection](/docs/agent-customization/automatic-model-selection.md#use-auto-model-selection) for single-model selection based on task complexity and availability.
-* [Use Copilot Fusion](/docs/agent-customization/automatic-model-selection.md#use-copilot-fusion) for multi-pass model orchestration on complex tasks.
+* [Use Copilot Fusion](/docs/agent-customization/automatic-model-selection.md#use-copilot-fusion) for automatic model selection at Standard effort, or additional model orchestration at High and Max.
 * [Use model routers](/docs/agent-customization/automatic-model-selection.md#use-model-routers) `feature(model-routers)` to define your own routing rules, models, and agent guidance in the **Model Routers** editor or YAML.
 
 ## Manage language models
@@ -18893,8 +18890,8 @@ Yes, you can use BYOK models, including local models, without a Copilot plan and
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agent-customization/overview.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agent-customization/overview
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agent-customization/overview.md
-- **SHA256_FINGERPRINT**: `f0f40825f7693e78687166e4360a5a2ccbf471aeafcf3a37a2fc681603129fc0`
-- **LAST_VERIFIED_UTC**: 2026-12-03T14:46:35.047950+00:00
+- **SHA256_FINGERPRINT**: `e238100916964857fd78c3e5bd0dd251f4247d10a8eb7ab5d96890eaa17b0c4d`
+- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:02.649048+00:00
 ---
 
 **MetaDescription**: Find, create, and manage agent customizations for a session's harness, workspace, and environment in VS Code.
@@ -19193,6 +19190,8 @@ These links navigate within the selected session's customization context. They d
 The **Canvases** section lists canvas extensions available to the active local Copilot session and groups them by source. For prerequisites, opening canvases, and managing extension enablement, see [Use canvases with agents](/docs/agents/run/canvases.md).
 
 ### Use customizations in a monorepo
+
+For the broader workflow of choosing a starting component, preserving shared context, and verifying a change, see [Work with AI in a large codebase](/docs/agents/guides/work-with-large-codebases.md). The discovery details below depend on the session's harness.
 
 In monorepo setups, you might open a subfolder of a repository rather than the repo root. For Local harness discovery `feature(local-harness)`, enable ``chat.useCustomizationsInParentRepositories`` to also discover customizations from the parent repository. Other harnesses use their own discovery rules. See [nested project instructions](/docs/agents/reference/custom-instructions-reference.md#nested-project-instructions).
 

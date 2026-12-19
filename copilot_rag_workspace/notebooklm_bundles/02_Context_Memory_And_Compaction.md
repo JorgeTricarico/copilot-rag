@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 02_Context_Memory_And_Compaction
-- **Generado (UTC)**: 2026-12-15T09:48:06.325397+00:00
-- **Total Palabras**: 8,315 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-19T04:31:07.084099+00:00
+- **Total Palabras**: 8,335 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -8,8 +8,8 @@
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/reference/workspace-context.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/reference/workspace-context
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/reference/workspace-context.md
-- **SHA256_FINGERPRINT**: `88b08c9f6e3d143216bbf08a83570d258e0d4b097d0e724544d2ac55cb26d33c`
-- **LAST_VERIFIED_UTC**: 2026-11-22T19:14:49.715057+00:00
+- **SHA256_FINGERPRINT**: `fe1d74ccf05d1914a48c955025ad391345c6157b0b0523a7b8364927a57069b5`
+- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:02.979940+00:00
 ---
 
 **MetaDescription**: Understand how Copilot agents search workspace code, gather context, and work within indexing and exclusion limits.
@@ -130,6 +130,8 @@ The way you phrase your prompt influences which tools the agent uses and the qua
 * **Add context manually**: select code, reference files, or [#-mention context items](/docs/chat/copilot-chat-context.md) such as debug context, terminal output, and more.
 * **Scope your request**: responses can draw from multiple references, such as "find exceptions without a catch block". But don't expect a full codebase analysis, such as "how many times is this function invoked?".
 * **Use external tools for non-code questions**: for information like "who contributed to this file?", configure the relevant [tools or MCP servers](/docs/agents/run/tools.md).
+
+To apply these techniques to a bounded investigation and follow its dependencies, see [Work with AI in a large codebase](/docs/agents/guides/work-with-large-codebases.md).
 
 ## Private repositories
 

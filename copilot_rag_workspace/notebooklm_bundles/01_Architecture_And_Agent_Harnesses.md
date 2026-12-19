@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 01_Architecture_And_Agent_Harnesses
-- **Generado (UTC)**: 2026-12-18T04:39:26.654706+00:00
-- **Total Palabras**: 28,306 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-19T04:31:07.083639+00:00
+- **Total Palabras**: 28,282 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -70,8 +70,8 @@ When auditing, ensure docs accurately cover these areas:
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/best-practices.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/best-practices
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/best-practices.md
-- **SHA256_FINGERPRINT**: `3cb1b824f2870acf2b670ab86bb9b1fb23fc9570e9ef720812a3af9422c73add`
-- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:53.961954+00:00
+- **SHA256_FINGERPRINT**: `36428eb43d354d2b51a8584d7912c74eed9341a29a43be74c85fd2f6e2a30099`
+- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:02.646806+00:00
 ---
 
 **MetaDescription**: Use AI effectively in VS Code by choosing the right workflow, writing focused prompts, and reviewing results.
@@ -200,9 +200,12 @@ For more information, see [adding context to chat prompts](/docs/chat/copilot-ch
 
 Reusing one long session across unrelated tasks fills the context window with stale files and earlier decisions, which degrades response quality and increases token usage.
 
+Check the [context window control](/docs/agents/run/sessions/manage-sessions.md#keep-long-conversations-focused) in the chat input to see how much context the current conversation uses. Compaction summarizes older details, so verify that key constraints and decisions remain available.
+
 * **Stay in the current session** while iterating on the same task, refining an implementation, or fixing follow-up test failures.
 * **Run `/compact`** when you want to stay on the same task after long exploration, repeated command output, or superseded approaches. You can tell the agent what to retain, for example `/compact keep the API contract and test commands`.
 * **Start a fresh chat** when switching to an unrelated task or after completing a milestone. Select **New Chat**, or enter `/clear` in the Chat view to archive the current chat and open a new one in a single step. In the Agents window, select **New Session** and mark finished sessions as **Done**.
+* **Separate side investigations.** Use a [side chat](/docs/agents/run/sessions/manage-sessions.md#ask-side-questions) for a related question or [delegate a bounded investigation](/docs/agents/run/subagents.md#delegate-a-task) to a subagent. [Fork the conversation](/docs/agents/run/sessions/manage-sessions.md#fork-a-chat-session) to explore an alternative while preserving the original. A fork inherits history rather than clearing it.
 
 None of these actions revert saved file edits. For detailed options including forks, side chats, and nested sessions, see [Manage agent sessions](/docs/agents/run/sessions/manage-sessions.md#start-a-new-or-related-conversation).
 
@@ -247,17 +250,19 @@ You don't need these options to complete a first task. Use them when a specific 
 
 | When you need to | Where to go |
 |------------------|-------------|
-| Balance quality, speed, and cost across models | Start with **Auto**, or follow [Compare and choose models](/docs/agents/guides/choose-a-model.md) and [Compare model results](/docs/agents/run/compare-models.md). Adjust [thinking effort](/docs/agent-customization/language-models.md#configure-thinking-effort-and-context-size) only when a task needs deeper analysis. |
+| Balance quality, speed, and cost across models | Start with **Fusion Standard** when offered, or **Auto** if that's what your picker shows. Follow [Choose a model for your task](/docs/agents/guides/choose-a-model.md) for recommendations and guidance on when to compare alternatives. Adjust [thinking effort](/docs/agent-customization/language-models.md#configure-thinking-effort-and-context-size) only when a task needs deeper analysis. |
 | Switch agent harnesses or execution environments | Keep the Copilot harness by default, or compare [agent harnesses](/docs/agents/run/agent-harnesses.md#requirements-and-setup). Use [remote sessions](/docs/agents/run/remote-agent-sessions.md) or [cloud sessions](/docs/agents/run/cloud-sandbox-sessions.md) `feature(cloud-sessions)` when tools shouldn't run locally. |
 | Stop repeating project rules or team workflows | Open the [Agent Customizations editor](/docs/agent-customization/overview.md#agent-customizations-editor) (**Chat: Open Customizations**) and create one starter item, such as a workspace instruction for your test command or coding convention, or an agent skill for a repeatable task. Follow [Adapt agents to your project](/docs/agents/guides/customize-copilot-guide.md) to verify one change at a time. |
 | Keep long or parallel conversations organized | Start a fresh chat when you switch tasks or when repeated corrections create conflicting context. [Compact context](/docs/agents/run/sessions/manage-sessions.md#compact-conversation-context) with `/compact` when you want to stay on the same task with a shorter history, [fork a session](/docs/agents/run/sessions/manage-sessions.md#fork-a-chat-session) to explore alternatives, delegate investigations to [subagents](/docs/agents/run/subagents.md#subagents-by-harness), or [work on tasks in parallel](/docs/agents/guides/parallel-agent-tasks.md). |
-| Reduce unexpected AI credit consumption | Both Copilot Free and paid individual plans ([copilot.copilot_pro_short], [copilot.copilot_pro_plus_short], and [copilot.copilot_max_short]) have monthly allowances. Keep **Auto** selected and follow [Optimize AI credit usage](/docs/agents/guides/optimize-usage.md) to scope tasks, trim context, and compare model costs. Use the [Cache Explorer](/docs/agents/agent-troubleshooting/cache-explorer.md) if session metrics show low prompt-cache reuse. |
+| Reduce unexpected AI credit consumption | Both Copilot Free and paid individual plans ([copilot.copilot_pro_short], [copilot.copilot_pro_plus_short], and [copilot.copilot_max_short]) have monthly allowances. Use **Fusion Standard** when offered, or **Auto**, and follow [Optimize AI credit usage](/docs/agents/guides/optimize-usage.md) to scope tasks, trim context, and compare model costs. Use the [Cache Explorer](/docs/agents/agent-troubleshooting/cache-explorer.md) if session metrics show low prompt-cache reuse. |
 
 ### Work with large codebases
 
 Start with a bounded behavior or component instead of asking the agent to understand the entire repository. [Workspace context](/docs/agents/reference/workspace-context.md) explains how search and indexing help locate relevant code.
 
 For monorepos or projects with multiple services, use [multi-root workspaces](/docs/editing/workspaces/multi-root-workspaces.md) to scope the workspace, and record non-obvious module boundaries in [project instructions](/docs/agent-customization/custom-instructions.md). [Exclude generated and noisy files from search](/docs/agents/reference/workspace-context.md#improve-agent-search-with-exclusion-settings) to keep searches focused.
+
+To prepare your project and follow a bounded task workflow, see [Work with AI in a large codebase](/docs/agents/guides/work-with-large-codebases.md), illustrated with the VS Code repository.
 
 ## Next steps
 
@@ -999,8 +1004,8 @@ The Agent Customizations editor provides a unified marketplace experience (Previ
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/concepts/language-models.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/concepts/language-models
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/concepts/language-models.md
-- **SHA256_FINGERPRINT**: `ddfd3ac1dd20449d726f42b2466fe9a9516fd8a5942cf019ed78be57478b1b48`
-- **LAST_VERIFIED_UTC**: 2026-12-17T17:47:35.727100+00:00
+- **SHA256_FINGERPRINT**: `8a76948bf4a9f04dfdc2b5509cf45a4d968418600890b006065f9ed9bdc53a97`
+- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:02.702893+00:00
 ---
 
 **MetaDescription**: Understand language models, tokens, context limits, and model choices for AI tasks in VS Code.
@@ -1074,9 +1079,9 @@ Learn how to [configure the thinking effort level](/docs/agent-customization/lan
 
 ## Choose the right model
 
-Start with Fusion, Auto, or an individual model, then evaluate results on your code.
+Get a starting recommendation based on your task, time, and usage budget.
 
-* [Compare and choose models](/docs/agents/guides/choose-a-model.md)
+* [Choose a model for your task](/docs/agents/guides/choose-a-model.md)
 
 Each model balances speed, reasoning depth, context size, and cost differently. As a general guideline:
 
@@ -1084,26 +1089,19 @@ Each model balances speed, reasoning depth, context size, and cost differently. 
 * **Reasoning models** excel at complex refactoring, architectural decisions, multi-step debugging, and tasks that require analyzing trade-offs.
 * **Large context models** accommodate more source material or conversation history. The agent still needs to find and include the relevant information.
 
-VS Code supports four approaches to choosing models, depending on how much control you want:
+You can select an individual model, let [Copilot Fusion](#copilot-fusion) or [Auto](#auto-model-selection) choose models, or define a [model router](#model-routers) with your own preferences.
 
-| Approach | Who chooses | How it runs | Best for |
-|----------|-------------|-------------|----------|
-| **[Auto](#auto-model-selection)** | Copilot | Selects one model per request based on task complexity and availability. | Everyday coding without manually switching models. |
-| **[Copilot Fusion](#copilot-fusion)** | Copilot | Selects one model or orchestrates multiple models (for example, drafting, reviewing, and revising) for a task. | Substantial, well-scoped tasks where extra review is worth additional time and AI credits. |
-| **[Model routers](#model-routers)** `feature(model-routers)` | Your rules | Routes requests automatically across models you specify for recurring task types. | Developers who already prefer specific models for different kinds of work. |
-| **Individual model** | You | Uses the explicit model, thinking effort, and context size you choose in the picker. | Tasks needing a specific capability, cost profile, or consistent behavior. |
-
-You can switch approaches at any time. For setup steps, see [Choose and configure language models](/docs/agent-customization/language-models.md#options-for-choosing-a-model). For a hands-on evaluation workflow on your own codebase, see [Compare and choose models for your coding tasks](/docs/agents/guides/choose-a-model.md).
+For a starting recommendation, task-specific model recommendations, and guidance on when to switch, see [Choose a model for your task](/docs/agents/guides/choose-a-model.md). For setup steps, see [Change and configure models](/docs/agent-customization/language-models.md#options-for-choosing-a-model).
 
 ### Auto model selection
 
 Auto model selection in GitHub Copilot routes each request to a single model based on task complexity and availability. It respects your organization's [model access settings](https://docs.github.com/en/copilot/how-tos/use-ai-models/configure-access-to-ai-models) and avoids models excluded by administrator or data-residency policies.
 
-In [Copilot harness sessions](/docs/agents/run/agent-harnesses.md#copilot), **Copilot Fusion** can replace **Auto** when dynamic Auto tiers are enabled and offered to your account. Learn how to [use auto model selection](/docs/agent-customization/automatic-model-selection.md#use-auto-model-selection) or read [About Copilot auto model selection](https://docs.github.com/en/copilot/concepts/auto-model-selection) in the GitHub documentation.
+In [Copilot harness sessions](/docs/agents/run/agent-harnesses.md#copilot), **Copilot Fusion** replaces **Auto** when offered to your account. Learn how to [use auto model selection](/docs/agent-customization/automatic-model-selection.md#use-auto-model-selection) or read [About Copilot auto model selection](https://docs.github.com/en/copilot/concepts/models/auto-model-selection) in the [product.prodname_github] documentation.
 
 ### Copilot Fusion
 
-Copilot Fusion is a model orchestration system rather than an individual model. Unlike Auto, which picks one model per request, Fusion can coordinate multiple models across passes, such as drafting, critiquing, and revising, and return one final response. Because each pass processes tokens, Fusion can take longer and consume more [AI credits](#ai-credits-and-model-costs) than a single-model request.
+Copilot Fusion is a model routing and orchestration system rather than an individual model. Standard selects one model for a task. High and Max can coordinate multiple models across passes, such as drafting, critiquing, and revising, and return one final response. Each pass processes tokens, so these additional calls can take longer and consume more [AI credits](#ai-credits-and-model-costs).
 
 Learn how to [use Copilot Fusion](/docs/agent-customization/automatic-model-selection.md#use-copilot-fusion) or read [GitHub Copilot Fusion](https://docs.github.com/en/copilot/concepts/models/copilot-fusion) in the GitHub documentation.
 
@@ -1121,7 +1119,7 @@ Model routers are available for Copilot harness sessions on desktop and are off 
 
 GitHub Copilot plans use [AI credits](https://docs.github.com/en/copilot/concepts/billing/usage-based-billing-for-individuals) to measure usage. Consumption depends on the model's rates and the tokens processed, not only the number of messages you send. Check your plan for its allowance and usage limits.
 
-Copilot Fusion can use multiple model passes for a task, such as drafting, critique, and revision. Each pass contributes to AI credit consumption, so an orchestrated workflow can take longer and use more credits than a single-model request.
+Copilot Fusion High and Max can use multiple model passes for a task, such as drafting, critique, and revision. Each pass contributes to AI credit consumption, so an orchestrated workflow can take longer and use more credits than a single-model request.
 
 Long context, reasoning, and repeated tool-and-model steps can increase usage. Prompt caching can reduce the cost of processing input reused from an earlier request. A lower-cost model isn't always cheaper for the whole task if it needs more retries or corrective work. For practical guidance, see [optimize AI credit usage](/docs/agents/guides/optimize-usage.md).
 
@@ -1531,8 +1529,8 @@ Neither replaces permission controls or your review of the result. For detailed 
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/overview.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/overview
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/overview.md
-- **SHA256_FINGERPRINT**: `56c151f570068846af0c016ad59777790a6a6db198c8fd79c564b26d1e04d8c0`
-- **LAST_VERIFIED_UTC**: 2026-12-15T09:48:00.760170+00:00
+- **SHA256_FINGERPRINT**: `ce6e1a79b17c2c3283afe014ed9af695fc2bfb7a377e82647037eb7d9f61daed`
+- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:02.813313+00:00
 ---
 
 **MetaDescription**: Choose AI workflows, models, and agents in VS Code, from inline suggestions to remote sessions.
@@ -1620,7 +1618,7 @@ For a first agent task, [use the quickstart](/docs/agents/quickstart.md) without
 
 | Choice | Options |
 |--------|---------|
-| **Models** | Choose [models from multiple providers](/docs/agent-customization/language-models.md) through GitHub Copilot, or use your own [API key (BYOK)](/docs/agent-customization/model-providers.md#bring-your-own-language-model-key) or a supported local model. For help deciding, [compare and choose models for your tasks](/docs/agents/guides/choose-a-model.md). |
+| **Models** | Start with [Choose a model for your task](/docs/agents/guides/choose-a-model.md) for a recommendation. Then [change or configure models](/docs/agent-customization/language-models.md) available through GitHub Copilot, or add your own [API key (BYOK)](/docs/agent-customization/model-providers.md#bring-your-own-language-model-key) or a supported local model. |
 | **Agent harnesses** | Choose between Copilot, [product.prodname_anthropic_claude_short], or [product.prodname_openai_codex_short] based on its [tools and workflows](/docs/agents/run/agent-harnesses.md#compare-agent-harnesses). |
 | **Access and billing** | Use your existing GitHub Copilot plan, a supported provider account, or an API key. Check [requirements for your harness](/docs/agents/run/agent-harnesses.md#requirements-and-setup). |
 | **Customization** | Tailor agents with [plugins](/docs/agent-customization/agent-plugins.md), [project instructions](/docs/agents/guides/customize-copilot-guide.md), and [skills](/docs/agent-customization/agent-skills.md). Connect external tools through [Model Context Protocol (MCP) servers](/docs/agent-customization/mcp-servers.md). |

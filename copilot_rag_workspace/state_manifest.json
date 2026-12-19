@@ -1,7 +1,7 @@
 {
   "schema_version": "2.1",
-  "last_sync_utc": "2026-12-18T17:31:31.240239+00:00",
-  "total_documents": 2170,
+  "last_sync_utc": "2026-12-19T04:31:07.223877+00:00",
+  "total_documents": 2172,
   "documents": {
     "anthropics_skills::README.md": {
       "doc_id": "anthropics_skills::README.md",
@@ -21723,9 +21723,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-js",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "936bbe0de28b60339a57cd2a19a16e6a82cff2f5c2832d55aadd208ed80c4ab9",
-      "word_count": 16734,
-      "last_updated_utc": "2026-12-18T17:31:28.025700+00:00",
+      "content_sha256": "c25191bf7da87bd83ad4ce320c4a2f45123a98c6f0f8c71b6d07fcf43f0d3b30",
+      "word_count": 16736,
+      "last_updated_utc": "2026-12-19T04:31:05.791874+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-js.md"
     },
     "langgraph::changelog-py": {
@@ -21734,9 +21734,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-py",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "936bbe0de28b60339a57cd2a19a16e6a82cff2f5c2832d55aadd208ed80c4ab9",
-      "word_count": 16734,
-      "last_updated_utc": "2026-12-18T17:31:28.004608+00:00",
+      "content_sha256": "c25191bf7da87bd83ad4ce320c4a2f45123a98c6f0f8c71b6d07fcf43f0d3b30",
+      "word_count": 16736,
+      "last_updated_utc": "2026-12-19T04:31:05.622451+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-py.md"
     },
     "langgraph::checkpointers": {
@@ -22272,10 +22272,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agent-customization/automatic-model-selection.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agent-customization/automatic-model-selection",
       "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
-      "git_blob_sha": "33fb7896329291d00d736b6a327b91344386a2c0",
-      "content_sha256": "0d4219ec9a5ec151c7050dbbffb37a6d95d5b387f920d478a4060e58a376795b",
-      "word_count": 2047,
-      "last_updated_utc": "2026-12-16T05:43:53.972373+00:00",
+      "git_blob_sha": "bc6d09518ca1e7a8f9f5ccd0635ef84cad1aabb0",
+      "content_sha256": "3ca2549a2ec564b2dcb7be54a62c6275e94257f2b8c614ce8d7d77cbdb9421fb",
+      "word_count": 1957,
+      "last_updated_utc": "2026-12-19T04:31:02.654411+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agent-customization_automatic-model-selection.md"
     },
     "microsoft_vscode-docs::docs/agent-customization/copilot-connectors.md": {
@@ -22327,10 +22327,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agent-customization/language-models.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agent-customization/language-models",
       "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
-      "git_blob_sha": "4d918b5fec84b924bf0916c103027a17f21bcb5d",
-      "content_sha256": "abe24221a9149a5e423c1b10afd9ebf4623a53140acc1d3a4d40c99edaef090b",
-      "word_count": 2078,
-      "last_updated_utc": "2026-12-16T05:43:53.997639+00:00",
+      "git_blob_sha": "a8397c224068eec9b6dc3b27cbd3c677e9ee2b65",
+      "content_sha256": "6ab65283d2f60bbbce7f58f58fc28299716d6abaef3d1a895b9aa5735818ddad",
+      "word_count": 1960,
+      "last_updated_utc": "2026-12-19T04:31:02.635560+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agent-customization_language-models.md"
     },
     "microsoft_vscode-docs::docs/agent-customization/mcp-servers.md": {
@@ -22371,10 +22371,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agent-customization/overview.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agent-customization/overview",
       "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
-      "git_blob_sha": "6a378ecc96cd02af0638f2fe6a5bac64884865b3",
-      "content_sha256": "f0f40825f7693e78687166e4360a5a2ccbf471aeafcf3a37a2fc681603129fc0",
-      "word_count": 3122,
-      "last_updated_utc": "2026-12-03T14:46:35.047950+00:00",
+      "git_blob_sha": "58f6eeaac12f521f37b17685f9986080065956b5",
+      "content_sha256": "e238100916964857fd78c3e5bd0dd251f4247d10a8eb7ab5d96890eaa17b0c4d",
+      "word_count": 3155,
+      "last_updated_utc": "2026-12-19T04:31:02.649048+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agent-customization_overview.md"
     },
     "microsoft_vscode-docs::docs/agent-customization/prompt-files.md": {
@@ -22426,10 +22426,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/agent-troubleshooting/faq.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/agent-troubleshooting/faq",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "ca0c663efa787947cf663fdae6a90184c5e74119",
-      "content_sha256": "c5599311fe8eac24ec0f9eb30f4d51794cdcd20f8eee216b242d2d78234c9bf3",
-      "word_count": 2620,
-      "last_updated_utc": "2026-12-16T05:43:53.952897+00:00",
+      "git_blob_sha": "af00ece10af22d19cf7a6d9a545ed17294efa76e",
+      "content_sha256": "465bf48f41e337e480e7cb4e231e298a0f50712bf71848d0e5f04547e106eaf8",
+      "word_count": 2645,
+      "last_updated_utc": "2026-12-19T04:31:02.652020+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_agent-troubleshooting_faq.md"
     },
     "microsoft_vscode-docs::docs/agents/agent-troubleshooting/troubleshooting.md": {
@@ -22448,10 +22448,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/agents-tutorial.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/agents-tutorial",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "4f1ca62624083ed089c14e3f6cd61fece9efa5e6",
-      "content_sha256": "861af19ec23bb3d62c4bb15059f9e2ab5c349ffc760405c57577a51f7277699a",
-      "word_count": 2224,
-      "last_updated_utc": "2026-12-02T10:26:48.401102+00:00",
+      "git_blob_sha": "63ad26c3f0e8cd50043e7e1d55d9c098e6c15c65",
+      "content_sha256": "8e04d8261fef8327b051008c13dbed9f4ce4ab0400d726d58a378882fccc72d6",
+      "word_count": 2228,
+      "last_updated_utc": "2026-12-19T04:31:02.652472+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_agents-tutorial.md"
     },
     "microsoft_vscode-docs::docs/agents/best-practices.md": {
@@ -22459,10 +22459,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/best-practices.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/best-practices",
       "bundle_name": "01_Architecture_And_Agent_Harnesses",
-      "git_blob_sha": "8ed94cce96709787718e19f06186f8c7c090b49c",
-      "content_sha256": "3cb1b824f2870acf2b670ab86bb9b1fb23fc9570e9ef720812a3af9422c73add",
-      "word_count": 2369,
-      "last_updated_utc": "2026-12-16T05:43:53.961954+00:00",
+      "git_blob_sha": "9238246ea643729cf932c7d714a0f3d25d3548bf",
+      "content_sha256": "36428eb43d354d2b51a8584d7912c74eed9341a29a43be74c85fd2f6e2a30099",
+      "word_count": 2484,
+      "last_updated_utc": "2026-12-19T04:31:02.646806+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_best-practices.md"
     },
     "microsoft_vscode-docs::docs/agents/cloud-continuity-tutorial.md": {
@@ -22547,10 +22547,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/concepts/language-models.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/concepts/language-models",
       "bundle_name": "01_Architecture_And_Agent_Harnesses",
-      "git_blob_sha": "96852f89f9024467267c6ada191863770358ddec",
-      "content_sha256": "ddfd3ac1dd20449d726f42b2466fe9a9516fd8a5942cf019ed78be57478b1b48",
-      "word_count": 1834,
-      "last_updated_utc": "2026-12-17T17:47:35.727100+00:00",
+      "git_blob_sha": "2715ea87e68edac41bf0b8c4b59919f4aeeea807",
+      "content_sha256": "8a76948bf4a9f04dfdc2b5509cf45a4d968418600890b006065f9ed9bdc53a97",
+      "word_count": 1693,
+      "last_updated_utc": "2026-12-19T04:31:02.702893+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_concepts_language-models.md"
     },
     "microsoft_vscode-docs::docs/agents/concepts/sessions.md": {
@@ -22613,10 +22613,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/choose-a-model.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/guides/choose-a-model",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "e84497bebd1b70ac301090cec9af6c3cf1565fed",
-      "content_sha256": "2cc8bff47f43d8817c4a3c6be407fec51e6af56c2c8ff918c5719274dbb30c24",
-      "word_count": 1521,
-      "last_updated_utc": "2026-12-15T09:48:00.542157+00:00",
+      "git_blob_sha": "fc6e5cc9a64dbe5b0d1186efd0f665643fa42a32",
+      "content_sha256": "72d4d7c34b8ca29bb14ae699c483c8b5e2a660ca86e50d18a97771028f0fdb98",
+      "word_count": 984,
+      "last_updated_utc": "2026-12-19T04:31:02.640294+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_guides_choose-a-model.md"
     },
     "microsoft_vscode-docs::docs/agents/guides/context-engineering-guide.md": {
@@ -22624,10 +22624,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/context-engineering-guide.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/guides/context-engineering-guide",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "ae6e6d1a072e72f8ffb5a34c1268bf2d6a0ec778",
-      "content_sha256": "f444cae54135e25acdd96b8c9b3ba9531efb066e3fe6e07296db38e08fd9afbf",
-      "word_count": 2296,
-      "last_updated_utc": "2026-11-27T07:32:19.691416+00:00",
+      "git_blob_sha": "08ae18bf3d981bba94c362d50a224956185fb5bc",
+      "content_sha256": "00094cdcb68128f43087cf92d2b00851a26b02b08fc4ee871825e74d3e85bcd9",
+      "word_count": 2318,
+      "last_updated_utc": "2026-12-19T04:31:02.813759+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_guides_context-engineering-guide.md"
     },
     "microsoft_vscode-docs::docs/agents/guides/customize-copilot-guide.md": {
@@ -22646,10 +22646,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/explore-a-codebase.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/guides/explore-a-codebase",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "b322809fb8b5b9457280f7f745ee457968d05f10",
-      "content_sha256": "931674d35de3a14e1162dbddc9d7963d22941c4dae6e17d4647d9a2d15a3cbc4",
-      "word_count": 1032,
-      "last_updated_utc": "2026-12-04T13:14:13.434385+00:00",
+      "git_blob_sha": "e9cf3dc267a7514e32c19088c311cb6349e0969b",
+      "content_sha256": "5694bb8907bbb4911b2c0d54d14bf787321275522c00769b97d49776b0160ff3",
+      "word_count": 1062,
+      "last_updated_utc": "2026-12-19T04:31:02.786757+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_guides_explore-a-codebase.md"
     },
     "microsoft_vscode-docs::docs/agents/guides/fix-a-bug-with-agents.md": {
@@ -22701,10 +22701,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/optimize-usage.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/guides/optimize-usage",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "80f32eb2f263717cdfc0254df7df9c8077096e88",
-      "content_sha256": "eb125bf08a855d83be6d950c7404a1a86c527251e634a3b0d5d0d9dafb61e3f8",
-      "word_count": 1703,
-      "last_updated_utc": "2026-12-02T10:26:48.884299+00:00",
+      "git_blob_sha": "e181e77fcd2b8a29f819f13f5eb0fa06231b5833",
+      "content_sha256": "63ef0f3e86de0b5d2046f240b0e9a6e537f1bbfe495fdb953a233130657834f0",
+      "word_count": 1738,
+      "last_updated_utc": "2026-12-19T04:31:02.812030+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_guides_optimize-usage.md"
     },
     "microsoft_vscode-docs::docs/agents/guides/overview.md": {
@@ -22712,10 +22712,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/overview.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/guides/overview",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "58054e1fff944daa72fba960e190844a40ea3314",
-      "content_sha256": "9539b187b6a509017f5c105b46df9820d423d23b5b12dece599407beca148c36",
-      "word_count": 1545,
-      "last_updated_utc": "2026-12-16T05:43:54.121039+00:00",
+      "git_blob_sha": "bd0f21209053958f7e260874c1b4ae53fb3fbe82",
+      "content_sha256": "30dac08793a16c89a893d924917b36712a5be349f45e8fbf5444cacf5795e8c7",
+      "word_count": 1711,
+      "last_updated_utc": "2026-12-19T04:31:02.805520+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_guides_overview.md"
     },
     "microsoft_vscode-docs::docs/agents/guides/parallel-agent-tasks.md": {
@@ -22784,15 +22784,26 @@
       "last_updated_utc": "2026-12-15T09:48:00.750153+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_guides_test-driven-development-guide.md"
     },
+    "microsoft_vscode-docs::docs/agents/guides/work-with-large-codebases.md": {
+      "doc_id": "microsoft_vscode-docs::docs/agents/guides/work-with-large-codebases.md",
+      "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/guides/work-with-large-codebases.md",
+      "canonical_web_url": "https://code.visualstudio.com/docs/agents/guides/work-with-large-codebases",
+      "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
+      "git_blob_sha": "67ec953526ddae1909f71e401c068c24d3e393eb",
+      "content_sha256": "a38b3cf220a571bb948939c43c5819f5d4fd0f406da4e83c8e15b4588b249a39",
+      "word_count": 2338,
+      "last_updated_utc": "2026-12-19T04:31:02.822371+00:00",
+      "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_guides_work-with-large-codebases.md"
+    },
     "microsoft_vscode-docs::docs/agents/overview.md": {
       "doc_id": "microsoft_vscode-docs::docs/agents/overview.md",
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/overview.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/overview",
       "bundle_name": "01_Architecture_And_Agent_Harnesses",
-      "git_blob_sha": "891d1d791f0e0476f5ea220324284042e10da5e9",
-      "content_sha256": "56c151f570068846af0c016ad59777790a6a6db198c8fd79c564b26d1e04d8c0",
-      "word_count": 1324,
-      "last_updated_utc": "2026-12-15T09:48:00.760170+00:00",
+      "git_blob_sha": "fa94f5834775f5a8944a1f18e1112f79eb694fe8",
+      "content_sha256": "ce6e1a79b17c2c3283afe014ed9af695fc2bfb7a377e82647037eb7d9f61daed",
+      "word_count": 1326,
+      "last_updated_utc": "2026-12-19T04:31:02.813313+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_overview.md"
     },
     "microsoft_vscode-docs::docs/agents/quickstart.md": {
@@ -22800,10 +22811,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/quickstart.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/quickstart",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "80f323639abf724e5d1d2b6bb5bb111c3ab4391b",
-      "content_sha256": "113131d089ef79f742c0a6d54d1dd16b9da55850c26ced5a4d4ebdcbab8e0cfb",
-      "word_count": 2244,
-      "last_updated_utc": "2026-12-02T10:26:49.023685+00:00",
+      "git_blob_sha": "09d6e41d7e7828b332bc5ee2aa0a89576a2a39ee",
+      "content_sha256": "3db173eca9e451622eee495217ba8af757100b9bfb07e5f1071ca59b9ce701fb",
+      "word_count": 2252,
+      "last_updated_utc": "2026-12-19T04:31:02.783149+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_quickstart.md"
     },
     "microsoft_vscode-docs::docs/agents/reference/agent-plugin-reference.md": {
@@ -22833,10 +22844,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/reference/ai-features-cheat-sheet.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/reference/ai-features-cheat-sheet",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "df4f5034e7dd5d3946a6a7a59a9d10a5864f7037",
-      "content_sha256": "eacd82673d591f895c5b2fc0910bebcae060c875a38fb57bae7e447db75fc652",
-      "word_count": 1402,
-      "last_updated_utc": "2026-12-16T05:43:54.124636+00:00",
+      "git_blob_sha": "e2edd36a303938c7497b10504ff527d15e6f6477",
+      "content_sha256": "96a20f5be5b2e11cac998a65401d322c8b0f99305bdcb11b935f373699f90647",
+      "word_count": 1409,
+      "last_updated_utc": "2026-12-19T04:31:02.870248+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_reference_ai-features-cheat-sheet.md"
     },
     "microsoft_vscode-docs::docs/agents/reference/ai-settings.md": {
@@ -22844,10 +22855,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/reference/ai-settings.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/reference/ai-settings",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "cc327b2cebbf4709912248903b6763b0598d9fdd",
-      "content_sha256": "181608ef5ba3f5285f1f4fd3bd86baef12e6e26f945259154e2766dc30f86ea6",
+      "git_blob_sha": "1211675ac7f5a6a91ef1e208a0fdf48943f2769a",
+      "content_sha256": "c36a0e0c490a09919b8aa4f537aabdd067558cbac01cd59bf2316b6d7b8fdee0",
       "word_count": 8493,
-      "last_updated_utc": "2026-12-17T17:47:35.823734+00:00",
+      "last_updated_utc": "2026-12-19T04:31:02.994038+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_reference_ai-settings.md"
     },
     "microsoft_vscode-docs::docs/agents/reference/chat-pet.md": {
@@ -22921,10 +22932,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/reference/workspace-context.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/reference/workspace-context",
       "bundle_name": "02_Context_Memory_And_Compaction",
-      "git_blob_sha": "11cced85ae79d61568003e685ea2356de230a6f1",
-      "content_sha256": "88b08c9f6e3d143216bbf08a83570d258e0d4b097d0e724544d2ac55cb26d33c",
-      "word_count": 1843,
-      "last_updated_utc": "2026-11-22T19:14:49.715057+00:00",
+      "git_blob_sha": "ef2780f62f695d85ed16e73801932982f7606c57",
+      "content_sha256": "fe1d74ccf05d1914a48c955025ad391345c6157b0b0523a7b8364927a57069b5",
+      "word_count": 1863,
+      "last_updated_utc": "2026-12-19T04:31:02.979940+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_reference_workspace-context.md"
     },
     "microsoft_vscode-docs::docs/agents/run/agent-harnesses.md": {
@@ -23031,10 +23042,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/chat-view.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/run/chat-view",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "a7d833fb8691e56ab1f9136a9cfaf83619078160",
-      "content_sha256": "c51580b40fd9ff7891c0d92b4f1ca4c728fd2dc47f2014a99710ca451be19e1a",
-      "word_count": 2046,
-      "last_updated_utc": "2026-12-09T10:29:36.499477+00:00",
+      "git_blob_sha": "0c49c878b1af92c0b87c748f1fa46e9c75b6310e",
+      "content_sha256": "0c8b44411af3abeba363620758f3945c205505aad24a3a80874a5db4d852c99d",
+      "word_count": 2062,
+      "last_updated_utc": "2026-12-19T04:31:02.975682+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_run_chat-view.md"
     },
     "microsoft_vscode-docs::docs/agents/run/cloud-sandbox-sessions.md": {
@@ -23053,10 +23064,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/compare-models.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/run/compare-models",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "96fd1ccc7964c16da36a3e1915dbee7ee2662ee8",
-      "content_sha256": "1b068baae0e336f90e78fe1242c1102882c0720eec6658bb6f4d43f1fd756ffd",
-      "word_count": 1123,
-      "last_updated_utc": "2026-12-02T10:26:49.403600+00:00",
+      "git_blob_sha": "bbda5b4d6354c184d9302983b1811a7f107d254b",
+      "content_sha256": "434bbab55122b5d0dedc84413c7eca8c4ae8ef47d4c7cd17b9eb275f0216bc9b",
+      "word_count": 1375,
+      "last_updated_utc": "2026-12-19T04:31:02.982899+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_run_compare-models.md"
     },
     "microsoft_vscode-docs::docs/agents/run/dev-containers.md": {
@@ -23141,10 +23152,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/security.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/run/security",
       "bundle_name": "05_Workflows_Planning_And_Remote_AHP",
-      "git_blob_sha": "9263e36b9ffd5796c07d6a6101aa52c74e9575e5",
-      "content_sha256": "4001fe968521bd080960e2d7a8fa1c93fc9b90affe3537cf162cc23817f65b83",
-      "word_count": 1872,
-      "last_updated_utc": "2026-12-15T09:48:01.157919+00:00",
+      "git_blob_sha": "837a2488a99f756dfddee8919d5edfe9f99c69b5",
+      "content_sha256": "a53d74a28f06e340c4546fcef43bd141b45429d5f85f7deb800392e248a3c3c1",
+      "word_count": 1929,
+      "last_updated_utc": "2026-12-19T04:31:02.953637+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_run_security.md"
     },
     "microsoft_vscode-docs::docs/agents/run/sessions/manage-sessions.md": {
@@ -23273,10 +23284,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/release-notes/v1_151.md",
       "canonical_web_url": "https://code.visualstudio.com/updates/v1_151",
       "bundle_name": "07_Release_Notes_And_Changelog_Radar",
-      "git_blob_sha": "6c39b1fedb49b3223a3b2fc4393c95a9324a8f95",
-      "content_sha256": "88e1e0d32c49bb73cb0b39eb530e064ead9cc0f7c7c72f01df28e4701e498314",
-      "word_count": 2165,
-      "last_updated_utc": "2026-12-16T05:43:54.322429+00:00",
+      "git_blob_sha": "29f85506e77dc52119facda0fa49f638c62564ac",
+      "content_sha256": "784e1814619cc37582a0fff143c73b05bbc03c6fd9e0525fce7b3b09d6d6cf4f",
+      "word_count": 2173,
+      "last_updated_utc": "2026-12-19T04:31:03.001968+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__release-notes_v1_151.md"
     },
     "microsoft_vscode-docs::release-notes/v1_152.md": {
@@ -23785,6 +23796,17 @@
       "last_updated_utc": "2026-12-16T20:54:27.563877+00:00",
       "local_clean_path": "clean_sources/vscode_insiders__endgame-plan_352793.md"
     },
+    "vscode_insiders::endgame-plan_354307": {
+      "doc_id": "vscode_insiders::endgame-plan_354307",
+      "source_url": "https://github.com/microsoft/vscode/issues/354307",
+      "canonical_web_url": "https://github.com/microsoft/vscode/issues/354307",
+      "bundle_name": "07_Release_Notes_And_Changelog_Radar",
+      "git_blob_sha": null,
+      "content_sha256": "735c54e0aaa3f7ddfe1a4d0a86b6e8a1e19ecb28b40eb6170bd52cb71cd1931d",
+      "word_count": 219,
+      "last_updated_utc": "2026-12-19T04:31:07.082565+00:00",
+      "local_clean_path": "clean_sources/vscode_insiders__endgame-plan_354307.md"
+    },
     "vscode_insiders::iteration-plan_271045": {
       "doc_id": "vscode_insiders::iteration-plan_271045",
       "source_url": "https://github.com/microsoft/vscode/issues/271045",
@@ -23857,9 +23879,9 @@
       "canonical_web_url": "https://github.blog/changelog/label/copilot/feed/",
       "bundle_name": "07_Release_Notes_And_Changelog_Radar",
       "git_blob_sha": null,
-      "content_sha256": "46899fd6b577a73e8c52bcc79a66d3bcee0f1f21a7b8c1521e5027aaea9226bc",
-      "word_count": 662,
-      "last_updated_utc": "2026-12-18T17:31:26.745517+00:00",
+      "content_sha256": "c97f6270e2baa01f363fed157c79670a03a2da4eb98d8028cee9eec1bb8a06ee",
+      "word_count": 650,
+      "last_updated_utc": "2026-12-19T04:31:05.002448+00:00",
       "local_clean_path": "clean_sources/web__github_changelog_copilot_rss.md"
     },
     "web::vscode_api_contribution_points": {

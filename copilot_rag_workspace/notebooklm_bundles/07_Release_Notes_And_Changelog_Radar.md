@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 07_Release_Notes_And_Changelog_Radar
-- **Generado (UTC)**: 2026-12-18T17:31:31.227536+00:00
-- **Total Palabras**: 21,216 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-19T04:31:07.219451+00:00
+- **Total Palabras**: 21,466 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -301,13 +301,15 @@ We really appreciate people trying our new features as soon as they are ready, s
 # DOCUMENT_SOURCE: microsoft_vscode-docs::release-notes/v1_151.md
 - **CANONICAL_URL**: https://code.visualstudio.com/updates/v1_151
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/release-notes/v1_151.md
-- **SHA256_FINGERPRINT**: `88e1e0d32c49bb73cb0b39eb530e064ead9cc0f7c7c72f01df28e4701e498314`
-- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.322429+00:00
+- **SHA256_FINGERPRINT**: `784e1814619cc37582a0fff143c73b05bbc03c6fd9e0525fce7b3b09d6d6cf4f`
+- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:03.001968+00:00
 ---
 
 **MetaDescription**: Learn what's new in Visual Studio Code 1.151
 
 # Visual Studio Code 1.151
+
+**Update 1.151.1**: The update addresses these [security issues](https://github.com/microsoft/vscode/issues?q=is%3Aissue+is%3Aclosed+milestone%3A1.151.1).
 
 ## Release highlights
 
@@ -1904,6 +1906,38 @@ https://github.com/microsoft/vscode/pull/352403
 
 
 ---
+# DOCUMENT_SOURCE: vscode_insiders::endgame-plan_354307
+- **CANONICAL_URL**: https://github.com/microsoft/vscode/issues/354307
+- **RAW_SOURCE_URL**: https://github.com/microsoft/vscode/issues/354307
+- **SHA256_FINGERPRINT**: `735c54e0aaa3f7ddfe1a4d0a86b6e8a1e19ecb28b40eb6170bd52cb71cd1931d`
+- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:07.082565+00:00
+---
+
+# VS Code Insiders Roadmap: 1.151.1 Endgame
+- **Issue Number**: #354307
+- **Category**: `endgame-plan`
+- **State**: open
+- **Source Issue**: https://github.com/microsoft/vscode/issues/354307
+
+Security recovery: 1.151.1 ships a patched Electron. There are no candidate issues, and the fix is desktop only.
+
+- [x] Create a milestone `1.151.1` **@bhavyaus**
+- [x] Bump the version to `1.151.1` (#354306). `pnpm-lock.yaml` doesn't record the version, so no lockfile changes are expected. **@bhavyaus**
+- [x] Build and release `insiders` from `main`
+- [x] Check https://github.com/microsoft/vscode/compare/release/1.151 to ensure no other commits have been made in the release branch **@bhavyaus**
+- [x] Build `stable` for all platforms from `release/1.151` **@bhavyaus**
+- [ ] Release `stable` to Microsoft internal and smoke test it (About shows `1.151.1`) **@bhavyaus**
+- [ ] Update the release notes @ntrogh
+- [ ] Publish website @ntrogh
+- [ ] Publish stable build: supersede the 1.151.0 rollout with 1.151.1 **@bhavyaus**
+- [ ] Create an official release **@bhavyaus**
+  - [ ] Create a tag (make sure you pull the release branch first): `git tag 1.151.1 release/1.151`
+  - [ ] Push the tag: `git push origin 1.151.1`
+  - [ ] Create a GitHub release: [Open the GitHub tags](https://github.com/microsoft/vscode/tags), and click far right `... > Create Release`. Use the correct title and description from our release notes. [Example](https://github.com/microsoft/vscode/releases/tag/1.81.1)
+- [ ] Close the milestone on [GitHub](https://github.com/microsoft/vscode/milestones) **@bhavyaus**
+
+
+---
 # DOCUMENT_SOURCE: vscode_insiders::iteration-plan_271045
 - **CANONICAL_URL**: https://github.com/microsoft/vscode/issues/271045
 - **RAW_SOURCE_URL**: https://github.com/microsoft/vscode/issues/271045
@@ -2535,11 +2569,32 @@ Legend of annotations:
 # DOCUMENT_SOURCE: web::github_changelog_copilot_rss
 - **CANONICAL_URL**: https://github.blog/changelog/label/copilot/feed/
 - **RAW_SOURCE_URL**: https://github.blog/changelog/label/copilot/feed/
-- **SHA256_FINGERPRINT**: `46899fd6b577a73e8c52bcc79a66d3bcee0f1f21a7b8c1521e5027aaea9226bc`
-- **LAST_VERIFIED_UTC**: 2026-12-18T17:31:26.745517+00:00
+- **SHA256_FINGERPRINT**: `c97f6270e2baa01f363fed157c79670a03a2da4eb98d8028cee9eec1bb8a06ee`
+- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:05.002448+00:00
 ---
 
 # GitHub Copilot Official Changelog Feed
+
+## GitHub Copilot models deprecated on December 18, 2026
+- **Date**: Fri, 18 Dec 2026 19:18:01 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-18-github-copilot-models-deprecated-on-december-18-2026/
+
+As of today, December 18, 2026, we have deprecated the following models across all GitHub Copilot experiences (including Copilot Chat, inline edits, ask and agent modes, and code completions).
+The post GitHub Copilot models deprecated on December 18, 2026 appeared first on The GitHub Blog .
+
+## GitHub Apps now trust Actions workflows as credentials
+- **Date**: Fri, 18 Dec 2026 19:13:01 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-18-github-apps-now-trust-actions-workflows-as-credentials/
+
+As part of our continued efforts to strengthen GitHub Actions security, GitHub Apps introduced workload federation support for GitHub Actions workflows, now in public preview. A trusted workflow can...
+The post GitHub Apps now trust Actions workflows as credentials appeared first on The GitHub Blog .
+
+## Gemini Helium in GitHub Copilot
+- **Date**: Fri, 18 Dec 2026 18:58:43 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-18-gemini-helium-in-github-copilot/
+
+Google's Gemini Helium is now generally available in GitHub Copilot. Its intended use includes agentic coding, working through a task using a sequence of tool calls. Try it for tool-assisted, multist...
+The post Gemini Helium in GitHub Copilot appeared first on The GitHub Blog .
 
 ## AI Scan adds alerts for weak and classical cryptography
 - **Date**: Fri, 18 Dec 2026 13:37:18 +0000
@@ -2589,24 +2644,3 @@ The post Rerun checks and manage reviews from pull request Overview appeared fir
 
 You can now bring your personal skills, custom agents, and custom instructions into Copilot in the cloud by pushing them to your dotfiles repository. Your customizations follow you across cloud sessi...
 The post Customize GitHub Copilot in the cloud with dotfiles appeared first on The GitHub Blog .
-
-## Secret risk assessments now show enterprise public leaks
-- **Date**: Thu, 17 Dec 2026 16:46:51 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-17-secret-risk-assessments-show-enterprise-public-leaks/
-
-You can now see how many secrets GitHub public monitoring has attributed to your enterprise in a secret risk assessment, even if your enterprise doesn't have GitHub Secret Protection. This feature is...
-The post Secret risk assessments now show enterprise public leaks appeared first on The GitHub Blog .
-
-## GitHub Code Quality checks billing before you enable it
-- **Date**: Thu, 17 Dec 2026 16:20:31 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-17-billing-prerequisites-for-enabling-code-quality-ga/
-
-On GitHub Team and GitHub Enterprise Cloud, you now need billing set up for your organization or enterprise to enable GitHub Code Quality on private or internal repositories. This check leaves existi...
-The post GitHub Code Quality checks billing before you enable it appeared first on The GitHub Blog .
-
-## GitHub Copilot is now generally available in Xcode
-- **Date**: Thu, 17 Dec 2026 01:09:56 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-16-github-copilot-in-xcode-now-in-stable-ga/
-
-With Xcode 27.3, you can use GitHub Copilot directly in Xcode's built-in coding assistant without installing a beta version of Xcode. This integration brings Copilot's agentic coding capabilities int...
-The post GitHub Copilot is now generally available in Xcode appeared first on The GitHub Blog .

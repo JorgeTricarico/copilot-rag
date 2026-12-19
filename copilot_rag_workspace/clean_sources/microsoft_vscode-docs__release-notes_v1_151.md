@@ -2,6 +2,8 @@
 
 # Visual Studio Code 1.151
 
+**Update 1.151.1**: The update addresses these [security issues](https://github.com/microsoft/vscode/issues?q=is%3Aissue+is%3Aclosed+milestone%3A1.151.1).
+
 ## Release highlights
 
 This week, keep agent work moving when you switch devices or disconnect, and spend less time writing Markdown syntax.

@@ -1,4 +1,4 @@
-**MetaDescription**: Explore a codebase with an agent in VS Code, inspect how a feature works, and evaluate trade-offs before editing code.
+**MetaDescription**: Explore a codebase with an agent in VS Code, trace a feature, and evaluate trade-offs before editing code.
 
 # Explore a codebase with an agent
 
@@ -21,6 +21,8 @@ Review the [security guidance for working with agents](/docs/agents/run/security
 ## 1. Map the overall architecture
 
 Start with a broad view of the project so you know where application code, shared modules, configuration, and tests live.
+
+For a large repository or monorepo, start with one component rather than requesting a repository-wide map. Follow [Work with AI in a large codebase](/docs/agents/guides/work-with-large-codebases.md) for a bounded investigation that follows relevant dependencies.
 
 1. Open the [Chat view](/docs/agents/run/chat-view.md) and start a new chat.
 1. Keep **Copilot** selected as the **Session Target**, **Agent** as the role, and **Manual permissions** enabled.
