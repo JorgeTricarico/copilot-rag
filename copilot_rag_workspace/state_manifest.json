@@ -1,6 +1,6 @@
 {
   "schema_version": "2.1",
-  "last_sync_utc": "2026-12-19T04:31:07.223877+00:00",
+  "last_sync_utc": "2026-12-19T16:45:11.750800+00:00",
   "total_documents": 2172,
   "documents": {
     "anthropics_skills::README.md": {
@@ -23802,9 +23802,9 @@
       "canonical_web_url": "https://github.com/microsoft/vscode/issues/354307",
       "bundle_name": "07_Release_Notes_And_Changelog_Radar",
       "git_blob_sha": null,
-      "content_sha256": "735c54e0aaa3f7ddfe1a4d0a86b6e8a1e19ecb28b40eb6170bd52cb71cd1931d",
-      "word_count": 219,
-      "last_updated_utc": "2026-12-19T04:31:07.082565+00:00",
+      "content_sha256": "f4f46461f87f411f1f16e1e2ed4ea3f6dc70fc36e4e358bf3687e197f4492f13",
+      "word_count": 210,
+      "last_updated_utc": "2026-12-19T16:45:11.748132+00:00",
       "local_clean_path": "clean_sources/vscode_insiders__endgame-plan_354307.md"
     },
     "vscode_insiders::iteration-plan_271045": {
