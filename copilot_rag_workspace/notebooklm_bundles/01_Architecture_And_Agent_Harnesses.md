@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 01_Architecture_And_Agent_Harnesses
-- **Generado (UTC)**: 2026-12-19T04:31:07.083639+00:00
-- **Total Palabras**: 28,282 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-20T17:01:57.036148+00:00
+- **Total Palabras**: 27,066 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -274,100 +274,102 @@ To prepare your project and follow a bounded task workflow, see [Work with AI in
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/concepts/agent-harnesses.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/concepts/agent-harnesses
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/concepts/agent-harnesses.md
-- **SHA256_FINGERPRINT**: `7dc7674c4f1713709b4adb116edc64870a957d22f27f1d3858b3993cc2d35a2d`
-- **LAST_VERIFIED_UTC**: 2026-12-17T17:47:35.706914+00:00
+- **SHA256_FINGERPRINT**: `8cfd4f360df6bdf26daba9534f22d4e96ec942309f0e8379dc52d6f030f62cfa`
+- **LAST_VERIFIED_UTC**: 2026-12-20T17:01:53.552940+00:00
 ---
 
-**MetaDescription**: Understand agent harnesses, model access, execution environments, and code isolation in VS Code.
+**MetaDescription**: Understand how agent harnesses connect models, tools, and permissions in VS Code.
 
 # Understand agent harnesses
 
-An agent harness is the software layer that runs an agent session. It turns a language model into an agent by connecting the model to context and tools, coordinating the [agent loop](/docs/agents/concepts/agents.md#agent-loop), and maintaining session state as the work progresses.
+An agent harness is the software layer that runs an agent session. The **model** decides what to say or which tool to request. The **harness** prepares context, coordinates tool calls and approvals, and maintains the conversation as work progresses.
 
-VS Code supports multiple agent harnesses, including Copilot, [product.prodname_anthropic_claude], and [product.prodname_openai_codex]. The Copilot harness uses a shared runtime for core capabilities and more consistent behavior across VS Code, GitHub Copilot CLI, and the GitHub Copilot app.
+Two agents using the same model can behave differently because their harnesses provide different tools, instructions, approval handling, and workflows. Choosing a harness is therefore different from choosing a model.
 
-The model provides the reasoning and decides what to say or which tool to request. The harness makes those decisions operate as a stateful workflow by preparing model requests, coordinating tool calls and approvals, returning results to the model, and tracking the conversation and changes.
-
-This article explains what a harness does and why changing a harness is different from changing a model, an agent role, or an execution environment. To compare available harnesses and review their setup requirements, see [Choose an agent harness](/docs/agents/run/agent-harnesses.md).
-
-![Diagram showing an agent harness coordinating the user interface, language model, tools, and conversation state. The model requests actions, while the harness prepares context, applies permissions, coordinates tools, and tracks state.](../images/concepts/agent-harness-relationships.svg)
-
-The diagram shows responsibilities, not process or deployment boundaries. The model requests actions, and the harness applies the relevant permission rules and coordinates tool execution. The model and tools can run in different locations from the harness.
-
-## Follow a turn through an agent harness
-
-When you submit a prompt, the harness coordinates each step of the turn:
-
-1. The harness receives your request and the current session state. It prepares the instructions, context, and available tool definitions for the language model.
-1. The language model reasons over that information and returns either a response or a request to call a tool.
-1. For a tool request, the harness applies the configured permission and approval rules, routes the call to the environment where the tool runs, and captures the result.
-1. The harness returns the tool result to the model. The model decides whether to call another tool, ask for input, or finish the task.
-1. The harness associates the messages, tool calls, results, and code changes with the session, and presents the current status in VS Code.
-
-The model chooses the actions, while the harness coordinates the system that carries them out.
-
-## How a harness differs from other agent concepts
-
-Several choices determine how an agent works. They work together, but they are not interchangeable:
-
-| Concept | What it determines | Relationship to the harness |
-|---------|--------------------|-----------------------------|
-| **Model access** | Which account, subscription, or credentials provide access to a model and how usage is billed. | Each harness supports particular models and access options. Changing the access source does not switch harnesses. |
-| **Language model** | How the agent reasons and generates responses. | A harness can offer multiple models, and the same model might be available through more than one harness. The model can run in a different location from the harness. |
-| **Agent role** | Which instructions, tools, and behavior apply to a task. Examples include Agent, Plan, Ask, and custom agents, where supported. | A role shapes the task behavior within a harness. Changing the role does not replace the harness. |
-| **Execution environment** | Where workspace tools run and code changes are made, such as your machine, a connected host, a Dev Container, or cloud infrastructure. | The harness coordinates work in the selected environment. The environment is not the harness. |
-
-### Model access
-
-Model access and harness choice are separate. Each harness determines which models and credential options it supports, and signing in to one service doesn't enable every harness. For example, selecting a Claude-family model through Copilot doesn't switch to the Claude harness. Your account and organization policies also affect availability.
-
-Learn about subscriptions, BYOK, and local model hosting in [model access, hosting, and BYOK](/docs/agents/concepts/language-models.md#model-access-hosting-and-byok), or [configure model access](/docs/agent-customization/language-models.md).
-
-### Harness and host
-
-The harness determines agent behavior. A host runs the harness and manages its sessions. The Chat view and Agents window are interfaces that display and control supported sessions, not harnesses themselves.
-
-You don't need to understand host processes to choose a harness. For process boundaries, session lifetime, and client-dependent tools, see the optional [Agent Host architecture reference](/docs/agents/concepts/agent-host.md#process-architecture).
+This article explains those differences and follows a request through a harness. To choose and start using one in VS Code, see [Choose an agent harness](/docs/agents/run/agent-harnesses.md).
 
 ## Understand what the harness choice changes
 
-The selected harness defines the agent implementation. Depending on the harness and your configuration, this choice affects:
+VS Code supports the Copilot, [product.prodname_anthropic_claude], and [product.prodname_openai_codex] harnesses. Each provides its own agent implementation, including:
 
-* **Tools and capabilities**: which built-in, extension-provided, [MCP](/docs/agent-customization/mcp-servers.md), or provider-specific tool integrations the agent supports, and how the harness routes tool calls.
-* **Model options**: which language models the harness offers and how it configures requests to them.
-* **Agent workflows**: which provider-specific commands, customizations, and session features are available.
-* **Permissions**: which approval modes and tool permission settings the harness supports.
+* **Tools**: which built-in, extension-provided, [MCP](/docs/agent-customization/mcp-servers.md), or provider-specific integrations the agent supports.
+* **Customizations and workflows**: which instructions, commands, and session features it uses.
+* **Permissions**: which approval modes and tool permission settings it supports.
+* **Model options**: which models it offers and how it prepares their requests.
 
-The harness choice does not by itself determine where the language model runs or whether code changes go into a folder or worktree. Those choices depend on the models, execution environments, and isolation options that the harness supports.
+For a model supported by both Copilot and [product.prodname_anthropic_claude_short] harnesses, these configurations still use different agent implementations:
 
-## Map Session Target choices to harnesses
+| Configuration | Model | Tools, customizations, and approval handling |
+|---------------|-------|---------------------------------------------|
+| **Copilot harness** with a [product.prodname_anthropic_claude_short] model | The selected [product.prodname_anthropic_claude_short] model. | Provided by the Copilot harness. |
+| **[product.prodname_anthropic_claude_short] harness** with the same model | The same [product.prodname_anthropic_claude_short] model. | Provided by the [product.prodname_anthropic_claude_short] harness. |
 
-The **Session Target** UI control presents harnesses and the Cloud execution target together. Two names need special care:
+Selecting a [product.prodname_anthropic_claude_short] model in a Copilot session does not switch to the [product.prodname_anthropic_claude_short] harness. If you change harnesses, check that the tools and customizations your task needs are supported, rather than assuming they carry over.
+
+## Follow a turn through an agent harness
+
+Consider this request, with the failing test output attached as context:
+
+```prompt
+Find the cause of this failing test.
+```
+
+The harness coordinates the investigation:
+
+1. **Prepare context.** The harness sends the model your request, the test output, applicable instructions, and definitions of the available tools.
+1. **Ask the model.** The model returns a response or a tool request, such as a request to read the test file. It does not read the file itself.
+1. **Apply permissions and call the tool.** The harness applies the configured permission rules, requests your approval if needed, and invokes the tool in the environment where the file is available.
+1. **Return the result.** The harness adds the file contents to the context for the next model request. The model uses that information to request another tool or explain the cause.
+1. **Present the response.** The harness shows the model's answer or request for input in VS Code.
+
+When the model requests more tools, steps two through four repeat. A direct response skips the tool steps. The model decides which action to request next; the harness coordinates its execution. This repeated process is the [agent loop](/docs/agents/concepts/agents.md#agent-loop).
+
+Throughout the turn, the harness keeps messages and tool results associated with the conversation. This ongoing state provides context for later model requests.
+
+![Diagram showing a request flowing through the harness to a language model, with a permission-checked tool loop, results returning as context, and a direct response path.](../images/concepts/agent-harness-turn-2026121901.svg)
+
+The blue cards show different responsibilities of the same harness. The tool loop returns file contents as model context, while the response path returns an answer through the harness to you. These are responsibilities, not deployment boundaries: the model and tools can run in different locations from the harness.
+
+## How a harness differs from other agent concepts
+
+These choices work together, but changing one does not automatically change the others:
+
+| Concept | What it determines | Example |
+|---------|--------------------|---------|
+| **Language model** | How the agent reasons and generates responses. | Selecting a [product.prodname_anthropic_claude_short] model within a Copilot chat keeps the Copilot harness. |
+| **Agent role** | The task-specific instructions, tools, and behavior within a harness. | Choosing Ask rather than Agent changes the role, not the harness. |
+| **Interface** | Where you interact with the chat. | Opening a supported chat in the Agents window instead of the Chat view keeps its harness. |
+| **Execution environment** | Where workspace tools run and code changes are made. | A session can work on your machine, a connected host, or managed cloud compute, depending on harness support. |
+
+### Harness and host
+
+The harness determines agent behavior. A host runs the harness and manages its sessions. The Chat view and Agents window are interfaces, not harnesses or execution environments.
+
+For process boundaries and what happens when you close an editor window, see [Agent Host architecture](/docs/agents/concepts/agent-host.md#process-architecture).
+
+### Model access
+
+Model access determines which account, subscription, or credentials provide the model and how usage is billed. Each harness supports particular models and access options. Signing in to one service does not give you access to every harness.
+
+See [model access, hosting, and BYOK](/docs/agents/concepts/language-models.md#model-access-hosting-and-byok) for the concepts, or [harness setup requirements](/docs/agents/run/agent-harnesses.md#requirements-and-setup) to configure access.
+
+## Harness names and execution targets
+
+Two names in the interface can cause confusion:
 
 * **Local** `feature(local-harness)` is a harness name, not the only way to run agents on your machine. Other harnesses can also work with local files.
+
 * **Cloud** is an execution target, not a separate harness. It uses the Copilot harness in a managed environment, even when you select a model from another provider.
 
-For the available choices and setup requirements, see [compare agent harnesses](/docs/agents/run/agent-harnesses.md#compare-agent-harnesses).
-
-> [!NOTE]
-> Claude and Codex harness integrations are disabled when [Copilot enterprise-managed settings apply](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability), unless your administrator explicitly permits them. Contact the IT team that deployed the settings to discuss access. Selecting a Claude or OpenAI model in the Copilot harness is a separate choice and does not switch harnesses.
+In the Chat view, **Session Target** presents harnesses and Cloud together. The desktop Agents window has separate environment and harness controls by default. Follow the [selection steps for your interface](/docs/agents/run/agent-harnesses.md#select-a-harness).
 
 ## Relate execution environments and code isolation
 
-The execution environment determines where the harness runs workspace tools and changes code. A Dev Container can run on your machine or on a connected host:
+Execution location does not tell you where the language model runs. An agent working with files on your machine can still send model requests to a hosted service. Running locally does not necessarily mean working offline.
 
-* **Your machine**: the harness works with a local folder or Git worktree and can access local context, such as test results and terminal output.
-* **A connected host**: the harness runs next to the source code on an SSH, Tunnel, or WSL host. Learn more about [remote agent sessions](/docs/agents/run/remote-agent-sessions.md).
-* **A Dev Container**: the agent runs workspace tools inside the project's container and uses its configured tools and dependencies. The container can be on your machine or on a supported SSH, Tunnel, or WSL host.
-* **Cloud infrastructure**: the harness works in a managed environment rather than your local VS Code workspace. [Cloud sessions](/docs/agents/run/cloud-sandbox-sessions.md) `feature(cloud-sessions)` support interactive work and reconnection.
+To change where workspace tools run, see [remote sessions](/docs/agents/run/remote-agent-sessions.md), [Dev Containers](/docs/agents/run/dev-containers.md), or [cloud sessions](/docs/agents/run/cloud-sandbox-sessions.md) `feature(cloud-sessions)`. Harness availability depends on the selected environment.
 
-![Diagram showing session execution options grouped by your machine, a connected SSH, Tunnel, or WSL host, and provider-managed cloud infrastructure. Both your machine and a connected host can run sessions directly on the host or inside a Dev Container.](../images/concepts/session-execution-options.svg)
-
-The diagram shows where sessions work on code, not where you connect from or where the language model runs. See [remote sessions and browser access](/docs/agents/run/remote-agent-sessions.md) for connection steps. Harness availability depends on the selected environment.
-
-Selecting a Dev Container changes the execution environment, not the harness. For supported hosts, interfaces, and setup, see [Work with agents in Dev Containers](/docs/agents/run/dev-containers.md).
-
-For sessions that offer folder and worktree options, code isolation controls which working directory receives changes. Folder isolation applies edits directly to your current workspace. Worktree isolation gives the session a separate working directory based on committed Git state. For the comparison, requirements, and setup in either interface, see [Work with agents in worktrees](/docs/agents/run/worktrees.md).
+Code isolation is another choice: which working directory receives the changes. For supported sessions, folder isolation applies edits to your current workspace, while worktree isolation uses a separate working directory based on committed Git state. See [folder and worktree isolation](/docs/agents/run/worktrees.md#choose-folder-or-worktree-isolation).
 
 A worktree is a Git code-isolation boundary, not a security boundary. It does not restrict commands, network access, or access to files outside the worktree. Use [agent sandboxing](/docs/agents/run/agent-sandboxing.md) for operating system-level file system and network restrictions.
 
@@ -1662,250 +1664,221 @@ For keyboard, screen reader, and low-vision workflows, learn how to use the [Acc
 # DOCUMENT_SOURCE: microsoft_vscode-docs::docs/agents/run/agent-harnesses.md
 - **CANONICAL_URL**: https://code.visualstudio.com/docs/agents/run/agent-harnesses
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/agent-harnesses.md
-- **SHA256_FINGERPRINT**: `1c1450f5f3cfec3cb88fa92c6b259c26c133834ac77b3fb4ee3d3f047b80326a`
-- **LAST_VERIFIED_UTC**: 2026-12-16T05:43:54.140301+00:00
+- **SHA256_FINGERPRINT**: `8128e5690f43993ef92bcfe710811f83d046c5d438fc86bc9dc1c88a1113789d`
+- **LAST_VERIFIED_UTC**: 2026-12-20T17:01:53.506432+00:00
 ---
 
-**MetaDescription**: Compare agent harnesses and built-in agents in Visual Studio Code, select one for a session, and review provider requirements.
+**MetaDescription**: Compare agent harnesses in VS Code and choose, set up, and select one for your coding task.
 
 # Choose an agent harness
 
-VS Code supports multiple agent harnesses, each with its own tools, customizations, and workflows. An agent harness coordinates the language model, context, and tools that an agent uses to complete your task.
+An agent harness coordinates the language model, tools, permissions, and customizations an agent uses for your task. Start with **Copilot** for day-to-day coding in VS Code. Choose another harness when you need its particular tools, customizations, or workflows.
 
-Use this guide to compare the available options, identify which harness your session uses, select a harness or the Cloud execution target, and review its setup requirements.
+Use this guide to choose a harness, set up access, select it for a new chat, and confirm which harness your chat uses.
 
-For a deeper explanation of how harnesses work and differ from models and hosts, [learn about agent harness concepts](/docs/agents/concepts/agent-harnesses.md).
+To understand why the same model can behave differently in different harnesses, see [agent harness concepts](/docs/agents/concepts/agent-harnesses.md).
 
 > [!IMPORTANT]
-> The Local harness is deprecated and will be removed by **February 2027**. Move your workflows to the Copilot harness before then. Follow [Move from the Local to the Copilot harness](/docs/agents/run/move-to-copilot.md) to review customization compatibility, continue existing conversations, and verify organization controls.
+> The Local harness is deprecated and will be removed in **February 2027**. [Move existing workflows to the Copilot harness](/docs/agents/run/move-to-copilot.md) before then.
 
 ## Compare agent harnesses
 
-Start with the Copilot harness for day-to-day coding and agent tasks. Choose another harness or the Cloud target when you need different tools, customizations, or execution workflows.
+Choose based on the workflow you need, not only the model you want to use.
 
-| Harness | What runs | What this means for your work |
-|----------------|-----------|-------------------------------|
-| **Copilot** | Run tasks using the [copilot.copilot_sdk_short], which provides the shared agent experience across GitHub Copilot products. The agent works in the [Agent Host](/docs/agents/concepts/agent-host.md#session-lifetime-and-client-dependencies). | Sessions run independently of the editor window and can continue in the background after you close it, while the Agent Host stays running. You can also continue sessions across supported interfaces. See [Copilot requirements and limitations](#copilot). |
-| **Local** `feature(local-harness)` | Run tasks within VS Code's built-in agent harness. The agent works in VS Code's [extension host](/docs/agents/concepts/agent-host.md#local-and-existing-extension-host-sessions). | Available only while you migrate to the Copilot harness, until removal in February 2027. The session is tied to the editor window: closing that window stops the agent's ongoing work. See [Local requirements](#local). |
-| **Claude** | The [product.prodname_anthropic_claude] Agent SDK is integrated into VS Code. | Sessions use Claude project configuration and provider workflows in your current workspace or an isolated worktree. See [Claude requirements](#claude). |
-| **Codex** | [product.prodname_openai_codex] runs through the built-in Agent Host integration by default, or through the [product.prodname_openai_codex] extension. | Sessions support interactive or background coding. The built-in integration works in both the Chat view and the Agents window. See [Codex requirements](#codex). |
-| **Cloud** | The Copilot harness runs in a managed cloud environment. Cloud is an execution target, not a separate harness. | Use an interactive [cloud session](/docs/agents/run/cloud-sandbox-sessions.md) `feature(cloud-sessions)` and reconnect to continue work without keeping your own machine online. Cloud work uses a separate workspace rather than your local editor state. See [Cloud target requirements](#cloud-target). |
+| Harness | Choose it when | Get started |
+|---------|----------------|-------------|
+| **Copilot** | You want general coding help in the Chat view or Agents window, using the shared GitHub Copilot agent runtime. This is the recommended starting point. | [Copilot setup](#copilot) |
+| **[product.prodname_anthropic_claude_short]** | You want [product.prodname_anthropic_claude_short] agent workflows and project configuration, rather than only a [product.prodname_anthropic_claude_short] language model. | [[product.prodname_anthropic_claude_short] setup](#claude) |
+| **[product.prodname_openai_codex_short]** | You want [product.prodname_openai_codex_short] agent workflows, or want to use its supported ChatGPT account access. | [[product.prodname_openai_codex_short] setup](#codex) |
+| **Local** `feature(local-harness)` | An existing integration requires it while you migrate to Copilot. Local is available only in the editor's Chat view. | [Local setup](#local) |
 
-For Agent Host sessions managed by desktop VS Code on your machine, keep the application running. Closing an editor window is different from quitting the application. Tools provided by a window also require that window to stay connected.
+If you only want a different language model, [change the model](/docs/agent-customization/language-models.md) within your current harness. For example, selecting a [product.prodname_anthropic_claude_short] model in a Copilot chat still uses the Copilot harness. Available models depend on your harness, account, and organization policies.
 
-Changing the model or agent role does not change the harness. For example, selecting a Claude model in a Copilot harness session still uses the Copilot harness. Opening the same session in another supported interface also keeps its harness.
+Before reusing an existing workflow in another harness, check its [available tools](/docs/agents/run/tools.md#manage-available-tools), [instruction support](/docs/agents/reference/custom-instructions-reference.md), and [hook compatibility](/docs/agent-customization/hooks.md#migrate-hooks-between-harnesses).
 
-A session can group chats that use different harnesses with [mixed-harness chats](/docs/agents/run/sessions/manage-sessions.md#use-different-harnesses-in-a-session) `feature(mixed-harness-chats)`. This starts a separate conversation on the chosen harness rather than handing off an existing conversation.
+### Choose where the work runs
 
-**Local** `feature(local-harness)` is a harness name, not a synonym for running on your machine. The Copilot, Claude, and Codex harnesses can also run on your machine.
+Harness choice is separate from execution location. Copilot, [product.prodname_anthropic_claude_short], and [product.prodname_openai_codex_short] can work on your machine. **Local** is a deprecated harness name, not the only way to work with local files.
 
-Available models depend on the harness and how you [access models](/docs/agent-customization/language-models.md#choose-how-to-access-models), such as through a GitHub Copilot subscription, another supported account, or your own API key. Harness-specific customizations, including [hooks](/docs/agent-customization/hooks.md#choose-the-hook-implementation-for-your-session), follow the selected harness.
+To work on managed compute without keeping your machine online, choose the [Cloud environment](#cloud-target) `feature(cloud-sessions)`. Cloud runs the Copilot harness in a separate workspace; it is not another harness.
 
-> [!NOTE]
-> Claude and Codex harnesses are disabled when [Copilot enterprise-managed settings apply](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability), including managed permission or sandbox settings, unless your administrator explicitly permits them. Contact the IT team that deployed the settings to discuss access. If you don't know the owner, ask your IT help desk to find the responsible administrator.
+For Agent Host sessions managed by desktop VS Code on your machine, work can continue after you close an editor window, but keep the application running. Tools provided by a window also require that window to stay connected. See [session lifetime and client dependencies](/docs/agents/concepts/agent-host.md#session-lifetime-and-client-dependencies).
 
 ## Select a harness
 
-Select a harness before you submit the first prompt for a session:
+Select the harness for a new chat before sending its first prompt. Complete the [setup for your chosen harness](#requirements-and-setup) if you haven't already.
 
-1. [Open the Chat view](/docs/agents/run/chat-view.md) or [open the Agents window](/docs/agents/run/agents-window.md).
+1. Open your project and the [Chat view](/docs/agents/run/chat-view.md), then select **New Chat** (`+`).
 
-1. Select **New Chat** (`+`) in the Chat view, or select **New** in the Agents window.
+1. At the bottom of the chat input, select the current harness name, such as **Copilot**, to open the **Session Target** picker.
 
-1. In the Agents window, select the folder or GitHub repository for the session.
+1. Select the harness you want to use.
 
-1. Open the **Session Target** UI control and select an available harness or the Cloud target.
+1. Confirm that the picker shows your chosen harness, not a different selection in the model or agent picker.
 
-    ![Screenshot showing the Session Target UI control in the Agents window.](../images/agent-harnesses/agents-window-session-target-2.png)
+![Screenshot showing the Copilot harness control outlined in red below the separate Agent and Copilot Fusion model controls in the Chat view.](../images/agent-harnesses/editor-harness-controls-2026121801.png)
 
-The control only lists targets whose [requirements](#requirements-and-setup) are met in the current window.
+1. Open the [Agents window](/docs/agents/run/agents-window.md) and select **New Session**.
 
-### Choose a built-in agent
+1. To work on your machine, select **This Computer** in the environment picker above the input, then select your project folder in the workspace picker.
 
-After selecting a harness, choose an available built-in agent from the agent picker. The available built-in agents depend on the harness:
+1. Select the current harness name, such as **Copilot**, beside the workspace picker. Choose the harness you want to use.
 
-| Harness | Built-in agents |
-|---------|----------------|
-| **Copilot** | <ul><li>**Ask** answers questions and researches your codebase without making changes. It only uses read-only tools and can't edit files or run state-changing commands.</li><li>**Agent** implements changes and validates the result.</li><li>**[Plan](/docs/agents/run/planning.md)** researches a task and creates an implementation plan for you to review. Invoke it with `/plan`.</li></ul> |
-| **Local** `feature(local-harness)` | <ul><li>**Ask** answers questions without changing your code.</li><li>**Agent** implements changes and validates the result.</li><li>**Plan** researches a task and creates an implementation plan for you to review.</li></ul> |
+    ![Screenshot showing the Copilot harness picker open beside the separate This Computer environment and project folder controls in the Agents window.](../images/agent-harnesses/agents-window-session-target-2.png)
 
-Switching agents doesn't change the harness. You can also select [custom agents](/docs/agent-customization/custom-agents.md) from the same picker. In the Copilot harness, [Autopilot](/docs/agents/run/approvals.md#autopilot-mode) is a mode with its own workflow, not an additional built-in agent.
+1. Confirm that the harness control shows your selection. The environment and model are separate controls.
 
-Your harness choice is separate from where the session changes code. For supported sessions in either interface, [choose between a folder and a worktree](/docs/agents/run/worktrees.md#choose-folder-or-worktree-isolation). In the Agents window, you can also [run a session in a Dev Container](/docs/agents/run/dev-containers.md).
+For a different execution location, follow the steps for [remote sessions](/docs/agents/run/remote-agent-sessions.md) or [cloud sessions](/docs/agents/run/cloud-sandbox-sessions.md). In the desktop Agents window, select **Cloud** in the environment picker, not the harness picker.
+
+If a choice is missing or disabled, see [troubleshoot harness selection](#troubleshoot-harness-selection). To change harnesses after a conversation has started, see [continue with a different harness](#continue-with-a-different-harness).
+
+Before sending your task, choose an available model and [agent role](#choose-a-built-in-agent), and review the [permissions](/docs/agents/run/approvals.md). Enter the task and send the prompt. When you return to the conversation, use the following indicators to confirm its harness.
 
 ### Identify your current harness
 
-To identify the current harness for a chat session, use one of the following methods:
+To identify the harness for an existing chat:
 
-* In the editor window, the active harness is shown as a prefix in the chat title.
+* In the editor window, check the harness prefix in the chat title.
 
-* In the Agents window, the chat input box shows the active harness as the watermark.
+* In the Agents window, check the watermark in the empty chat input, or hover over the session entry in the sessions list.
 
-* In the Agents window, hover over the session entry in the sessions list to see a tooltip showing the harness.
+For a chat that uses a different harness from its parent session, hover over its chat tab or its entry in the sessions list.
 
-For a nested chat that uses a different harness from its parent session, hover over its chat tab or its entry in the sessions list to see the chat's harness.
+### Choose a built-in agent
+
+The agent role determines how to approach the task within the selected harness. In the Copilot harness, choose **Ask** for read-only questions or **Agent** to implement changes. To create a plan for review before implementation, use [`/plan`](/docs/agents/run/planning.md#how-to-plan-a-task).
+
+Available agents depend on the harness. Where supported, you can also select [custom agents](/docs/agent-customization/custom-agents.md). Changing the role does not change the harness.
+
+Before an agent makes changes, decide whether to work in your current folder or a separate [worktree](/docs/agents/run/worktrees.md#choose-folder-or-worktree-isolation). This choice is independent of the harness.
 
 ## Requirements and setup
 
-Check the accounts, extensions, and settings needed for your chosen harness or the Cloud target. If a choice does not appear in the **Session Target** UI control, start with its requirements below.
+Use the tab for your chosen harness to configure access. Model access determines which account's usage limits and billing apply; selecting a provider's model through Copilot is different from using that provider's own credentials.
 
-Your harness and model access are separate choices. Using a provider's model through Copilot is different from using that provider's own credentials. The access option you select determines which account's usage limits and billing apply.
-
-If you're starting with an existing account or key:
-
-* **GitHub Copilot access**: Start with the [Copilot harness](#copilot). The [[product.prodname_anthropic_claude]](#claude) and [[product.prodname_openai_codex]](#codex) integrations also offer Copilot-routed models, subject to their requirements.
-* **[product.prodname_anthropic_claude] credentials**: Follow the [authentication options](#claude).
-* **ChatGPT account**: Follow the [Codex setup](#codex) for your chosen integration.
-* **Another model API key or local model**: [Configure a model provider](/docs/agent-customization/model-providers.md#bring-your-own-language-model-key) for Local sessions or supported Experimental Copilot harness workflows.
-
-For access through a provider's own credentials, that provider's usage limits, billing, and data-handling terms apply. Organization policies can restrict the available routes, even when you have separate credentials.
+> [!NOTE]
+> [product.prodname_anthropic_claude_short] and [product.prodname_openai_codex_short] harnesses are disabled when [Copilot enterprise-managed settings apply](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability), unless your administrator explicitly permits them. Separate provider credentials or user settings don't override this restriction. Contact your IT team if you need access.
 
 ### Copilot
 
-To use models through GitHub Copilot, follow the [Copilot setup guide](/docs/setup/copilot.md). Copilot harness sessions use the same GitHub authentication context as chat in VS Code, including your GitHub Enterprise account when configured.
+To use models through GitHub Copilot, follow the [Copilot setup guide](/docs/setup/copilot.md). The harness runtime is included in VS Code; you don't need to install GitHub Copilot CLI or the SDK separately.
 
-To use supported models through your own credentials, follow the [Experimental Agent Host BYOK setup](/docs/agent-customization/model-providers.md#bring-your-own-language-model-key). This is separate from configuring provider-native authentication for the [product.prodname_anthropic_claude] or [product.prodname_openai_codex] harness.
+Copilot harness sessions use the same [product.prodname_github] authentication context as chat, including your [product.prodname_github] Enterprise account when configured. For managed accounts on GHE.com, follow [Using GitHub Copilot with an account on GHE.com](https://docs.github.com/en/copilot/managing-copilot/configure-personal-settings/using-github-copilot-with-an-account-on-ghecom).
 
-For managed user accounts on GHE.com, complete the setup in [Using GitHub Copilot with an account on GHE.com](https://docs.github.com/en/copilot/managing-copilot/configure-personal-settings/using-github-copilot-with-an-account-on-ghecom).
+To use supported models through your own credentials, follow the [Experimental Agent Host BYOK setup](/docs/agent-customization/model-providers.md#bring-your-own-language-model-key).
 
-Before reusing a Local harness `feature(local-harness)` session's configuration, check [tool availability](/docs/agents/run/tools.md#manage-available-tools) and [MCP configuration compatibility](/docs/agents/reference/mcp-configuration.md#configuration-file). Copilot harness sessions don't have access to every built-in or extension-provided tool. The shared SDK runtime also does not imply identical tools, models, permissions, or customizations across products, or that all sessions and personal settings synchronize.
+The shared runtime does not make tools, models, permissions, or customizations identical across products, or synchronize all sessions and personal settings. Before reusing a Local harness configuration, follow the [migration guide](/docs/agents/run/move-to-copilot.md).
 
-For enterprise SDK Policy Hooks requirements, see [enterprise hook configuration](/docs/enterprise/manage-ai-settings.md#enable-or-disable-hooks).
+#### Use canvases with the Copilot harness
 
-To let a local Copilot session interact with desktop applications on macOS or Windows, see [[copilot.computer_use]](/docs/agents/run/tools.md#control-desktop-applications) `feature(computer-use)`.
+For interactive visual surfaces shared with the agent, see [Use canvases with agents](/docs/agents/run/canvases.md) `feature(canvases)`.
 
-### Claude
+### [product.prodname_anthropic_claude_short]
 
-Claude support is enabled by default unless [enterprise-managed settings disable the harness](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability). When organization policy permits it, turn support on or off with ``chat.agentHost.claudeAgent.enabled``.
+To use [product.prodname_anthropic_claude_short], configure one of these authentication and billing options:
 
-To use Claude, configure one of these authentication and billing options:
+* **GitHub Copilot subscription**: sign in to [product.prodname_github] to use Copilot-routed models. Usage is billed through your subscription.
+* **Bring your own key (BYOK)**: use a [product.prodname_anthropic_claude_short] API key or another supported [product.prodname_anthropic_claude_short] BYOK option. Your provider's usage limits, billing, and data-handling terms apply.
 
-* **GitHub Copilot subscription**: sign in to GitHub to use Copilot-routed models. Usage is billed through your Copilot subscription.
-* **Bring your own key (BYOK)**: use a Claude API key or another supported Claude BYOK option. Usage is billed by your configured provider.
-
-When both options are available, the model picker groups models by **Anthropic** and **Copilot**. The model you select determines the provider and billing method for the next turn. You can switch between BYOK-backed and Copilot-routed models in an existing Claude harness session.
+When both options are available, the model picker groups models by **Anthropic** and **Copilot**. The model you select determines the provider and billing method for the next turn. You can switch between BYOK-backed and Copilot-routed models in an existing [product.prodname_anthropic_claude_short] harness session.
 
 <a id="use-claude-without-github-sign-in" name="use-claude-without-github-sign-in"></a>
 
-To use Claude without signing in to GitHub _(Experimental)_, configure a Claude API key or another supported Claude BYOK option. For an Anthropic API key, set `ANTHROPIC_API_KEY` in your environment or in the `env` object in `~/.claude/settings.json`. Learn more about [Claude Code authentication](https://code.claude.com/docs/en/authentication).
+To use [product.prodname_anthropic_claude_short] without signing in to [product.prodname_github] _(Experimental)_, configure a [product.prodname_anthropic_claude_short] API key or another supported [product.prodname_anthropic_claude_short] BYOK option. For an Anthropic API key, set `ANTHROPIC_API_KEY` in your environment or in the `env` object in `~/.claude/settings.json`. Learn more about [[product.prodname_anthropic_claude_short] Code authentication](https://code.claude.com/docs/en/authentication).
 
 With your BYOK credentials configured, open the Agents window while signed out of [product.prodname_github]. The model picker only shows models from your [product.prodname_anthropic_claude_short] BYOK configuration until you sign in. After you sign in to [product.prodname_github], Copilot-routed models are also available.
 
-See [Claude permission modes](/docs/agents/run/approvals.md#claude-permission-modes) for approval behavior and related cautions.
+See [[product.prodname_anthropic_claude_short] permission modes](/docs/agents/run/approvals.md#claude-permission-modes) for approval behavior and related cautions.
 
-### Codex
+[product.prodname_anthropic_claude_short] support is on by default, subject to organization restrictions. When policy permits it, control support with ``chat.agentHost.claudeAgent.enabled``. Changes take effect after the Agent Host restarts.
 
-The built-in Agent Host integration for [product.prodname_openai_codex] is enabled by default in both the Agents window and the Chat view, unless [enterprise-managed settings disable the harness](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability). You don't need to install the [product.prodname_openai_codex] extension to use it.
+### [product.prodname_openai_codex_short]
 
-> [!NOTE]
-> The Codex Agent Host integration is disabled when [enterprise-managed settings apply](/docs/enterprise/manage-ai-settings.md#claude-and-codex-availability), unless your administrator explicitly permits it. A ChatGPT account or the integration's user setting set to `true` doesn't override that restriction. Contact the IT team that deployed the settings to discuss access.
+The built-in Agent Host integration for [product.prodname_openai_codex] is on by default in both the Chat view and the Agents window, subject to organization restrictions. You don't need to install the [product.prodname_openai_codex] extension.
 
 #### Agent Host integration
 
-When organization policy permits it, control availability with these settings (both enabled by default):
-
-* ``chat.agentHost.codexAgent.enabled``: Enable or disable the built-in [product.prodname_openai_codex_short] provider in the Agent Host.
-* ``chat.editor.codex.preferAgentHost``: Route [product.prodname_openai_codex_short] sessions in the Chat view through the Agent Host instead of the OpenAI extension. Changing this setting prompts you to restart VS Code. Only one Codex implementation appears in each window.
-
 Choose one of these access options for the Agent Host integration:
 
-* **GitHub Copilot subscription**: sign in to GitHub to use Copilot-backed models. This option requires [copilot.copilot_pro_plus_short].
-* **ChatGPT account**: open the account menu and select **Sign in to ChatGPT**. A free ChatGPT account is sufficient.
+* **GitHub Copilot subscription**: sign in to [product.prodname_github] to use Copilot-backed models. This option requires [copilot.copilot_pro_plus_short].
+* **ChatGPT account**: open the account menu and select **Sign in to ChatGPT**. A free ChatGPT account is sufficient. Your provider's usage limits, billing, and data-handling terms apply.
 
 When both accounts are signed in, the model picker groups models by **Copilot** and **ChatGPT**. Your selection determines which account provides model access, and VS Code saves that provider with the session.
 
 To use [product.prodname_openai_codex_short] without signing in to [product.prodname_github] _(Experimental)_, sign in to ChatGPT as described above. The Agents window then shows ChatGPT-backed models while signed out of [product.prodname_github]. Copilot-backed models prompt you to sign in to [product.prodname_github], and the browser-based Agents window still requires [product.prodname_github] sign-in.
 
-See [Codex approval presets](/docs/agents/run/approvals.md#codex-approval-presets) for approval behavior and related cautions.
+See [[product.prodname_openai_codex_short] approval presets](/docs/agents/run/approvals.md#codex-approval-presets) for approval behavior and related cautions.
+
+If you need to change the integration, these settings are on by default and remain subject to organization policy:
+
+* ``chat.agentHost.codexAgent.enabled``: Controls the built-in [product.prodname_openai_codex_short] provider in the Agent Host.
+* ``chat.editor.codex.preferAgentHost``: Routes [product.prodname_openai_codex_short] sessions in the Chat view through the Agent Host instead of the OpenAI extension. Changing this setting prompts you to restart VS Code. Only one [product.prodname_openai_codex_short] implementation appears in each window.
 
 #### Extension-based integration
 
-To use the [OpenAI Codex extension](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt) in the Chat view instead of the built-in Agent Host integration, install and enable the extension, disable ``chat.editor.codex.preferAgentHost``, and restart VS Code when prompted. Follow the extension's documentation for authentication and permissions.
+To use the [[product.prodname_openai_codex] extension](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt) in the Chat view instead of the built-in Agent Host integration, install and enable the extension, disable ``chat.editor.codex.preferAgentHost``, and restart VS Code when prompted. Follow the extension's documentation for authentication and permissions.
 
 ### Local
 
 `feature(local-harness)`
 
-The Local harness will be removed in February 2027. Use the Copilot harness for new workflows and [move existing workflows to Copilot](/docs/agents/run/move-to-copilot.md) before then.
-
 Local harness sessions use the models configured in VS Code. [Set up GitHub Copilot](/docs/setup/copilot.md) to use Copilot-provided models, or [configure your own model credentials](/docs/agent-customization/model-providers.md#bring-your-own-language-model-key) for a supported model.
 
-Select **Local** `feature(local-harness)` in the Chat view and keep the editor window open while the agent works. Local harness sessions use different [customization settings](/docs/agent-customization/custom-instructions.md) from Copilot harness sessions.
-
-SDK Policy Hooks are not loaded in Local harness `feature(local-harness)` sessions. Check [hook compatibility](/docs/agent-customization/hooks.md#migrate-hooks-between-harnesses) before reusing hooks from another harness.
+Local is available only in the editor's Chat view. Keep that editor window open while the agent works. For a migration blocker, see [temporary Local availability](#can-i-keep-the-local-harness-available-while-migrating) and [move existing workflows to Copilot](/docs/agents/run/move-to-copilot.md).
 
 ### Cloud target
 
-Use a cloud session to work interactively with an agent on managed compute and return to the same session later, without keeping your own machine online. Cloud is an execution target, separate from your choice of language model.
+Choose Cloud to work interactively on managed compute without keeping your machine online. Cloud uses the Copilot harness, not a separate harness.
 
 #### Cloud sessions
 
 `feature(cloud-sessions)`
 
-New **Cloud** sessions use a managed environment running the Copilot runtime. In the Agents window, this replaces the Copilot cloud agent workflow on [product.prodname_github] Actions for new **Cloud** sessions. You can send follow-ups and reconnect to the session without keeping your own machine online. Connections require ``chat.remoteAgentHostsEnabled`` and service access for your account.
+Cloud connections require ``chat.remoteAgentHostsEnabled`` and service access for your account. Follow [Run cloud sessions](/docs/agents/run/cloud-sandbox-sessions.md) for prerequisites, creation steps in either interface, and session lifetime.
 
-The cloud environment has its own workspace and tools. Choosing another model doesn't change the harness. Enabling cloud sessions doesn't move a local conversation or local files into the cloud.
+The cloud environment has its own workspace and tools. Starting a cloud session does not transfer your local conversation, files, or editor state.
 
-To get started, follow [Run cloud sessions](/docs/agents/run/cloud-sandbox-sessions.md) for creation, continuation, and lifecycle guidance. The **Cloud** creation experience depends on your settings and account availability.
+## Troubleshoot harness selection
+
+If a harness is missing or disabled:
+
+1. Read the explanation beside the disabled choice or in its tooltip. It can identify a sign-in, model-access, or organization restriction.
+
+1. Check the [requirements for that harness](#requirements-and-setup). Access to a provider's model does not necessarily give you access to its harness.
+
+1. Check the interface and execution environment. Local is editor-only, and Cloud runs the Copilot harness. Other choices depend on the selected host and its available providers.
+
+1. If your organization restricts access, contact your IT team. Changing a user setting or signing in to another provider does not bypass organization controls.
+
+For unresolved problems, follow the [basic AI troubleshooting checks](/docs/agents/agent-troubleshooting/troubleshooting.md#start-with-basic-checks).
 
 ## Continue with a different harness
 
-A handoff continues an ongoing task with a different harness or execution environment and carries the conversation history and context with it. The tools, permissions, and models might change because the new configuration provides different capabilities.
+A running Copilot, [product.prodname_anthropic_claude_short], or [product.prodname_openai_codex_short] Agent Host conversation can't be handed off to another harness or a cloud session. Start a new chat with the desired harness instead.
+
+For supported sessions, [mixed-harness chats](/docs/agents/run/sessions/manage-sessions.md#use-different-harnesses-in-a-session) `feature(mixed-harness-chats)` let you group a new conversation on another harness within the same session. This does not transfer the existing conversation.
+
+Opening the same chat in another supported interface, or changing its model or agent role, does not change its harness.
 
 ### Hand off from a Local harness session
 
 `feature(local-harness)`
 
-From a Local harness session, you can select another supported harness after work starts. Sessions that use the Copilot, Claude, or [Codex](#codex) Agent Host harness can receive these handoffs but can't hand off to another harness or to a cloud session.
+Local conversations support a one-way handoff. In the Local chat input, open **Session Target** and select **Copilot**, **[product.prodname_anthropic_claude_short]**, or **[product.prodname_openai_codex_short]**. The handoff carries conversation history and context, but the available tools, permissions, and models can change.
 
-To hand off a Local harness session:
-
-1. Open the session.
-
-1. In the chat input, open the **Session Target** dropdown.
-
-1. Select Copilot, Claude, or Codex to continue the work.
-
-VS Code carries the conversation history and context to the destination session. To implement a plan or continue it with another supported session, see [planning with agents](/docs/agents/run/planning.md).
-
-> [!NOTE]
-> When [runtime policy requires the Copilot harness](/docs/enterprise/manage-ai-settings.md#runtime-policies-and-harness-selection), opening an unarchived Local harness conversation can move it automatically. Where the host supports conversation import, this preserves history and unsent input without submitting a prompt and archives the original as read-only. If import isn't available, **Continue in Copilot** attaches the transcript as context to a new conversation and keeps the original available. This differs from a user-initiated handoff. See [transition and history guidance](/docs/agents/run/move-to-copilot.md#continue-an-existing-local-conversation).
-
-Changing a harness is different from starting another conversation or opening the same session in another interface. Learn more about [sessions, forks, and handoffs](/docs/agents/concepts/sessions.md).
-
-## Use canvases with the Copilot harness
-
-`feature(canvases)`
-
-Canvases are interactive visual surfaces shared by you and the agent in supported Copilot sessions, including remote Agent Host sessions in the Agents window. For prerequisites and steps to find, open, and manage canvases, see [Use canvases with agents](/docs/agents/run/canvases.md).
+For automatic transitions required by organization policy and other ways to preserve history, see [continue an existing Local conversation](/docs/agents/run/move-to-copilot.md#continue-an-existing-local-conversation).
 
 ## Frequently asked questions
 
-### What is the difference between Local and Copilot?
+### Does running locally mean the language model runs on my machine?
 
-Both harnesses can run on your machine. **Local** `feature(local-harness)` uses VS Code's built-in proprietary agent harness and works in VS Code's extension host. **Copilot** uses the [copilot.copilot_sdk], which is the agent experience shared consistently across GitHub Copilot products.
-
-Both harnesses support tools, model selection, and agent customizations, but the available capabilities and configuration differ.
-
-The Copilot harness provides these benefits:
-
-* **A shared runtime across Copilot products**: core capabilities and behavior are more consistent across VS Code, GitHub Copilot CLI, and the GitHub Copilot app.
-
-* **Continuity between interfaces and machines**: you can continue the same live session in the Chat view, the Agents window, and other GitHub Copilot interfaces. You can also [connect remotely from another machine](/docs/agents/run/remote-agent-sessions.md) while the session continues to run on its host. Local sessions are available only in the editor's Chat view.
-
-* **Work independent of an editor window**: ongoing work can continue after you close the editor window, while the Agent Host remains running. Closing a Local harness session's editor window stops its ongoing work.
-
-### Which harness should I choose?
-
-Start with **Copilot** for day-to-day coding and agent tasks, especially when you want to continue work between the Chat view and Agents window, or keep work running after closing an editor window.
-
-If your workflow depends on specific tools or customizations that aren't supported by the Copilot harness, please [let us know](https://github.com/microsoft/vscode/issues). Before moving an existing workflow, check [tool availability](/docs/agents/run/tools.md#manage-available-tools), [MCP configuration compatibility](/docs/agents/reference/mcp-configuration.md#configuration-file), and [hook compatibility](/docs/agent-customization/hooks.md#migrate-hooks-between-harnesses).
+No. An agent that edits local files can still send model requests to a hosted service. Neither local execution nor the **Local** harness name means that the model runs locally or that the session works offline. See [model access, hosting, and BYOK](/docs/agents/concepts/language-models.md#model-access-hosting-and-byok).
 
 ### Can I keep the Local harness available while migrating?
 
-Yes, when organization controls permit it, until its removal in February 2027. Use the Local harness only while you adapt integrations that depend on it. Start a new session in the editor's Chat view and select **Local** `feature(local-harness)` from **Session Target**. The Local harness is not available in the Agents window.
+Yes, when organization controls permit it, until its removal in February 2027. Use it only for a [migration blocker](/docs/agents/run/move-to-copilot.md#use-the-local-harness-temporarily-for-a-blocker).
 
-For an unmanaged editor, the following experimental settings make Local visible and turn off automatic Copilot preference:
+In an unmanaged editor, these settings make Local visible and turn off automatic Copilot preference:
 
 ```json
 {
@@ -1915,24 +1888,10 @@ For an unmanaged editor, the following experimental settings make Local visible 
 }
 ```
 
-An organization policy can override user settings. Starting with version 1.142, administrators can set `vscode.temporaryDefaultToLocalHarness` to `true` in [enterprise-managed settings](/docs/enterprise/manage-ai-settings.md#keep-local-harness-as-default). This temporary control keeps the Local harness available and suppresses automatic Copilot routing, including routing triggered by managed sandbox and permission settings. It preserves explicit, remembered, and current harness choices. Starting with version 1.143, `vscode.temporaryAllowLocalHarness: false` prohibits Local, Claude, and Codex and overrides that temporary default.
+Then start a new chat in the editor and select **Local** `feature(local-harness)` from **Session Target**. The Local visibility setting is experimental. Organization policy can override these settings; administrators should follow the [temporary fallback guidance](/docs/enterprise/manage-ai-settings.md#keep-local-harness-as-default).
 
 > [!WARNING]
-> Local does not enforce runtime-only sandbox and permission rules. Administrators must review the security impact before using the temporary Local default. Copilot harness sessions continue to enforce those rules.
-
-For customization-specific blockers and next steps, see the [migration FAQ](/docs/agent-customization/migrate-customizations.md#frequently-asked-questions).
-
-### Does running locally mean the language model runs on my machine?
-
-No. The harness coordinates the session and its tools, but the language model can run elsewhere. A session that edits files and runs commands on your machine can still send model requests to a hosted service. The **Local** harness name `feature(local-harness)` does not mean that the model runs locally or that the session works offline. Learn how [harnesses differ from models and execution environments](/docs/agents/concepts/agent-harnesses.md#how-a-harness-differs-from-other-agent-concepts).
-
-### Does selecting a different model change the harness?
-
-No. Selecting a model changes the model used within the current harness. For example, selecting a Claude model in a Copilot session does not switch to the Claude harness. Changing the agent role, such as Ask or Agent, also does not change the harness. To check which harness you are using, see [Identify your current harness](#identify-your-current-harness).
-
-### Can I continue an existing Local session with Copilot?
-
-Yes. In the Local session's chat input, open the **Session Target** dropdown and select **Copilot**. The handoff carries the conversation history and context to the destination session, but the available tools, permissions, and models might change. See [Hand off from a Local harness session](#hand-off-from-a-local-harness-session).
+> Local does not enforce Copilot runtime-only sandbox and permission rules. Administrators must review that security gap before permitting fallback.
 
 ## Related resources
 

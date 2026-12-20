@@ -1,6 +1,6 @@
 {
   "schema_version": "2.1",
-  "last_sync_utc": "2026-12-20T04:17:35.792744+00:00",
+  "last_sync_utc": "2026-12-20T17:01:57.036583+00:00",
   "total_documents": 2172,
   "documents": {
     "anthropics_skills::README.md": {
@@ -22481,10 +22481,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/concepts/agent-harnesses.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/concepts/agent-harnesses",
       "bundle_name": "01_Architecture_And_Agent_Harnesses",
-      "git_blob_sha": "f581425db8060b1bf9ab976aac7753bf6272ab83",
-      "content_sha256": "7dc7674c4f1713709b4adb116edc64870a957d22f27f1d3858b3993cc2d35a2d",
-      "word_count": 1349,
-      "last_updated_utc": "2026-12-17T17:47:35.706914+00:00",
+      "git_blob_sha": "26beb99875fcc71672f7ee3f16dd8132fdcf6925",
+      "content_sha256": "8cfd4f360df6bdf26daba9534f22d4e96ec942309f0e8379dc52d6f030f62cfa",
+      "word_count": 1088,
+      "last_updated_utc": "2026-12-20T17:01:53.552940+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_concepts_agent-harnesses.md"
     },
     "microsoft_vscode-docs::docs/agents/concepts/agent-host.md": {
@@ -22943,10 +22943,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode-docs/main/docs/agents/run/agent-harnesses.md",
       "canonical_web_url": "https://code.visualstudio.com/docs/agents/run/agent-harnesses",
       "bundle_name": "01_Architecture_And_Agent_Harnesses",
-      "git_blob_sha": "d3990a267593c1a52dc9bcdc355920b16bf6ca4f",
-      "content_sha256": "1c1450f5f3cfec3cb88fa92c6b259c26c133834ac77b3fb4ee3d3f047b80326a",
-      "word_count": 3138,
-      "last_updated_utc": "2026-12-16T05:43:54.140301+00:00",
+      "git_blob_sha": "a90ceb093450b9ed68894fdfca84de5a14537105",
+      "content_sha256": "8128e5690f43993ef92bcfe710811f83d046c5d438fc86bc9dc1c88a1113789d",
+      "word_count": 2183,
+      "last_updated_utc": "2026-12-20T17:01:53.506432+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode-docs__docs_agents_run_agent-harnesses.md"
     },
     "microsoft_vscode-docs::docs/agents/run/agent-sandboxing.md": {
