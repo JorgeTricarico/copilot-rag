@@ -1,5 +1,5 @@
 # COMPENDIO RAG NOTEBOOKLM: 07_Release_Notes_And_Changelog_Radar
-- **Generado (UTC)**: 2026-12-19T16:45:11.749722+00:00
+- **Generado (UTC)**: 2026-12-21T20:55:35.861087+00:00
 - **Total Palabras**: 21,457 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
@@ -2569,11 +2569,32 @@ Legend of annotations:
 # DOCUMENT_SOURCE: web::github_changelog_copilot_rss
 - **CANONICAL_URL**: https://github.blog/changelog/label/copilot/feed/
 - **RAW_SOURCE_URL**: https://github.blog/changelog/label/copilot/feed/
-- **SHA256_FINGERPRINT**: `c97f6270e2baa01f363fed157c79670a03a2da4eb98d8028cee9eec1bb8a06ee`
-- **LAST_VERIFIED_UTC**: 2026-12-19T04:31:05.002448+00:00
+- **SHA256_FINGERPRINT**: `219d1291d66c79e8006cdea73aedabf58d2aec8231c0d80b845f9ebcbff63080`
+- **LAST_VERIFIED_UTC**: 2026-12-21T20:55:32.936420+00:00
 ---
 
 # GitHub Copilot Official Changelog Feed
+
+## Issue timeline preview on by default and draft issue status
+- **Date**: Mon, 21 Dec 2026 18:07:50 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-21-issue-timeline-preview-on-by-default-and-draft-issue-status/
+
+The focused issue timeline public preview will be enabled by default on github.com across all plans, with the change rolling out to all users over the coming week. It loads more comments and key upda...
+The post Issue timeline preview on by default and draft issue status appeared first on The GitHub Blog .
+
+## GPT-Ada is now in private preview for GitHub Copilot
+- **Date**: Mon, 21 Dec 2026 14:43:59 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-21-gpt-ada-is-now-in-private-preview-for-github-copilot/
+
+OpenAI's GPT-Ada is now available in private preview for GitHub Copilot for a limited group of customers.
+The post GPT-Ada is now in private preview for GitHub Copilot appeared first on The GitHub Blog .
+
+## Code scanning webhook for completed SARIF uploads
+- **Date**: Mon, 21 Dec 2026 08:46:08 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-21-new-webhook-event-for-sarif-processing-completion/
+
+You can now tell when GitHub code scanning has finished processing a SARIF upload without polling the API. The code_scanning_analysis webhook sends a completed event when processing ends, whether it...
+The post Code scanning webhook for completed SARIF uploads appeared first on The GitHub Blog .
 
 ## GitHub Copilot models deprecated on December 18, 2026
 - **Date**: Fri, 18 Dec 2026 19:18:01 +0000
@@ -2623,24 +2644,3 @@ The post Corrected VS Code agent counts in Copilot usage metrics appeared first 
 
 You can now see the latest Copilot app version recorded for each user in per-user Copilot usage metrics reports.
 The post GitHub Copilot app versions now available in the usage metrics API appeared first on The GitHub Blog .
-
-## List GitHub Code Quality findings with the GitHub MCP server
-- **Date**: Thu, 17 Dec 2026 21:38:38 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-17-list-github-code-quality-findings-with-the-github-mcp-server/
-
-The GitHub MCP server now includes a list_code_quality_findings tool, so your AI agents can find and triage GitHub Code Quality findings in a repository without you looking up finding numbers first.
-The post List GitHub Code Quality findings with the GitHub MCP server appeared first on The GitHub Blog .
-
-## Rerun checks and manage reviews from pull request Overview
-- **Date**: Thu, 17 Dec 2026 20:17:50 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-17-pull-request-overview-page-improvements-public-preview/
-
-You can now rerun failed checks and manage reviews more easily from the new pull request Overview page.
-The post Rerun checks and manage reviews from pull request Overview appeared first on The GitHub Blog .
-
-## Customize GitHub Copilot in the cloud with dotfiles
-- **Date**: Thu, 17 Dec 2026 17:45:23 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-17-sync-your-copilot-customizations-to-the-cloud-with-dotfiles/
-
-You can now bring your personal skills, custom agents, and custom instructions into Copilot in the cloud by pushing them to your dotfiles repository. Your customizations follow you across cloud sessi...
-The post Customize GitHub Copilot in the cloud with dotfiles appeared first on The GitHub Blog .

@@ -1,6 +1,6 @@
 {
   "schema_version": "2.1",
-  "last_sync_utc": "2026-12-21T04:46:42.930441+00:00",
+  "last_sync_utc": "2026-12-21T20:55:35.873111+00:00",
   "total_documents": 2180,
   "documents": {
     "anthropics_skills::README.md": {
@@ -21811,9 +21811,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-js",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "245e0bf2825eed744cc948878d6ea2e9086ce5d9d107ffc0ea1498d9cbb3a13d",
-      "word_count": 16736,
-      "last_updated_utc": "2026-12-21T04:46:41.789491+00:00",
+      "content_sha256": "2010d01b27a8dbeaa71456b5b612e2ecebc7995d221ea2f2248e0b581132ca51",
+      "word_count": 16743,
+      "last_updated_utc": "2026-12-21T20:55:33.682120+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-js.md"
     },
     "langgraph::changelog-py": {
@@ -21822,9 +21822,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-py",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "245e0bf2825eed744cc948878d6ea2e9086ce5d9d107ffc0ea1498d9cbb3a13d",
-      "word_count": 16736,
-      "last_updated_utc": "2026-12-21T04:46:41.207851+00:00",
+      "content_sha256": "2010d01b27a8dbeaa71456b5b612e2ecebc7995d221ea2f2248e0b581132ca51",
+      "word_count": 16743,
+      "last_updated_utc": "2026-12-21T20:55:33.640820+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-py.md"
     },
     "langgraph::checkpointers": {
@@ -23967,9 +23967,9 @@
       "canonical_web_url": "https://github.blog/changelog/label/copilot/feed/",
       "bundle_name": "07_Release_Notes_And_Changelog_Radar",
       "git_blob_sha": null,
-      "content_sha256": "c97f6270e2baa01f363fed157c79670a03a2da4eb98d8028cee9eec1bb8a06ee",
+      "content_sha256": "219d1291d66c79e8006cdea73aedabf58d2aec8231c0d80b845f9ebcbff63080",
       "word_count": 650,
-      "last_updated_utc": "2026-12-19T04:31:05.002448+00:00",
+      "last_updated_utc": "2026-12-21T20:55:32.936420+00:00",
       "local_clean_path": "clean_sources/web__github_changelog_copilot_rss.md"
     },
     "web::vscode_api_contribution_points": {
