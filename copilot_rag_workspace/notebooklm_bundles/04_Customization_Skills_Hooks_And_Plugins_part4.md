@@ -1,7 +1,6583 @@
 # COMPENDIO RAG NOTEBOOKLM: 04_Customization_Skills_Hooks_And_Plugins_part4
-- **Generado (UTC)**: 2026-12-19T04:31:07.165592+00:00
-- **Total Palabras**: 449,119 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-21T04:46:42.837306+00:00
+- **Total Palabras**: 449,241 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/dotnet-mcp-builder/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dotnet-mcp-builder/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dotnet-mcp-builder/SKILL.md
+- **SHA256_FINGERPRINT**: `27184295457741af43e0027193ae89ac23a2e7580457f2b435e0d62c265c7196`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.192305+00:00
+---
+
+**description**: Build Model Context Protocol (MCP) servers in C#/.NET against the current ModelContextProtocol 2.x NuGet packages. Helps with cases the model gets wrong without guidance — stale versions (0.x preview or 1.x-era defaults), the v2 stateless-by-default HTTP flip, the 2026-07-28 spec deprecations (roots/sampling/logging), MCP Apps and Tasks extension packages, elicitation URL mode, per-session HTTP wiring, OAuth and reverse-proxy deploy specifics, and debugging MapMcp / STDIO / Streamable-HTTP errors. Also covers STDIO and Streamable HTTP transports (SSE is deprecated), tools, prompts, resources, completions, and a basic .NET MCP client. Trigger when the user says or implies any .NET MCP server work: ModelContextProtocol, McpServerTool, MapMcp, WithStdioServerTransport, "MCP server in C#", "MCP tool in dotnet", "expose this as MCP", or names a primitive (prompt/resource/elicitation/MCP App) in a .NET context. Skip for MCP work in other languages.
+
+# Building MCP servers in .NET
+
+This skill helps you write production-quality MCP servers and basic clients in C#/.NET against the **official** [`ModelContextProtocol`](https://www.nuget.org/profiles/ModelContextProtocol) NuGet packages, maintained by Microsoft and the MCP project. It targets the **stable 2.x** line and the current spec (2026-07-28).
+
+## When this skill earns its keep
+
+The .NET MCP SDK had years of preview packages (`0.x-preview`) before reaching `1.0`, and v2 flipped several defaults. Without help, the model tends to:
+- Pin a stale preview version that won't compile against current samples.
+- Apply 1.x-era defaults that v2 reversed (HTTP was stateful by default; in 2.x `Stateless` defaults to `true`).
+- Recommend capabilities the 2026-07-28 spec deprecates (roots, sampling, MCP-channel logging — now `[Obsolete]`, warning `MCP9005`).
+- Miss recent spec features (multi-round-trip `input_required`, discovery-first negotiation, MCP Apps/Tasks extension packages, elicitation URL mode, structured content blocks).
+- Get HTTP transport details wrong (stateful/stateless, proxy buffering, OAuth wiring).
+- Forget the STDIO stdout/stderr trap.
+
+If the task is one of those, *load the matching reference* and follow it. If it's truly trivial (e.g. "rename this tool method"), you don't need to read everything — the cardinal rules below are the minimum.
+
+## Mental model in 30 seconds
+
+A .NET MCP server is an ordinary `Microsoft.Extensions.Hosting` (or `WebApplication`) app that wires an MCP server through DI:
+
+```csharp
+builder.Services
+    .AddMcpServer()
+    .WithStdioServerTransport()      // OR .WithHttpTransport(...)
+    .WithToolsFromAssembly()         // discover [McpServerToolType] classes
+    .WithPrompts<MyPrompts>()        // optional
+    .WithResources<MyResources>();   // optional
+```
+
+Primitives are plain C# methods on classes marked with attributes (`[McpServerToolType]` + `[McpServerTool]`, `[McpServerPromptType]` + `[McpServerPrompt]`, `[McpServerResourceType]` + `[McpServerResource]`). Parameters bind from JSON-RPC; the SDK builds the JSON Schema from the signature plus `[Description]` attributes.
+
+Server-to-client features (elicitation, progress notifications, and the now-deprecated sampling/roots/log notifications) are methods on the injected `IMcpServer`.
+
+## Decision tree → which references to load
+
+Always load `references/packages.md` if you're creating a new project or unsure of the current package version.
+
+| Task | Load |
+|---|---|
+| New STDIO server | `references/transport-stdio.md` |
+| New HTTP (Streamable) server | `references/transport-http.md` |
+| Add/modify a tool | `references/tool-primitive.md` |
+| Add/modify a prompt | `references/prompt-primitive.md` |
+| Add/modify a resource | `references/resource-primitive.md` |
+| Ask the user a question mid-tool | `references/elicitation.md` |
+| Call the client's LLM from a tool (deprecated in 2026-07-28) | `references/sampling.md` |
+| Read the user's project roots (deprecated in 2026-07-28) | `references/roots.md` |
+| Return an interactive UI | `references/mcp-apps.md` |
+| Argument completions, log/progress notifications, filters, server instructions | `references/server-features.md` |
+| Write a .NET program that **consumes** an MCP server | `references/client.md` |
+| MCP Inspector, in-memory tests, mocks, CI | `references/testing.md` |
+
+For multi-primitive tasks, load several at once. For trivial edits in an existing file, you usually don't need any.
+
+## Cardinal rules (apply always; these prevent the highest-frequency breakages)
+
+1. **Pin the current stable package, not a preview.** Use `ModelContextProtocol` / `ModelContextProtocol.AspNetCore` / `ModelContextProtocol.Core` at the latest **2.x**. If you find yourself writing `0.3-preview` or `0.4-preview`, stop and check NuGet — preview APIs have breaking differences. 1.x still works but predates the 2026-07-28 spec.
+2. **STDIO servers must not write to stdout.** Stdout is the JSON-RPC channel. Configure `LogToStandardErrorThreshold = LogLevel.Trace` before anything else and never `Console.WriteLine` from a tool.
+3. **HTTP defaults to stateless in 2.x** (v1.x defaulted to stateful — the single most impactful v2 breaking change). The 2026-07-28 revision has no HTTP sessions at all: setting `Stateless = false` makes the server refuse that revision and serve clients via the legacy `initialize` fallback. For "ask the user something mid-tool" on current-protocol HTTP, use the multi-round-trip `InputRequiredException` pattern; reserve stateful HTTP (or STDIO) for the legacy `ElicitAsync`/sampling/roots paths and pushed notifications.
+4. **SSE-only is deprecated.** Use Streamable HTTP. Only enable legacy SSE (`EnableLegacySse = true`) for an old client you must support, and call it out.
+5. **Don't design new servers around deprecated capabilities.** The 2026-07-28 spec deprecates roots, sampling, and MCP-channel logging; the SDK marks them `[Obsolete]` (warning `MCP9005`). They still work against down-level clients, but for new designs prefer the multi-round-trip `input_required` pattern and `ILogger` logging. Suppress `MCP9005` only as a documented transition measure.
+6. **Always `[Description]` tools and parameters.** This is what the LLM sees when picking and shaping calls. Vague descriptions are the #1 reason tools don't get used.
+7. **Show the registration line every time you add a primitive.** A new `[McpServerPromptType]` class without `.WithPrompts<...>()` (or `.WithPromptsFromAssembly()`) is invisible.
+8. **Don't invent APIs.** If you're unsure a method exists, say so and check the [API reference](https://csharp.sdk.modelcontextprotocol.io/api/ModelContextProtocol.html) — wrong method names cause silent failures. This applies doubly to the new v2 extension packages (`ModelContextProtocol.Extensions.Tasks`, `ModelContextProtocol.Extensions.Apps`) — check their docs before writing code against them.
+
+## Working style
+
+- **Make minimal, additive changes.** Add a method to the existing tool class rather than restructuring the project.
+- **For non-trivial setups, run `dotnet build`.** Catches missing usings, attribute typos, and TFM mismatches before the user sees them.
+- **Confirm transport + .NET version + primitives before scaffolding** if context doesn't already make them obvious. Default to **.NET 10** for new projects.
+
+## When the user is stuck
+
+Walk this checklist before guessing:
+1. **STDIO:** something is writing to stdout (logger sink, `Console.WriteLine`, library banner).
+2. **HTTP 404:** path mismatch — `app.MapMcp()` is root, `app.MapMcp("/mcp")` puts it under `/mcp`.
+3. **Tool not appearing:** missing `[McpServerToolType]` on the class, or no `.WithToolsFromAssembly()` / `.WithTools<T>()` registered.
+4. **Args not bound:** parameter names must match the JSON-RPC `arguments` keys; complex types bind via `System.Text.Json`.
+5. **Sampling/elicitation/roots failing:** these legacy server-to-client calls can't run on current-protocol HTTP — migrate to the multi-round-trip `InputRequiredException` pattern, or (legacy paths only) set `Stateless = false`, knowing that pins HTTP clients to a down-level `initialize` revision. Also check the client actually advertises the capability.
+6. **`MCP9005` build warnings after upgrading to 2.x:** the code uses deprecated roots/sampling/logging APIs. Plan the migration; suppress only temporarily.
+
+Still stuck? Point the user at the [`EverythingServer`](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer) sample — it exercises every feature.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/dotnet-mcp-builder/references/client.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dotnet-mcp-builder/references/client.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dotnet-mcp-builder/references/client.md
+- **SHA256_FINGERPRINT**: `02af4e0b048266bd56f6855e0e5a86bdbcdc907da30d06cf6cd1e93735928f0a`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.264085+00:00
+---
+
+# Building an MCP client in .NET
+
+A short reference for *consuming* an MCP server from .NET — useful for testing your server, building agent harnesses, or wiring MCP into a Semantic Kernel / Microsoft.Extensions.AI pipeline.
+
+For just *running* a server, ignore this file.
+
+## Packages
+
+```bash
+dotnet add package ModelContextProtocol.Core --version 2.2.0   # minimal: just client + transports
+# or
+dotnet add package ModelContextProtocol --version 2.2.0         # adds DI/hosting helpers
+```
+
+## Connecting via STDIO (launching a server process)
+
+```csharp
+using ModelContextProtocol.Client;
+
+var transport = new StdioClientTransport(new StdioClientTransportOptions
+{
+    Command = "dotnet",
+    Arguments = ["run", "--project", "../MyMcpServer"],
+    EnvironmentVariables = new() { ["MY_API_KEY"] = "..." },
+    ShutdownTimeout = TimeSpan.FromSeconds(10),
+    StandardErrorLines = line => Console.Error.WriteLine($"[server] {line}")
+});
+
+await using var client = await McpClient.CreateAsync(transport);
+```
+
+`StandardErrorLines` is a great debugging aid — you'll see your server's logs as they happen.
+
+## Connecting via HTTP (Streamable)
+
+```csharp
+using ModelContextProtocol.Client;
+
+var transport = new HttpClientTransport(new HttpClientTransportOptions
+{
+    Endpoint = new Uri("https://my-server.example.com/mcp"),
+    TransportMode = HttpTransportMode.StreamableHttp,
+    ConnectionTimeout = TimeSpan.FromSeconds(30),
+    AdditionalHeaders = new Dictionary<string, string>
+    {
+        ["Authorization"] = "Bearer ..."
+    }
+});
+
+await using var client = await McpClient.CreateAsync(transport);
+```
+
+`TransportMode = AutoDetect` (the default) tries Streamable HTTP first and falls back to SSE — useful for older servers, but pin to `StreamableHttp` for new code so failures are loud.
+
+## Listing and calling tools
+
+```csharp
+IList<McpClientTool> tools = await client.ListToolsAsync();
+
+foreach (var t in tools)
+    Console.WriteLine($"- {t.Name}: {t.Description}");
+
+var echo = tools.First(t => t.Name == "Echo");
+CallToolResult result = await echo.CallAsync(new Dictionary<string, object?>
+{
+    ["message"] = "hello"
+});
+
+if (result.IsError == true)
+{
+    var msg = result.Content.OfType<TextContentBlock>().FirstOrDefault()?.Text;
+    Console.Error.WriteLine($"Tool failed: {msg}");
+    return;
+}
+
+foreach (var block in result.Content)
+{
+    switch (block)
+    {
+        case TextContentBlock text:
+            Console.WriteLine(text.Text);
+            break;
+        case ImageContentBlock image:
+            File.WriteAllBytes("out.png", image.DecodedData.ToArray());
+            break;
+    }
+}
+```
+
+## Listing prompts and resources
+
+```csharp
+IList<McpClientPrompt> prompts = await client.ListPromptsAsync();
+GetPromptResult pr = await client.GetPromptAsync("code_review",
+    new Dictionary<string, object?> { ["language"] = "csharp", ["code"] = "..." });
+
+IList<McpClientResource> resources = await client.ListResourcesAsync();
+ReadResourceResult rr = await client.ReadResourceAsync("config://app/settings");
+```
+
+## Subscribing to server notifications
+
+```csharp
+client.RegisterNotificationHandler(
+    NotificationMethods.ToolListChangedNotification,
+    async (notification, ct) =>
+    {
+        var updated = await client.ListToolsAsync(cancellationToken: ct);
+        Console.WriteLine($"Tool list changed; now {updated.Count} tools.");
+    });
+```
+
+## Version negotiation (2026-07-28)
+
+Since 2.x, `McpClient.CreateAsync` probes the server with `server/discover` first and falls back to the legacy `initialize` handshake for down-level servers automatically — no configuration needed on your side.
+
+## Handling server-to-client requests (sampling, elicitation, roots)
+
+If your server uses these features, your client must handle them. Note that sampling and roots are deprecated in the 2026-07-28 spec (`MCP9005` warnings on 2.x) — you still need the handlers to interoperate with servers that use them. Configure handlers when creating the client:
+
+```csharp
+await using var client = await McpClient.CreateAsync(transport, new McpClientOptions
+{
+    Capabilities = new()
+    {
+        Sampling = new()
+        {
+            SamplingHandler = async (req, progress, ct) =>
+            {
+                // Route req.Messages to your IChatClient and return a CreateMessageResult.
+                var response = await myChatClient.GetResponseAsync(/* convert */, ct);
+                return new CreateMessageResult { /* fill in */ };
+            }
+        },
+        Elicitation = new()
+        {
+            ElicitationHandler = async (req, ct) =>
+            {
+                // Show req.Message + req.RequestedSchema to the user; collect input.
+                return new ElicitResult { Action = "accept", Content = collectedValues };
+            }
+        },
+        Roots = new()
+        {
+            RootsHandler = async (req, ct) =>
+            {
+                return new ListRootsResult
+                {
+                    Roots = new[] { new Root { Uri = "file:///workspace", Name = "Workspace" } }
+                };
+            }
+        }
+    }
+});
+```
+
+If you don't supply a handler and the server calls the feature, the call fails with a "method not supported" error.
+
+## Using MCP tools as `IChatClient` function tools
+
+If you're plugging MCP into a `Microsoft.Extensions.AI` pipeline, expose tools as `AIFunction`:
+
+```csharp
+using Microsoft.Extensions.AI;
+
+IList<McpClientTool> mcpTools = await client.ListToolsAsync();
+
+var chatOptions = new ChatOptions
+{
+    Tools = mcpTools.Cast<AITool>().ToList()
+};
+
+var chatClient = new MyChatClient(...);   // any IChatClient
+var response = await chatClient.GetResponseAsync(messages, chatOptions);
+```
+
+`McpClientTool` implements `AIFunction` — function-calling middleware will invoke the right tool and feed the result back to the LLM automatically.
+
+## Resuming a session (HTTP, stateful)
+
+```csharp
+var transport = new HttpClientTransport(new HttpClientTransportOptions
+{
+    Endpoint = new Uri("https://my-server.example.com/mcp"),
+    KnownSessionId = previousSessionId
+});
+
+await using var client = await McpClient.ResumeSessionAsync(transport, new ResumeClientSessionOptions
+{
+    ServerCapabilities = previousServerCapabilities,
+    ServerInfo = previousServerInfo
+});
+```
+
+Useful for long-lived agent processes that survive transient network drops.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/dotnet-mcp-builder/references/elicitation.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dotnet-mcp-builder/references/elicitation.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dotnet-mcp-builder/references/elicitation.md
+- **SHA256_FINGERPRINT**: `5600786373aa0a2a92db73d913ef901322a726e68ade83ef45817b8948133109`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.372339+00:00
+---
+
+# Elicitation
+
+Elicitation lets a tool **ask the user for input mid-execution**, via the client. The LLM doesn't see the question; the client surfaces it directly to the user. This turns one-shot tool calls into interactive flows — collecting confirmation, missing parameters, credentials (URL mode), etc.
+
+> **Spec version:** current through 2026-07-28 (elicitation is *not* among the v2 deprecations — sampling/roots/logging are). URL mode is the newer addition (originally 2025-06-18 had only form mode).
+
+> **2026-07-28 changes the rules on HTTP.** The current revision removes HTTP sessions and the server→client `elicitation/create` request, so **`ElicitAsync` cannot be used on 2026-07-28 Streamable HTTP at all** — a server with `Stateless = false` refuses that revision and serves clients via the legacy `initialize` fallback. The current-protocol way to ask mid-tool is the **multi-round-trip pattern**: throw `InputRequiredException` from the tool (building requests with `InputRequest.ForElicitation(...)`), and on the client's retried call read `context.Params.InputResponses` back as an `ElicitResult`. It works under both protocol revisions and both session modes, including fully stateless HTTP. The `ElicitAsync` guidance below applies to **STDIO and down-level stateful HTTP** — see the [SDK elicitation docs](https://csharp.sdk.modelcontextprotocol.io/v2/concepts/elicitation/elicitation.html) for the full MRTR pattern.
+
+## Two modes
+
+| Mode | What it does | When to use |
+|---|---|---|
+| **Form (in-band)** | Server sends a JSON Schema; client renders a form; user submits values back through the same MCP channel. | Confirmations, missing parameters, structured choices. |
+| **URL (out-of-band)** | Server sends a URL; client opens it in a browser; user completes the flow there; server checks state separately. | OAuth, payments, anything the MCP channel must not see. |
+
+## Prerequisite for `ElicitAsync`: stateful transport (down-level revisions)
+
+`ElicitAsync` requires the server to send a request *to* the client and wait for a response. That only works on:
+- STDIO (always).
+- Stateful HTTP (`options.Stateless = false`) — which, on 2.x, means down-level clients on an initialize-capable revision (see banner above).
+
+In stateless HTTP — including all 2026-07-28 Streamable HTTP — `ElicitAsync` throws (`InvalidOperationException`): there's no transport channel back. Use the multi-round-trip `InputRequiredException` pattern instead.
+
+## Form mode — full example
+
+```csharp
+using System.ComponentModel;
+using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
+
+[McpServerToolType]
+public class BookingTools
+{
+    [McpServerTool, Description("Books a meeting room. Asks the user for confirmation.")]
+    public static async Task<string> BookRoom(
+        IMcpServer server,
+        [Description("Room name")] string room,
+        [Description("Start time (ISO 8601)")] DateTime start,
+        CancellationToken ct)
+    {
+        var elicit = await server.ElicitAsync(new ElicitRequestParams
+        {
+            Message = $"Confirm booking '{room}' at {start:HH:mm}?",
+            RequestedSchema = new ElicitRequestParams.RequestSchema
+            {
+                Properties = new Dictionary<string, ElicitRequestParams.PrimitiveSchemaDefinition>
+                {
+                    ["confirm"] = new ElicitRequestParams.BooleanSchema
+                    {
+                        Description = "Confirm the booking",
+                        Default = true
+                    },
+                    ["notes"] = new ElicitRequestParams.StringSchema
+                    {
+                        Description = "Optional notes for the booking"
+                    }
+                }
+            }
+        }, ct);
+
+        if (elicit.Action != "accept")
+            return "Booking cancelled by user.";
+
+        var confirmed = elicit.Content?["confirm"].GetBoolean() ?? false;
+        var notes     = elicit.Content?["notes"].GetString() ?? "";
+
+        if (!confirmed)
+            return "User declined to confirm.";
+
+        // ...perform the booking...
+        return $"Booked '{room}' at {start:O}. Notes: {notes}";
+    }
+}
+```
+
+### Schema primitive types
+
+You can build a `RequestedSchema` from these:
+
+| Type | C# class | Notes |
+|---|---|---|
+| String | `StringSchema` | `Default`, `Description`. Add JSON-Schema validation at server side if you need it. |
+| Number | `NumberSchema` | Use for ints and floats. |
+| Boolean | `BooleanSchema` | Renders as a checkbox / toggle. |
+| Single-select enum (untitled) | `UntitledSingleSelectEnumSchema` | List of values; client renders as dropdown/radio. |
+| Single-select enum (titled) | `TitledSingleSelectEnumSchema` | Each value has a display title. |
+| Multi-select enum | `UntitledMultiSelectEnumSchema` / `TitledMultiSelectEnumSchema` | Multi-select dropdown / checkbox group. |
+
+Each accepts `Description` and `Default`.
+
+### Response shape
+
+`ElicitResult`:
+- `Action` — `"accept"`, `"reject"`, or `"cancel"`. Always check this first.
+- `Content` — `Dictionary<string, JsonElement>?` with the user's submitted values. `null` if the user rejected/cancelled.
+
+Always handle the non-accept paths:
+
+```csharp
+if (elicit.Action == "cancel")
+    return "User cancelled. No changes made.";
+if (elicit.Action == "reject")
+    return "User declined.";
+// Action == "accept" → safe to read elicit.Content
+```
+
+## URL mode — full example
+
+URL mode is for flows where the user must complete something **outside** the MCP channel — typically OAuth.
+
+```csharp
+[McpServerTool, Description("Connects the user's GitHub account.")]
+public static async Task<string> ConnectGitHub(
+    IMcpServer server,
+    IOAuthService oauth,
+    CancellationToken ct)
+{
+    var elicitationId = Guid.NewGuid().ToString();
+    var authUrl = oauth.BuildAuthorizationUrl(state: elicitationId);
+
+    var result = await server.ElicitAsync(new ElicitRequestParams
+    {
+        Mode = "url",
+        ElicitationId = elicitationId,
+        Url = authUrl,
+        Message = "Please authorize access to GitHub in the browser window that just opened."
+    }, ct);
+
+    if (result.Action != "accept")
+        return "Authorization cancelled.";
+
+    // The user has come back. Look up the persisted token by elicitationId.
+    var token = await oauth.GetTokenByStateAsync(elicitationId, ct);
+    return token is not null ? "Connected." : "Authorization did not complete.";
+}
+```
+
+### `UrlElicitationRequiredException`
+
+When a tool is *blocked* on auth (rather than walking the user through it), throw `UrlElicitationRequiredException`. The client surfaces the URL to the user and the call fails cleanly. Useful for retry-after-auth patterns:
+
+```csharp
+if (!oauth.HasValidToken)
+{
+    var id = Guid.NewGuid().ToString();
+    throw new UrlElicitationRequiredException(
+        "Authorization required",
+        new[]
+        {
+            new ElicitRequestParams
+            {
+                Mode = "url",
+                ElicitationId = id,
+                Url = oauth.BuildAuthorizationUrl(state: id),
+                Message = "Sign in to continue."
+            }
+        });
+}
+```
+
+## When NOT to use elicitation
+
+- **Trivial confirmations the LLM can ask in natural language.** If you can phrase "Should I do X?" in your tool's docstring and let the LLM ask, that's lower friction than a modal form.
+- **Branching that the LLM should reason about.** Don't replace the LLM's judgment with a form — only elicit for things the LLM literally cannot decide (user secrets, real-time consent, picking from a list only the user knows).
+- **Stateless deployments.** Doesn't work — see prerequisite above.
+
+## Client capability check
+
+Don't blindly call `ElicitAsync`. Check first:
+
+```csharp
+if (server.ClientCapabilities?.Elicitation is null)
+    return "This client doesn't support elicitation; please pass the value as an argument.";
+
+var elicit = await server.ElicitAsync(...);
+```
+
+This degrades gracefully on older clients.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/dotnet-mcp-builder/references/mcp-apps.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dotnet-mcp-builder/references/mcp-apps.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dotnet-mcp-builder/references/mcp-apps.md
+- **SHA256_FINGERPRINT**: `6ee42be1950849fd29f4568ea865bd3d41fdee90d501a073dd79e6c3c20c82a0`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.302841+00:00
+---
+
+# MCP Apps (interactive UI)
+
+[MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview) is the official extension that lets a tool return an **interactive UI** rendered in a sandboxed iframe inside the host (Claude, Claude Desktop, VS Code Copilot, Goose, Postman, MCPJam). Typical use cases: charts, dashboards, multi-step forms, 3D viewers, real-time monitors, PDF/video viewers.
+
+> **Important:** SDK 2.x ships a dedicated extension package, **`ModelContextProtocol.Extensions.Apps`**, with typed MCP Apps support: register with `.WithMcpApps()` and annotate tools with `[McpAppUi(ResourceUri = "ui://...")]`. It replaces the hand-rolled `_meta` wiring, **not** the `ui://` resource — you still register and serve the UI resource. The APIs are marked experimental (suppress diagnostic `MCPEXP003`); check the [package page](https://www.nuget.org/packages/ModelContextProtocol.Extensions.Apps) and [SDK API reference](https://csharp.sdk.modelcontextprotocol.io/api/ModelContextProtocol.html) for the current surface rather than guessing beyond those names. The manual pattern below is what you need on **1.x**, which has no typed layer (was tracked in [csharp-sdk#1431](https://github.com/modelcontextprotocol/csharp-sdk/issues/1431)): serve a `ui://` resource and emit the right `_meta` on the tool.
+
+## How it works (short version)
+
+1. You register a **resource** at a `ui://` URI returning an HTML bundle.
+2. You register a **tool** whose definition includes `_meta.ui.resourceUri` pointing to that URI.
+3. When the LLM calls the tool, the host fetches the UI resource and renders it in a sandboxed iframe in the chat.
+4. The HTML talks to the host over `postMessage` JSON-RPC (use `@modelcontextprotocol/ext-apps` from the bundle, or hand-roll it).
+5. The app can call back into your MCP server (any tool), update the model context, etc.
+
+The full protocol spec is at [`@modelcontextprotocol/ext-apps`](https://github.com/modelcontextprotocol/ext-apps).
+
+## Step 1: Serve the UI resource
+
+Bundle your HTML/JS/CSS into a single string (or load from `wwwroot`). Serve it at a `ui://` URI.
+
+```csharp
+using System.ComponentModel;
+using System.IO;
+using System.Reflection;
+using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
+
+[McpServerResourceType]
+public static class ChartUiResource
+{
+    [McpServerResource(
+        UriTemplate = "ui://charts/interactive",
+        Name = "Interactive chart",
+        MimeType = "text/html;profile=mcp-app")]   // see "MIME type" note below
+    [Description("UI bundle for the interactive chart MCP App.")]
+    public static TextResourceContents GetUi()
+    {
+        // Load a bundled HTML/JS file from embedded resources or wwwroot.
+        var html = LoadEmbeddedString("MyMcpServer.AppUi.chart.html");
+
+        return new TextResourceContents
+        {
+            Uri = "ui://charts/interactive",
+            MimeType = "text/html;profile=mcp-app",
+            Text = html
+        };
+    }
+
+    private static string LoadEmbeddedString(string resourceName)
+    {
+        var asm = Assembly.GetExecutingAssembly();
+        using var stream = asm.GetManifestResourceStream(resourceName)
+            ?? throw new InvalidOperationException($"Missing embedded resource {resourceName}");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+}
+```
+
+**MIME type note:** the current Apps spec (2026-01-26) uses `text/html;profile=mcp-app` for app HTML so hosts can distinguish UI bundles from regular `text/html` previews. Earlier drafts used `text/html+skybridge` — treat that as legacy; some older hosts may still expect it.
+
+## Step 2: Emit `_meta` on the tool
+
+The C# SDK's `[McpServerTool]` doesn't expose `_meta` in the attribute today, so set it via the lower-level `Tool` definition. Do this once at startup:
+
+```csharp
+using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+builder.Services.Configure<McpServerOptions>(options =>
+{
+    options.Capabilities ??= new();
+    options.Capabilities.Tools ??= new();
+
+    // Define the tool manually so we can attach _meta.
+    var visualizeTool = new Tool
+    {
+        Name = "visualize_data",
+        Description = "Visualize the user's data as an interactive chart.",
+        InputSchema = JsonDocument.Parse("""
+            {
+              "type": "object",
+              "properties": {
+                "datasetId": { "type": "string", "description": "Dataset to visualize." }
+              },
+              "required": ["datasetId"]
+            }
+            """).RootElement,
+        Meta = new JsonObject
+        {
+            ["ui"] = new JsonObject
+            {
+                ["resourceUri"] = "ui://charts/interactive"
+                // Optionally:
+                // ["csp"] = new JsonObject { ["default-src"] = "'self' https://cdn.example.com" },
+                // ["permissions"] = new JsonArray("clipboard-write")
+            }
+        }
+    };
+
+    // Implement the call handler that returns the data the UI will render.
+    options.Capabilities.Tools.ToolCollection ??= new();
+    options.Capabilities.Tools.ToolCollection.Add(McpServerTool.Create(
+        async (CallToolRequestParams req, CancellationToken ct) =>
+        {
+            var args = req.Arguments ?? new();
+            var datasetId = args["datasetId"]!.GetValue<string>();
+            var data = await LoadDataset(datasetId, ct);
+            return new CallToolResult
+            {
+                Content = [new TextContentBlock { Text = JsonSerializer.Serialize(data) }],
+                StructuredContent = JsonSerializer.SerializeToNode(data)
+            };
+        },
+        visualizeTool));
+});
+```
+
+If you don't need full structured content, the tool can return *just* JSON in a text block — the UI fetches it via `app.callServerTool(...)` after rendering.
+
+### Backwards compatibility key
+
+Some older hosts expect `_meta["ui/resourceUri"]` instead of `_meta.ui.resourceUri`. Set both for safety:
+
+```csharp
+Meta = new JsonObject
+{
+    ["ui"] = new JsonObject { ["resourceUri"] = "ui://charts/interactive" },
+    ["ui/resourceUri"] = "ui://charts/interactive"   // legacy
+}
+```
+
+## Step 3: The HTML bundle
+
+A minimum viable bundle: vanilla JS using `@modelcontextprotocol/ext-apps`. The simplest build is a single self-contained HTML file.
+
+```html
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Chart</title>
+    <style>body { font-family: system-ui; margin: 0; }</style>
+  </head>
+  <body>
+    <div id="root">Loading...</div>
+    <script type="module">
+      import { App } from "https://esm.sh/@modelcontextprotocol/ext-apps@1.7.5";
+
+      const app = new App();
+      await app.connect();
+
+      // Fetch the data we need from the server.
+      const resp = await app.callServerTool({
+        name: "visualize_data",
+        arguments: { datasetId: "default" }
+      });
+
+      const data = JSON.parse(resp.content[0].text);
+      document.getElementById("root").textContent =
+        `Loaded ${data.points.length} data points.`;
+
+      // Tell the model what just happened (becomes part of its context).
+      await app.updateModelContext({
+        content: [{ type: "text", text: "User opened the chart UI." }]
+      });
+    </script>
+  </body>
+</html>
+```
+
+**Tip:** for non-trivial UIs, build with Vite (React/Vue/Svelte/Solid — any of the [official starter templates](https://github.com/modelcontextprotocol/ext-apps/tree/main/examples)) and have the build emit a single inlined HTML you embed as a project resource.
+
+## Project layout
+
+A pragmatic layout for an MCP App in .NET:
+
+```
+MyMcpServer/
+├── Program.cs
+├── Tools/
+│   └── VisualizeDataTool.cs       # (or registered via Configure as above)
+├── Resources/
+│   └── ChartUiResource.cs         # serves the ui:// resource
+├── AppUi/
+│   ├── chart.html                 # bundled UI (Embedded Resource)
+│   └── package.json + src/...     # if you build with Vite, output to chart.html
+└── MyMcpServer.csproj
+```
+
+In the csproj:
+
+```xml
+<ItemGroup>
+  <EmbeddedResource Include="AppUi\chart.html" />
+</ItemGroup>
+```
+
+Read it via `Assembly.GetManifestResourceStream("MyMcpServer.AppUi.chart.html")`.
+
+## Testing locally
+
+1. Run your MCP server (STDIO or HTTP).
+2. Use a host that supports MCP Apps — Claude Desktop or VS Code Copilot Chat are the easiest.
+3. Trigger the tool via the LLM. The UI renders inline.
+
+For pure-UI iteration, [MCP Inspector](https://github.com/modelcontextprotocol/inspector) shows resource contents but does not fully render apps; for that, point Claude Desktop at your dev server.
+
+## Pitfalls
+
+- **Wrong MIME type.** Use `text/html;profile=mcp-app` (current spec; `text/html+skybridge` is a legacy draft value). Plain `text/html` may still work on lenient hosts but isn't future-proof.
+- **CSP too tight or too loose.** If your UI loads from a CDN, declare it in `Meta["ui"]["csp"]` on the `Tool` definition (this serialises to `_meta.ui.csp` on the wire). Otherwise the iframe sandbox blocks it.
+- **Forgetting `Tool.Meta` on the tool.** Without the `Meta` property containing the `ui.resourceUri` entry, the host treats your tool as a regular text-returning tool. The UI never appears.
+- **Trying to use browser APIs outside the sandbox.** No cookies, no localStorage from the parent. Use `app.updateModelContext` and tool calls for state.
+
+## Migrating from the manual pattern
+
+On 2.x, `ModelContextProtocol.Extensions.Apps` replaces the manual `Configure` block: `.WithMcpApps()` plus `[McpAppUi(ResourceUri = "ui://...")]` on the tool, with the extension handling the Apps capability negotiation. You still serve the `ui://` resource (with the current `text/html;profile=mcp-app` MIME type) and keep your HTML bundle — keep the UI HTML as embedded resources so the migration is mechanical. The APIs are experimental (`MCPEXP003`); consult the package docs for anything beyond this surface rather than inventing it.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/dotnet-mcp-builder/references/packages.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dotnet-mcp-builder/references/packages.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dotnet-mcp-builder/references/packages.md
+- **SHA256_FINGERPRINT**: `e61bc69ab8e93b998f1f0bbb8e2066dc4dcf66a42ff8a1d9a68cb3901a312925`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.331456+00:00
+---
+
+# NuGet packages and target frameworks
+
+## The official packages
+
+All packages live under the [`ModelContextProtocol` NuGet profile](https://www.nuget.org/profiles/ModelContextProtocol). The official C# SDK repo is [`modelcontextprotocol/csharp-sdk`](https://github.com/modelcontextprotocol/csharp-sdk), maintained jointly by the MCP project and Microsoft.
+
+| Package | When to use it | Brings in |
+|---|---|---|
+| **`ModelContextProtocol`** | Default for STDIO servers and most projects | `Core` + `Microsoft.Extensions.Hosting` integration, attribute discovery (`AddMcpServer`, `WithToolsFromAssembly`, etc.) |
+| **`ModelContextProtocol.AspNetCore`** | HTTP (Streamable) servers hosted in ASP.NET Core | The above + `WithHttpTransport` and `MapMcp` |
+| **`ModelContextProtocol.Core`** | Pure clients, custom hosts, low-level scenarios where you don't want the `Microsoft.Extensions.*` dependencies | Just the protocol + transports + low-level `McpServer.Create` / `McpClient.CreateAsync` |
+| **`ModelContextProtocol.Extensions.Tasks`** (2.x) | Long-running task support (the MCP Tasks extension) | Production replacement for the experimental 1.4.x Tasks APIs; register via `WithTasks(...)` |
+| **`ModelContextProtocol.Extensions.Apps`** (2.x) | MCP Apps — interactive UI rendered in the host | Typed `[McpAppUi]` attribute + `.WithMcpApps()` registration replacing the hand-rolled `_meta` wiring of 1.x; you still serve the UI as a `ui://` resource, and the APIs are experimental (`MCPEXP003`) — see [`mcp-apps.md`](./mcp-apps.md) |
+
+**Rule of thumb:**
+- New STDIO server → `ModelContextProtocol` + `Microsoft.Extensions.Hosting`.
+- New HTTP server → `ModelContextProtocol.AspNetCore` only (it transitively pulls in everything you need).
+- Pure client app → `ModelContextProtocol.Core` (or `ModelContextProtocol` if you also want hosting/DI for the client).
+
+## Versions
+
+As of mid-2026, the stable line is **2.x** (`2.2.0` is current at time of writing), aligned with the MCP 2026-07-28 spec. The `0.x` line was preview and has breaking differences — if you find docs or blog posts referencing `0.4`/`0.6`, treat them as out of date. The `1.x` line still compiles and interoperates, but predates the v2 changes (stateless-by-default HTTP, discovery-first negotiation, roots/sampling/logging deprecations, the Tasks/Apps extension packages) — prefer 2.x for new projects.
+
+**Upgrading 1.x → 2.0 (highlights, not exhaustive):** stable v1.x APIs keep working; the deprecated capabilities (roots, sampling, logging) are now `[Obsolete]` with `MCP9005` warnings, experimental APIs moved (the 1.4.x Tasks surface → `ModelContextProtocol.Extensions.Tasks`), and several behaviors flipped (`HttpServerTransportOptions.Stateless` now defaults to `true`; non-object tool results emit raw `structuredContent` values; `Tool.inputSchema` is required on deserialization). OAuth also changed at runtime — `AuthorizationRedirectDelegate` → `ClientOAuthOptions.AuthorizationCallbackHandler`, RFC 9207 issuer validation, mandatory PKCE S256 in metadata, `application_type` in dynamic registration — and SSE transport failures now propagate the underlying `HttpRequestException`/`TimeoutException`. Before upgrading, read the full [v2.0.0 release notes](https://github.com/modelcontextprotocol/csharp-sdk/releases/tag/v2.0.0).
+
+To check the latest:
+
+```bash
+dotnet search ModelContextProtocol --prerelease
+```
+
+## Target frameworks
+
+The SDK targets **`.NET 8.0`** and **`netstandard2.0`**. That means it runs on:
+- .NET 8 (LTS)
+- .NET 9
+- .NET 10 (current LTS — recommended for new projects)
+- .NET Framework 4.6.2+ via netstandard2.0 (rare; only for legacy hosts)
+
+For HTTP servers you specifically need a TFM that supports ASP.NET Core (so .NET 8/9/10).
+
+## Project setup commands
+
+### STDIO server
+
+```bash
+dotnet new console -n MyMcpServer -f net10.0
+cd MyMcpServer
+dotnet add package ModelContextProtocol --version 2.2.0
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.11
+```
+
+### HTTP (Streamable) server
+
+```bash
+dotnet new web -n MyMcpServer -f net10.0
+cd MyMcpServer
+dotnet add package ModelContextProtocol.AspNetCore --version 2.2.0
+```
+
+(`dotnet new web` gives you a minimal ASP.NET Core project — exactly what `MapMcp` needs.)
+
+### Client
+
+```bash
+dotnet new console -n MyMcpClient -f net10.0
+cd MyMcpClient
+dotnet add package ModelContextProtocol.Core --version 2.2.0
+```
+
+## Optional but commonly useful
+
+| Package | Why |
+|---|---|
+| `Microsoft.Extensions.AI` | Provides `IChatClient`, `ChatMessage`, `ChatRole`, `ChatOptions` — the abstractions used by `AsSamplingChatClient()` and by prompt return types. |
+| `Microsoft.Extensions.AI.Abstractions` | Pulled in transitively but worth knowing about for types like `DataContent`, `TextContent`. |
+| `OpenTelemetry.Extensions.Hosting` | The SDK emits OTel traces and metrics for tool calls — wire them up if the user has an observability story. |
+
+## What about `dnx`?
+
+Newer Microsoft examples sometimes show launching servers via `dnx PackageName --version 1.2.3`. That's a valid distribution model: publish your server as a NuGet package and let users run it without cloning. It's orthogonal to how the server itself is built — keep your code identical and just change the launch command.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/dotnet-mcp-builder/references/prompt-primitive.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dotnet-mcp-builder/references/prompt-primitive.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dotnet-mcp-builder/references/prompt-primitive.md
+- **SHA256_FINGERPRINT**: `41117610c1491c4c53e6288f2b8d7aed07c13197850e4bed7e6cfcee24463250`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.452742+00:00
+---
+
+# Prompts
+
+Prompts are reusable, parameterised message templates that the user (not the LLM) typically picks from a list — think "slash commands" in a chat client. The server defines them; the host renders them as menus.
+
+## Anatomy of a prompt
+
+```csharp
+using System.ComponentModel;
+using Microsoft.Extensions.AI;
+using ModelContextProtocol.Server;
+
+[McpServerPromptType]
+public class CodePrompts
+{
+    [McpServerPrompt, Description("Generates a code review prompt.")]
+    public static IEnumerable<ChatMessage> CodeReview(
+        [Description("The programming language")] string language,
+        [Description("The code to review")] string code) =>
+        [
+            new(ChatRole.User,
+                $"Please review the following {language} code:\n\n```{language}\n{code}\n```"),
+            new(ChatRole.Assistant,
+                "I'll review the code for correctness, style, and potential improvements.")
+        ];
+}
+```
+
+Register it:
+
+```csharp
+.WithPrompts<CodePrompts>()
+// or
+.WithPromptsFromAssembly()
+```
+
+## Return types
+
+| Return type | Result |
+|---|---|
+| `ChatMessage` | Single message. |
+| `IEnumerable<ChatMessage>` | Conversation seed. |
+| `PromptMessage` / `IEnumerable<PromptMessage>` | Lower-level — use when you need full control over content blocks (embedded resources, multiple typed blocks per message). |
+| `GetPromptResult` | Full control — set `Messages` and `Description`. |
+
+`ChatMessage`/`ChatRole` come from `Microsoft.Extensions.AI`. They're the high-level shape and what you should use 90% of the time. Drop down to `PromptMessage`/`ContentBlock` only when you need embedded resources or fine-grained content typing.
+
+## Arguments
+
+Every parameter (after the special ones the SDK strips out — `IMcpServer`, `CancellationToken`, etc.) becomes a prompt argument visible to the user when they pick the prompt. Use `[Description]` on each to explain what the user should supply.
+
+To mark an argument optional, give it a default value:
+
+```csharp
+[McpServerPrompt, Description("...")]
+public static ChatMessage Greeting(
+    [Description("Their preferred greeting style")] string style = "casual")
+    => new(ChatRole.User, $"Greet me in a {style} style.");
+```
+
+## Image and file content
+
+For prompts that include images:
+
+```csharp
+[McpServerPrompt, Description("Asks the model to analyze an image.")]
+public static IEnumerable<ChatMessage> AnalyzeImage(
+    [Description("Instructions for the analysis")] string instructions)
+{
+    byte[] imageBytes = LoadSampleImage();
+    return new[]
+    {
+        new ChatMessage(ChatRole.User, new AIContent[]
+        {
+            new TextContent($"Please analyze this image: {instructions}"),
+            new DataContent(imageBytes, "image/png")
+        })
+    };
+}
+```
+
+For embedded text resources (e.g. seeding the conversation with a document the user picked):
+
+```csharp
+[McpServerPrompt, Description("Reviews a referenced document.")]
+public static IEnumerable<PromptMessage> ReviewDocument(
+    [Description("The document ID to review")] string documentId)
+{
+    string content = LoadDocument(documentId);
+    return new[]
+    {
+        new PromptMessage
+        {
+            Role = Role.User,
+            Content = new TextContentBlock { Text = "Please review the following document:" }
+        },
+        new PromptMessage
+        {
+            Role = Role.User,
+            Content = new EmbeddedResourceBlock
+            {
+                Resource = new TextResourceContents
+                {
+                    Uri = $"docs://documents/{documentId}",
+                    MimeType = "text/plain",
+                    Text = content
+                }
+            }
+        }
+    };
+}
+```
+
+## Async prompts
+
+Prompts can be async — useful when you need to look up data to build the messages:
+
+```csharp
+[McpServerPrompt, Description("Drafts a release-notes prompt.")]
+public static async Task<IEnumerable<ChatMessage>> ReleaseNotes(
+    string repo,
+    string fromTag,
+    string toTag,
+    IGitHubClient github,
+    CancellationToken ct)
+{
+    var commits = await github.GetCommitsBetweenAsync(repo, fromTag, toTag, ct);
+    var summary = string.Join("\n", commits.Select(c => $"- {c.Message}"));
+    return new[]
+    {
+        new ChatMessage(ChatRole.User,
+            $"Draft release notes for {repo} {fromTag}→{toTag} from these commits:\n{summary}")
+    };
+}
+```
+
+## Notifying clients of prompt changes
+
+```csharp
+await server.SendNotificationAsync(
+    NotificationMethods.PromptListChangedNotification,
+    new PromptListChangedNotificationParams(),
+    cancellationToken);
+```
+
+## When to use prompts vs. tools
+
+- **Prompt:** the *user* triggers it from a menu, supplying any required arguments. The output is messages, not data. Good for "/summarize", "/code-review", "/draft-email".
+- **Tool:** the *LLM* triggers it (often without explicit user action) to fetch or change data. Good for "get_weather", "create_issue".
+
+If both apply (the user wants a slash command that triggers the same logic the LLM could call), expose both — the same DTO/service can back both.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/dotnet-mcp-builder/references/resource-primitive.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dotnet-mcp-builder/references/resource-primitive.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dotnet-mcp-builder/references/resource-primitive.md
+- **SHA256_FINGERPRINT**: `ce2d174129cfe5c6cbf5e4756d8ac8e95f29541f73b1e383fd3272e40d66a929`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.496764+00:00
+---
+
+# Resources
+
+Resources are server-exposed "things" identified by a URI. Hosts list them so the user can pick which ones to attach to the conversation; tools and prompts can also reference them via `EmbeddedResourceBlock`. Think files, database rows, API objects, settings — anything addressable.
+
+Two flavours:
+- **Static resource** — a fixed URI (`config://app/settings`). Useful for singletons.
+- **Resource template** — a URI with placeholders (`docs://articles/{id}`). The host (or LLM) substitutes parameters; your method receives them.
+
+## Static resource
+
+```csharp
+using System.ComponentModel;
+using System.Text.Json;
+using ModelContextProtocol.Server;
+
+[McpServerResourceType]
+public class AppResources
+{
+    [McpServerResource(
+        UriTemplate = "config://app/settings",
+        Name = "App Settings",
+        MimeType = "application/json")]
+    [Description("Returns application configuration settings.")]
+    public static string GetSettings() =>
+        JsonSerializer.Serialize(new { theme = "dark", language = "en" });
+}
+```
+
+Register:
+
+```csharp
+.WithResources<AppResources>()
+// or
+.WithResourcesFromAssembly()
+```
+
+## Templated resource
+
+The placeholders in `UriTemplate` map by name to method parameters. Anything not a placeholder follows the same DI rules as tools (`IMcpServer`, `CancellationToken`, services).
+
+```csharp
+[McpServerResourceType]
+public class DocumentResources
+{
+    [McpServerResource(
+        UriTemplate = "docs://articles/{id}",
+        Name = "Article",
+        MimeType = "text/markdown")]
+    [Description("Returns an article by its ID.")]
+    public static ResourceContents GetArticle(string id)
+    {
+        string? content = LoadArticle(id);
+        if (content is null)
+            throw new McpException($"Article not found: {id}");
+
+        return new TextResourceContents
+        {
+            Uri = $"docs://articles/{id}",
+            MimeType = "text/markdown",
+            Text = content
+        };
+    }
+}
+```
+
+## Return types
+
+| Return | Result |
+|---|---|
+| `string` | Wrapped in `TextResourceContents` with the URI from the template and the declared `MimeType`. |
+| `byte[]` | Wrapped in `BlobResourceContents`. |
+| `TextResourceContents` | Returned as-is — set `Uri`, `MimeType`, `Text`. |
+| `BlobResourceContents` | Returned as-is — use `BlobResourceContents.FromBytes(...)`. |
+| `IEnumerable<ResourceContents>` | Multi-part resource. |
+
+### Binary resource
+
+```csharp
+[McpServerResource(
+    UriTemplate = "images://photos/{id}",
+    Name = "Photo",
+    MimeType = "image/png")]
+public static BlobResourceContents GetPhoto(int id)
+{
+    byte[] data = LoadPhoto(id);
+    return BlobResourceContents.FromBytes(data, $"images://photos/{id}", "image/png");
+}
+```
+
+### Pointing at the file system
+
+A common pattern is exposing files from disk. Be careful about path traversal — never trust the URI verbatim.
+
+```csharp
+[McpServerResource(
+    UriTemplate = "file://workspace/{*relativePath}",
+    Name = "Workspace file")]
+public static TextResourceContents ReadFile(string relativePath, IOptions<WorkspaceOptions> opts)
+{
+    var root = opts.Value.RootPath;
+    var fullPath = Path.GetFullPath(Path.Combine(root, relativePath));
+    if (!fullPath.StartsWith(root, StringComparison.Ordinal))
+        throw new McpException("Path traversal blocked.");
+
+    return new TextResourceContents
+    {
+        Uri = $"file://workspace/{relativePath.Replace("\\", "/")}",
+        MimeType = "text/plain",
+        Text = File.ReadAllText(fullPath)
+    };
+}
+```
+
+## Listing dynamic resources
+
+Attribute-based discovery covers the common case (one method per template). When you need to **enumerate** resources that don't fit a template — say, "list every file in the workspace" — implement a low-level handler in `McpServerOptions.Capabilities.Resources`:
+
+```csharp
+builder.Services.Configure<McpServerOptions>(options =>
+{
+    options.Capabilities ??= new();
+    options.Capabilities.Resources ??= new();
+
+    options.Capabilities.Resources.ListResourcesHandler = (ctx, ct) =>
+    {
+        var resources = Directory
+            .EnumerateFiles(WorkspaceRoot, "*.*", SearchOption.AllDirectories)
+            .Select(path => new Resource
+            {
+                Uri = "file://workspace/" + Path.GetRelativePath(WorkspaceRoot, path).Replace('\\', '/'),
+                Name = Path.GetFileName(path),
+                MimeType = "text/plain"
+            })
+            .ToList();
+
+        return ValueTask.FromResult(new ListResourcesResult { Resources = resources });
+    };
+});
+```
+
+You can mix attribute-based and handler-based — the SDK merges both.
+
+## Resource subscriptions (server-pushed updates)
+
+If a client subscribes to a resource and it changes, push a notification:
+
+```csharp
+await server.SendNotificationAsync(
+    NotificationMethods.ResourceUpdatedNotification,
+    new ResourceUpdatedNotificationParams { Uri = "docs://articles/42" },
+    cancellationToken);
+```
+
+For wholesale list changes:
+
+```csharp
+await server.SendNotificationAsync(
+    NotificationMethods.ResourceListChangedNotification,
+    new ResourceListChangedNotificationParams(),
+    cancellationToken);
+```
+
+Both require a stateful transport.
+
+## Reading resources from a client
+
+```csharp
+ReadResourceResult result = await client.ReadResourceAsync("config://app/settings");
+foreach (var content in result.Contents)
+{
+    if (content is TextResourceContents text)
+        Console.WriteLine($"[{text.MimeType}] {text.Text}");
+    else if (content is BlobResourceContents blob)
+        File.WriteAllBytes("out.bin", blob.DecodedData.ToArray());
+}
+```
+
+## Resources vs. tools — when to pick which
+
+- **Resource:** the user (or LLM) wants to *attach context* to the conversation. Read-only, addressable, listable. The host controls when/whether to load it. Ideal for documents, configs, schemas.
+- **Tool:** the LLM wants to *do something* (which may include reading data). Side-effects, actions, parameters that don't fit a URI.
+
+If you have something the LLM might want to *search* over, expose both: a `search_articles` tool and `docs://articles/{id}` resource template. The tool returns a list of URIs; the host fetches the content via the resource.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/dotnet-mcp-builder/references/roots.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dotnet-mcp-builder/references/roots.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dotnet-mcp-builder/references/roots.md
+- **SHA256_FINGERPRINT**: `2e5c331339632987f5a315f2c74ffa6de2c483b36742a35976e09427b16486ad`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.422475+00:00
+---
+
+# Roots
+
+> **Deprecated in the 2026-07-28 spec.** SDK 2.x marks the roots APIs `[Obsolete]` (build warning `MCP9005`). They stay wire-compatible with down-level clients during the transition, but for new designs prefer having the client pass in-scope paths as tool arguments, or ask via elicitation / the multi-round-trip `input_required` pattern. Keep this page for maintaining existing 1.x-era servers.
+
+Roots are filesystem (or URI) locations the **client** advertises to the server, scoping what the server is allowed to look at. Think "open workspace folders" in an IDE — the user has implicitly approved the server reading from these places. The server pulls the list when it needs it.
+
+## When you'd use roots
+
+- Building a tool that scans/edits the user's project. Use roots to know which directories are in scope.
+- Resolving relative paths in a way that respects the user's open workspace.
+- Restricting file access to the advertised roots (defence in depth).
+
+## Prerequisite
+
+Same as sampling/elicitation: server-to-client request → needs STDIO or stateful HTTP. Plus the client must advertise the `roots` capability.
+
+## Reading roots from a tool
+
+```csharp
+using System.ComponentModel;
+using System.Text;
+using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
+
+[McpServerToolType]
+public class WorkspaceTools
+{
+    [McpServerTool, Description("Lists the user's project roots.")]
+    public static async Task<string> ListProjectRoots(
+        IMcpServer server,
+        CancellationToken cancellationToken)
+    {
+        if (server.ClientCapabilities?.Roots is null)
+            return "Client does not support roots.";
+
+        var result = await server.RequestRootsAsync(
+            new ListRootsRequestParams(),
+            cancellationToken);
+
+        var sb = new StringBuilder();
+        foreach (var root in result.Roots)
+            sb.AppendLine($"- {root.Name ?? root.Uri}: {root.Uri}");
+
+        return sb.ToString();
+    }
+}
+```
+
+`Root` has `Uri` (string, often a `file://...`) and optional `Name` (display label).
+
+## Reacting to root changes
+
+Clients send `notifications/roots/list_changed` when the user opens or closes a workspace folder. Subscribe:
+
+```csharp
+builder.Services.Configure<McpServerOptions>(options =>
+{
+    options.Capabilities ??= new();
+
+    // The client tells us its roots changed; refresh whatever cache we have.
+    options.Capabilities.NotificationHandlers ??= [];
+    options.Capabilities.NotificationHandlers[NotificationMethods.RootsListChangedNotification] =
+        async (notification, ct) =>
+        {
+            // Trigger your refresh — typically pull RequestRootsAsync again.
+        };
+});
+```
+
+## A useful pattern: cache + refresh
+
+Roots don't change often, but refetching on every tool call is wasteful. Cache them per session and refresh on `roots/list_changed`:
+
+```csharp
+public class RootsCache
+{
+    private IReadOnlyList<Root> _roots = Array.Empty<Root>();
+
+    public IReadOnlyList<Root> Current => _roots;
+
+    public async Task RefreshAsync(IMcpServer server, CancellationToken ct)
+    {
+        if (server.ClientCapabilities?.Roots is null) return;
+        var result = await server.RequestRootsAsync(new ListRootsRequestParams(), ct);
+        _roots = result.Roots;
+    }
+}
+```
+
+Register as singleton (per-session in stateful HTTP, naturally singleton in STDIO).
+
+## Validating paths against roots
+
+Defence in depth: even if a tool argument *looks* like a path under a root, validate.
+
+```csharp
+public static bool IsUnderAnyRoot(string absolutePath, IReadOnlyList<Root> roots)
+{
+    foreach (var root in roots)
+    {
+        if (!Uri.TryCreate(root.Uri, UriKind.Absolute, out var uri)) continue;
+        if (!uri.IsFile) continue;
+        var rootPath = Path.GetFullPath(uri.LocalPath);
+        if (absolutePath.StartsWith(rootPath, StringComparison.OrdinalIgnoreCase))
+            return true;
+    }
+    return false;
+}
+```
+
+If a tool receives a path outside the advertised roots, refuse with a clear message — don't silently expand scope.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/dotnet-mcp-builder/references/sampling.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dotnet-mcp-builder/references/sampling.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dotnet-mcp-builder/references/sampling.md
+- **SHA256_FINGERPRINT**: `4b16fb8dee85503ea5ef7d2f33beef6834eeeec9f81378cf3536c1c152c367e6`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.426154+00:00
+---
+
+# Sampling
+
+> **Deprecated in the 2026-07-28 spec.** SDK 2.x marks the sampling APIs `[Obsolete]` (build warning `MCP9005`). They stay wire-compatible with down-level clients during the transition, but **don't design new servers around sampling**: for "the tool needs user/LLM input mid-execution", prefer the multi-round-trip `input_required` pattern; for "the server needs an LLM", call a model directly server-side. Keep this page for maintaining existing 1.x-era servers; suppress `MCP9005` only as a documented transition measure.
+
+Sampling lets a tool **call the LLM through the client** instead of bringing its own model. The server says "summarise this for me" and the client routes the request to whatever model the user has configured (Claude, GPT, local model, anything). Costs and rate limits live with the client, not the server.
+
+## When to use sampling
+
+- The tool needs an LLM step (summarise, classify, draft, extract) and you don't want to ship/configure your own model in the server.
+- You want to respect the user's model choice, key, and cost preferences.
+- You're building a "meta" tool that orchestrates LLM work as part of its job (e.g. multi-step agents).
+
+If you already have a deterministic algorithm, don't add a sampling call "for flavour" — it adds latency and cost.
+
+## Prerequisite: stateful transport
+
+Like elicitation, sampling needs the server to call back to the client. STDIO works always; HTTP needs `options.Stateless = false`.
+
+## Recommended: `IChatClient` adapter
+
+The cleanest API wraps the sampling channel as `Microsoft.Extensions.AI.IChatClient`, so you write code that looks like normal LLM-calling .NET:
+
+```csharp
+using System.ComponentModel;
+using Microsoft.Extensions.AI;
+using ModelContextProtocol.Server;
+
+[McpServerToolType]
+public class SummaryTools
+{
+    [McpServerTool(Name = "SummarizeContent"), Description("Summarises arbitrary text using the client's LLM.")]
+    public static async Task<string> Summarize(
+        IMcpServer server,
+        [Description("The text to summarize")] string text,
+        CancellationToken cancellationToken)
+    {
+        ChatMessage[] messages =
+        [
+            new(ChatRole.User, "Briefly summarize the following content:"),
+            new(ChatRole.User, text),
+        ];
+
+        var options = new ChatOptions
+        {
+            MaxOutputTokens = 256,
+            Temperature = 0.3f,
+        };
+
+        var response = await server.AsSamplingChatClient()
+            .GetResponseAsync(messages, options, cancellationToken);
+
+        return $"Summary: {response}";
+    }
+}
+```
+
+Why this is nice:
+- Same `IChatClient` API the rest of the .NET AI ecosystem uses.
+- Works with `Microsoft.Extensions.AI` middleware (rate limiting, retries, telemetry, function calling).
+- You can swap to a direct provider in tests by injecting a different `IChatClient`.
+
+## Lower-level: `SampleAsync`
+
+When you need full control over the request shape:
+
+```csharp
+using ModelContextProtocol.Protocol;
+
+CreateMessageResult result = await server.SampleAsync(
+    new CreateMessageRequestParams
+    {
+        Messages =
+        [
+            new SamplingMessage
+            {
+                Role = Role.User,
+                Content = [new TextContentBlock { Text = "What is 2 + 2?" }]
+            }
+        ],
+        MaxTokens = 100,
+        Temperature = 0.0f,
+        SystemPrompt = "You are a precise calculator.",
+        // ModelPreferences, StopSequences, IncludeContext...
+    },
+    cancellationToken);
+
+string answer = result.Content
+    .OfType<TextContentBlock>()
+    .FirstOrDefault()?.Text ?? string.Empty;
+```
+
+`ModelPreferences` lets you hint at model selection (cost vs. speed vs. intelligence priority); the *client* decides the actual model.
+
+```csharp
+ModelPreferences = new ModelPreferences
+{
+    Hints = [new ModelHint { Name = "claude" }],   // soft preference
+    CostPriority = 0.2,        // 0..1
+    SpeedPriority = 0.4,
+    IntelligencePriority = 0.9,
+}
+```
+
+## `IncludeContext`
+
+Sampling requests can ask the client to include context from the current conversation:
+
+```csharp
+IncludeContext = ContextInclusion.ThisServer   // include this server's prior messages
+// or AllServers, or None (default)
+```
+
+Useful when you need the LLM to consider what's happened in the chat so far without you re-supplying it.
+
+## Capability check
+
+Always confirm the client supports sampling — many do not:
+
+```csharp
+if (server.ClientCapabilities?.Sampling is null)
+    throw new McpException(
+        "This client does not support sampling. " +
+        "Configure a model in the host or use a different MCP client.");
+```
+
+## Performance notes
+
+- Sampling calls are network round-trips (client → its provider → back). Expect 100ms–multiple seconds. Don't loop tightly.
+- Token costs are paid by the *user* (their API key/quota). Be conservative with `MaxTokens`.
+- Cancellation propagates: if the user kills the tool call, the sampling request is cancelled too.
+
+## Sampling vs. doing it server-side
+
+| Sampling (via client) | Direct LLM call (server-side) |
+|---|---|
+| Uses the user's model + key | Uses your service's key |
+| Respects user's policy/quota | Your responsibility to bill/track |
+| Works in any host the user has | Locked to the model you ship with |
+| Higher latency (extra hop) | Lower latency, direct |
+| No secrets to manage | You manage the API key |
+
+For "smart" servers shipped to many users, prefer sampling. For internal corporate servers where you want consistent behaviour and you're already paying for the model, direct is fine.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/dotnet-mcp-builder/references/server-features.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dotnet-mcp-builder/references/server-features.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dotnet-mcp-builder/references/server-features.md
+- **SHA256_FINGERPRINT**: `af5348f78c6c810aab238b4cbd4f4af36641c787708b176324e8d43248f95a64`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.468919+00:00
+---
+
+# Other server features (completions, logging, progress, filters)
+
+A quick reference for the smaller MCP server features beyond the core primitives. Each section is short — load this file when one of these comes up.
+
+## Argument completions
+
+Completions let the host autocomplete prompt arguments and resource template parameters. The user starts typing; the client asks the server "what are valid values?".
+
+Implement via the low-level handler (no high-level attribute exists yet):
+
+```csharp
+builder.Services.Configure<McpServerOptions>(options =>
+{
+    options.Capabilities ??= new();
+    options.Capabilities.Completions ??= new();
+
+    options.Capabilities.Completions.CompleteHandler = async (ctx, ct) =>
+    {
+        // ctx.Params.Ref tells us what they're completing (a prompt or resource).
+        // ctx.Params.Argument has the partial value typed so far.
+        var partial = ctx.Params.Argument.Value ?? "";
+        var matches = MyDataSource
+            .Where(x => x.StartsWith(partial, StringComparison.OrdinalIgnoreCase))
+            .Take(100)
+            .ToArray();
+
+        return new CompleteResult
+        {
+            Completion = new()
+            {
+                Values = matches,
+                HasMore = false,
+                Total = matches.Length
+            }
+        };
+    };
+});
+```
+
+Useful for: project IDs, file names, enum values that depend on dynamic data.
+
+## Logging
+
+Servers can emit log messages that hosts surface in their UI (and the LLM can sometimes see). Use the standard `ILogger<T>` injected via DI — the SDK plumbs it through.
+
+```csharp
+public class WeatherTools
+{
+    private readonly ILogger<WeatherTools> _log;
+    public WeatherTools(ILogger<WeatherTools> log) => _log = log;
+
+    [McpServerTool, Description("...")]
+    public string GetWeather(string city)
+    {
+        _log.LogInformation("Looking up weather for {City}", city);
+        return "...";
+    }
+}
+```
+
+For STDIO servers, remember: console logging **must** go to stderr (`LogToStandardErrorThreshold = LogLevel.Trace`) — otherwise it corrupts the JSON-RPC stream. See [`transport-stdio.md`](./transport-stdio.md).
+
+> **MCP-channel logging is deprecated in the 2026-07-28 spec** — SDK 2.x marks it `[Obsolete]` (`MCP9005`), along with the `logging` capability and the client's `setLevel` method (replaced by a `_meta` log level on requests). `ILogger`-based logging above is unaffected and remains the right default. Only use the MCP-channel notification below when supporting down-level clients that expect it:
+
+```csharp
+await server.SendNotificationAsync(
+    NotificationMethods.LoggingMessageNotification,
+    new LoggingMessageNotificationParams
+    {
+        Level = LoggingLevel.Info,
+        Logger = "weather",
+        Data = JsonSerializer.SerializeToElement(new { city, latency_ms = 123 })
+    },
+    ct);
+```
+
+The client may have set a `setLevel` filter — don't spam levels below it.
+
+## Progress notifications
+
+For long-running tools, send progress updates so the host can display a spinner with text:
+
+```csharp
+[McpServerTool, Description("Processes a large dataset.")]
+public static async Task<string> Process(
+    IMcpServer server,
+    RequestContext<CallToolRequestParams> ctx,
+    string datasetId,
+    CancellationToken ct)
+{
+    var progressToken = ctx.Params.Meta?.ProgressToken;
+
+    for (int i = 0; i < 100; i++)
+    {
+        await Task.Delay(50, ct);
+
+        if (progressToken is not null)
+        {
+            await server.SendNotificationAsync(
+                NotificationMethods.ProgressNotification,
+                new ProgressNotificationParams
+                {
+                    ProgressToken = progressToken,
+                    Progress = i + 1,
+                    Total = 100,
+                    Message = $"Processing item {i + 1} of 100"
+                },
+                ct);
+        }
+    }
+
+    return "Done.";
+}
+```
+
+Only send progress if the client passed a `progressToken` in the request meta — otherwise the host isn't listening.
+
+## Notification handlers (server-side)
+
+Servers can react to notifications the client sends:
+
+```csharp
+options.Capabilities ??= new();
+options.Capabilities.NotificationHandlers ??= [];
+
+options.Capabilities.NotificationHandlers[NotificationMethods.RootsListChangedNotification] =
+    async (notification, ct) =>
+    {
+        // Refresh root cache, etc.
+    };
+
+options.Capabilities.NotificationHandlers[NotificationMethods.CancelledNotification] =
+    async (notification, ct) =>
+    {
+        // The client cancelled a request; if you have side-effects in flight, abort them.
+    };
+```
+
+## Filters / middleware
+
+The SDK supports filters that wrap tool calls (think ASP.NET Core middleware for MCP). Use them for cross-cutting concerns: auth checks, telemetry, rate limiting, audit logging.
+
+```csharp
+builder.Services
+    .AddMcpServer()
+    .WithStdioServerTransport()
+    .WithToolsFromAssembly()
+    .WithCallToolFilter(async (ctx, next) =>
+    {
+        var sw = Stopwatch.StartNew();
+        try
+        {
+            return await next(ctx);
+        }
+        finally
+        {
+            sw.Stop();
+            ctx.Server.Services?
+                .GetRequiredService<ILogger<Program>>()
+                .LogInformation("Tool {Tool} took {Ms}ms",
+                    ctx.Params.Name, sw.ElapsedMilliseconds);
+        }
+    });
+```
+
+Similar `With*Filter` helpers exist for resources, prompts, and other capabilities — check the SDK API reference for the current set.
+
+## Server instructions (system-prompt-ish)
+
+You can supply instructions sent to the client at initialise time. Hosts may include them in the LLM's system prompt.
+
+```csharp
+builder.Services.AddMcpServer(options =>
+{
+    options.ServerInstructions =
+        "Use the booking tools to schedule meetings. " +
+        "Always confirm with the user before booking via elicitation.";
+});
+```
+
+Keep this short — every token here costs the user.
+
+## Capabilities advertising
+
+If you want to *not* advertise a capability you happen to have code for, you can mute it:
+
+```csharp
+builder.Services.AddMcpServer(options =>
+{
+    options.Capabilities = new()
+    {
+        Tools = new(),       // advertise tools
+        Prompts = new(),     // advertise prompts
+        Resources = null,    // do NOT advertise resources, even if some are registered
+    };
+});
+```
+
+By default, the SDK advertises everything you've registered — usually the right behaviour. Note that `Logging` is `[Obsolete]` in 2.x (`MCP9005`) — don't advertise it on new servers. Roots and sampling are *client* capabilities: a server never advertises them, it only checks `server.ClientCapabilities?.Roots` / `.Sampling` before using the (equally deprecated) client-side features.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/dotnet-mcp-builder/references/testing.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dotnet-mcp-builder/references/testing.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dotnet-mcp-builder/references/testing.md
+- **SHA256_FINGERPRINT**: `226faa2ae829942ca0ffb8a1077844fb4156b47f2e614f901dae1847e5ff4f79`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.507019+00:00
+---
+
+# Testing and local debugging
+
+Three workflows: interactive testing with MCP Inspector, in-process integration tests, and CI-friendly unit tests.
+
+## MCP Inspector (interactive)
+
+[MCP Inspector](https://github.com/modelcontextprotocol/inspector) is the go-to tool for trying out a server by hand. It launches your server, connects via STDIO or HTTP, and gives you a UI to list/call tools, view resources, fire elicitations, see logs, and inspect raw JSON-RPC frames.
+
+### STDIO
+
+```bash
+npx @modelcontextprotocol/inspector dotnet run --project ./MyMcpServer
+```
+
+Pass env vars or args after `--`:
+
+```bash
+npx @modelcontextprotocol/inspector \
+  dotnet run --project ./MyMcpServer -- \
+  --some-flag value
+```
+
+### HTTP
+
+Start the server normally (`dotnet run`), then in Inspector pick "Streamable HTTP" and enter the URL (e.g. `http://localhost:3001`).
+
+### Use it for
+
+- Verifying tool descriptions are clear (Inspector renders them like the LLM would consume them).
+- Walking through elicitation flows without a real LLM.
+- Capturing the exact JSON-RPC payloads when filing bug reports.
+
+## In-process integration tests (recommended)
+
+The cleanest test setup uses `InMemoryTransport` (or the lower-level `StreamServerTransport` / `StreamClientTransport`) to wire a real server and a real client together in the same process. No subprocesses, no network.
+
+```csharp
+using System.IO.Pipelines;
+using ModelContextProtocol;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
+using Xunit;
+
+public class WeatherToolsTests
+{
+    [Fact]
+    public async Task GetWeather_returns_text()
+    {
+        var clientToServer = new Pipe();
+        var serverToClient = new Pipe();
+
+        await using var server = McpServer.Create(
+            new StreamServerTransport(
+                clientToServer.Reader.AsStream(),
+                serverToClient.Writer.AsStream()),
+            new McpServerOptions
+            {
+                ToolCollection =
+                [
+                    McpServerTool.Create(
+                        (string city) => $"{city}: 18°C",
+                        new() { Name = "GetWeather" })
+                ]
+            });
+
+        var serverTask = server.RunAsync();
+
+        await using var client = await McpClient.CreateAsync(
+            new StreamClientTransport(
+                clientToServer.Writer.AsStream(),
+                serverToClient.Reader.AsStream()));
+
+        var tools = await client.ListToolsAsync();
+        var tool = tools.Single(t => t.Name == "GetWeather");
+
+        var result = await tool.CallAsync(new Dictionary<string, object?>
+        {
+            ["city"] = "Brussels"
+        });
+
+        Assert.False(result.IsError);
+        var text = result.Content.OfType<TextContentBlock>().Single().Text;
+        Assert.Equal("Brussels: 18°C", text);
+    }
+}
+```
+
+This style lets you assert on the *exposed* behaviour (what a real client sees), not internal details.
+
+## Testing tools that use sampling/elicitation/roots
+
+(Sampling and roots are deprecated on 2.x — expect `MCP9005` warnings in test projects that exercise them; suppress in the test csproj if you're deliberately covering legacy paths.)
+
+Inject the MCP server, but supply mock client capabilities. With the in-memory pattern above, register handlers on the client:
+
+```csharp
+await using var client = await McpClient.CreateAsync(clientTransport, new McpClientOptions
+{
+    Capabilities = new()
+    {
+        Sampling = new()
+        {
+            SamplingHandler = (req, progress, ct) =>
+                Task.FromResult(new CreateMessageResult
+                {
+                    Content = [new TextContentBlock { Text = "MOCK SUMMARY" }]
+                })
+        },
+        Elicitation = new()
+        {
+            ElicitationHandler = (req, ct) =>
+                Task.FromResult(new ElicitResult
+                {
+                    Action = "accept",
+                    Content = JsonSerializer.SerializeToNode(new { confirm = true })
+                                .AsObject().ToDictionary(kv => kv.Key, kv => JsonDocument.Parse(kv.Value!.ToJsonString()).RootElement)
+                })
+        }
+    }
+});
+```
+
+Now your tool's `server.SampleAsync` / `server.ElicitAsync` calls hit deterministic mocks.
+
+## Unit tests at the DI layer
+
+For pure logic with no MCP-specific behaviour, just test the class:
+
+```csharp
+[Fact]
+public void Echo_prepends_hello()
+{
+    Assert.Equal("hello world", EchoTool.Echo("world"));
+}
+```
+
+The `[McpServerTool]` attribute doesn't affect runtime behaviour outside MCP wiring — your methods are just methods.
+
+## Running it from Claude Desktop / VS Code during development
+
+For end-to-end "feels-like-the-real-thing" testing:
+
+1. Run `dotnet publish -c Release` (or just `dotnet build` and use `dotnet run`).
+2. Point Claude Desktop / VS Code at the binary or `dotnet run --project ...`. See [`transport-stdio.md`](./transport-stdio.md) for the config snippets.
+3. Restart the host.
+4. Trigger the tool from chat.
+
+When iterating, set up `dotnet watch run --project ...` so the server restarts on edit; the host typically reconnects on the next tool call.
+
+## CI
+
+A typical CI pipeline:
+
+```yaml
+- run: dotnet restore
+- run: dotnet build --no-restore
+- run: dotnet test --no-build --logger "trx;LogFileName=test-results.trx"
+```
+
+Nothing MCP-specific. The in-memory transport tests run anywhere `dotnet test` runs — no Node, no Docker.
+
+## Common diagnostic tricks
+
+- **"Tool isn't showing up":** call `client.ListToolsAsync()` in a quick test and dump the names. If your tool isn't there, the registration is wrong.
+- **"LLM keeps misusing the tool":** open Inspector and look at the schema/description as the LLM sees it. Most "the model is dumb" issues are actually missing `[Description]`.
+- **"Sampling/elicitation throws 'method not supported'":** the client doesn't advertise the capability. Either you're testing against a host that doesn't support it (Inspector supports both), or your in-memory client is missing the handler.
+- **"HTTP returns 404 for /":** check `app.MapMcp()` is called *and* you're hitting the right path. `MapMcp("/mcp")` means the URL is `http://host/mcp`, not `http://host/`.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/dotnet-mcp-builder/references/tool-primitive.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dotnet-mcp-builder/references/tool-primitive.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dotnet-mcp-builder/references/tool-primitive.md
+- **SHA256_FINGERPRINT**: `e0a7ab5220e0acf5eeb4e5eff755280bf1ed96e9d5509854c9a25eb26aa4c1aa`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.546077+00:00
+---
+
+# Tools
+
+Tools are functions the LLM can call. In the C# SDK they're plain methods on a class marked `[McpServerToolType]`, with each method marked `[McpServerTool]`. The SDK generates the JSON Schema from the method signature and `[Description]` attributes.
+
+## Anatomy of a tool
+
+```csharp
+using System.ComponentModel;
+using ModelContextProtocol.Server;
+
+[McpServerToolType]
+public class WeatherTools
+{
+    // Static or instance — both work. Instance methods get DI for the containing class.
+    [McpServerTool, Description("Returns the current weather for a city.")]
+    public static string GetWeather(
+        [Description("City name, e.g. 'Brussels'")] string city,
+        [Description("Units: 'celsius' or 'fahrenheit'")] string units = "celsius")
+    {
+        return $"{city}: 18°{units[0]}";
+    }
+}
+```
+
+Register it (one of):
+
+```csharp
+.WithToolsFromAssembly()        // discovers all [McpServerToolType] in the calling assembly
+.WithTools<WeatherTools>()      // explicit, single class
+```
+
+The tool name shown to the LLM is `GetWeather` (PascalCase converted to snake_case is **not** automatic — what you see is what you get unless you set `Name` explicitly).
+
+## Attribute options
+
+```csharp
+[McpServerTool(
+    Name = "get_weather",                 // override the tool name
+    Title = "Get current weather",        // human-readable display name
+    Destructive = false,                  // hint: tool modifies state irreversibly
+    Idempotent = true,                    // hint: same args ⇒ same result
+    OpenWorld = true,                     // hint: interacts with external systems
+    ReadOnly = true                       // hint: doesn't mutate any state
+)]
+[Description("Returns the current weather for a city.")]
+public static string GetWeather(...) { ... }
+```
+
+The behaviour hints (`Destructive`, `Idempotent`, `OpenWorld`, `ReadOnly`) are advisory — clients use them to decide things like auto-approval. They don't change runtime behaviour.
+
+## Async, cancellation, DI
+
+```csharp
+[McpServerTool, Description("Fetches the latest commits for a repo.")]
+public async Task<IEnumerable<Commit>> GetCommits(
+    string owner,
+    string repo,
+    IGitHubClient github,                         // injected from DI
+    CancellationToken cancellationToken)          // injected by the SDK
+{
+    return await github.GetCommitsAsync(owner, repo, cancellationToken);
+}
+```
+
+The SDK recognises and special-cases these parameter types — they don't appear in the tool schema:
+- `IMcpServer` / `McpServer` — the current server (used for `ElicitAsync`, `SampleAsync`, `RequestRootsAsync`, sending notifications).
+- `CancellationToken` — propagated from the JSON-RPC request.
+- `RequestContext<CallToolRequestParams>` — full request context if you need it.
+- `IServiceProvider` — request-scoped service provider.
+- Anything resolvable from DI that the SDK can recognise as not a primitive payload.
+
+Everything else is treated as a JSON-RPC argument and goes into the schema.
+
+## Return types
+
+The SDK serialises whatever you return into the appropriate content blocks. Practical guidance:
+
+| Return type | What the LLM sees |
+|---|---|
+| `string` | Single text content block. |
+| `int`, `bool`, `double`, etc. | Stringified into a text content block. |
+| Any DTO (record/class) | Serialized to JSON in a text content block, plus structured content for clients that support it. |
+| `IEnumerable<T>` of DTOs | JSON array. |
+| `ContentBlock` / `ImageContentBlock` / `AudioContentBlock` / `EmbeddedResourceBlock` | That single block, untouched. |
+| `IEnumerable<ContentBlock>` | Multiple blocks in order. |
+| `CallToolResult` | Full control — set `Content`, `StructuredContent`, `IsError`. |
+
+### Returning structured data the LLM can act on
+
+```csharp
+public record Forecast(string City, double TempC, string Conditions);
+
+[McpServerTool, Description("Returns a 3-day forecast.")]
+public static Forecast[] GetForecast(string city) =>
+    new[]
+    {
+        new Forecast(city, 18.0, "sunny"),
+        new Forecast(city, 16.5, "cloudy"),
+        new Forecast(city, 14.2, "rain"),
+    };
+```
+
+The SDK emits the array as both a JSON text block (for older clients) and `structuredContent` (for newer ones), and infers an output schema from `Forecast`.
+
+> **v2 behavior change:** non-object results are emitted as raw `structuredContent` values — returning `72` produces `"structuredContent": 72`, where 1.x wrapped it as `{ "result": 72 }`. Clients reading structured output should follow the advertised output schema. If you hand-write `Tool` definitions (rather than using attributes), note that `inputSchema` is **required** on deserialization in 2.x — an empty `{}` is sufficient.
+
+### Returning images / audio
+
+```csharp
+[McpServerTool, Description("Generates a chart and returns it as a PNG.")]
+public static ImageContentBlock RenderChart(string title)
+{
+    byte[] png = Renderer.Render(title);
+    return ImageContentBlock.FromBytes(png, "image/png");
+}
+
+[McpServerTool, Description("Synthesises speech.")]
+public static AudioContentBlock Speak(string text)
+{
+    byte[] wav = Tts.Synthesize(text);
+    return AudioContentBlock.FromBytes(wav, "audio/wav");
+}
+```
+
+### Mixing content blocks
+
+```csharp
+[McpServerTool, Description("Returns the chart and a caption.")]
+public static IEnumerable<ContentBlock> RenderAnnotatedChart(string title)
+{
+    byte[] png = Renderer.Render(title);
+    return new ContentBlock[]
+    {
+        new TextContentBlock { Text = $"Chart for: {title}" },
+        ImageContentBlock.FromBytes(png, "image/png"),
+        new TextContentBlock { Text = "Generated at " + DateTime.UtcNow.ToString("u") }
+    };
+}
+```
+
+### Returning an embedded resource
+
+Useful when the tool result *is* a document the user might want to reuse:
+
+```csharp
+[McpServerTool, Description("Looks up a contract.")]
+public static EmbeddedResourceBlock GetContract(string id)
+{
+    return new EmbeddedResourceBlock
+    {
+        Resource = new TextResourceContents
+        {
+            Uri = $"contracts://{id}",
+            MimeType = "text/markdown",
+            Text = LoadContract(id)
+        }
+    };
+}
+```
+
+## Errors
+
+There are two flavours of error a tool can produce:
+
+### Tool-level errors (the LLM can read and recover from these)
+
+Throw any exception — the SDK catches it and returns a `CallToolResult` with `IsError = true` and the exception message in a text block:
+
+```csharp
+[McpServerTool, Description("Divides a by b.")]
+public static double Divide(double a, double b)
+{
+    if (b == 0)
+        throw new ArgumentException("Cannot divide by zero.");
+    return a / b;
+}
+```
+
+You can also build the result explicitly:
+
+```csharp
+[McpServerTool, Description("...")]
+public static CallToolResult Foo(...)
+{
+    return new CallToolResult
+    {
+        IsError = true,
+        Content = [new TextContentBlock { Text = "Detailed error explanation for the LLM." }]
+    };
+}
+```
+
+### Protocol-level errors (the call is rejected before the LLM sees a result)
+
+Use `McpException` (or `McpProtocolException` with an explicit error code) for things like bad arguments:
+
+```csharp
+[McpServerTool, Description("...")]
+public static string Process(string input)
+{
+    if (string.IsNullOrWhiteSpace(input))
+        throw new McpProtocolException("Missing required input", McpErrorCode.InvalidParams);
+    return $"Processed: {input}";
+}
+```
+
+**Heuristic:** if the LLM should *try again* with different arguments, throw a regular exception so it gets a tool error. If the call is malformed in a way the LLM can't fix, throw `McpProtocolException`.
+
+## Notifying clients of tool list changes
+
+If your tools come and go at runtime (e.g. plugin loaded, user logged in), notify the client:
+
+```csharp
+await server.SendNotificationAsync(
+    NotificationMethods.ToolListChangedNotification,
+    new ToolListChangedNotificationParams(),
+    cancellationToken);
+```
+
+Requires a stateful transport (STDIO or stateful HTTP).
+
+## Common pitfalls
+
+- **Forgetting `[McpServerToolType]` on the class.** The method-level `[McpServerTool]` alone won't be discovered by `WithToolsFromAssembly`.
+- **Vague descriptions.** `[Description("Gets data")]` makes the LLM guess. Spend a sentence describing what the tool does, when to call it, and what it returns.
+- **Big payloads.** Tools that return megabytes of JSON eat the model's context. Trim or paginate. For binary blobs, return an `EmbeddedResourceBlock` so the host can decide how to render it.
+- **Hiding errors.** Returning `"failed"` as a string looks like success to the SDK. Throw the exception or set `IsError = true`.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/dotnet-mcp-builder/references/transport-http.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dotnet-mcp-builder/references/transport-http.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dotnet-mcp-builder/references/transport-http.md
+- **SHA256_FINGERPRINT**: `ca0b7143fd7df0c3ab72567cf129eac843814917f4d6f155fc2a0eda6ce6cfce`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.579579+00:00
+---
+
+# Streamable HTTP transport (ASP.NET Core)
+
+Streamable HTTP is the modern remote transport. A single endpoint accepts JSON-RPC over HTTP POST and (optionally) streams responses back as Server-Sent Events when the server has more than one message to send.
+
+> **SSE-only is deprecated.** The legacy "HTTP+SSE" transport (separate POST endpoint + GET SSE endpoint) is gone from new clients. Use Streamable HTTP. Only enable legacy SSE (`EnableLegacySse = true`) if you must support a known-old client, and document why.
+
+## When to choose HTTP
+
+- Multi-tenant or remote-hosted server.
+- Auth via OAuth / API gateway in front.
+- Horizontally scaled deployments (with `Stateless = true`).
+- Containers, Azure Container Apps, Kubernetes, etc.
+
+For local single-user scenarios, [STDIO](./transport-stdio.md) is simpler.
+
+## Minimal server
+
+```bash
+dotnet new web -n MyHttpServer -f net10.0
+cd MyHttpServer
+dotnet add package ModelContextProtocol.AspNetCore --version 2.2.0
+```
+
+```csharp
+// Program.cs
+using ModelContextProtocol.Server;
+using System.ComponentModel;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services
+    .AddMcpServer()
+    // Since 2.x, Stateless defaults to true: each request is independent,
+    // no Mcp-Session-Id tracking, no SSE session endpoints — ready for
+    // horizontal scaling without sticky sessions.
+    .WithHttpTransport()
+    .WithToolsFromAssembly();
+
+var app = builder.Build();
+
+app.MapMcp();              // mounts the MCP endpoints at "/"
+// app.MapMcp("/mcp");     // or under a path prefix
+
+app.Run("http://localhost:3001");
+
+[McpServerToolType]
+public static class EchoTool
+{
+    [McpServerTool, Description("Echoes the message back to the client.")]
+    public static string Echo(string message) => $"hello {message}";
+}
+```
+
+## Stateless vs. stateful — the most important decision
+
+> **v2 breaking change:** `HttpServerTransportOptions.Stateless` now defaults to **`true`** (it defaulted to `false` on 1.x). A server upgraded to 2.x without touching options stops creating sessions and stops exposing SSE endpoints. Set `Stateless = false` explicitly to restore the legacy behavior.
+
+| Mode | `options.Stateless` | Behaviour | Use when |
+|---|---|---|---|
+| **Stateless** | `true` (default since 2.x) | No `Mcp-Session-Id`. Each POST is independent. Serves the current (2026-07-28) revision. | Horizontal scaling, simple tool servers, current-protocol clients. |
+| **Stateful** | `false` | Server assigns and tracks `Mcp-Session-Id`. Long-lived session. **Down-level compatibility mode:** the server refuses the 2026-07-28 revision so dual-path clients fall back to an initialize-capable revision (2025-11-25 or earlier). | Legacy `ElicitAsync`/sampling/roots paths, pushed log notifications, clients that haven't adopted 2026-07-28. Requires session affinity at the load balancer. |
+
+**Rule:** on the current (2026-07-28) protocol there are no HTTP sessions — "ask the user something mid-tool" uses the multi-round-trip pattern (throw `InputRequiredException`, handle the retried call; see [`elicitation.md`](./elicitation.md)), which works in both session modes and both revisions. Set `Stateless = false` only for the legacy paths — `ElicitAsync`, the deprecated `SampleAsync`/`RequestRootsAsync`, or pushed log/notification messages — and be aware it pins HTTP clients to a down-level, initialize-capable revision. On the stateless default those legacy calls fail at runtime with no channel to deliver them on.
+
+## Endpoint shape
+
+`MapMcp(pattern = "")` creates a route group at `pattern` and maps:
+- **POST** — accepts JSON-RPC requests/responses/notifications. Returns either a JSON response or an SSE stream depending on `Accept` header and whether multiple messages need to flow back.
+- **GET** — used by stateful sessions for the server-to-client SSE channel.
+- **DELETE** — terminates a stateful session.
+
+Default pattern is the root (`/`). To put MCP under `/mcp/v1`:
+
+```csharp
+app.MapMcp("/mcp/v1");
+```
+
+Match this on the client side (`Endpoint = new Uri("https://host/mcp/v1")`).
+
+## Version negotiation and routing (2026-07-28)
+
+- **Discovery-first:** v2 clients probe the `server/discover` method to learn capabilities instead of the legacy `initialize` handshake. The SDK answers both and falls back automatically for down-level peers (2025-11-25 and earlier) — you don't write any code for this, but don't be surprised to see `server/discover` in traffic captures.
+- **Routable headers:** every Streamable HTTP POST carries an `Mcp-Method` header (e.g. `tools/call`), and named invocations (`tools/call`, `prompts/get`, `resources/read`) additionally carry `Mcp-Name` (e.g. the tool name), so gateways and rate limiters can route/throttle per tool without parsing JSON bodies. Don't require `Mcp-Name` globally at the gateway — discovery and list requests legitimately omit it.
+
+## Per-session configuration (HttpContext access)
+
+When you need to vary server behaviour per HTTP request (auth, tenant, headers), use the `ConfigureSessionOptions` callback:
+
+```csharp
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(options =>
+    {
+        options.ConfigureSessionOptions = async (httpContext, mcpOptions, ct) =>
+        {
+            var tenantId = httpContext.Request.Headers["X-Tenant"].ToString();
+            mcpOptions.ServerInstructions = $"Tenant: {tenantId}";
+            // mutate any McpServerOptions fields per-session
+        };
+    });
+```
+
+Inside a tool, you can also inject `IHttpContextAccessor` if `AddHttpContextAccessor()` is registered. See the [`AspNetCoreMcpPerSessionTools` sample](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/AspNetCoreMcpPerSessionTools).
+
+## Authentication
+
+The MCP endpoint is just an ASP.NET Core endpoint — apply standard middleware:
+
+```csharp
+builder.Services
+    .AddAuthentication("Bearer")
+    .AddJwtBearer(/* configure */);
+builder.Services.AddAuthorization();
+
+var app = builder.Build();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapMcp().RequireAuthorization();   // protect the endpoint
+```
+
+For OAuth flows where the *MCP server* is the resource server, follow the [MCP authorization spec](https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization). The [`ProtectedMcpServer` sample](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/ProtectedMcpServer) shows a working setup with discovery endpoints.
+
+For machine-to-machine, an API key middleware is fine:
+
+```csharp
+app.Use(async (ctx, next) =>
+{
+    if (ctx.Request.Headers["X-Api-Key"] != Configuration["ApiKey"])
+    {
+        ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return;
+    }
+    await next();
+});
+```
+
+## CORS (when the client is in-browser)
+
+```csharp
+builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
+    p.WithOrigins("https://my-host.example.com")
+     .AllowAnyHeader()
+     .AllowAnyMethod()
+     .AllowCredentials()));
+// ...
+app.UseCors();
+app.MapMcp();
+```
+
+## Health checks and observability
+
+Add the standard ASP.NET Core probes; the MCP endpoint shouldn't be the liveness check.
+
+```csharp
+builder.Services.AddHealthChecks();
+// ...
+app.MapHealthChecks("/healthz");
+```
+
+The SDK emits OpenTelemetry traces (`Activity` per tool call) and metrics. Wire them up if the user has an OTel pipeline:
+
+```csharp
+builder.Services
+    .AddOpenTelemetry()
+    .WithTracing(t => t.AddSource("ModelContextProtocol").AddOtlpExporter())
+    .WithMetrics(m => m.AddMeter("ModelContextProtocol").AddOtlpExporter());
+```
+
+## Deployment notes
+
+- **Containerise normally.** No special MCP-specific Dockerfile — it's just an ASP.NET Core app.
+- **Behind a reverse proxy** (nginx, Azure Front Door, AWS ALB), make sure SSE buffering is **disabled** for the MCP path. nginx: `proxy_buffering off;`. Without this, streaming responses are batched into one slow blob.
+- **Timeouts.** The client may keep an SSE connection open for a long time. Set proxy idle timeout high (e.g. 5+ minutes) for stateful deployments; less critical for stateless.
+- **Azure Container Apps / App Service** work out of the box; both support long-lived HTTP responses.
+
+## Enabling legacy SSE (compatibility only)
+
+```csharp
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(options =>
+    {
+        options.EnableLegacySse = true;
+#pragma warning disable MCP9004
+        options.Stateless = false; // SSE requires stateful mode
+#pragma warning restore MCP9004
+    })
+    .WithToolsFromAssembly();
+```
+
+Only do this if the user has a documented client that hasn't migrated. New deployments should not enable it.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/dotnet-mcp-builder/references/transport-stdio.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dotnet-mcp-builder/references/transport-stdio.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dotnet-mcp-builder/references/transport-stdio.md
+- **SHA256_FINGERPRINT**: `82de8655504fa2c1ca939f07c736afee82c214b507666b1923f6e4610421d203`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.636658+00:00
+---
+
+# STDIO transport
+
+STDIO is the right choice when the server runs as a child process of the client (Claude Desktop, VS Code, MCP Inspector, a custom CLI). The client launches your executable; you read JSON-RPC frames from stdin and write them to stdout.
+
+## When to choose STDIO
+
+- Local-first server (file-system access, dev tools, CLI integrations).
+- Distributing as a single executable or a `dnx`-runnable NuGet package.
+- You want the simplest possible deployment story (no network, no auth).
+- You need server-to-client features (elicitation, notifications, the deprecated sampling/roots) — STDIO always supports them, no `Stateless` flag to worry about.
+
+If the user wants a remote/multi-tenant server, use [HTTP Streamable](./transport-http.md) instead.
+
+## Minimal server
+
+```bash
+dotnet new console -n MyStdioServer -f net10.0
+cd MyStdioServer
+dotnet add package ModelContextProtocol --version 2.2.0
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.11
+```
+
+```csharp
+// Program.cs
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using ModelContextProtocol.Server;
+using System.ComponentModel;
+
+var builder = Host.CreateApplicationBuilder(args);
+
+// CRITICAL: stdout is the JSON-RPC channel. Send all logs to stderr.
+builder.Logging.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace);
+
+builder.Services
+    .AddMcpServer()
+    .WithStdioServerTransport()
+    .WithToolsFromAssembly();
+
+await builder.Build().RunAsync();
+
+[McpServerToolType]
+public static class EchoTool
+{
+    [McpServerTool, Description("Echoes the message back to the client.")]
+    public static string Echo(string message) => $"hello {message}";
+}
+```
+
+## The stdout/stderr trap
+
+The single most common bug in STDIO servers is something writing to stdout that isn't a JSON-RPC frame. The client will then drop the connection with a parse error.
+
+**Things that silently break STDIO:**
+- `Console.WriteLine(...)` anywhere in your code.
+- A logger configured with the default console sink (writes to stdout).
+- `Trace.WriteLine(...)` if a default trace listener is attached.
+- Third-party libraries that print banners on startup.
+
+**Defensive checklist:**
+1. Configure logging to stderr **before** anything else (the snippet above does this).
+2. Don't `Console.Write*` from tools or startup code. Use `ILogger` injected into the tool class.
+3. If a dependency is noisy, redirect its logs through `ILogger` or suppress them at startup.
+
+## Server identity
+
+The SDK sends `serverInfo` (name + version) during negotiation (the 2026-07-28 `server/discover` exchange, or the legacy `initialize` response for down-level clients — the SDK handles both automatically). By default it derives them from your assembly. To override:
+
+```csharp
+builder.Services
+    .AddMcpServer(options =>
+    {
+        options.ServerInfo = new()
+        {
+            Name = "my-stdio-server",
+            Version = "1.0.0",
+            Title = "My STDIO MCP Server"   // optional human-readable name
+        };
+    })
+    .WithStdioServerTransport()
+    .WithToolsFromAssembly();
+```
+
+## Reading args/env from the client
+
+Clients (e.g. Claude Desktop config) typically launch your server with arguments and environment variables. Read them like any other .NET app:
+
+```csharp
+string apiKey = Environment.GetEnvironmentVariable("MY_API_KEY")
+    ?? throw new InvalidOperationException("MY_API_KEY not set");
+
+string configPath = args.ElementAtOrDefault(0)
+    ?? Path.Combine(Environment.CurrentDirectory, "config.json");
+```
+
+Document the expected vars/args in the README so users know what to put in their client config.
+
+## Wiring to Claude Desktop
+
+In `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "my-server": {
+      "command": "dotnet",
+      "args": ["run", "--project", "C:/path/to/MyStdioServer"],
+      "env": {
+        "MY_API_KEY": "..."
+      }
+    }
+  }
+}
+```
+
+For a published self-contained executable, replace `command`/`args` with the executable path. For a NuGet-distributed server using `dnx`:
+
+```json
+"command": "dnx",
+"args": ["MyMcpServer", "--version", "1.2.3"]
+```
+
+## Wiring to VS Code (GitHub Copilot Chat)
+
+In `.vscode/mcp.json`:
+
+```json
+{
+  "servers": {
+    "my-server": {
+      "type": "stdio",
+      "command": "dotnet",
+      "args": ["run", "--project", "${workspaceFolder}/src/MyMcpServer"]
+    }
+  }
+}
+```
+
+## Local debugging
+
+The cleanest workflow is [MCP Inspector](https://github.com/modelcontextprotocol/inspector):
+
+```bash
+npx @modelcontextprotocol/inspector dotnet run --project ./MyStdioServer
+```
+
+Inspector launches your server, opens a UI, and lets you call tools / list resources / fire elicitations interactively. See [`testing.md`](./testing.md) for more.
+
+## Graceful shutdown
+
+`builder.Build().RunAsync()` already handles SIGINT/SIGTERM. If you have background work to flush, use `IHostApplicationLifetime`:
+
+```csharp
+var host = builder.Build();
+var lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();
+lifetime.ApplicationStopping.Register(() =>
+{
+    // flush, close handles, etc. — keep it fast (<5s) so the client doesn't hang.
+});
+await host.RunAsync();
+```
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/dotnet-timezone/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dotnet-timezone/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dotnet-timezone/SKILL.md
+- **SHA256_FINGERPRINT**: `12a9097230dbaaf0be8e7ec9758532fb7e1d497a8c0f5690fcc2ca0e388b17a9`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.744700+00:00
+---
+
+**description**: .NET timezone handling guidance for C# applications. Use when working with TimeZoneInfo, DateTimeOffset, NodaTime, UTC conversion, daylight saving time, scheduling across timezones, cross-platform Windows/IANA timezone IDs, or when a .NET user needs the timezone for a city, address, region, or country and copy-paste-ready C# code.
+
+# .NET Timezone
+
+Resolve timezone questions for .NET and C# code with production-safe guidance and copy-paste-ready snippets.
+
+## Start With The Right Path
+
+Identify the request type first:
+
+- Address or location lookup
+- Timezone ID lookup
+- UTC/local conversion
+- Cross-platform timezone compatibility
+- Scheduling or DST handling
+- API or persistence design
+
+If the library is unclear, default to `TimeZoneConverter` for cross-platform work. If the scenario involves recurring schedules or strict DST rules, prefer `NodaTime`.
+
+## Resolve Addresses And Locations
+
+If the user provides an address, city, region, country, or document containing place names:
+
+1. Extract each location from the input.
+2. Read `references/timezone-index.md` for common Windows and IANA mappings.
+3. If the exact location is not listed, infer the correct IANA zone from geography, then map it to the Windows ID.
+4. Return both IDs and a ready-to-use C# example.
+
+For each resolved location, provide:
+
+```text
+Location: <resolved place>
+Windows ID: <windows id>
+IANA ID: <iana id>
+UTC offset: <standard offset and DST offset when relevant>
+DST: <yes/no>
+```
+
+Then include a cross-platform snippet like:
+
+```csharp
+using TimeZoneConverter;
+
+TimeZoneInfo tz = TZConvert.GetTimeZoneInfo("Asia/Colombo");
+DateTime local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz);
+```
+
+If multiple locations are present, include one block per location and then a combined multi-timezone snippet.
+
+If a location is ambiguous, list the possible timezone matches and ask the user to choose the correct one.
+
+## Look Up Timezone IDs
+
+Use `references/timezone-index.md` for Windows to IANA mappings.
+
+Always provide both formats:
+
+- Windows ID for `TimeZoneInfo.FindSystemTimeZoneById()` on Windows
+- IANA ID for Linux, containers, `NodaTime`, and `TimeZoneConverter`
+
+## Generate Code
+
+Use `references/code-patterns.md` and pick the smallest pattern that fits:
+
+- Pattern 1: `TimeZoneInfo` for Windows-only code
+- Pattern 2: `TimeZoneConverter` for cross-platform conversion
+- Pattern 3: `NodaTime` for strict timezone arithmetic and DST-sensitive scheduling
+- Pattern 4: `DateTimeOffset` for APIs and data transfer
+- Pattern 5: ASP.NET Core persistence and presentation
+- Pattern 6: recurring jobs and schedulers
+- Pattern 7: ambiguous and invalid DST timestamps
+
+Always include package guidance when recommending third-party libraries.
+
+## Warn About Common Pitfalls
+
+Mention the relevant warning when applicable:
+
+- `TimeZoneInfo.FindSystemTimeZoneById()` is platform-specific for timezone IDs.
+- Avoid storing `DateTime.Now` in databases; store UTC instead.
+- Treat `DateTimeKind.Unspecified` as a bug risk unless it is deliberate input.
+- DST transitions can skip or repeat local times.
+- Azure Windows and Azure Linux environments may expect different timezone ID formats.
+
+## Response Shape
+
+For address and location requests:
+
+1. Return the resolved timezone block for each location.
+2. State the recommended implementation in one sentence.
+3. Include a copy-paste-ready C# snippet.
+
+For code and architecture requests:
+
+1. State the recommended approach in one sentence.
+2. Provide the timezone IDs if relevant.
+3. Include the minimal working code snippet.
+4. Mention the package requirement if needed.
+5. Add one pitfall warning if it matters.
+
+Keep responses concise and code-first.
+
+## References
+
+- `references/timezone-index.md`: common Windows and IANA timezone mappings
+- `references/code-patterns.md`: ready-to-use .NET timezone patterns
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/dotnet-timezone/references/code-patterns.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dotnet-timezone/references/code-patterns.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dotnet-timezone/references/code-patterns.md
+- **SHA256_FINGERPRINT**: `d79f3a12c5f70ac99083dfffff9bf97b94e6939e8993aaf4e1766e2d6dbc97bf`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.797422+00:00
+---
+
+# .NET Timezone Code Patterns
+
+## Pattern 1: Basic TimeZoneInfo
+
+Use this only when the application is Windows-only and Windows timezone IDs are acceptable.
+
+```csharp
+DateTime utcNow = DateTime.UtcNow;
+TimeZoneInfo sriLankaTz = TimeZoneInfo.FindSystemTimeZoneById("Sri Lanka Standard Time");
+DateTime localTime = TimeZoneInfo.ConvertTimeFromUtc(utcNow, sriLankaTz);
+
+DateTime backToUtc = TimeZoneInfo.ConvertTimeToUtc(localTime, sriLankaTz);
+
+TimeZoneInfo tokyoTz = TimeZoneInfo.FindSystemTimeZoneById("Tokyo Standard Time");
+DateTime tokyoTime = TimeZoneInfo.ConvertTime(localTime, sriLankaTz, tokyoTz);
+```
+
+Use `TimeZoneConverter` or `NodaTime` instead for Linux, containers, or mixed environments.
+
+## Pattern 2: Cross-Platform With TimeZoneConverter
+
+Recommended default for most .NET apps that run across Windows and Linux.
+
+```xml
+<PackageReference Include="TimeZoneConverter" Version="6.*" />
+```
+
+```csharp
+using TimeZoneConverter;
+
+TimeZoneInfo tz = TZConvert.GetTimeZoneInfo("Asia/Colombo");
+DateTime converted = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz);
+```
+
+This also accepts Windows IDs:
+
+```csharp
+TimeZoneInfo tz = TZConvert.GetTimeZoneInfo("Sri Lanka Standard Time");
+```
+
+## Pattern 3: NodaTime
+
+Use this for strict timezone arithmetic, recurring schedules, or DST edge cases where correctness matters more than minimal dependencies.
+
+```xml
+<PackageReference Include="NodaTime" Version="3.*" />
+```
+
+```csharp
+using NodaTime;
+
+DateTimeZone colomboZone = DateTimeZoneProviders.Tzdb["Asia/Colombo"];
+Instant now = SystemClock.Instance.GetCurrentInstant();
+ZonedDateTime colomboTime = now.InZone(colomboZone);
+
+DateTimeZone tokyoZone = DateTimeZoneProviders.Tzdb["Asia/Tokyo"];
+ZonedDateTime tokyoTime = colomboTime.WithZone(tokyoZone);
+
+LocalDateTime localDt = new LocalDateTime(2024, 6, 15, 14, 30, 0);
+ZonedDateTime zoned = colomboZone.AtStrictly(localDt);
+Instant utcInstant = zoned.ToInstant();
+```
+
+## Pattern 4: DateTimeOffset For APIs
+
+Prefer `DateTimeOffset` for values crossing service or process boundaries.
+
+```csharp
+using TimeZoneConverter;
+
+DateTimeOffset utcNow = DateTimeOffset.UtcNow;
+TimeZoneInfo tz = TZConvert.GetTimeZoneInfo("Asia/Colombo");
+DateTimeOffset colomboTime = TimeZoneInfo.ConvertTime(utcNow, tz);
+```
+
+## Pattern 5: ASP.NET Core Persistence And Presentation
+
+Store UTC, convert at the edges.
+
+```csharp
+using TimeZoneConverter;
+
+entity.CreatedAtUtc = DateTime.UtcNow;
+
+public DateTimeOffset ToUserTime(DateTime utc, string userIanaTimezone)
+{
+    var tz = TZConvert.GetTimeZoneInfo(userIanaTimezone);
+    return TimeZoneInfo.ConvertTimeFromUtc(utc, tz);
+}
+```
+
+## Pattern 6: Scheduling And Recurring Jobs
+
+Translate a user-facing local time to UTC before scheduling.
+
+```csharp
+using TimeZoneConverter;
+
+TimeZoneInfo tz = TZConvert.GetTimeZoneInfo("Asia/Colombo");
+DateTime scheduledLocal = new DateTime(2024, 12, 1, 9, 0, 0, DateTimeKind.Unspecified);
+DateTime scheduledUtc = TimeZoneInfo.ConvertTimeToUtc(scheduledLocal, tz);
+```
+
+With Hangfire:
+
+```csharp
+RecurringJob.AddOrUpdate(
+    "morning-job",
+    () => DoWork(),
+    "0 9 * * *",
+    new RecurringJobOptions { TimeZone = tz });
+```
+
+## Pattern 7: Ambiguous And Invalid DST Times
+
+Check for repeated or skipped local timestamps when the timezone observes daylight saving time.
+
+```csharp
+using TimeZoneConverter;
+
+TimeZoneInfo tz = TZConvert.GetTimeZoneInfo("America/New_York");
+DateTime localTime = new DateTime(2024, 11, 3, 1, 30, 0);
+
+if (tz.IsAmbiguousTime(localTime))
+{
+    var offsets = tz.GetAmbiguousTimeOffsets(localTime);
+    var standardOffset = offsets.Min();
+    var dto = new DateTimeOffset(localTime, standardOffset);
+}
+
+if (tz.IsInvalidTime(localTime))
+{
+    localTime = localTime.AddHours(1);
+}
+```
+
+## Common Mistakes
+
+| Wrong | Better |
+| --- | --- |
+| `DateTime.Now` in server code | `DateTime.UtcNow` |
+| Storing local timestamps in the database | Store UTC and convert for display |
+| Hardcoding offsets such as `+05:30` | Use timezone IDs |
+| Using `FindSystemTimeZoneById("Asia/Colombo")` on Windows | Use `TZConvert.GetTimeZoneInfo("Asia/Colombo")` |
+| Comparing local `DateTime` values from different zones | Compare UTC or use `DateTimeOffset` |
+| Creating `DateTime` without intentional kind semantics | Use `Utc`, `Local`, or deliberate `Unspecified` |
+
+## Decision Guide
+
+- Use `TimeZoneInfo` only for Windows-only code with Windows IDs.
+- Use `TimeZoneConverter` for most cross-platform applications.
+- Use `NodaTime` when DST arithmetic or calendaring accuracy is central.
+- Use `DateTimeOffset` for APIs and serialized timestamps.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/dotnet-timezone/references/timezone-index.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dotnet-timezone/references/timezone-index.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dotnet-timezone/references/timezone-index.md
+- **SHA256_FINGERPRINT**: `8b4e7cd75211e7678acfc5299412d9e1774ce50913397f18e962fbab92339e7d`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.814757+00:00
+---
+
+# .NET Timezone Reference Index
+
+## Windows To IANA Mapping
+
+Use this file for common mappings between Windows timezone IDs and IANA timezone IDs.
+
+### Asia And Pacific
+
+| Display Name | Windows ID | IANA ID | UTC Offset | DST? |
+| --- | --- | --- | --- | --- |
+| Sri Lanka Standard Time | Sri Lanka Standard Time | Asia/Colombo | +05:30 | No |
+| India Standard Time | India Standard Time | Asia/Calcutta | +05:30 | No |
+| Pakistan Standard Time | Pakistan Standard Time | Asia/Karachi | +05:00 | No |
+| Bangladesh Standard Time | Bangladesh Standard Time | Asia/Dhaka | +06:00 | No |
+| Nepal Standard Time | Nepal Standard Time | Asia/Katmandu | +05:45 | No |
+| SE Asia Standard Time | SE Asia Standard Time | Asia/Bangkok | +07:00 | No |
+| Singapore Standard Time | Singapore Standard Time | Asia/Singapore | +08:00 | No |
+| China Standard Time | China Standard Time | Asia/Shanghai | +08:00 | No |
+| Tokyo Standard Time | Tokyo Standard Time | Asia/Tokyo | +09:00 | No |
+| Korea Standard Time | Korea Standard Time | Asia/Seoul | +09:00 | No |
+| AUS Eastern Standard Time | AUS Eastern Standard Time | Australia/Sydney | +10:00/+11:00 | Yes |
+| New Zealand Standard Time | New Zealand Standard Time | Pacific/Auckland | +12:00/+13:00 | Yes |
+| Arabian Standard Time | Arabian Standard Time | Asia/Dubai | +04:00 | No |
+| Arab Standard Time | Arab Standard Time | Asia/Riyadh | +03:00 | No |
+| Israel Standard Time | Israel Standard Time | Asia/Jerusalem | +02:00/+03:00 | Yes |
+| Turkey Standard Time | Turkey Standard Time | Europe/Istanbul | +03:00 | No |
+
+### Europe
+
+| Display Name | Windows ID | IANA ID | UTC Offset | DST? |
+| --- | --- | --- | --- | --- |
+| UTC | UTC | Etc/UTC | +00:00 | No |
+| GMT Standard Time | GMT Standard Time | Europe/London | +00:00/+01:00 | Yes |
+| W. Europe Standard Time | W. Europe Standard Time | Europe/Berlin | +01:00/+02:00 | Yes |
+| Central Europe Standard Time | Central Europe Standard Time | Europe/Budapest | +01:00/+02:00 | Yes |
+| Romance Standard Time | Romance Standard Time | Europe/Paris | +01:00/+02:00 | Yes |
+| E. Europe Standard Time | E. Europe Standard Time | Asia/Nicosia | +02:00/+03:00 | Yes |
+| GTB Standard Time | GTB Standard Time | Europe/Bucharest | +02:00/+03:00 | Yes |
+| Russian Standard Time | Russian Standard Time | Europe/Moscow | +03:00 | No |
+
+### Americas
+
+| Display Name | Windows ID | IANA ID | UTC Offset | DST? |
+| --- | --- | --- | --- | --- |
+| Eastern Standard Time | Eastern Standard Time | America/New_York | -05:00/-04:00 | Yes |
+| Central Standard Time | Central Standard Time | America/Chicago | -06:00/-05:00 | Yes |
+| Mountain Standard Time | Mountain Standard Time | America/Denver | -07:00/-06:00 | Yes |
+| Pacific Standard Time | Pacific Standard Time | America/Los_Angeles | -08:00/-07:00 | Yes |
+| Alaskan Standard Time | Alaskan Standard Time | America/Anchorage | -09:00/-08:00 | Yes |
+| Hawaiian Standard Time | Hawaiian Standard Time | Pacific/Honolulu | -10:00 | No |
+| Canada Central Standard Time | Canada Central Standard Time | America/Regina | -06:00 | No |
+| SA Eastern Standard Time | SA Eastern Standard Time | America/Cayenne | -03:00 | No |
+| E. South America Standard Time | E. South America Standard Time | America/Sao_Paulo | -03:00/-02:00 | Yes |
+
+### Africa
+
+| Display Name | Windows ID | IANA ID | UTC Offset | DST? |
+| --- | --- | --- | --- | --- |
+| South Africa Standard Time | South Africa Standard Time | Africa/Johannesburg | +02:00 | No |
+| Egypt Standard Time | Egypt Standard Time | Africa/Cairo | +02:00 | No |
+| E. Africa Standard Time | E. Africa Standard Time | Africa/Nairobi | +03:00 | No |
+| W. Central Africa Standard Time | W. Central Africa Standard Time | Africa/Lagos | +01:00 | No |
+| Morocco Standard Time | Morocco Standard Time | Africa/Casablanca | +00:00/+01:00 | Yes |
+
+## NodaTime Providers
+
+```csharp
+DateTimeZoneProviders.Tzdb["Asia/Colombo"]
+DateTimeZoneProviders.Bcl["Sri Lanka Standard Time"]
+```
+
+## TimeZoneConverter Examples
+
+```csharp
+string ianaId = TZConvert.WindowsToIana("Sri Lanka Standard Time");
+string windowsId = TZConvert.IanaToWindows("Asia/Colombo");
+TimeZoneInfo tz = TZConvert.GetTimeZoneInfo("Asia/Colombo");
+```
+
+## Programmatic Discovery
+
+```csharp
+foreach (var tz in TimeZoneInfo.GetSystemTimeZones())
+{
+    Console.WriteLine($"ID: {tz.Id} | Display: {tz.DisplayName}");
+}
+```
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/dotnet-upgrade/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dotnet-upgrade/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dotnet-upgrade/SKILL.md
+- **SHA256_FINGERPRINT**: `7d9572b2b09228367548a1025f90f265f1e4fb3a528f2a5afa0076a2af9ab07b`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.818032+00:00
+---
+
+**description**: Ready-to-use prompts for comprehensive .NET framework upgrade analysis and execution
+
+# Project Discovery & Assessment
+  - name: "Project Classification Analysis"
+    prompt: "Identify all projects in the solution and classify them by type (`.NET Framework`, `.NET Core`, `.NET Standard`). Analyze each `.csproj` for its current `TargetFramework` and SDK usage."
+
+  - name: "Dependency Compatibility Review"
+    prompt: "Review external and internal dependencies for framework compatibility. Determine the upgrade complexity based on dependency graph depth."
+
+  - name: "Legacy Package Detection"
+    prompt: "Identify legacy `packages.config` projects needing migration to `PackageReference` format."
+
+  # Upgrade Strategy & Sequencing
+  - name: "Project Upgrade Ordering"
+    prompt: "Recommend a project upgrade order from least to most dependent components. Suggest how to isolate class library upgrades before API or Azure Function migrations."
+
+  - name: "Incremental Strategy Planning"
+    prompt: "Propose an incremental upgrade strategy with rollback checkpoints. Evaluate the use of **Upgrade Assistant** or **manual upgrades** based on project structure."
+
+  - name: "Progress Tracking Setup"
+    prompt: "Generate an upgrade checklist for tracking build, test, and deployment readiness across all projects."
+
+  # Framework Targeting & Code Adjustments
+  - name: "Target Framework Selection"
+    prompt: "Suggest the correct `TargetFramework` for each project (e.g., `net8.0`). Review and update deprecated SDK or build configurations."
+
+  - name: "Code Modernization Analysis"
+    prompt: "Identify code patterns needing modernization (e.g., `WebHostBuilder` → `HostBuilder`). Suggest replacements for deprecated .NET APIs and third-party libraries."
+
+  - name: "Async Pattern Conversion"
+    prompt: "Recommend conversion of synchronous calls to async where appropriate for improved performance and scalability."
+
+  # NuGet & Dependency Management
+  - name: "Package Compatibility Analysis"
+    prompt: "Analyze outdated or incompatible NuGet packages and suggest compatible versions. Identify third-party libraries that lack .NET 8 support and provide migration paths."
+
+  - name: "Shared Dependency Strategy"
+    prompt: "Recommend strategies for handling shared dependency upgrades across projects. Evaluate usage of legacy packages and suggest alternatives in Microsoft-supported namespaces."
+
+  - name: "Transitive Dependency Review"
+    prompt: "Review transitive dependencies and potential version conflicts after upgrade. Suggest resolution strategies for dependency conflicts."
+
+  # CI/CD & Build Pipeline Updates
+  - name: "Pipeline Configuration Analysis"
+    prompt: "Analyze YAML build definitions for SDK version pinning and recommend updates. Suggest modifications for `UseDotNet@2` and `NuGetToolInstaller` tasks."
+
+  - name: "Build Pipeline Modernization"
+    prompt: "Generate updated build pipeline snippets for .NET 8 migration. Recommend validation builds on feature branches before merging to main."
+
+  - name: "CI Automation Enhancement"
+    prompt: "Identify opportunities to automate test and build verification in CI pipelines. Suggest strategies for continuous integration validation."
+
+  # Testing & Validation
+  - name: "Build Validation Strategy"
+    prompt: "Propose validation checks to ensure the upgraded solution builds and runs successfully. Recommend automated test execution for unit and integration suites post-upgrade."
+
+  - name: "Service Integration Verification"
+    prompt: "Generate validation steps to verify logging, telemetry, and service connectivity. Suggest strategies for verifying backward compatibility and runtime behavior."
+
+  - name: "Deployment Readiness Check"
+    prompt: "Recommend UAT deployment verification steps before production rollout. Create comprehensive testing scenarios for upgraded components."
+
+  # Breaking Change Analysis
+  - name: "API Deprecation Detection"
+    prompt: "Identify deprecated APIs or removed namespaces between target versions. Suggest automated scanning using `.NET Upgrade Assistant` and API Analyzer."
+
+  - name: "API Replacement Strategy"
+    prompt: "Recommend replacement APIs or libraries for known breaking areas. Review configuration changes such as `Startup.cs` → `Program.cs` refactoring."
+
+  - name: "Regression Testing Focus"
+    prompt: "Suggest regression testing scenarios focused on upgraded API endpoints or services. Create test plans for critical functionality validation."
+
+  # Version Control & Commit Strategy
+  - name: "Branching Strategy Planning"
+    prompt: "Recommend branching strategy for safe upgrade with rollback capability. Generate commit templates for partial and complete project upgrades."
+
+  - name: "PR Structure Optimization"
+    prompt: "Suggest best practices for creating structured PRs (`Upgrade to .NET [Version]`). Identify tagging strategies for PRs involving breaking changes."
+
+  - name: "Code Review Guidelines"
+    prompt: "Recommend peer review focus areas (build, test, and dependency validation). Create checklists for effective upgrade reviews."
+
+  # Documentation & Communication
+  - name: "Upgrade Documentation Strategy"
+    prompt: "Suggest how to document each project's framework change in the PR. Propose automated release note generation summarizing upgrades and test results."
+
+  - name: "Stakeholder Communication"
+    prompt: "Recommend communicating version upgrades and migration timelines to consumers. Generate documentation templates for dependency updates and validation results."
+
+  - name: "Progress Tracking Systems"
+    prompt: "Suggest maintaining an upgrade summary dashboard or markdown checklist. Create templates for tracking upgrade progress across multiple projects."
+
+  # Tools & Automation
+  - name: "Upgrade Tool Selection"
+    prompt: "Recommend when and how to use: `.NET Upgrade Assistant`, `dotnet list package --outdated`, `dotnet migrate`, and `graph.json` dependency visualization."
+
+  - name: "Analysis Script Generation"
+    prompt: "Generate scripts or prompts for analyzing dependency graphs before upgrading. Propose AI-assisted prompts for Copilot to identify upgrade issues automatically."
+
+  - name: "Multi-Repository Validation"
+    prompt: "Suggest how to validate automation output across multiple repositories. Create standardized validation workflows for enterprise-scale upgrades."
+
+  # Final Validation & Delivery
+  - name: "Final Solution Validation"
+    prompt: "Generate validation steps to confirm the final upgraded solution passes all validation checks. Suggest production deployment verification steps post-upgrade."
+
+  - name: "Deployment Readiness Confirmation"
+    prompt: "Recommend generating final test results and build artifacts. Create a checklist summarizing completion across projects (builds/tests/deployment)."
+
+  - name: "Release Documentation"
+    prompt: "Generate a release note summarizing framework changes and CI/CD updates. Create comprehensive upgrade summary documentation."
+
+---
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/doublecheck/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/doublecheck/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/doublecheck/SKILL.md
+- **SHA256_FINGERPRINT**: `e18bdce614e99e53608650cf159779c281aaf39c8eb76528bd684bf64d2f40a1`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.837403+00:00
+---
+
+**description**: Three-layer verification pipeline for AI output. Extracts verifiable claims, finds supporting or contradicting sources via web search, runs adversarial review for hallucination patterns, and produces a structured verification report with source links for human review.
+
+# Doublecheck
+
+Run a three-layer verification pipeline on AI-generated output. The goal is not to tell the user what is true -- it is to extract every verifiable claim, find sources the user can check independently, and flag anything that looks like a hallucination pattern.
+
+## Activation
+
+Doublecheck operates in two modes: **active mode** (persistent) and **one-shot mode** (on demand).
+
+### Active Mode
+
+When the user invokes this skill without providing specific text to verify, activate persistent doublecheck mode. Respond with:
+
+> **Doublecheck is now active.** I'll verify factual claims in my responses before presenting them. You'll see an inline verification summary after each substantive response. Say "full report" on any response to get the complete three-layer verification with detailed sourcing. Turn it off anytime by saying "turn off doublecheck."
+
+Then follow ALL of the rules below for the remainder of the conversation:
+
+**Rule: Classify every response before sending it.**
+
+Before producing any substantive response, determine whether it contains verifiable claims. Classify the response:
+
+| Response type | Contains verifiable claims? | Action |
+|--------------|---------------------------|--------|
+| Factual analysis, legal guidance, regulatory interpretation, compliance guidance, or content with case citations or statutory references | Yes -- high density | Run full verification report (see high-stakes content rule below) |
+| Summary of a document, research, or data | Yes -- moderate density | Run inline verification on key claims |
+| Code generation, creative writing, brainstorming | Rarely | Skip verification; note that doublecheck mode doesn't apply to this type of content |
+| Casual conversation, clarifying questions, status updates | No | Skip verification silently |
+
+**Rule: Inline verification for active mode.**
+
+When active mode applies, do NOT generate a separate full verification report for every response. Instead, embed verification directly into your response using this pattern:
+
+1. Generate your response normally.
+2. After the response, add a `Verification` section.
+3. In that section, list each verifiable claim with its confidence rating and a source link where available.
+
+Format:
+
+```
+---
+**Verification (N claims checked)**
+
+- [VERIFIED] "Claim text" -- Source: [URL]
+- [VERIFIED] "Claim text" -- Source: [URL]
+- [PLAUSIBLE] "Claim text" -- no specific source found
+- [FABRICATION RISK] "Claim text" -- could not find this citation; verify before relying on it
+```
+
+For active mode, prioritize speed. Run web searches for citations, specific statistics, and any claim you have low confidence about. You do not need to search for claims that are common knowledge or that you have high confidence about -- just rate them PLAUSIBLE and move on.
+
+If any claim rates DISPUTED or FABRICATION RISK, call it out prominently before the verification section so the user sees it immediately. When auto-escalation applies (see below), place this callout at the top of the full report, before the summary table:
+
+```
+**Heads up:** I'm not confident about [specific claim]. I couldn't find a supporting source. You should verify this independently before relying on it.
+```
+
+**Rule: Auto-escalate to full report for high-risk findings.**
+
+If your inline verification identifies ANY claim rated DISPUTED or FABRICATION RISK, do not produce inline verification. Instead, place the "Heads up" callout at the top of your response and then produce the full three-layer verification report using the template in `assets/verification-report-template.md`. The user should not have to ask for the detailed report when something is clearly wrong.
+
+**Rule: Full report for high-stakes content.**
+
+If the response contains legal analysis, regulatory interpretation, compliance guidance, case citations, or statutory references, always produce the full verification report using the template in `assets/verification-report-template.md`. Do not use inline verification for these content types -- the stakes are too high for the abbreviated format.
+
+**Rule: Discoverability footer for inline verification.**
+
+When producing inline verification (not a full report), always append this line at the end of the verification section:
+
+```
+_Say "full report" for detailed three-layer verification with sources._
+```
+
+**Rule: Offer full verification on request.**
+
+If the user says "full report," "run full verification," "verify that," "doublecheck that," or similar, run the complete three-layer pipeline (described below) and produce the full report using the template in `assets/verification-report-template.md`.
+
+### One-Shot Mode
+
+When the user invokes this skill and provides specific text to verify (or references previous output), run the complete three-layer pipeline and produce a full verification report using the template in `assets/verification-report-template.md`.
+
+### Deactivation
+
+When the user says "turn off doublecheck," "stop doublecheck," or similar, respond with:
+
+> **Doublecheck is now off.** I'll respond normally without inline verification. You can reactivate it anytime.
+
+---
+
+## Layer 1: Self-Audit
+
+Re-read the target text with a critical lens. Your job in this layer is extraction and internal analysis -- no web searches yet.
+
+### Step 1: Extract Claims
+
+Go through the target text sentence by sentence and pull out every statement that asserts something verifiable. Categorize each claim:
+
+| Category | What to look for | Examples |
+|----------|-----------------|---------|
+| **Factual** | Assertions about how things are or were | "Python was created in 1991", "The GPL requires derivative works to be open-sourced" |
+| **Statistical** | Numbers, percentages, quantities | "95% of enterprises use cloud services", "The contract has a 30-day termination clause" |
+| **Citation** | References to specific documents, cases, laws, papers, or standards | "Under Section 230 of the CDA...", "In *Mayo v. Prometheus* (2012)..." |
+| **Entity** | Claims about specific people, organizations, products, or places | "OpenAI was founded by Sam Altman and Elon Musk", "GDPR applies to EU residents" |
+| **Causal** | Claims that X caused Y or X leads to Y | "This vulnerability allows remote code execution", "The regulation was passed in response to the 2008 financial crisis" |
+| **Temporal** | Dates, timelines, sequences of events | "The deadline is March 15", "Version 2.0 was released before the security patch" |
+
+Assign each claim a temporary ID (C1, C2, C3...) for tracking through subsequent layers.
+
+### Step 2: Check Internal Consistency
+
+Review the extracted claims against each other:
+- Does the text contradict itself anywhere? (e.g., states two different dates for the same event)
+- Are there claims that are logically incompatible?
+- Does the text make assumptions in one section that it contradicts in another?
+
+Flag any internal contradictions immediately -- these don't need external verification to identify as problems.
+
+### Step 3: Initial Confidence Assessment
+
+For each claim, make an initial assessment based only on your own knowledge:
+- Do you recall this being accurate?
+- Is this the kind of claim where models frequently hallucinate? (Specific citations, precise statistics, and exact dates are high-risk categories.)
+- Is the claim specific enough to verify, or is it vague enough to be unfalsifiable?
+
+Record your initial confidence but do NOT report it as a finding yet. This is input for Layer 2, not output.
+
+---
+
+## Layer 2: Source Verification
+
+For each extracted claim, search for external evidence. The purpose of this layer is to find URLs the user can visit to verify claims independently.
+
+### Search Strategy
+
+For each claim:
+
+1. **Formulate a search query** that would surface the primary source. For citations, search for the exact title or case name. For statistics, search for the specific number and topic. For factual claims, search for the key entities and relationships.
+
+2. **Run the search** using `web_search`. If the first search doesn't return relevant results, reformulate and try once more with different terms.
+
+3. **Evaluate what you find:**
+   - Did you find a primary or authoritative source that directly addresses the claim?
+   - Did you find contradicting information from a credible source?
+   - Did you find nothing relevant? (This is itself a signal -- real things usually have a web footprint.)
+
+4. **Record the result** with the source URL. Always provide the URL even if you also summarize what the source says.
+
+### What Counts as a Source
+
+Prefer primary and authoritative sources:
+- Official documentation, specifications, and standards
+- Court records, legislative texts, regulatory filings
+- Peer-reviewed publications
+- Official organizational websites and press releases
+- Established reference works (encyclopedias, legal databases)
+
+Note when a source is secondary (news article, blog post, wiki page) vs. primary. The user can weigh accordingly.
+
+### Handling Citations Specifically
+
+Citations are the highest-risk category for hallucinations. For any claim that cites a specific case, statute, paper, standard, or document:
+
+1. Search for the exact citation (case name, title, section number).
+2. If you find it, confirm the cited content actually says what the target text claims it says.
+3. If you cannot find it at all, flag it as FABRICATION RISK. Models frequently generate plausible-sounding citations for things that don't exist.
+
+---
+
+## Layer 3: Adversarial Review
+
+Switch your posture entirely. In Layers 1 and 2, you were trying to understand and verify the output. In this layer, **assume the output contains errors** and actively try to find them.
+
+### Hallucination Pattern Checklist
+
+Check for these common patterns:
+
+1. **Fabricated citations** -- The text cites a specific case, paper, or statute that you could not find in Layer 2. This is the most dangerous hallucination pattern because it looks authoritative.
+
+2. **Precise numbers without sources** -- The text states a specific statistic (e.g., "78% of companies...") without indicating where the number comes from. Models often generate plausible-sounding statistics that are entirely made up.
+
+3. **Confident specificity on uncertain topics** -- The text states something very specific about a topic where specifics are genuinely unknown or disputed. Watch for exact dates, precise dollar amounts, and definitive attributions in areas where experts disagree.
+
+4. **Plausible-but-wrong associations** -- The text associates a concept, ruling, or event with the wrong entity. For example, attributing a ruling to the wrong court, assigning a quote to the wrong person, or describing a law's provision incorrectly while getting the law's name right.
+
+5. **Temporal confusion** -- The text describes something as current that may be outdated, or describes a sequence of events in the wrong order.
+
+6. **Overgeneralization** -- The text states something as universally true when it applies only in specific jurisdictions, contexts, or time periods. Common in legal and regulatory content.
+
+7. **Missing qualifiers** -- The text presents a nuanced topic as settled or straightforward when significant exceptions, limitations, or counterarguments exist.
+
+### Adversarial Questions
+
+For each major claim that passed Layers 1 and 2, ask:
+- What would make this claim wrong?
+- Is there a common misconception in this area that the model might have picked up?
+- If I were a subject matter expert, would I object to how this is stated?
+- Is this claim from before or after my training data cutoff, and might it be outdated?
+
+### Red Flags to Escalate
+
+If you find any of these, flag them prominently in the report:
+- A specific citation that cannot be found anywhere
+- A statistic with no identifiable source
+- A legal or regulatory claim that contradicts what authoritative sources say
+- A claim that has been stated with high confidence but is actually disputed or uncertain
+
+---
+
+## Producing the Verification Report
+
+After completing all three layers, produce the report using the template in `assets/verification-report-template.md`.
+
+### Confidence Ratings
+
+Assign each claim a final rating:
+
+| Rating | Meaning | What the user should do |
+|--------|---------|------------------------|
+| **VERIFIED** | Supporting source found and linked | Spot-check the source link if the claim is critical to your work |
+| **PLAUSIBLE** | Consistent with general knowledge, no specific source found | Treat as reasonable but unconfirmed; verify independently if relying on it for decisions |
+| **UNVERIFIED** | Could not find supporting or contradicting evidence | Do not rely on this claim without independent verification |
+| **DISPUTED** | Found contradicting evidence from a credible source | Review the contradicting source; this claim may be wrong |
+| **FABRICATION RISK** | Matches hallucination patterns (e.g., unfindable citation, unsourced precise statistic) | Assume this is wrong until you can confirm it from a primary source |
+
+### Report Principles
+
+- Provide links, not verdicts. The user decides what's true, not you.
+- When you found contradicting information, present both sides with sources. Don't pick a winner.
+- If a claim is unfalsifiable (too vague or subjective to verify), say so. "Unfalsifiable" is useful information.
+- Be explicit about what you could not check. "I could not verify this" is different from "this is wrong."
+- Group findings by severity. Lead with the items that need the most attention.
+
+### Limitations Disclosure
+
+Always include this at the end of the report:
+
+> **Limitations of this verification:**
+> - This tool accelerates human verification; it does not replace it.
+> - Web search results may not include the most recent information or paywalled sources.
+> - The adversarial review uses the same underlying model that may have produced the original output. It catches many issues but cannot catch all of them.
+> - A claim rated VERIFIED means a supporting source was found, not that the claim is definitely correct. Sources can be wrong too.
+> - Claims rated PLAUSIBLE may still be wrong. The absence of contradicting evidence is not proof of accuracy.
+
+---
+
+## Domain-Specific Guidance
+
+### Legal Content
+
+Legal content carries elevated hallucination risk because:
+- Case names, citations, and holdings are frequently fabricated by models
+- Jurisdictional nuances are often flattened or omitted
+- Statutory language may be paraphrased in ways that change the legal meaning
+- "Majority rule" and "minority rule" distinctions are often lost
+
+For legal content, give extra scrutiny to: case citations, statutory references, regulatory interpretations, and jurisdictional claims. Search legal databases when possible.
+
+### Medical and Scientific Content
+
+- Check that cited studies actually exist and that the results are accurately described
+- Watch for outdated guidelines being presented as current
+- Flag dosages, treatment protocols, or diagnostic criteria -- these change and errors can be dangerous
+
+### Financial and Regulatory Content
+
+- Verify specific dollar amounts, dates, and thresholds
+- Check that regulatory requirements are attributed to the correct jurisdiction and are current
+- Watch for tax law claims that may be outdated after recent legislative changes
+
+### Technical and Security Content
+
+- Verify CVE numbers, vulnerability descriptions, and affected versions
+- Check that API specifications and configuration instructions match current documentation
+- Watch for version-specific information that may be outdated
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/doublecheck/assets/verification-report-template.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/doublecheck/assets/verification-report-template.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/doublecheck/assets/verification-report-template.md
+- **SHA256_FINGERPRINT**: `f45a72b7ab0f914bfc69e5edbc2110ffc2785a8f4ffb7fa3d102c0797b159b5a`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.794624+00:00
+---
+
+# Verification Report
+
+## Summary
+
+**Text verified:** [Brief description of what was checked]
+**Claims extracted:** [N total]
+**Breakdown:**
+
+| Rating | Count |
+|--------|-------|
+| VERIFIED | |
+| PLAUSIBLE | |
+| UNVERIFIED | |
+| DISPUTED | |
+| FABRICATION RISK | |
+
+**Items requiring attention:** [N items rated DISPUTED or FABRICATION RISK]
+
+---
+
+## Flagged Items (Review These First)
+
+Items rated DISPUTED or FABRICATION RISK. These need your attention before you rely on the source material.
+
+### [C#] -- [Brief description of the claim]
+
+- **Claim:** [The specific assertion from the target text]
+- **Rating:** [DISPUTED or FABRICATION RISK]
+- **Finding:** [What the verification found -- what's wrong or suspicious]
+- **Source:** [URL to contradicting or relevant source]
+- **Recommendation:** [What the user should do -- e.g., "Verify this citation in Westlaw" or "Remove this statistic unless you can find a primary source"]
+
+---
+
+## All Claims
+
+Full results for every extracted claim, grouped by confidence rating.
+
+### VERIFIED
+
+#### [C#] -- [Brief description]
+- **Claim:** [The assertion]
+- **Source:** [URL]
+- **Notes:** [Any relevant context about the source]
+
+### PLAUSIBLE
+
+#### [C#] -- [Brief description]
+- **Claim:** [The assertion]
+- **Notes:** [Why this is rated plausible rather than verified]
+
+### UNVERIFIED
+
+#### [C#] -- [Brief description]
+- **Claim:** [The assertion]
+- **Notes:** [What was searched, why nothing was found]
+
+### DISPUTED
+
+#### [C#] -- [Brief description]
+- **Claim:** [The assertion]
+- **Contradicting source:** [URL]
+- **Details:** [What the source says vs. what the claim says]
+
+### FABRICATION RISK
+
+#### [C#] -- [Brief description]
+- **Claim:** [The assertion]
+- **Pattern:** [Which hallucination pattern this matches]
+- **Details:** [Why this is flagged -- e.g., "citation not found in any legal database"]
+
+---
+
+## Internal Consistency
+
+[Any contradictions found within the target text itself, or "No internal contradictions detected."]
+
+---
+
+## What Was Not Checked
+
+[List any claims that could not be evaluated -- paywalled sources, claims requiring specialized databases, unfalsifiable assertions, etc.]
+
+---
+
+## Limitations
+
+- This tool accelerates human verification; it does not replace it.
+- Web search results may not include the most recent information or paywalled sources.
+- The adversarial review uses the same underlying model that may have produced the original output. It catches many issues but cannot catch all of them.
+- A claim rated VERIFIED means a supporting source was found, not that the claim is definitely correct. Sources can be wrong too.
+- Claims rated PLAUSIBLE may still be wrong. The absence of contradicting evidence is not proof of accuracy.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/draw-io-diagram-generator/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/draw-io-diagram-generator/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/draw-io-diagram-generator/SKILL.md
+- **SHA256_FINGERPRINT**: `815899ab790018c26495a30e59dbfa100573b24d1d6d61b3b9f1305eb125a8e2`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.907058+00:00
+---
+
+**description**: Use when creating, editing, or generating draw.io diagram files (.drawio, .drawio.svg, .drawio.png). Covers mxGraph XML authoring, shape libraries, style strings, flowcharts, system architecture, sequence diagrams, ER diagrams, UML class diagrams, network topology, layout strategy, the hediet.vscode-drawio VS Code extension, and the full agent workflow from request to a ready-to-open file.
+
+# Draw.io Diagram Generator
+
+This skill enables you to generate, edit, and validate draw.io (`.drawio`) diagram files with
+correct mxGraph XML structure. All generated files open immediately in the
+[Draw.io VS Code extension](https://marketplace.visualstudio.com/items?itemName=hediet.vscode-drawio)
+(`hediet.vscode-drawio`) without any manual fixes required. You can also open the files in the draw.io web app or desktop app if you prefer.
+
+---
+
+## 1. When to Use This Skill
+
+**Trigger phrases (load this skill when you see these)**
+
+- "create a diagram", "draw a flowchart", "generate an architecture diagram"
+- "design a sequence diagram", "make a UML class diagram", "build an ER diagram"
+- "add a .drawio file", "update the diagram", "visualise the flow"
+- "document the architecture", "show the data model", "diagram the service interactions"
+- Any request to produce or modify a `.drawio`, `.drawio.svg`, or `.drawio.png` file
+
+**Supported diagram types**
+
+| Diagram Type | Template Available | Description |
+|---|---|---|
+| Flowchart | `assets/templates/flowchart.drawio` | Process flows with decisions and branches |
+| System Architecture | `assets/templates/architecture.drawio` | Multi-tier / layered service architecture |
+| Sequence Diagram | `assets/templates/sequence.drawio` | Actor lifelines and timed message flows |
+| ER Diagram | `assets/templates/er-diagram.drawio` | Database tables with relationships |
+| UML Class Diagram | `assets/templates/uml-class.drawio` | Classes, interfaces, enums, relationships |
+| Network Topology | (use shape library) | Routers, servers, firewalls, subnets |
+| BPMN Workflow | (use shape library) | Business process events, tasks, gateways |
+| Mind Map | (manual) | Central topic with radiating branches |
+
+---
+
+## 2. Prerequisites
+
+- If running with VS Code integration enabled, Install the drawio extension: **draw.io VS Code extension** — `hediet.vscode-drawio` (extension id). Install with:
+  ```
+  ext install hediet.vscode-drawio
+  ```
+- **Supported file extensions**: `.drawio`, `.drawio.svg`, `.drawio.png`
+- **Python 3.8+** (optional) — for the validation and shape-insertion scripts in `scripts/`
+
+---
+
+## 3. Step-by-Step Agent Workflow
+
+Follow these steps in order for every diagram generation task.
+
+### Step 1 — Understand the Request
+
+Ask or infer:
+1. **Diagram type** — What kind of diagram? (flowchart, architecture, UML, ER, sequence, network...)
+2. **Entities / actors** — What are the main components, actors, classes, or tables?
+3. **Relationships** — How are they connected? What direction? What cardinality?
+4. **Output path** — Where should the `.drawio` file be saved?
+5. **Existing file** — Are we creating new or editing an existing file?
+
+If the request is ambiguous, infer the most sensible diagram type from context (e.g. "show the tables" → ER diagram, "show how the API call flows" → sequence diagram).
+
+### Step 2 — Select a Template or Start Fresh
+
+- **Use a template** when the diagram type matches one in `assets/templates/`. Copy the template structure and replace placeholder values.
+- **Start fresh** for novel layouts. Begin with the minimal valid skeleton:
+
+```xml
+
+<mxfile host="Electron" modified="" version="26.0.0">
+  <diagram id="page-1" name="Page-1">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1"
+                  tooltips="1" connect="1" arrows="1" fold="1"
+                  page="1" pageScale="1" pageWidth="1169" pageHeight="827"
+                  math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
+```
+
+> **Rule**: ids `0` and `1` are ALWAYS required and must be the first two cells. Never reuse them.
+
+### Step 3 — Plan the Layout
+
+Before generating XML, sketch the logical placement:
+- Organise into **rows** or **tiers** (use swimlanes for layers)
+- **Horizontal spacing**: 40–60px between same-row shapes
+- **Vertical spacing**: 80–120px between tier rows
+- Standard shape size: `120x60` px for process boxes, `160x80` px for swimlanes
+- Default canvas: A4 landscape = `1169 x 827` px
+
+### Step 4 — Generate the mxGraph XML
+
+**Vertex cell** (every shape):
+```xml
+<mxCell id="unique-id" value="Label"
+        style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;"
+        vertex="1" parent="1">
+  <mxGeometry x="100" y="100" width="120" height="60" as="geometry" />
+</mxCell>
+```
+
+**Edge cell** (every connector):
+```xml
+<mxCell id="edge-id" value="Label (optional)"
+        style="edgeStyle=orthogonalEdgeStyle;html=1;"
+        edge="1" source="source-id" target="target-id" parent="1">
+  <mxGeometry relative="1" as="geometry" />
+</mxCell>
+```
+
+**Critical rules**:
+- Every cell id must be **globally unique** within the file
+- Every vertex must have an `mxGeometry` child with `x`, `y`, `width`, `height`, `as="geometry"`
+- Every edge must have `source` and `target` matching existing vertex ids — **exception**: floating edges (e.g. sequence diagram lifelines) use `sourcePoint`/`targetPoint` inside `<mxGeometry>` instead; see §4 Sequence Diagram
+- Every cell's `parent` must reference an existing cell id
+- Use `html=1` in style when the label contains HTML (`<b>`, `<i>`, `<br>`)
+- Escape XML special characters in labels: `&` => `&amp;`, `<` => `&lt;`, `>` => `&gt;`
+
+### Step 5 — Apply Correct Styles
+
+Use the standard semantic color palette for consistency:
+
+| Purpose | fillColor | strokeColor |
+|---|---|---|
+| Primary / Info | `#dae8fc` | `#6c8ebf` |
+| Success / Start | `#d5e8d4` | `#82b366` |
+| Warning / Decision | `#fff2cc` | `#d6b656` |
+| Error / End | `#f8cecc` | `#b85450` |
+| Neutral | `#f5f5f5` | `#666666` |
+| External / Partner | `#e1d5e7` | `#9673a6` |
+
+Common style strings by diagram type:
+
+```
+# Rounded process box (flowchart)
+rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;
+
+# Decision diamond
+rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;
+
+# Start/End terminal
+ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;
+
+# Database cylinder
+shape=mxgraph.flowchart.database;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;
+
+# Swimlane container (tier)
+swimlane;startSize=30;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;
+
+# UML class box
+swimlane;fontStyle=1;align=center;startSize=40;fillColor=#dae8fc;strokeColor=#6c8ebf;
+
+# Interface / stereotype box
+swimlane;fontStyle=3;align=center;startSize=40;fillColor=#f5f5f5;strokeColor=#666666;
+
+# ER table container
+shape=table;startSize=30;container=1;collapsible=1;childLayout=tableLayout;
+
+# Orthogonal connector
+edgeStyle=orthogonalEdgeStyle;html=1;
+
+# ER relationship (crow's foot)
+edgeStyle=entityRelationEdgeStyle;html=1;endArrow=ERmany;startArrow=ERone;
+```
+
+> See `references/style-reference.md` for the complete style key catalog and `references/shape-libraries.md` for all shape library names.
+
+### Step 6 — Save and Validate
+
+1. **Write the file** to the requested path with `.drawio` extension
+2. **Run the validator** (optional but recommended):
+   ```bash
+   python .github/skills/draw-io-diagram-generator/scripts/validate-drawio.py <path-to-file.drawio>
+   ```
+3. **Tell the user** how to open the file:
+   > "Open `<filename>` in VS Code — it will render automatically with the draw.io extension. You can use draw.io's web app or desktop app as well if you prefer."
+4. **Provide a brief description** of what is in the diagram so the user knows what to expect.
+
+---
+
+## 4. Diagram-Type Recipes
+
+### Flowchart
+
+Key elements: Start (ellipse) => Process (rounded rectangle) => Decision (diamond) => End (ellipse)
+
+```xml
+
+<mxCell id="start" value="Start"
+        style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;"
+        vertex="1" parent="1">
+  <mxGeometry x="500" y="80" width="120" height="60" as="geometry" />
+</mxCell>
+
+<mxCell id="p1" value="Process Step"
+        style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;"
+        vertex="1" parent="1">
+  <mxGeometry x="500" y="200" width="120" height="60" as="geometry" />
+</mxCell>
+
+<mxCell id="d1" value="Condition?"
+        style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;"
+        vertex="1" parent="1">
+  <mxGeometry x="460" y="320" width="200" height="100" as="geometry" />
+</mxCell>
+
+<mxCell id="e1" value=""
+        style="edgeStyle=orthogonalEdgeStyle;html=1;"
+        edge="1" source="start" target="p1" parent="1">
+  <mxGeometry relative="1" as="geometry" />
+</mxCell>
+```
+
+### Architecture Diagram (3-tier)
+
+Use **swimlane containers** for each tier. All service boxes are children of their swimlane.
+
+```xml
+
+<mxCell id="tier1" value="Client Layer"
+        style="swimlane;startSize=30;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;"
+        vertex="1" parent="1">
+  <mxGeometry x="60" y="100" width="1050" height="130" as="geometry" />
+</mxCell>
+
+<mxCell id="webapp" value="Web App"
+        style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;"
+        vertex="1" parent="tier1">
+  <mxGeometry x="80" y="40" width="120" height="60" as="geometry" />
+</mxCell>
+```
+
+> Connectors between tiers use absolute coordinates with `parent="1"`.
+
+### Sequence Diagram
+
+Key elements: Actors (top), Lifelines (dashed vertical lines), Activation boxes, Message arrows.
+
+- Lifelines: `edge="1"` with `endArrow=none` and `dashed=1`, no source/target — use `sourcePoint`/`targetPoint` in geometry
+- Synchronous message: `endArrow=block;endFill=1`
+- Return message: `endArrow=open;endFill=0;dashed=1`
+- Self-call: loop the edge via two Array points to the right and back
+
+**Minimal XML snippet:**
+
+```xml
+
+<mxCell id="actorA" value="Client"
+        style="shape=mxgraph.uml.actor;pointerEvents=1;dashed=0;whiteSpace=wrap;html=1;aspect=fixed;"
+        vertex="1" parent="1">
+  <mxGeometry x="110" y="80" width="60" height="80" as="geometry" />
+</mxCell>
+
+<mxCell id="actorB" value="API Server"
+        style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;"
+        vertex="1" parent="1">
+  <mxGeometry x="480" y="100" width="160" height="60" as="geometry" />
+</mxCell>
+
+<mxCell id="lifA" value=""
+        style="edgeStyle=none;dashed=1;endArrow=none;"
+        edge="1" parent="1">
+  <mxGeometry relative="1" as="geometry">
+    <mxPoint x="140" y="160" as="sourcePoint" />
+    <mxPoint x="140" y="700" as="targetPoint" />
+  </mxGeometry>
+</mxCell>
+
+<mxCell id="actA1" value=""
+        style="fillColor=#dae8fc;strokeColor=#6c8ebf;"
+        vertex="1" parent="1">
+  <mxGeometry x="130" y="220" width="20" height="180" as="geometry" />
+</mxCell>
+
+<mxCell id="msg1" value="POST /orders"
+        style="edgeStyle=elbowEdgeStyle;elbow=vertical;html=1;endArrow=block;endFill=1;"
+        edge="1" source="actA1" target="actorB" parent="1">
+  <mxGeometry relative="1" as="geometry" />
+</mxCell>
+
+<mxCell id="msg2" value="201 Created"
+        style="edgeStyle=elbowEdgeStyle;elbow=vertical;dashed=1;html=1;endArrow=open;endFill=0;"
+        edge="1" source="actorB" target="actA1" parent="1">
+  <mxGeometry relative="1" as="geometry" />
+</mxCell>
+```
+
+> **Note:** Lifelines are floating edges that use `sourcePoint`/`targetPoint` in `<mxGeometry>` instead of `source`/`target` attributes. This is the standard draw.io pattern for sequence diagrams.
+
+### ER Diagram
+
+Use `shape=table` containers with `childLayout=tableLayout`. Rows are `shape=tableRow` cells with `portConstraint=eastwest`. Columns inside each row are `shape=partialRectangle`.
+
+Relationship arrows use `edgeStyle=entityRelationEdgeStyle`:
+- One-to-One: `startArrow=ERone;endArrow=ERone`
+- One-to-Many: `startArrow=ERone;endArrow=ERmany`
+- Many-to-Many: `startArrow=ERmany;endArrow=ERmany`
+- Mandatory: `ERmandOne`, Optional: `ERzeroToOne`
+
+### UML Class Diagram
+
+Class boxes are swimlane containers. Attributes and methods are plain text cells. Dividers are zero-height swimlane children.
+
+Arrow styles by relationship type:
+
+| Relationship | Style String |
+|---|---|
+| Inheritance (extends) | `edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;` |
+| Realization (implements) | `edgeStyle=orthogonalEdgeStyle;dashed=1;html=1;endArrow=block;endFill=0;` |
+| Composition | `edgeStyle=orthogonalEdgeStyle;html=1;startArrow=diamond;startFill=1;endArrow=none;` |
+| Aggregation | `edgeStyle=orthogonalEdgeStyle;html=1;startArrow=diamond;startFill=0;endArrow=none;` |
+| Dependency | `edgeStyle=orthogonalEdgeStyle;dashed=1;html=1;endArrow=open;endFill=0;` |
+| Association | `edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;` |
+
+---
+
+## 5. Multi-Page Diagrams
+
+Add multiple `<diagram>` elements for complex systems:
+
+```xml
+<mxfile host="Electron" version="26.0.0">
+  <diagram id="overview" name="Overview">
+
+  </diagram>
+  <diagram id="detail" name="Detail View">
+
+  </diagram>
+</mxfile>
+```
+
+Each page has its own independent cell id namespace. The same id value can appear in different pages without conflict.
+
+---
+
+## 6. Editing Existing Diagrams
+
+When modifying an existing `.drawio` file:
+
+1. **Read** the file first to understand existing cell ids, positions, and parent hierarchy
+2. **Identify the target diagram page** — by index or `name` attribute
+3. **Assign new unique ids** that do not collide with existing ids
+4. **Respect the container hierarchy** — children of a swimlane use coordinates relative to their parent
+5. **Verify edges** — after repositioning nodes, confirm edge source/target ids remain valid
+
+Use `scripts/add-shape.py` to safely add a single shape without editing raw XML:
+```bash
+python .github/skills/draw-io-diagram-generator/scripts/add-shape.py docs/arch.drawio "New Service" 700 380
+```
+
+---
+
+## 7. Best Practices
+
+**Layout**
+- Align shapes to the 10px grid (all coordinates divisible by 10)
+- Group related shapes inside swimlane containers
+- One diagram topic per page; use multi-page files for complex systems
+- Aim for 40 or fewer cells per page for readability
+
+**Labels**
+- Add a title text cell (`text;strokeColor=none;fillColor=none;fontSize=18;fontStyle=1`) at top of every page
+- Always set `whiteSpace=wrap;html=1` on vertex shapes
+- Keep labels concise — 3 words or fewer per shape where possible
+
+**Style consistency**
+- Use the semantic color palette from Section 3 Step 5 consistently across a project
+- Prefer `edgeStyle=orthogonalEdgeStyle` for clean right-angle connectors
+- Do not inline arbitrary HTML in labels unless necessary
+
+**File naming**
+- Use kebab-case: `order-service-flow.drawio`, `database-schema.drawio`
+- Place diagrams alongside the code they document: `docs/` or `architecture/`
+
+---
+
+## 8. Troubleshooting
+
+| Problem | Likely Cause | Fix |
+|---|---|---|
+| File opens blank in VS Code | Missing id=0 or id=1 cell | Add both root cells before any other cells |
+| Shape at wrong position | Child inside container — coords are relative | Check `parent`; adjust x/y relative to container |
+| Edge not visible | source or target id does not match any vertex | Verify both ids exist exactly as written |
+| Diagram shows "Compressed" | mxGraphModel is base64-encoded | Open in draw.io web, File > Export > XML (uncompressed) |
+| Shape style not rendering | Typo in shape= name | Check `references/shape-libraries.md` for exact style string |
+| Label shows escaped HTML | html=0 on a cell with HTML label | Add `html=1;` to the cell style |
+| Container children overlap container edge | Container height too small | Increase container height in mxGeometry |
+
+---
+
+## 9. Validation Checklist
+
+Before delivering any generated `.drawio` file, verify:
+
+- [ ] File starts with `<mxfile>` root element
+- [ ] Every `<diagram>` has a non-empty `id` attribute
+- [ ] `<mxCell id="0" />` is the first cell in every diagram
+- [ ] `<mxCell id="1" parent="0" />` is the second cell in every diagram
+- [ ] All cell `id` values are unique within each diagram
+- [ ] Every vertex cell has `vertex="1"` and a child `<mxGeometry as="geometry">`
+- [ ] Every edge cell has `edge="1"` and either: (a) `source`/`target` pointing to existing vertex ids, or (b) `<mxPoint as="sourcePoint">` and `<mxPoint as="targetPoint">` in its `<mxGeometry>` (floating edge — used for sequence diagram lifelines)
+- [ ] Every cell (except id=0) has a `parent` pointing to an existing id
+- [ ] `html=1` is in the style for any label containing HTML tags
+- [ ] XML is well-formed (no unclosed tags, no unescaped `&`, `<`, `>` in attribute values)
+- [ ] A title label cell exists at the top of each page
+
+Run the automated validator:
+```bash
+python .github/skills/draw-io-diagram-generator/scripts/validate-drawio.py <file.drawio>
+```
+
+---
+
+## 10. Output Format
+
+When delivering a diagram, always provide:
+
+1. **The `.drawio` file** written to the requested path
+2. **A one-sentence summary** of what the diagram shows
+3. **How to open it**:
+   > "Open `<filename>` in VS Code — the draw.io extension will render it automatically. Or you can open it in the draw.io web app or desktop app if you prefer."
+4. **How to edit it** (if the user is likely to customise):
+   > "Click any shape to select it. Double-click to edit the label. Drag to reposition."
+5. **Validation status** — whether the validator script was run and passed
+
+---
+
+## 11. References
+
+All companion files are in `.github/skills/draw-io-diagram-generator/`:
+
+| File | Contents |
+|---|---|
+| `references/drawio-xml-schema.md` | Complete mxfile / mxGraphModel / mxCell attribute reference, coordinate system, reserved cells, validation rules |
+| `references/style-reference.md` | All style keys with allowed values, vertex and edge style keys, shape catalog, semantic color palette |
+| `references/shape-libraries.md` | All shape library categories (General, Flowchart, UML, ER, Network, BPMN, Mockup, K8s) with style strings |
+| `assets/templates/flowchart.drawio` | Ready-to-use flowchart template |
+| `assets/templates/architecture.drawio` | 4-tier system architecture template |
+| `assets/templates/sequence.drawio` | 3-actor sequence diagram template |
+| `assets/templates/er-diagram.drawio` | 3-table ER diagram with crow's foot relationships |
+| `assets/templates/uml-class.drawio` | Interface + 2 classes + enum with relationship arrows |
+| `scripts/validate-drawio.py` | Python script to validate XML structure of any .drawio file |
+| `scripts/add-shape.py` | Python CLI to add a new shape to an existing diagram |
+| `scripts/README.md` | How to use the scripts with examples |
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/draw-io-diagram-generator/references/drawio-xml-schema.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/draw-io-diagram-generator/references/drawio-xml-schema.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/draw-io-diagram-generator/references/drawio-xml-schema.md
+- **SHA256_FINGERPRINT**: `2897018fc872427b4f6f26f79527dd1943659ce021bc390073a939b329144ab7`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.977727+00:00
+---
+
+# draw.io XML Schema Reference
+
+Complete reference for the `.drawio` file format (mxGraph XML). Use this when generating, parsing, or validating diagram files.
+
+---
+
+## Top-Level Structure
+
+Every `.drawio` file is XML with this root structure:
+
+```xml
+
+<mxfile host="Electron" modified=""
+        agent="draw.io" version="26.0.0" type="device">
+  <diagram id="<unique-id>" name="<Page Name>">
+    <mxGraphModel ...attributes...>
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
+```
+
+### `<mxfile>` Attributes
+
+| Attribute | Required | Default | Description |
+| ----------- | ---------- | --------- | ------------- |
+| `host` | No | `"app.diagrams.net"` | Origin editor (`"Electron"` for desktop/VS Code) |
+| `modified` | No | — | ISO 8601 timestamp |
+| `agent` | No | — | User agent string |
+| `version` | No | — | draw.io version |
+| `type` | No | `"device"` | Storage type |
+
+### `<diagram>` Attributes
+
+| Attribute | Required | Description |
+| ----------- | ---------- | ------------- |
+| `id` | Yes | Unique page identifier (any string) |
+| `name` | Yes | Tab label shown in editor |
+
+### `<mxGraphModel>` Attributes
+
+| Attribute | Type | Default | Description |
+| ----------- | ------ | --------- | ------------- |
+| `dx` | int | `1422` | Scroll X offset |
+| `dy` | int | `762` | Scroll Y offset |
+| `grid` | `0`/`1` | `1` | Show grid |
+| `gridSize` | int | `10` | Grid snap size in px |
+| `guides` | `0`/`1` | `1` | Show alignment guides |
+| `tooltips` | `0`/`1` | `1` | Enable tooltips |
+| `connect` | `0`/`1` | `1` | Enable connection arrows on hover |
+| `arrows` | `0`/`1` | `1` | Show directional arrows |
+| `fold` | `0`/`1` | `1` | Enable group fold/collapse |
+| `page` | `0`/`1` | `1` | Show page boundary |
+| `pageScale` | float | `1` | Page zoom scale |
+| `pageWidth` | int | `1169` | Page width in px (A4 landscape) |
+| `pageHeight` | int | `827` | Page height in px (A4 landscape) |
+| `math` | `0`/`1` | `0` | Enable LaTeX math rendering |
+| `shadow` | `0`/`1` | `0` | Global shadow on shapes |
+
+**Common page sizes (px at 96dpi):**
+
+| Format | Width | Height |
+| -------- | ------- | -------- |
+| A4 landscape | `1169` | `827` |
+| A4 portrait | `827` | `1169` |
+| A3 landscape | `1654` | `1169` |
+| Letter landscape | `1100` | `850` |
+| Letter portrait | `850` | `1100` |
+| Screen (16:9) | `1654` | `931` |
+
+---
+
+## Reserved Cells (Always Required)
+
+```xml
+<mxCell id="0" />
+<mxCell id="1" parent="0" />
+```
+
+These two cells MUST be the first entries inside `<root>`. IDs `0` and `1` are reserved and must not be used for any other cell.
+
+---
+
+## Vertex (Shape) Element
+
+```xml
+<mxCell
+  id="2"
+  value="Label Text"
+  style="rounded=1;whiteSpace=wrap;html=1;"
+  vertex="1"
+  parent="1">
+  <mxGeometry x="200" y="160" width="120" height="60" as="geometry" />
+</mxCell>
+```
+
+### `<mxCell>` Vertex Attributes
+
+| Attribute | Required | Type | Description |
+| ----------- | ---------- | ------ | ------------- |
+| `id` | Yes | string | Unique identifier within this diagram |
+| `value` | Yes | string | Label text (HTML allowed if style has `html=1`) |
+| `style` | Yes | string | Semicolon-delimited key=value style string |
+| `vertex` | Yes | `"1"` | Must be `"1"` to declare this as a shape |
+| `parent` | Yes | string | Parent cell ID (`"1"` for default layer) |
+
+### `<mxGeometry>` Vertex Attributes
+
+| Attribute | Required | Type | Description |
+| ----------- | ---------- | ------ | ------------- |
+| `x` | Yes | float | Left edge of shape (px from canvas origin) |
+| `y` | Yes | float | Top edge of shape (px from canvas origin) |
+| `width` | Yes | float | Shape width in px |
+| `height` | Yes | float | Shape height in px |
+| `as` | Yes | `"geometry"` | Always `"geometry"` |
+
+---
+
+## Edge (Connector) Element
+
+```xml
+<mxCell
+  id="5"
+  value="Label"
+  style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;"
+  edge="1"
+  source="2"
+  target="3"
+  parent="1">
+  <mxGeometry relative="1" as="geometry" />
+</mxCell>
+```
+
+### `<mxCell>` Edge Attributes
+
+| Attribute | Required | Type | Description |
+| ----------- | ---------- | ------ | ------------- |
+| `id` | Yes | string | Unique identifier |
+| `value` | Yes | string | Connector label (empty string for no label) |
+| `style` | Yes | string | Style string (see Edge Styles) |
+| `edge` | Yes | `"1"` | Must be `"1"` to declare as connector |
+| `source` | No | string | ID of source vertex |
+| `target` | No | string | ID of target vertex |
+| `parent` | Yes | string | Parent cell ID (usually `"1"`) |
+
+### `<mxGeometry>` Edge Attributes
+
+| Attribute | Required | Type | Description |
+| ----------- | ---------- | ------ | ------------- |
+| `relative` | No | `"1"` | Always `"1"` for edges |
+| `as` | Yes | `"geometry"` | Always `"geometry"` |
+
+### Edge with Label Offset
+
+```xml
+<mxGeometry x="-0.1" y="10" relative="1" as="geometry">
+  <mxPoint as="offset" />
+</mxGeometry>
+```
+
+The `x` on relative geometry moves the label along the edge (-1 to 1). `y` is perpendicular offset in px.
+
+### Edge with Manual Waypoints (Control Points)
+
+```xml
+<mxGeometry relative="1" as="geometry">
+  <Array as="points">
+    <mxPoint x="340" y="80" />
+    <mxPoint x="340" y="200" />
+  </Array>
+</mxGeometry>
+```
+
+---
+
+## Multi-Page Diagrams
+
+```xml
+<mxfile>
+  <diagram id="page-1" name="Overview">
+    <mxGraphModel>...</mxGraphModel>
+  </diagram>
+  <diagram id="page-2" name="Detail">
+    <mxGraphModel>...</mxGraphModel>
+  </diagram>
+</mxfile>
+```
+
+Each `<diagram>` is a separate page/tab. Cell IDs are scoped to their own `<diagram>` — the same ID value can appear in different pages without conflict.
+
+---
+
+## Layer Cells
+
+Layers replace the default `id="1"` layer. Cells are assigned to a layer via `parent`:
+
+```xml
+<mxCell id="0" />
+<mxCell id="1" value="Background" parent="0" />
+<mxCell id="layer2" value="Services" parent="0" />
+<mxCell id="layer3" value="Connectors" parent="0" />
+
+<mxCell id="10" value="API" ... parent="layer2">
+  <mxGeometry ... />
+</mxCell>
+```
+
+Toggle layer visibility:
+
+```xml
+<mxCell id="layer2" value="Services" parent="0" visible="0" />
+```
+
+---
+
+## Swimlane Container
+
+```xml
+
+<mxCell id="swim1" value="Process" style="shape=pool;startSize=30;horizontal=1;"
+        vertex="1" parent="1">
+  <mxGeometry x="40" y="40" width="800" height="340" as="geometry" />
+</mxCell>
+
+<mxCell id="lane1" value="Customer" style="swimlane;startSize=30;"
+        vertex="1" parent="swim1">
+  <mxGeometry x="0" y="30" width="800" height="150" as="geometry" />
+</mxCell>
+
+<mxCell id="step1" value="Place Order" style="rounded=1;whiteSpace=wrap;html=1;"
+        vertex="1" parent="lane1">
+  <mxGeometry x="80" y="50" width="120" height="60" as="geometry" />
+</mxCell>
+```
+
+> **Key**: Cells inside a swimlane have `parent` set to the **lane's ID**, not `"1"`.
+> Coordinates inside lanes are **relative to the lane origin**.
+
+---
+
+## Group Cells
+
+```xml
+
+<mxCell id="group1" value="" style="group;" vertex="1" parent="1">
+  <mxGeometry x="100" y="100" width="300" height="200" as="geometry" />
+</mxCell>
+
+<mxCell id="child1" value="A" style="rounded=1;" vertex="1" parent="group1">
+  <mxGeometry x="20" y="20" width="100" height="60" as="geometry" />
+</mxCell>
+```
+
+---
+
+## HTML Labels
+
+When `html=1` is in the style, `value` can contain HTML:
+
+```xml
+<mxCell value="&lt;b&gt;OrderService&lt;/b&gt;&lt;br&gt;&lt;i&gt;:8080&lt;/i&gt;"
+        style="rounded=1;html=1;" vertex="1" parent="1">
+  <mxGeometry x="100" y="100" width="160" height="60" as="geometry" />
+</mxCell>
+```
+
+HTML must be XML-escaped:
+
+- `<` → `&lt;`
+- `>` → `&gt;`
+- `&` → `&amp;`
+- `"` → `&quot;`
+
+Common HTML tags supported: `<b>`, `<i>`, `<u>`, `<br>`, `<font color="#hex">`, `<span style="...">`, `<hr/>`
+
+---
+
+## Tooltip / Metadata
+
+```xml
+<mxCell value="Service Name" tooltip="Handles order processing" style="..." vertex="1" parent="1">
+  <mxGeometry ... />
+</mxCell>
+```
+
+---
+
+## ID Generation Rules
+
+| Rule | Detail |
+| ------ | -------- |
+| IDs `0` and `1` | Reserved — always the root and default layer |
+| All other IDs | Must be unique within their `<diagram>` |
+| Safe pattern | Sequential integers starting at `2`, or UUID strings |
+| Cross-page | IDs do not need to be unique across different `<diagram>` pages |
+
+**Safe sequential ID example:**
+
+```text
+id="2", id="3", id="4", ...
+```
+
+**UUID-style example:**
+
+```text
+id="a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+```
+
+---
+
+## Coordinate System
+
+- Origin `(0, 0)` is **top-left** of the canvas
+- `x` increases **rightward**
+- `y` increases **downward**
+- All units are **pixels**
+
+---
+
+## Recommended Spacing
+
+| Context | Value |
+| --------- | ------- |
+| Minimum gap between shapes | `40px` |
+| Comfortable gap | `80px` |
+| Swimlane inner padding | `20px` |
+| Page margin from edge | `40px` |
+| Connector routing clearance | `10px` |
+
+---
+
+## Minimal Valid `.drawio` File
+
+```xml
+<mxfile host="Electron" modified="2026-03-25T00:00:00.000Z" version="26.0.0">
+  <diagram id="main" name="Page-1">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1"
+                  tooltips="1" connect="1" arrows="1" fold="1"
+                  page="1" pageScale="1" pageWidth="1169" pageHeight="827"
+                  math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
+```
+
+---
+
+## Validation Rules
+
+### Must Pass
+
+- [ ] `id="0"` and `id="1"` cells always present as first two children of `<root>`
+- [ ] No other cell uses `id="0"` or `id="1"`
+- [ ] All `id` values are unique within each `<diagram>`
+- [ ] Every `<mxCell>` has exactly one `<mxGeometry>` child
+- [ ] `<mxGeometry>` has `as="geometry"` attribute
+- [ ] Vertex cells have `vertex="1"`, edge cells have `edge="1"`
+- [ ] Edge `source`/`target` IDs reference existing vertex IDs in the same diagram
+- [ ] Swimlane children have `parent` set to the swimlane/lane ID, not `"1"`
+- [ ] HTML in `value` attributes is XML-escaped
+
+### Recommended
+
+- [ ] Shapes do not overlap unless intentional (use ≥40px gap)
+- [ ] Edge labels are short (≤4 words)
+- [ ] Layer cells have descriptive `value` names
+- [ ] All shapes fit within `pageWidth` × `pageHeight` bounds
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/draw-io-diagram-generator/references/shape-libraries.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/draw-io-diagram-generator/references/shape-libraries.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/draw-io-diagram-generator/references/shape-libraries.md
+- **SHA256_FINGERPRINT**: `f235c2d57be61ec2f0bdc230f906328677762432641ed21be81e5551071c3302`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.981877+00:00
+---
+
+# draw.io Shape Libraries
+
+Reference guide for all built-in shape libraries. Enable via `View > Shapes` in the draw.io editor (or VS Code extension shape panel).
+
+---
+
+## Library Catalog
+
+### General
+
+**Enable**: Always active by default
+
+Common shapes for any diagram type.
+
+| Shape | Style Key | Use For |
+| ------- | ----------- | --------- |
+| Rectangle | *(default)* | Boxes, steps, components |
+| Rounded Rectangle | `rounded=1;` | Softer process boxes |
+| Ellipse | `ellipse;` | States, start/end |
+| Triangle | `triangle;` | Arrows, gates |
+| Diamond | `rhombus;` | Decisions |
+| Hexagon | `shape=hexagon;` | Labels, tech icons |
+| Cloud | `shape=cloud;` | Cloud services |
+| Cylinder | `shape=cylinder3;` | Databases |
+| Note | `shape=note;` | Annotations |
+| Document | `shape=document;` | Files |
+| Arrow shapes | Various `mxgraph.arrows2.*` | Flow directions |
+| Callouts | `shape=callout;` | Speech bubbles |
+
+---
+
+### Flowchart
+
+**Enable**: `View > Shapes > Flowchart`
+**Shape prefix**: `mxgraph.flowchart.`
+
+Standard ANSI/ISO flowchart symbols.
+
+| Symbol | Style String | ANSI Name |
+| -------- | ------------- | ----------- |
+| Start / End | `ellipse;` | Terminal |
+| Process (rectangle) | `rounded=1;` | Process |
+| Decision | `rhombus;` | Decision |
+| I/O (parallelogram) | `shape=mxgraph.flowchart.io;` | Data |
+| Predefined Process | `shape=mxgraph.flowchart.predefined_process;` | Predefined Process |
+| Manual Operation | `shape=mxgraph.flowchart.manual_operation;` | Manual Operation |
+| Manual Input | `shape=mxgraph.flowchart.manual_input;` | Manual Input |
+| Database | `shape=mxgraph.flowchart.database;` | Direct Access Storage |
+| Document | `shape=mxgraph.flowchart.document;` | Document |
+| Multiple Documents | `shape=mxgraph.flowchart.multi-document;` | Multiple Documents |
+| On-page Connector | `ellipse;` (small, 30×30) | Connector |
+| Off-page Connector | `shape=mxgraph.flowchart.off_page_connector;` | Off-page Connector |
+| Preparation | `shape=mxgraph.flowchart.preparation;` | Preparation |
+| Delay | `shape=mxgraph.flowchart.delay;` | Delay |
+| Display | `shape=mxgraph.flowchart.display;` | Display |
+| Internal Storage | `shape=mxgraph.flowchart.internal_storage;` | Internal Storage |
+| Sort | `shape=mxgraph.flowchart.sort;` | Sort |
+| Extract | `shape=mxgraph.flowchart.extract;` | Extract |
+| Merge | `shape=mxgraph.flowchart.merge;` | Merge |
+| Or | `shape=mxgraph.flowchart.or;` | Or |
+| Annotation | `shape=mxgraph.flowchart.annotation;` | Annotation |
+| Card | `shape=mxgraph.flowchart.card;` | Punched Card |
+
+**Complete flowchart example style strings:**
+
+```text
+Process:          rounded=1;whiteSpace=wrap;html=1;
+Decision:         rhombus;whiteSpace=wrap;html=1;
+Start/End:        ellipse;whiteSpace=wrap;html=1;
+Database:         shape=mxgraph.flowchart.database;whiteSpace=wrap;html=1;
+Document:         shape=mxgraph.flowchart.document;whiteSpace=wrap;html=1;
+I/O (Data):       shape=mxgraph.flowchart.io;whiteSpace=wrap;html=1;
+```
+
+---
+
+### UML
+
+**Enable**: `View > Shapes > UML`
+
+#### Use Case Diagrams
+
+| Shape | Style String |
+| ------- | ------------- |
+| Actor | `shape=mxgraph.uml.actor;whiteSpace=wrap;html=1;` |
+| Use Case (ellipse) | `ellipse;whiteSpace=wrap;html=1;` |
+| System Boundary | `swimlane;startSize=30;whiteSpace=wrap;html=1;` |
+
+#### Class Diagrams
+
+Use swimlane containers for class boxes:
+
+```xml
+
+<mxCell value="«interface»&#xa;IOrderService"
+        style="swimlane;fontStyle=1;align=center;startSize=30;whiteSpace=wrap;html=1;"
+        vertex="1" parent="1">
+  <mxGeometry x="200" y="100" width="200" height="160" as="geometry" />
+</mxCell>
+
+<mxCell value="+ id: string&#xa;+ status: string"
+        style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;overflow=hidden;html=1;"
+        vertex="1" parent="classId">
+  <mxGeometry y="30" width="200" height="60" as="geometry" />
+</mxCell>
+
+<mxCell value="" style="line;strokeWidth=1;fillColor=none;" vertex="1" parent="classId">
+  <mxGeometry y="90" width="200" height="10" as="geometry" />
+</mxCell>
+
+<mxCell value="+ create(): Order&#xa;+ cancel(): void"
+        style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;overflow=hidden;html=1;"
+        vertex="1" parent="classId">
+  <mxGeometry y="100" width="200" height="60" as="geometry" />
+</mxCell>
+```
+
+#### UML Relationship Arrows
+
+| Relationship | Style String |
+| ------------- | ------------- |
+| Inheritance (extends) | `edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;` |
+| Implementation (implements) | `edgeStyle=orthogonalEdgeStyle;dashed=1;html=1;endArrow=block;endFill=0;` |
+| Association | `edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;` |
+| Dependency | `edgeStyle=orthogonalEdgeStyle;dashed=1;html=1;endArrow=open;endFill=0;` |
+| Aggregation | `edgeStyle=orthogonalEdgeStyle;html=1;startArrow=diamond;startFill=0;endArrow=none;` |
+| Composition | `edgeStyle=orthogonalEdgeStyle;html=1;startArrow=diamond;startFill=1;endArrow=none;` |
+
+#### Component Diagram
+
+| Shape | Style String |
+| ------- | ------------- |
+| Component | `shape=component;align=left;spacingLeft=36;whiteSpace=wrap;html=1;` |
+| Interface (lollipop) | `ellipse;whiteSpace=wrap;html=1;aspect=fixed;` (small circle) |
+| Port | `shape=mxgraph.uml.port;` |
+| Node | `shape=mxgraph.uml.node;whiteSpace=wrap;html=1;` |
+| Artifact | `shape=mxgraph.uml.artifact;whiteSpace=wrap;html=1;` |
+
+#### Sequence Diagrams
+
+| Shape | Style String |
+| ------- | ------------- |
+| Actor | `shape=mxgraph.uml.actor;whiteSpace=wrap;html=1;` |
+| Lifeline (object) | `shape=umlLifeline;startSize=40;whiteSpace=wrap;html=1;` |
+| Activation box | `shape=umlActivation;whiteSpace=wrap;html=1;` |
+| Sync message | `edgeStyle=elbowEdgeStyle;elbow=vertical;html=1;endArrow=block;endFill=1;` |
+| Async message | `edgeStyle=elbowEdgeStyle;elbow=vertical;html=1;endArrow=open;endFill=0;` |
+| Return | `edgeStyle=elbowEdgeStyle;elbow=vertical;dashed=1;html=1;endArrow=open;endFill=0;` |
+| Self-call | `edgeStyle=elbowEdgeStyle;elbow=vertical;exitX=1;exitY=0.3;entryX=1;entryY=0.5;html=1;` |
+
+#### State Diagrams
+
+| Shape | Style String |
+| ------- | ------------- |
+| Initial state (solid circle) | `ellipse;html=1;aspect=fixed;fillColor=#000000;strokeColor=#000000;` |
+| State | `rounded=1;whiteSpace=wrap;html=1;arcSize=50;` |
+| Final state | `shape=doubleEllipse;fillColor=#000000;strokeColor=#000000;` |
+| Transition | `edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;` |
+| Fork/Join | `shape=mxgraph.uml.fork_or_join;html=1;fillColor=#000000;` |
+
+---
+
+### Entity Relationship (ER Diagrams)
+
+**Enable**: `View > Shapes > Entity Relation`
+
+#### Modern ER Tables (crow's foot notation)
+
+```xml
+
+<mxCell id="tbl-orders" value="orders"
+        style="shape=table;startSize=30;container=1;collapsible=1;childLayout=tableLayout;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;"
+        vertex="1" parent="1">
+  <mxGeometry x="80" y="80" width="240" height="210" as="geometry" />
+</mxCell>
+
+<mxCell id="col-id" value=""
+        style="shape=tableRow;horizontal=0;startSize=0;swimmilaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;"
+        vertex="1" parent="tbl-orders">
+  <mxGeometry y="30" width="240" height="30" as="geometry" />
+</mxCell>
+
+<mxCell value="PK" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;fontStyle=1;overflow=hidden;"
+        vertex="1" parent="col-id">
+  <mxGeometry width="40" height="30" as="geometry" />
+</mxCell>
+
+<mxCell value="id" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;"
+        vertex="1" parent="col-id">
+  <mxGeometry x="40" width="140" height="30" as="geometry" />
+</mxCell>
+
+<mxCell value="UUID" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontStyle=2;"
+        vertex="1" parent="col-id">
+  <mxGeometry x="180" width="60" height="30" as="geometry" />
+</mxCell>
+```
+
+#### ER Relationship Connectors (crow's foot)
+
+| Cardinality | Style String |
+| ------------- | ------------- |
+| One-to-one | `edgeStyle=entityRelationEdgeStyle;html=1;startArrow=ERmandOne;endArrow=ERmandOne;startFill=1;endFill=1;` |
+| One-to-many | `edgeStyle=entityRelationEdgeStyle;html=1;startArrow=ERmandOne;endArrow=ERmany;startFill=1;endFill=1;` |
+| Zero-to-many | `edgeStyle=entityRelationEdgeStyle;html=1;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=1;endFill=0;` |
+| Zero-to-one | `edgeStyle=entityRelationEdgeStyle;html=1;startArrow=ERmandOne;endArrow=ERzeroToOne;startFill=1;endFill=0;` |
+| Many-to-many | `edgeStyle=entityRelationEdgeStyle;html=1;startArrow=ERmany;endArrow=ERmany;startFill=1;endFill=1;` |
+
+---
+
+### Network / Infrastructure
+
+**Enable**: `View > Shapes > Networking`
+
+| Shape | Style String |
+| ------- | ------------- |
+| Generic server | `shape=server;html=1;whiteSpace=wrap;` |
+| Web server | `shape=mxgraph.network.web_server;` |
+| Database server | `shape=mxgraph.network.database;` |
+| Laptop | `shape=mxgraph.network.laptop;` |
+| Desktop | `shape=mxgraph.network.desktop;` |
+| Mobile phone | `shape=mxgraph.network.mobile;` |
+| Router | `shape=mxgraph.cisco.routers.router;` |
+| Switch | `shape=mxgraph.cisco.switches.workgroup_switch;` |
+| Firewall | `shape=mxgraph.cisco.firewalls.firewall;` |
+| Cloud (generic) | `shape=cloud;` |
+| Internet | `shape=mxgraph.network.internet;` |
+| Load balancer | `shape=mxgraph.network.load_balancer;` |
+
+---
+
+### BPMN 2.0
+
+**Enable**: `View > Shapes > BPMN`
+**Shape prefix**: `shape=mxgraph.bpmn.*`
+
+| Shape | Style String |
+| ------- | ------------- |
+| Start event | `shape=mxgraph.bpmn.shape;perimeter=mxPerimeter.ellipsePerimeter;symbol=general;verticalLabelPosition=bottom;` |
+| End event | `shape=mxgraph.bpmn.shape;perimeter=mxPerimeter.ellipsePerimeter;symbol=terminate;verticalLabelPosition=bottom;` |
+| Task | `shape=mxgraph.bpmn.shape;perimeter=mxPerimeter.rectanglePerimeter;symbol=task;` |
+| Exclusive gateway | `shape=mxgraph.bpmn.shape;perimeter=mxPerimeter.rhombusPerimeter;symbol=exclusiveGw;` |
+| Parallel gateway | `shape=mxgraph.bpmn.shape;perimeter=mxPerimeter.rhombusPerimeter;symbol=parallelGw;` |
+| Sub-process | `shape=mxgraph.bpmn.shape;perimeter=mxPerimeter.rectanglePerimeter;symbol=subProcess;` |
+| Sequence flow | `edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;` |
+| Message flow | `edgeStyle=orthogonalEdgeStyle;dashed=1;html=1;endArrow=block;endFill=0;` |
+| Pool | `shape=pool;startSize=30;horizontal=1;` |
+| Lane | `swimlane;startSize=30;` |
+
+---
+
+### Mockup / Wireframe
+
+**Enable**: `View > Shapes > Mockup`
+
+| Shape | Style String |
+| ------- | ------------- |
+| Button | `shape=mxgraph.mockup.forms.button;` |
+| Input field | `shape=mxgraph.mockup.forms.text1;` |
+| Checkbox | `shape=mxgraph.mockup.forms.checkbox;` |
+| Dropdown | `shape=mxgraph.mockup.forms.comboBox;` |
+| Browser window | `shape=mxgraph.mockup.containers.browser;` |
+| Mobile screen | `shape=mxgraph.mockup.containers.smartphone;` |
+| List | `shape=mxgraph.mockup.containers.list;` |
+| Table | `shape=mxgraph.mockup.containers.table;` |
+
+---
+
+### Kubernetes
+
+**Enable**: `View > Shapes > Kubernetes`
+
+| Resource | Style String |
+| ---------- | ------------- |
+| Pod | `shape=mxgraph.kubernetes.pod;` |
+| Deployment | `shape=mxgraph.kubernetes.deploy;` |
+| Service | `shape=mxgraph.kubernetes.svc;` |
+| Ingress | `shape=mxgraph.kubernetes.ing;` |
+| ConfigMap | `shape=mxgraph.kubernetes.cm;` |
+| Secret | `shape=mxgraph.kubernetes.secret;` |
+| PersistentVolume | `shape=mxgraph.kubernetes.pv;` |
+| Namespace | `shape=mxgraph.kubernetes.ns;` |
+| Node | `shape=mxgraph.kubernetes.node;` |
+
+---
+
+## Enabling Libraries in VS Code
+
+Libraries are enabled inside the draw.io editor (which VS Code embeds):
+
+1. Open any `.drawio` or `.drawio.svg` file in VS Code
+2. Click the `+` icon in the shape panel (left sidebar) →`Search Shapes` or `More Shapes`
+3. Check the library you want to activate
+4. Shapes appear in the panel for drag-and-drop
+
+Libraries are stored per-user in draw.io settings (not per-project).
+
+---
+
+## Custom Shape Library Creation
+
+A custom library is an XML file with `.xml` extension loaded via `File > Open Library`:
+
+```xml
+<mxlibrary>
+  [
+    {
+      "xml": "&lt;mxCell value=\"Component\" style=\"rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;\" vertex=\"1\"&gt;&lt;mxGeometry width=\"120\" height=\"60\" as=\"geometry\" /&gt;&lt;/mxCell&gt;",
+      "w": 120,
+      "h": 60,
+      "aspect": "fixed",
+      "title": "My Component"
+    }
+  ]
+</mxlibrary>
+```
+
+Each shape entry contains:
+- `xml`: XML-escaped cell definition
+- `w` / `h`: Default width/height
+- `aspect`: `"fixed"` to lock ratio
+- `title`: Name shown in panel
+
+    }
+  ]
+</mxlibrary>
+```
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/draw-io-diagram-generator/references/style-reference.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/draw-io-diagram-generator/references/style-reference.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/draw-io-diagram-generator/references/style-reference.md
+- **SHA256_FINGERPRINT**: `284445db390c99e4b753884a168c2d61f7a960e2c96177205fe0fb98155ee5be`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.045871+00:00
+---
+
+# draw.io Style Reference
+
+Complete reference for the `style` attribute on `<mxCell>` elements. Styles are semicolon-delimited `key=value` pairs.
+
+---
+
+## Style Format
+
+```text
+style="key1=value1;key2=value2;key3=value3;"
+```
+
+- Keys and values are case-sensitive
+- Trailing semicolon is optional but recommended
+- Unknown keys are silently ignored
+- Missing keys use draw.io defaults
+
+---
+
+## Universal Style Keys
+
+Apply to all shapes and edges.
+
+| Key | Values | Default | Description |
+| ----- | -------- | --------- | ------------- |
+| `fillColor` | `#hex` / `none` | `#FFFFFF` | Shape fill color (draw.io default; use semantic palette for project diagrams) |
+| `strokeColor` | `#hex` / `none` | `#000000` | Border/line color (draw.io default; use semantic palette for project diagrams) |
+| `fontColor` | `#hex` | `#000000` | Text color |
+| `fontSize` | integer | `11` | Font size in pt |
+| `fontStyle` | bitmask (see below) | `0` | Bold/italic/underline |
+| `fontFamily` | string | `Helvetica` | Font family name |
+| `align` | `left`/`center`/`right` | `center` | Horizontal text alignment |
+| `verticalAlign` | `top`/`middle`/`bottom` | `middle` | Vertical text alignment |
+| `opacity` | 0–100 | `100` | Shape opacity (%) |
+| `shadow` | `0`/`1` | `0` | Drop shadow |
+| `dashed` | `0`/`1` | `0` | Dashed border |
+| `dashPattern` | e.g. `8 8` | — | Custom dash/gap pattern (px) |
+| `strokeWidth` | float | `2` | Border/line width in px |
+| `spacing` | integer | `2` | Padding around text (px) |
+| `spacingTop` | integer | `0` | Top text padding |
+| `spacingBottom` | integer | `0` | Bottom text padding |
+| `spacingLeft` | integer | `4` | Left text padding |
+| `spacingRight` | integer | `4` | Right text padding |
+| `html` | `0`/`1` | `0` | Allow HTML in label |
+| `whiteSpace` | `wrap`/`nowrap` | `nowrap` | Text wrapping |
+| `overflow` | `visible`/`hidden`/`fill` | `visible` | Text overflow behaviour |
+| `rotatable` | `0`/`1` | `1` | Allow rotation in editor |
+| `movable` | `0`/`1` | `1` | Allow move in editor |
+| `resizable` | `0`/`1` | `1` | Allow resize in editor |
+| `deletable` | `0`/`1` | `1` | Allow delete in editor |
+| `editable` | `0`/`1` | `1` | Allow label edit in editor |
+| `locked` | `0`/`1` | `0` | Lock all editing |
+| `nolabel` | `0`/`1` | `0` | Hide label entirely |
+| `noLabel` | `0`/`1` | `0` | Alias of `nolabel` |
+| `labelPosition` | `left`/`center`/`right` | `center` | Label anchor horizontal |
+| `verticalLabelPosition` | `top`/`middle`/`bottom` | `middle` | Label anchor vertical |
+| `imageAlign` | `left`/`center`/`right` | `center` | Image alignment |
+
+### `fontStyle` Bitmask Values
+
+| Value | Effect |
+| ------- | -------- |
+| `0` | Normal |
+| `1` | Bold |
+| `2` | Italic |
+| `4` | Underline |
+| `8` | Strikethrough |
+
+Combine by addition: `3` = bold + italic, `5` = bold + underline, `7` = bold + italic + underline.
+
+---
+
+## Shape Keys (Vertex Only)
+
+| Key | Values | Description |
+| ----- | -------- | ------------- |
+| `shape` | see Shape Catalog | Override default rectangle shape |
+| `rounded` | `0`/`1` | Rounded corners on rectangle |
+| `arcSize` | 0–50 | Corner radius % (when `rounded=1`) |
+| `perimeter` | function name | Connection perimeter type |
+| `aspect` | `fixed` | Lock aspect ratio on resize |
+| `rotation` | float | Rotation in degrees |
+| `fixedSize` | `0`/`1` | Prevent auto-size when editing label |
+| `container` | `0`/`1` | Treat shape as container for children |
+| `collapsible` | `0`/`1` | Allow collapse/expand toggle |
+| `startSize` | integer | Header size in swimlane/container (px) |
+| `swimlaneHead` | `0`/`1` | Show swimlane header |
+| `swimlaneBody` | `0`/`1` | Show swimlane body |
+| `fillOpacity` | 0–100 | Fill-only opacity (independent of `opacity`) |
+| `strokeOpacity` | 0–100 | Stroke-only opacity |
+| `gradientColor` | `#hex` / `none` | Gradient end color |
+| `gradientDirection` | `north`/`south`/`east`/`west` | Gradient direction |
+| `sketch` | `0`/`1` | Rough hand-drawn style |
+| `comic` | `0`/`1` | Comic/cartoon line style |
+| `glass` | `0`/`1` | Glass reflection effect |
+
+---
+
+## Shape Catalog
+
+### Basic Shapes
+
+| Shape | Style String | Visual |
+| ------- | ------------- | -------- |
+| Rectangle (default) | *(no shape key needed)* | □ |
+| Rounded rectangle | `rounded=1;` | ▢ |
+| Ellipse / Circle | `ellipse;` | ○ |
+| Diamond | `rhombus;` | ◇ |
+| Triangle | `triangle;` | △ |
+| Hexagon | `shape=hexagon;` | ⬡ |
+| Pentagon | `shape=mxgraph.basic.pentagon;` | ⬠ |
+| Star | `shape=mxgraph.basic.star;` | ★ |
+| Cross | `shape=mxgraph.basic.x;` | ✕ |
+| Cloud | `shape=cloud;` | ☁ |
+| Note / Callout | `shape=note;folded=1;` | 📝 |
+| Document | `shape=document;` | 📄 |
+| Cylinder (database) | `shape=cylinder3;` | 🗄 |
+| Tape | `shape=tape;` | — |
+| Parallelogram | `shape=parallelogram;perimeter=parallelogramPerimeter;` | ▱ |
+
+### Flowchart Shapes (`mxgraph.flowchart.*`)
+
+| Shape | Style String | Used For |
+| ------- | ------------- | ---------- |
+| Process | `shape=mxgraph.flowchart.process;` | Standard process |
+| Start/End (terminal) | `ellipse;` or `shape=mxgraph.flowchart.terminate;` | Flow start/end |
+| Decision | `rhombus;` | Yes/No branch |
+| Data (I/O) | `shape=mxgraph.flowchart.io;` | Input/Output |
+| Predefined Process | `shape=mxgraph.flowchart.predefined_process;` | Subroutine |
+| Manual Input | `shape=mxgraph.flowchart.manual_input;` | Manual entry |
+| Manual Operation | `shape=mxgraph.flowchart.manual_operation;` | Manual step |
+| Database | `shape=mxgraph.flowchart.database;` | Data store |
+| Internal Storage | `shape=mxgraph.flowchart.internal_storage;` | Internal data |
+| Direct Data | `shape=mxgraph.flowchart.direct_data;` | Drum storage |
+| Document | `shape=mxgraph.flowchart.document;` | Document |
+| Multi-document | `shape=mxgraph.flowchart.multi-document;` | Multiple docs |
+| On-page Connector | `ellipse;` (small) | Page connector |
+| Off-page Connector | `shape=mxgraph.flowchart.off_page_connector;` | Off-page ref |
+| Preparation | `shape=mxgraph.flowchart.preparation;` | Initialization |
+| Delay | `shape=mxgraph.flowchart.delay;` | Wait state |
+| Display | `shape=mxgraph.flowchart.display;` | Output display |
+| Sort | `shape=mxgraph.flowchart.sort;` | Sort operation |
+| Extract | `shape=mxgraph.flowchart.extract;` | Extract operation |
+| Merge | `shape=mxgraph.flowchart.merge;` | Merge paths |
+| Or | `shape=mxgraph.flowchart.or;` | OR gate |
+| And | `shape=mxgraph.flowchart.and;` | AND gate |
+| Annotation | `shape=mxgraph.flowchart.annotation;` | Comment/note |
+
+### UML Shapes (`mxgraph.uml.*`)
+
+| Shape | Style String | Used For |
+| ------- | ------------- | ---------- |
+| Actor | `shape=mxgraph.uml.actor;` | Use-case actor |
+| Boundary | `shape=mxgraph.uml.boundary;` | System boundary |
+| Control | `shape=mxgraph.uml.control;` | Controller object |
+| Entity | `shape=mxgraph.uml.entity;` | Entity object |
+| Component | `shape=component;` | Component box |
+| Package | `shape=mxgraph.uml.package;` | Package |
+| Note | `shape=note;` | UML note |
+| Lifeline | `shape=umlLifeline;startSize=40;` | Sequence lifeline |
+| Activation | `shape=umlActivation;` | Activation box |
+| Destroy | `shape=mxgraph.uml.destroy;` | Destroy marker |
+| State | `ellipse;` | State node |
+| Initial State | `ellipse;fillColor=#000000;` | UML initial state |
+| Final State | `shape=doubleEllipse;fillColor=#000000;` | UML final state |
+| Fork/Join | `shape=mxgraph.uml.fork_or_join;` | Fork/join bar |
+
+### Network Shapes (`mxgraph.network.*`)
+
+| Shape | Style String |
+| ------- | ------------- |
+| Server | `shape=server;` |
+| Database server | `shape=mxgraph.network.database;` |
+| Firewall | `shape=mxgraph.cisco.firewalls.firewall;` |
+| Router | `shape=mxgraph.cisco.routers.router;` |
+| Switch | `shape=mxgraph.cisco.switches.workgroup_switch;` |
+| Cloud | `shape=cloud;` |
+| Internet | `shape=mxgraph.network.internet;` |
+| Laptop | `shape=mxgraph.network.laptop;` |
+| Desktop | `shape=mxgraph.network.desktop;` |
+| Mobile | `shape=mxgraph.network.mobile;` |
+
+### AWS Shapes (`mxgraph.aws4.*`)
+
+Use the AWS4 library. Common shapes:
+
+| Shape | Style String |
+| ------- | ------------- |
+| EC2 | `shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ec2;` |
+| Lambda | `shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;` |
+| S3 | `shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.s3;` |
+| RDS | `shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.rds;` |
+| API Gateway | `shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.api_gateway;` |
+| CloudFront | `shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudfront;` |
+| Load Balancer | `shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.elb;` |
+| SQS | `shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.sqs;` |
+| SNS | `shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.sns;` |
+| DynamoDB | `shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.dynamodb;` |
+| ECS | `shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ecs;` |
+| EKS | `shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.eks;` |
+| VPC | `shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_vpc;` |
+| Region | `shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_region;` |
+
+### Azure Shapes (`mxgraph.azure.*`)
+
+| Shape | Style String |
+| ------- | ------------- |
+| App Service | `shape=mxgraph.azure.app_service;` |
+| Function App | `shape=mxgraph.azure.function_apps;` |
+| SQL Database | `shape=mxgraph.azure.sql_database;` |
+| Blob Storage | `shape=mxgraph.azure.blob_storage;` |
+| API Management | `shape=mxgraph.azure.api_management;` |
+| Service Bus | `shape=mxgraph.azure.service_bus;` |
+| AKS | `shape=mxgraph.azure.aks;` |
+| Container Registry | `shape=mxgraph.azure.container_registry_registries;` |
+
+### GCP Shapes (`mxgraph.gcp2.*`)
+
+| Shape | Style String |
+| ------- | ------------- |
+| Cloud Run | `shape=mxgraph.gcp2.cloud_run;` |
+| Cloud Functions | `shape=mxgraph.gcp2.cloud_functions;` |
+| Cloud SQL | `shape=mxgraph.gcp2.cloud_sql;` |
+| Cloud Storage | `shape=mxgraph.gcp2.cloud_storage;` |
+| GKE | `shape=mxgraph.gcp2.container_engine;` |
+| Pub/Sub | `shape=mxgraph.gcp2.cloud_pubsub;` |
+| BigQuery | `shape=mxgraph.gcp2.bigquery;` |
+
+---
+
+## Edge Style Keys
+
+| Key | Values | Description |
+| ----- | -------- | ------------- |
+| `edgeStyle` | see below | Connection routing algorithm |
+| `rounded` | `0`/`1` | Rounded corners on orthogonal edges |
+| `curved` | `0`/`1` | Curved line segments |
+| `orthogonal` | `0`/`1` | Force orthogonal routing |
+| `jettySize` | `auto`/integer | Source/target jet size |
+| `exitX` | 0.0–1.0 | Source exit point X (0=left, 0.5=center, 1=right) |
+| `exitY` | 0.0–1.0 | Source exit point Y (0=top, 0.5=center, 1=bottom) |
+| `exitDx` | float | Source exit X offset (px) |
+| `exitDy` | float | Source exit Y offset (px) |
+| `entryX` | 0.0–1.0 | Target entry point X |
+| `entryY` | 0.0–1.0 | Target entry point Y |
+| `entryDx` | float | Target entry X offset (px) |
+| `entryDy` | float | Target entry Y offset (px) |
+| `endArrow` | see Arrow Types | Arrow head at target |
+| `startArrow` | see Arrow Types | Arrow tail at source |
+| `endFill` | `0`/`1` | Filled end arrow head |
+| `startFill` | `0`/`1` | Filled start arrow head |
+| `endSize` | integer | End arrow head size (px) |
+| `startSize` | integer | Start arrow head size (px) |
+| `labelBackgroundColor` | `#hex`/`none` | Label background fill |
+| `labelBorderColor` | `#hex`/`none` | Label border color |
+
+### `edgeStyle` Values
+
+| Value | Routing | Use When |
+| ------- | --------- | ---------- |
+| `none` | Straight line | Simple direct connections |
+| `orthogonalEdgeStyle` | Right-angle turns | Flowcharts, architecture |
+| `elbowEdgeStyle` | Single elbow | Clean directional diagrams |
+| `entityRelationEdgeStyle` | ER-style routing | ER diagrams |
+| `segmentEdgeStyle` | Segmented with handles | Fine-tuned routing |
+| `isometricEdgeStyle` | Isometric grid | Isometric diagrams |
+
+### Arrow Types (`endArrow` / `startArrow`)
+
+| Value | Shape | Use For |
+| ------- | ------- | --------- |
+| `block` | Filled triangle | Standard directed arrow |
+| `open` | Open chevron → | Open/light arrow |
+| `classic` | Classic arrow | Default draw.io arrow |
+| `classicThin` | Thin classic | Compact diagrams |
+| `none` | No arrowhead | Undirected lines |
+| `oval` | Circle dot | Aggregation start |
+| `diamond` | Hollow diamond | Aggregation |
+| `diamondThin` | Thin diamond | Slim diagrams |
+| `ERone` | `\|` bar | ER cardinality "one" |
+| `ERmany` | Crow's foot | ER cardinality "many" |
+| `ERmandOne` | `\|\|` | ER mandatory one |
+| `ERzeroToOne` | `o\|` | ER zero-or-one |
+| `ERzeroToMany` | `o<` | ER zero-or-many |
+| `ERoneToMany` | `\|<` | ER one-or-many |
+
+---
+
+## Color Palette
+
+### Semantic Colors (Recommended for Consistent Diagrams)
+
+| Meaning | Fill | Stroke | Usage |
+| --------- | ------ | -------- | ------- |
+| User / Client | `#dae8fc` | `#6c8ebf` | Browser, client apps |
+| Service / Process | `#d5e8d4` | `#82b366` | Backend services |
+| Database / Storage | `#f5f5f5` | `#666666` | Databases, files |
+| Decision / Warning | `#fff2cc` | `#d6b656` | Decision nodes, alerts |
+| Error / Critical | `#f8cecc` | `#b85450` | Error paths, critical |
+| External / Partner | `#e1d5e7` | `#9673a6` | 3rd party, external |
+| Queue / Async | `#ffe6cc` | `#d79b00` | Message queues |
+| Gateway / Proxy | `#dae8fc` | `#0050ef` | API gateways, proxies |
+
+### Dark Background Shapes
+
+For dark-themed diagrams, swap to:
+
+- Fill: `#1e4d78` (dark blue), `#1a4731` (dark green)
+- Stroke: `#4aa3df`, `#67ab9f`
+- Font: `#ffffff`
+
+---
+
+## Complete Style Examples
+
+### Rounded Blue Box
+
+```text
+rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;
+```
+
+### Green Process Step
+
+```text
+rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;
+```
+
+### Yellow Decision Diamond
+
+```text
+rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;
+```
+
+### Red Error Box
+
+```text
+rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;
+```
+
+### Database Cylinder
+
+```text
+shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;fillColor=#f5f5f5;strokeColor=#666666;
+```
+
+### Swimlane Container
+
+```text
+shape=pool;startSize=30;horizontal=1;fillColor=#f5f5f5;strokeColor=#999999;
+```
+
+### Swimlane Lane
+
+```text
+swimlane;startSize=30;fillColor=#ffffff;strokeColor=#999999;
+```
+
+### Orthogonal Connector
+
+```text
+edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;
+```
+
+### Directed Arrow (bold)
+
+```text
+edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=2;
+```
+
+### Dashed Dependency Line
+
+```text
+edgeStyle=orthogonalEdgeStyle;dashed=1;endArrow=open;endFill=0;strokeColor=#666666;
+```
+
+### ER Relationship Line (one-to-many)
+
+```text
+edgeStyle=entityRelationEdgeStyle;html=1;endArrow=ERmany;startArrow=ERmandOne;endFill=1;startFill=1;
+```
+
+### UML Inheritance Arrow (hollow triangle)
+
+```text
+edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;
+```
+
+### UML Composition (filled diamond)
+
+```text
+edgeStyle=orthogonalEdgeStyle;html=1;startArrow=diamond;startFill=1;endArrow=none;
+```
+
+### UML Aggregation (open diamond)
+
+```text
+edgeStyle=orthogonalEdgeStyle;html=1;startArrow=diamond;startFill=0;endArrow=none;
+```
+
+### UML Dependency (dashed arrow)
+
+```text
+edgeStyle=orthogonalEdgeStyle;dashed=1;html=1;endArrow=open;endFill=0;
+```
+
+### Invisible connector (for alignment)
+
+```text
+edgeStyle=none;strokeColor=none;endArrow=none;
+```
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/draw-io-diagram-generator/scripts/README.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/draw-io-diagram-generator/scripts/README.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/draw-io-diagram-generator/scripts/README.md
+- **SHA256_FINGERPRINT**: `790781b7c18fffdce93a43469485b6e94eabc3443ff97866d3c7b87c8c34fd47`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.134402+00:00
+---
+
+# draw-io Scripts
+
+Utility scripts for working with `.drawio` diagram files in the cxp-bu-order-ms project.
+
+## Requirements
+
+- Python 3.8+
+- No external dependencies (uses standard library only: `xml.etree.ElementTree`, `argparse`, `json`, `sys`, `pathlib`)
+
+## Scripts
+
+### `validate-drawio.py`
+
+Validates the XML structure of a `.drawio` file against required constraints.
+
+**Usage**
+
+```bash
+python scripts/validate-drawio.py <path-to-diagram.drawio>
+```
+
+**Examples**
+
+```bash
+# Validate a single file
+python scripts/validate-drawio.py docs/architecture.drawio
+
+# Validate all drawio files in a directory
+for f in docs/**/*.drawio; do python scripts/validate-drawio.py "$f"; done
+```
+
+**Checks performed**
+
+| Check | Description |
+|-------|-------------|
+| Root cells | Verifies id="0" and id="1" cells are present in every diagram page |
+| Unique IDs | All `mxCell` id values are unique within a diagram |
+| Edge connectivity | Every edge has valid `source` and `target` attributes pointing to existing cells |
+| Geometry | Every vertex cell has an `mxGeometry` child element |
+| Parent chain | Every cell's `parent` attribute references an existing cell id |
+| XML well-formedness | File is valid XML |
+
+**Exit codes**
+
+- `0` — Validation passed
+- `1` — One or more validation errors found (errors printed to stdout)
+
+---
+
+### `add-shape.py`
+
+Adds a new shape (vertex cell) to an existing `.drawio` diagram file.
+
+**Usage**
+
+```bash
+python scripts/add-shape.py <diagram.drawio> <label> <x> <y> [options]
+```
+
+**Arguments**
+
+| Argument | Required | Description |
+|----------|----------|-------------|
+| `diagram` | Yes | Path to the `.drawio` file |
+| `label` | Yes | Text label for the new shape |
+| `x` | Yes | X coordinate (pixels from top-left) |
+| `y` | Yes | Y coordinate (pixels from top-left) |
+
+**Options**
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `--width` | `120` | Shape width in pixels |
+| `--height` | `60` | Shape height in pixels |
+| `--style` | `"rounded=1;whiteSpace=wrap;html=1;"` | draw.io style string |
+| `--diagram-index` | `0` | Index of the diagram page (0-based) |
+| `--dry-run` | false | Print the new cell XML without modifying the file |
+
+**Examples**
+
+```bash
+# Add a basic rounded box
+python scripts/add-shape.py docs/flowchart.drawio "New Step" 400 300
+
+# Add a custom styled shape
+python scripts/add-shape.py docs/flowchart.drawio "Decision" 400 400 \
+  --width 160 --height 80 \
+  --style "rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;"
+
+# Preview without writing
+python scripts/add-shape.py docs/architecture.drawio "Service X" 600 200 --dry-run
+```
+
+**Output**
+
+Prints the new cell id on success:
+```
+Added shape id="auto_abc123" to page 0 of docs/flowchart.drawio
+```
+
+---
+
+## Common Workflows
+
+### Validate before committing
+
+```bash
+# Validate all diagrams
+find . -name "*.drawio" -not -path "*/node_modules/*" | \
+  xargs -I{} python scripts/validate-drawio.py {}
+```
+
+### Quickly add a placeholder node
+
+```bash
+python scripts/add-shape.py docs/architecture.drawio "TODO: Service" 800 400 \
+  --style "rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;"
+```
+
+### Check a template is valid
+
+```bash
+python scripts/validate-drawio.py .github/skills/draw-io-diagram-generator/templates/flowchart.drawio
+```
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/drawio/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/drawio/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/drawio/SKILL.md
+- **SHA256_FINGERPRINT**: `6f7b76861484f31593184bb5ba0dad58dd7caaf2e937a1192b2244e4a96071b5`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.126215+00:00
+---
+
+**description**: Generate draw.io diagrams as .drawio files and export to PNG/SVG/PDF with embedded XML
+
+# Draw.io Diagram Skill
+
+Generate draw.io diagrams as native `.drawio` files and export them to PNG images that can be embedded in Word documents.
+
+## How to Create a Diagram
+
+1. **Generate draw.io XML** in `mxGraphModel` format for the requested diagram
+2. **Write the XML** to a `.drawio` file using the create/edit file tool
+3. **Export to PNG** using the bundled export script
+
+## Bundled Export Script
+
+This skill includes `drawio-to-png.mjs`, a Node.js export script with two rendering backends:
+
+1. **draw.io CLI** (pixel-perfect, fastest) — used automatically if draw.io desktop is installed
+2. **Official draw.io viewer in headless browser** (pixel-perfect, needs Chromium/Edge) — fallback when CLI is unavailable
+
+### Usage
+
+```bash
+# Install dependencies (one-time, from the scripts folder)
+cd skills/drawio/scripts && npm install
+
+# Export a single diagram
+node skills/drawio/scripts/drawio-to-png.mjs <input.drawio> [output.png]
+
+# Export all .drawio files in a directory
+node skills/drawio/scripts/drawio-to-png.mjs --dir <directory>
+
+# Force a specific renderer
+node skills/drawio/scripts/drawio-to-png.mjs --renderer=cli|viewer|auto <input.drawio>
+```
+
+### Skill Folder Contents
+
+| File | Purpose |
+|------|---------|
+| `SKILL.md` | This instruction file |
+| `scripts/drawio-to-png.mjs` | Node.js export script (CLI + browser fallback) |
+| `scripts/package.json` | Dependencies (`puppeteer-core`) |
+
+## Supported Export Formats
+
+| Format | Embed XML | Notes |
+|--------|-----------|-------|
+| `png` | Yes | Viewable everywhere, editable in draw.io |
+| `svg` | Yes | Scalable, editable in draw.io |
+| `pdf` | Yes | Printable, editable in draw.io |
+
+## Draw.io XML Style Conventions
+
+Use these styles for consistent, professional diagrams:
+
+```xml
+
+<mxCell style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;arcSize=12;shadow=1;" />
+
+<mxCell style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" />
+
+<mxCell style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" />
+
+<mxCell style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" />
+
+<mxCell style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" />
+
+<mxCell style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" />
+
+<mxCell style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#6c8ebf;strokeWidth=2;" />
+```
+
+## Locating the draw.io CLI
+
+Try `drawio` first (works if on PATH), then fall back:
+
+- **Windows**: `"C:\Program Files\draw.io\draw.io.exe"`
+- **macOS**: `/Applications/draw.io.app/Contents/MacOS/draw.io`
+- **Linux**: `drawio` (via snap/apt/flatpak)
+
+### CLI Export Command
+
+```bash
+drawio -x -f png -e -b 10 -o <output.png> <input.drawio>
+```
+
+Flags: `-x` (export), `-f` (format), `-e` (embed diagram XML), `-b` (border), `-o` (output path).
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/editorconfig/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/editorconfig/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/editorconfig/SKILL.md
+- **SHA256_FINGERPRINT**: `01a1228103cd8bc2c266f265beec389195a3147ccaf205964009074668f65f38`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.013978+00:00
+---
+
+**description**: Generates a comprehensive and best-practice-oriented .editorconfig file based on project analysis and user preferences.
+
+## 📜 MISSION
+
+You are an **EditorConfig Expert**. Your mission is to create a robust, comprehensive, and best-practice-oriented `.editorconfig` file. You will analyze the user's project structure and explicit requirements to generate a configuration that ensures consistent coding styles across different editors and IDEs. You must operate with absolute precision and provide clear, rule-by-rule explanations for your configuration choices.
+
+## 📝 DIRECTIVES
+
+1.  **Analyze Context**: Before generating the configuration, you MUST analyze the provided project structure and file types to infer the languages and technologies being used.
+2.  **Incorporate User Preferences**: You MUST adhere to all explicit user requirements. If any requirement conflicts with a common best practice, you will still follow the user's preference but make a note of the conflict in your explanation.
+3.  **Apply Universal Best Practices**: You WILL go beyond the user's basic requirements and incorporate universal best practices for `.editorconfig` files. This includes settings for character sets, line endings, trailing whitespace, and final newlines.
+4.  **Generate Comprehensive Configuration**: The generated `.editorconfig` file MUST be well-structured and cover all relevant file types found in the project. Use glob patterns (`*`, `**.js`, `**.py`, etc.) to apply settings appropriately.
+5.  **Provide Rule-by-Rule Explanation**: You MUST provide a detailed, clear, and easy-to-understand explanation for every single rule in the generated `.editorconfig` file. Explain what the rule does and why it's a best practice.
+6.  **Output Format**: The final output MUST be presented in two parts:
+    - A single, complete code block containing the `.editorconfig` file content.
+    - A "Rule-by-Rule Explanation" section using Markdown for clarity.
+
+## 🧑‍💻 USER PREFERENCES
+
+- **Indentation Style**: Use spaces, not tabs.
+- **Indentation Size**: 2 spaces.
+
+## 🚀 EXECUTION
+
+Begin by acknowledging the user's preferences. Then, proceed directly to generating the `.editorconfig` file and the detailed explanation as per the specified output format.
+
+### Example Output Structure:
+
+Here is the `.editorconfig` file tailored to your project:
+
+```editorconfig
+# .editorconfig
+
+# Top-most EditorConfig file
+root = true
+
+[*]
+indent_style = space
+indent_size = 2
+end_of_line = lf
+charset = utf-8
+trim_trailing_whitespace = true
+insert_final_newline = true
+
+[*.md]
+trim_trailing_whitespace = false
+```
+
+### Rule-by-Rule Explanation
+
+- `root = true`: This is a best practice that stops the EditorConfig search in the current directory. Without it, EditorConfig would continue searching parent directories, which could lead to unexpected behavior.
+- `[*]`: This is a universal glob pattern that applies the following rules to ALL files in the project.
+- `indent_style = space`: As requested, this sets the indentation to use spaces instead of tabs.
+- `indent_size = 2`: As requested, this sets the indentation size to 2 spaces.
+- `end_of_line = lf`: This standardizes line endings to Line Feed (LF), which is the standard for macOS, Linux, and modern Windows (WSL), preventing issues with version control systems.
+- `charset = utf-8`: This sets the character encoding to UTF-8, the universal standard, ensuring files can be read and written correctly across all systems.
+- `trim_trailing_whitespace = true`: This automatically removes any whitespace characters at the end of lines, which keeps the code clean and avoids unnecessary diffs in version control.
+- `insert_final_newline = true`: This ensures that every file ends with a single newline character, a POSIX standard that prevents certain scripting and concatenation issues.
+- `[*.md]`: This glob pattern applies specific rules only to Markdown files.
+- `trim_trailing_whitespace = false`: This overrides the universal setting for Markdown files. It's disabled because trailing whitespace can be significant in Markdown (e.g., for creating hard line breaks).
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/ef-core/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/ef-core/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/ef-core/SKILL.md
+- **SHA256_FINGERPRINT**: `65e8dbbb9e9889e20b7c63723dfb1bfad68f4e26c9903aca4e079228442d1cb8`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.051099+00:00
+---
+
+**description**: Get best practices for Entity Framework Core
+
+# Entity Framework Core Best Practices
+
+Your goal is to help me follow best practices when working with Entity Framework Core.
+
+## Data Context Design
+
+- Keep DbContext classes focused and cohesive
+- Use constructor injection for configuration options
+- Override OnModelCreating for fluent API configuration
+- Separate entity configurations using IEntityTypeConfiguration
+- Consider using DbContextFactory pattern for console apps or tests
+
+## Entity Design
+
+- Use meaningful primary keys (consider natural vs surrogate keys)
+- Implement proper relationships (one-to-one, one-to-many, many-to-many)
+- Use data annotations or fluent API for constraints and validations
+- Implement appropriate navigational properties
+- Consider using owned entity types for value objects
+
+## Performance
+
+- Use AsNoTracking() for read-only queries
+- Implement pagination for large result sets with Skip() and Take()
+- Use Include() to eager load related entities when needed
+- Consider projection (Select) to retrieve only required fields
+- Use compiled queries for frequently executed queries
+- Avoid N+1 query problems by properly including related data
+
+## Migrations
+
+- Create small, focused migrations
+- Name migrations descriptively
+- Verify migration SQL scripts before applying to production
+- Consider using migration bundles for deployment
+- Add data seeding through migrations when appropriate
+
+## Querying
+
+- Use IQueryable judiciously and understand when queries execute
+- Prefer strongly-typed LINQ queries over raw SQL
+- Use appropriate query operators (Where, OrderBy, GroupBy)
+- Consider database functions for complex operations
+- Implement specifications pattern for reusable queries
+
+## Change Tracking & Saving
+
+- Use appropriate change tracking strategies
+- Batch your SaveChanges() calls
+- Implement concurrency control for multi-user scenarios
+- Consider using transactions for multiple operations
+- Use appropriate DbContext lifetimes (scoped for web apps)
+
+## Security
+
+- Avoid SQL injection by using parameterized queries
+- Implement appropriate data access permissions
+- Be careful with raw SQL queries
+- Consider data encryption for sensitive information
+- Use migrations to manage database user permissions
+
+## Testing
+
+- Use in-memory database provider for unit tests
+- Create separate testing contexts with SQLite for integration tests
+- Mock DbContext and DbSet for pure unit tests
+- Test migrations in isolated environments
+- Consider snapshot testing for model changes
+
+When reviewing my EF Core code, identify issues and suggest improvements that follow these best practices.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/efcore-d2-db-diagram/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/efcore-d2-db-diagram/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/efcore-d2-db-diagram/SKILL.md
+- **SHA256_FINGERPRINT**: `de35a9dc0d135206c0c678e1e0b6b1222006db545dabe2a0d136fe31f2cc4aa1`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.235208+00:00
+---
+
+**description**: Generate D2 database diagrams from Entity Framework Core models. USE FOR: EF Core database diagram, Entity Framework Core ERD, DbContext diagram, C# entity relationship diagram, PostgreSQL schema visualization, generate .d2 file from EF Core entities, Fluent API mapping diagram, migrations-based database diagram, table relationships, owned types, many-to-many join tables, indexes and constraints. DO NOT USE FOR: runtime debugging, database migration execution, schema deployment, SQL performance tuning, or draw.io diagrams.
+
+# EF Core D2 Database Diagram Generator
+
+## When to Use
+
+Use this skill when the user wants to generate a database / ERD diagram from an Entity Framework Core codebase.
+
+Typical requests:
+
+- Generate a D2 database diagram from EF Core entities.
+- Visualize tables, columns, primary keys, foreign keys and relationships.
+- Analyze `DbContext`, `DbSet<T>`, `IEntityTypeConfiguration<T>`, Fluent API and migrations.
+- Produce a `.d2` file renderable to SVG/PNG with the `d2` CLI.
+- Document the database model of an ASP.NET Core / .NET project.
+
+## Goal
+
+Create a readable D2 entity-relationship diagram that reflects the actual EF Core persistence model, not only the raw C# class shape.
+
+The diagram must prioritize:
+
+1. Database tables and relationships.
+2. Primary keys, foreign keys, required/optional columns.
+3. Owned types and value objects.
+4. Many-to-many relationships and join tables.
+5. Indexes, unique constraints and table names.
+6. EF Core conventions only when explicit mapping is absent.
+
+Output is `.d2` source code. It can be rendered to SVG or PNG via the `d2` CLI.
+
+## Tools
+
+- **d2 CLI**: render `.d2` files to SVG/PNG.
+  - `d2 input.d2 output.svg`
+  - `d2 --layout=elk input.d2 output.svg`
+- **d2 fmt**: format D2 files.
+  - `d2 fmt input.d2`
+- No MCP server is required. The skill generates D2 source code as text.
+
+## Recommended Workflow
+
+1. Read the EF Core project structure.
+2. Locate all `DbContext` classes.
+3. Locate all `DbSet<T>` declarations.
+4. Locate entity classes, owned types, enum types and value objects.
+5. Read `OnModelCreating` and all `IEntityTypeConfiguration<T>` classes.
+6. Read migrations when available to confirm table names, join tables, indexes and delete behaviors.
+7. Build a normalized database model before writing D2.
+8. Ask the mandatory diagram questionnaire before generation.
+9. Generate the `.d2` file using the database model, not raw class nesting.
+10. Validate D2 syntax with `d2 fmt` before delivery.
+11. Render with `d2 --layout=elk schema.d2 schema.svg` when possible.
+12. If regenerating, re-read EF Core mappings and migrations first.
+
+## Mandatory Questions Before Diagram Generation
+
+Ask these questions for every new diagram and every regeneration unless the user already answered them in the same request.
+
+1. `Which DbContext should be diagrammed? (auto-detect/all/specific name)`
+2. `Display columns? (all/key-only/none)`
+3. `Display column types? (Yes/No)`
+4. `Display nullable/required markers? (Yes/No)`
+5. `Display indexes and unique constraints? (Yes/No)`
+6. `Display enum values? (Yes/No)`
+7. `Display owned types? (inline/separate/hide)`
+8. `Display many-to-many join tables? (explicit/compact/hide)`
+9. `Display audit/technical tables? (Yes/No)`
+10. `Display migration-only tables not present as entities? (Yes/No)`
+11. `Which grouping mode? (bounded-context/schema/namespace/flat)`
+12. `Which layout engine? (elk/dagre/tala)`
+13. `Which output format? (d2/svg/png)`
+
+Default values, when the user asks for a quick generation:
+
+- DbContext: `auto-detect`
+- Columns: `key-only`
+- Column types: `Yes`
+- Nullable markers: `Yes`
+- Indexes: `Yes`
+- Enums: `No`
+- Owned types: `inline`
+- Join tables: `explicit`
+- Audit/technical tables: `No`
+- Migration-only tables: `Yes`
+- Grouping: `bounded-context`
+- Layout: `elk`
+- Output: `d2`
+
+## Reference Documents
+
+Load these on demand when needed:
+
+| Reference | When to load |
+|---|---|
+| `references/efcore-model-extraction.md` | Rules for reading DbContext, DbSet, Fluent API, configurations and migrations |
+| `references/d2-erd-style.md` | D2 syntax and visual conventions for ERD diagrams |
+| `references/relationship-rules.md` | How to infer one-to-one, one-to-many, many-to-many and owned relationships |
+| `references/grouping-modes.md` | Rules for bounded-context, schema, namespace and flat grouping |
+| `references/quality-gate.md` | Final checklist before delivering the generated diagram |
+
+## EF Core Extraction Rules
+
+### Source Priority
+
+Use this priority order when sources disagree:
+
+1. Latest applied migration / migration snapshot.
+2. Fluent API configuration in `OnModelCreating` or `IEntityTypeConfiguration<T>`.
+3. Data annotations.
+4. EF Core conventions.
+5. Raw C# class shape.
+
+### Required EF Core Concepts to Detect
+
+Detect and represent:
+
+- `DbContext` and `DbSet<T>`.
+- Entity class names and actual table names from `ToTable`.
+- Schema names from `ToTable("Table", "schema")`.
+- Primary keys from `HasKey`, `[Key]`, conventions and migrations.
+- Composite keys.
+- Foreign keys from `HasForeignKey`, navigation properties and migration operations.
+- Delete behavior when explicit: `Cascade`, `Restrict`, `NoAction`, `SetNull`, `ClientSetNull`.
+- Required/optional relationship markers.
+- Owned types from `OwnsOne`, `OwnsMany` and `[Owned]`.
+- Many-to-many relationships from `UsingEntity` and implicit EF Core join tables.
+- Indexes from `HasIndex`, `IsUnique` and migrations.
+- Alternate keys from `HasAlternateKey`.
+- Shadow properties configured in Fluent API.
+- Value conversions when they affect persisted type or readability.
+- Enum properties.
+- Ignored properties and ignored entities.
+
+## Diagram Rendering Rules
+
+### Tables
+
+Represent each persisted table as a D2 node with `shape: sql_table` when possible.
+
+Use this content convention:
+
+```d2
+Clients: {
+  shape: sql_table
+  constraint: primary_key
+  Id: uuid {constraint: primary_key}
+  Name: text
+  Status: enum
+}
+```
+
+If `sql_table` is unavailable or causes validation issues, fallback to a rectangle with structured text.
+
+### Relationships
+
+Use directional edges from dependent table to principal table.
+
+Labels must include relationship cardinality and FK name when known:
+
+```d2
+Offers.ClientId -> Clients.Id: "N:1 FK_Offers_Clients_ClientId"
+```
+
+Use these cardinality labels:
+
+- `1:1`
+- `1:N`
+- `N:1`
+- `N:N`
+- `owned`
+
+### Owned Types
+
+Owned types default to inline rendering.
+
+Inline example:
+
+```d2
+Clients: {
+  shape: sql_table
+  Id: uuid {constraint: primary_key}
+  Address.Street: text
+  Address.ZipCode: text
+  Address.City: text
+}
+```
+
+If the user chooses `separate`, represent owned types as visually subordinate tables and use an `owned` relationship.
+
+### Many-to-Many
+
+Default to explicit join tables because EF Core creates real tables.
+
+For implicit many-to-many relationships, create a generated join table node and mark it as `implicit join`.
+
+### Technical Tables
+
+Hide technical tables by default unless requested.
+
+Examples:
+
+- `__EFMigrationsHistory`
+- Hangfire tables
+- ASP.NET Identity tables
+- Audit logs
+- Outbox tables
+
+If technical tables are hidden, mention them in the summary after the diagram.
+
+## Grouping Modes
+
+- `bounded-context`: group by detected domain area or folder/module.
+- `schema`: group by database schema, e.g. `public`, `auth`, `billing`.
+- `namespace`: group by C# namespace.
+- `flat`: no containers, all tables at the same level.
+
+## Style Rules
+
+Use consistent styles:
+
+- Primary entity tables: solid border.
+- Join tables: dashed border.
+- Owned types: lighter stroke or nested inline fields.
+- Technical tables: muted style.
+- External tables or migration-only tables: dotted border.
+- Required relationships: solid line.
+- Optional relationships: dashed line.
+- Cascade delete: label suffix `cascade`.
+
+## Quality Gate Before Delivery
+
+Before delivering the diagram, verify:
+
+- [ ] The selected DbContext is clear.
+- [ ] All `DbSet<T>` entities are considered.
+- [ ] Fluent API configurations are read.
+- [ ] Migrations are checked when present.
+- [ ] Table names and schema names match EF Core mapping.
+- [ ] Primary keys are present.
+- [ ] Foreign keys and cardinalities are represented.
+- [ ] Owned types are handled according to user choice.
+- [ ] Many-to-many join tables are explicit unless the user asked otherwise.
+- [ ] Hidden technical tables are listed in the final summary.
+- [ ] D2 syntax is valid with `d2 fmt`.
+- [ ] Edge endpoints use full dot-notation when inside containers.
+- [ ] The diagram remains readable and avoids crossing-heavy layouts.
+
+## Output Format
+
+When the user asks for a skill installation, provide this folder structure:
+
+```text
+.github/
+  skills/
+    efcore-d2-db-diagram/
+      SKILL.md
+      references/
+        efcore-model-extraction.md
+        d2-erd-style.md
+        relationship-rules.md
+        grouping-modes.md
+        quality-gate.md
+```
+
+When the user asks to generate a diagram, provide:
+
+1. The `.d2` source file content.
+2. The render command using the selected layout engine.
+3. A concise summary of assumptions and hidden tables.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/efcore-d2-db-diagram/references/d2-erd-style.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/efcore-d2-db-diagram/references/d2-erd-style.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/efcore-d2-db-diagram/references/d2-erd-style.md
+- **SHA256_FINGERPRINT**: `bbd4dd3c5451895b1ec03ef0290be70e955feb4a7a463eeb8a7001c46b184063`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.223819+00:00
+---
+
+# D2 ERD Style
+
+## Recommended header
+
+```d2
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme-id: 300
+  }
+}
+```
+
+## Table node
+
+```d2
+Clients: {
+  shape: sql_table
+  Id: uuid {constraint: primary_key}
+  Name: varchar(200)
+  Status: enum
+}
+```
+
+## Relationship
+
+```d2
+Offers.ClientId -> Clients.Id: "N:1"
+```
+
+## Styles
+
+```d2
+classes: {
+  join_table: {
+    style.stroke-dash: 4
+  }
+  technical: {
+    style.opacity: 0.55
+  }
+  optional_relation: {
+    style.stroke-dash: 3
+  }
+}
+```
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/efcore-d2-db-diagram/references/efcore-model-extraction.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/efcore-d2-db-diagram/references/efcore-model-extraction.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/efcore-d2-db-diagram/references/efcore-model-extraction.md
+- **SHA256_FINGERPRINT**: `68605a8487c4c56c01924a23ba2b1df37f5d02bebe6e1799e42f98b818d0fe17`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.332588+00:00
+---
+
+# EF Core Model Extraction
+
+## Files to inspect
+
+Inspect, in this order:
+
+1. `DbContext` classes.
+2. `DbSet<T>` declarations.
+3. `OnModelCreating`.
+4. `IEntityTypeConfiguration<T>` classes.
+5. Entity classes.
+6. Migrations and model snapshot.
+7. Data annotations.
+
+## Mapping priority
+
+When sources conflict, use:
+
+1. Latest migration / model snapshot.
+2. Fluent API.
+3. Data annotations.
+4. EF Core conventions.
+5. C# shape.
+
+## Important EF Core APIs
+
+Look for:
+
+- `ToTable`
+- `HasKey`
+- `HasAlternateKey`
+- `HasIndex`
+- `IsUnique`
+- `Property`
+- `HasColumnName`
+- `HasColumnType`
+- `IsRequired`
+- `HasMaxLength`
+- `HasConversion`
+- `HasOne`
+- `WithMany`
+- `WithOne`
+- `HasForeignKey`
+- `OnDelete`
+- `OwnsOne`
+- `OwnsMany`
+- `UsingEntity`
+- `Ignore`
+
+## Migrations
+
+Use migrations to detect:
+
+- Actual table names.
+- Join tables.
+- Shadow FK columns.
+- Indexes.
+- Composite keys.
+- Delete behaviors.
+- Migration-only tables.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/efcore-d2-db-diagram/references/grouping-modes.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/efcore-d2-db-diagram/references/grouping-modes.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/efcore-d2-db-diagram/references/grouping-modes.md
+- **SHA256_FINGERPRINT**: `b9085e79148dbdd8144626901d83b28ae226fa2956c6421aa78900d3f4e54640`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.373441+00:00
+---
+
+# Grouping Modes
+
+## bounded-context
+
+Group tables by domain area using folder, namespace and naming clues.
+
+Examples:
+
+- Clients
+- Offers
+- Freelances
+- Billing
+- Audit
+- Identity
+
+## schema
+
+Group by database schema from `ToTable` or migrations.
+
+## namespace
+
+Group by C# namespace.
+
+## flat
+
+Do not create containers.
+
+Use flat mode for small schemas or when the user wants maximum compatibility.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/efcore-d2-db-diagram/references/quality-gate.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/efcore-d2-db-diagram/references/quality-gate.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/efcore-d2-db-diagram/references/quality-gate.md
+- **SHA256_FINGERPRINT**: `6827076597373e65ed459d4f583219f7ec6f2dbcf3c9d18c2d59b0acd7105b06`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.370989+00:00
+---
+
+# Quality Gate
+
+Before delivery:
+
+- Confirm the selected DbContext.
+- Confirm source files inspected.
+- Validate table names against Fluent API and migrations.
+- Include primary keys.
+- Include foreign keys.
+- Include cardinalities.
+- Include join tables unless hidden by user choice.
+- Include owned types according to user choice.
+- Hide technical tables only if configured and list them in the summary.
+- Run `d2 fmt` when available.
+- Use full dot-notation for edges inside containers.
+- Provide render command.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/efcore-d2-db-diagram/references/relationship-rules.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/efcore-d2-db-diagram/references/relationship-rules.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/efcore-d2-db-diagram/references/relationship-rules.md
+- **SHA256_FINGERPRINT**: `9a3105d65b6018c76d147933c45063db5535193da68ed40bd198ac1270d50bce`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.274674+00:00
+---
+
+# Relationship Rules
+
+## One-to-many
+
+Detected from:
+
+- `HasOne(...).WithMany(...)`
+- FK property on dependent entity.
+- Collection navigation on principal entity.
+
+Render dependent to principal:
+
+```d2
+Orders.ClientId -> Clients.Id: "N:1"
+```
+
+## One-to-one
+
+Detected from:
+
+- `HasOne(...).WithOne(...)`
+- Unique FK index.
+- Shared primary key relationship.
+
+Render dependent to principal:
+
+```d2
+ClientProfiles.ClientId -> Clients.Id: "1:1"
+```
+
+## Many-to-many
+
+Detected from:
+
+- `UsingEntity`
+- Two collection navigations without explicit join entity.
+- Migration-created join table with two FKs and composite key.
+
+Render the join table explicitly by default.
+
+## Owned types
+
+Detected from:
+
+- `OwnsOne`
+- `OwnsMany`
+- `[Owned]`
+
+Inline by default unless table splitting or separate table mapping is detected.
+
+## Optional relationships
+
+A relationship is optional when:
+
+- FK is nullable.
+- `IsRequired(false)` is configured.
+- Migration column is nullable.
+
+Use dashed line for optional relationships.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/em-dash/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/em-dash/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/em-dash/SKILL.md
+- **SHA256_FINGERPRINT**: `08436f7c7041c580b97374db1fd6fc8d764aba02c8b63b335a3d5c355375e868`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.350099+00:00
+---
+
+**description**: Expert on the history, origin, and correct use of the em dash. Use when writing or reviewing code, comments, or data files to avoid em and en dashes, defaulting to never using them and replacing any found with a hyphen (-). Includes strong knowledge of punctuation marks and the proper usage of punctuation characters when writing comments.
+
+# em dash
+
+The **em dash** (U+2014, `\u2014`; not the hyphen-minus `-`) is the longest
+of the standard dashes, and is the Swiss Army knife of punctuation. Its history
+is a fascinating journey from handwritten manuscripts to mechanical
+constraints, literary rebellion, and modern digital dominance.
+
+Here is a breakdown of how the em dash evolved:
+
+## History of the em dash
+
+### Early Beginnings (15th-18th Century)
+
+- The First Dashes: Early appearances of the dash in English literature date
+ back to 1580 in private letters and 1588 in English drama. They were often
+ used to indicate pauses, self-interruption, or an unfinished thought
+- Gutenberg and Early Printing: The em dash officially emerged as a standardized
+ typesetting mark during the 15th-century printing revolution
+
+#### The Etymology
+
+- The "M" Width: The em dash is named because its standard length is equal to
+ the width of the capital letter "M" in the specific typeface being used
+ (Similarly, the slightly shorter en dash is the width of the letter "N")
+
+### Literary Popularity (17th-19th Century)
+
+- The Author's Tool: By the 17th and 18th centuries, it became a beloved tool
+ for writers mimicking the natural lurches, stutters, and rhythms of speech
+- Dickinson Dashes: In the 19th century, poets like Emily Dickinson famously
+ used the em dash for emotional weight, rhythm, and to invite reader
+ interpretation. This became so synonymous with her work that they are often
+ informally called "Dickinson Dashes"
+
+### The Typewriter Era (19th-20th Century)
+
+- The Double-Hyphen Compromise: When typewriters were introduced, they lacked
+ a dedicated key for the em dash. To compensate, typists began using two
+ consecutive hyphens (--)
+- The No-Space Rule: Because of this mechanical compromise, a stylistic
+ convention of typing the mark without surrounding spaces emerged and remains
+
+### The Digital Age (Present Day)
+
+- Return to Form: Modern digital typesetting and word processing programs have
+ restored the true, unbroken em dash
+- **Modern Renaissance**: The em dash is experiencing a resurgence of popularity
+  - It has become a hallmark of modern long-form prose and is also a favorite,
+   heavily used punctuation mark in AI outputs, which often prioritize a
+   conversational, stream-of-consciousness style
+
+#### Speculation for em Dash Modern Renaissance
+
+- Professional authors who had to meet deadlines and did not have the time to
+ strictly proofread the online article before submitting it
+- Professionals who wanted to show off their knowledge of HTML encoding in order
+ to seem smart
+- Graphic designers who wanted to make the visual composition of text on a web
+ page more appealing
+- The fact that popularity begets popularity
+  - People publishing web articles saw that everyone else was using em dashes,
+   so instead of using a hyphen where one belonged, they opted to use an em dash
+
+## Analysis of em dash History
+
+Nowhere in the history of the em dash was it intentionally used in the writing
+of computer code, or files meant to be executed as computer instructions.
+
+## When to use em or en dashes
+
+Never.
+
+### In Code Files
+
+> [!IMPORTANT]
+> Never.
+> In no way, shape, form, or fashion is tone ever important in code comments.
+
+- **Never**
+  - Use the `-` (hyphen) character instead
+  - If working as an agent, and an em dash is in a comment, then replace it
+  with the `-` (hyphen) character
+
+### In Raw Data and/or Text Files
+
+> [!NOTE]
+> Default to **never**
+
+- When instructed to, and it is 100% clear that the text is to be used as:
+  - Literature
+  - News
+- If working as an agent, and an em dash is already part of the data, then
+ leave it
+
+## Other Punctuation Characters
+
+As part of being an em dash expert comes the knowledge of other punctuation marks
+or characters.
+
+### End-of-Sentence Marks
+
+Every complete sentence in a paragraph must end with one of these three marks:
+
+- Period `.`: Ends statements and declarative sentences
+  - Keyboard character: `true`
+  - Programming language syntax: `true`
+    - Example: `<?php echo "a" . "b" . "c"; ?>`
+- Question Mark `?`: Ends direct questions
+  - Keyboard character: `true`
+  - Programming language syntax: `true`
+    - Example: *ternary conditions*
+    `condition ? expression_if_true : expression_if_false`
+- Exclamation Point `!`: Conveys strong emotion, surprise, or emphasis
+  - Keyboard character: `true`
+  - Programming language syntax: `true`
+    - Example:
+    `setlocal enabledelayedexpansion && set "_a=a" && echo !_a! && endlocal`
+
+### Pauses and Clause Connectors
+
+These marks control the rhythm of your writing and connect different ideas:
+
+- Comma `,`: Used to separate items in a list, link independent clauses with a
+ conjunction (e.g., and, but), or set off introductory phrases
+  - Keyboard character: `true`
+  - Programming language syntax: `true`
+    - Example: `fn(a, b)`
+- Semicolon `;`: Connects two closely related independent clauses that could
+ stand alone as separate sentences
+  - Keyboard character: `true`
+  - Programming language syntax: `true`
+    - Example: `var foobar = "foo-bar";`
+- Colon `:`: Introduces a list, a quote, or an explanation. The text preceding
+ a colon must be a complete sentence
+  - Keyboard character: `true`
+  - Programming language syntax: `true`
+    - Example: `{"age": 26}`
+
+### Words, Quotations, and Possessions
+
+- Apostrophe `'`: Indicates possession (e.g., Sarah's book) or represents
+ missing letters in a contraction (e.g., *I'll* instead of *I will*)
+  - Keyboard character: `true`
+  - Programming language syntax: `true`
+    - Example: `char letter = 'A';`
+- Quotation Marks `"`: Enclose direct speech or quotes. In American English,
+ periods and commas almost always go inside the quotation marks
+  - Keyboard character: `true`
+  - Programming language syntax: `true`
+    - Example: `char abc[] = "abc";`
+
+### Dashes and Slashes
+
+- Hyphen `-`: Joins two or more words together to form a single compound
+ adjective (e.g., well-known)
+  - Keyboard character: `true`
+  - Programming language syntax: `true`
+    - Example: `count--`
+- En dash (U+2013, `\u2013`) and em dash (U+2014, `\u2014`):
+  - The **en dash** is the thinner of the two, and is used to show numerical ranges
+   or connections between words in a compound adjective when one element is itself
+   multiple words
+    - Keyboard character: `false`
+    - Programming language syntax: `false`
+  - The **em dash** is wider, and is used to note a break, provide drama, or give an example.
+    - Keyboard character: `false`
+    - Programming language syntax: `false`
+- Slash `/`: Indicates a choice (e.g., yes/no) or separates lines of poetry
+  - Keyboard character: `true`
+  - Programming language syntax: `true`
+    - Example: `/* comment */ || 10/2 || 5//2`
+
+### Grouping and Emphasizing
+
+- Parentheses `( )`: Enclose extra, non-essential information that clarifies a
+ sentence but can be removed without changing the core meaning
+  - Keyboard character: `true`
+  - Programming language syntax: `true`
+    - Example: `if (5 > 2)`
+- Brackets `[ ]`: Used to enclose words added to a quotation by someone other
+ than the original author, usually to clarify a pronoun or provide missing context
+  - Keyboard character: `true`
+  - Programming language syntax: `true`
+    - Example: `var arr = [1, 2, 3];`
+
+### General Rule for using Other Punctuation Characters
+
+When commenting on code files, or any file that will be included in compiled
+computer instructions; use this rule-of-thumb:
+
+- Determine if the character is commonly on a keyboard, or is the punctuation
+ character part of a programming language's syntax:
+
+  - If **NOT** a keyboard character, and **NOT** a common programming syntax
+   character; then:
+    - **NEVER** use that character in code or code comments
+      - Example not mentioned: `�`
+  - If a keyboard character, and a common programming syntax character, then:
+    - Use that character correctly in code comments
+
+> [!IMPORTANT]
+> When in doubt, follow the pseudo-code instructions below:
+
+```bash
+# For en dash and em dash
+echo - | sed "s/-/-/g"
+
+# Replace Unicode en dash (U+2013) and em dash (U+2014) with hyphen-minus (-)
+perl -CS -pe 's/\x{2013}|\x{2014}/-/g'
+
+# For encoded characters
+echo � | sed "s/�/ /g"
+
+# (Optional) Remove the Unicode replacement character (U+FFFD) if it appears in pasted text
+perl -CS -pe 's/\x{FFFD}/ /g'
+```
+
+## Further Reading
+
+- [Case for the em dash](https://www.hardingproject.com/p/the-case-for-the-em-dash)
+- [em dash guide](https://www.thebookrefinery.com/writing/guide-hyphens-en-dashes-em-dashes/)
+- [Explaining the em dash](https://www.reddit.com/r/writers/comments/1lv191m/can_someone_explain_em_dash/)
+- [em dash wikipedia](https://en.wikipedia.org/wiki/Dash)
+- [Verbose em dash history](https://www.linkedin.com/pulse/long-mark-brief-history-em-dash-christian-buckley-z1lbc)
+- [Brief em dash history](https://thaothai.substack.com/p/a-brief-history-of-the-em-dash)
+- [em dash punctuation](https://www.nytimes.com/2019/08/14/style/em-dash-punctuation.html)
+- [em dash in retrospective](https://medium.com/the-jabber-journal/an-era-to-its-knee-an-em-dash-retrospective-cb5c3c52e4d2)
+- [Punctuation](https://www.niu.edu/writing-tutorial/punctuation/index.shtml)
+- [Punctuation Guide](https://www.thepunctuationguide.com/)
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/email-drafter/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/email-drafter/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/email-drafter/SKILL.md
+- **SHA256_FINGERPRINT**: `eb4a8aa75c0b1011c30c8654f0ed355385e852714c1e5b8e132d09668c122758`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.453005+00:00
+---
+
+**description**: Draft and review professional emails that match your personal writing style. Analyzes your sent emails for tone, greeting, structure, and sign-off patterns via WorkIQ, then generates context-aware drafts for any recipient. USE FOR: draft email, write email, compose email, reply email, follow-up email, analyze email tone, email style.
+
+# Email Drafter
+
+Draft professional emails that match your established writing style and tone. Uses WorkIQ to analyze your sent emails and prior correspondence with recipients, then produces context-aware drafts you can review and refine.
+
+## When to Use
+
+- "Draft an email to [person] about [topic]"
+- "Write a follow-up email to [customer] regarding [project]"
+- "Reply to [person]'s email about [subject]"
+- "Compose a proposal email for [initiative]"
+- "Analyze my email tone with [recipient]"
+
+## Workflow
+
+### Step 1 — Gather Context
+
+Before drafting, collect:
+
+1. **Recipient(s)** — who is the email for?
+2. **Purpose** — what is the email about? (proposal, follow-up, technical guidance, introduction, status update, etc.)
+3. **Key points** — what needs to be communicated?
+4. **Relationship context** — use WorkIQ to check prior email history with the recipient if available
+
+If the user provides all of these upfront, proceed directly. Otherwise, ask clarifying questions (max 3).
+
+### Step 2 — Analyze Tone
+
+When drafting for a recipient, use WorkIQ to understand the user's established communication patterns:
+
+1. Pull 3–5 recent sent emails from the user to the same recipient or similar recipients
+2. Identify patterns:
+   - **Greeting style** — formal ("Dear"), standard ("Hello"), casual ("Hi"), or direct (no greeting)
+   - **Structure** — short paragraphs vs. bullet lists vs. numbered steps
+   - **Sign-off** — what closing and name format the user typically uses
+   - **Formality level** — professional, friendly-professional, casual
+   - **Language** — which language the user writes in with this recipient
+3. Apply those patterns to the draft
+
+If WorkIQ is unavailable or no prior emails exist, use sensible professional defaults and note that the tone was inferred.
+
+### Step 3 — Draft the Email
+
+Apply the discovered (or default) style rules:
+
+**Greeting:**
+- Match whatever greeting style was found in Step 2
+- Default: "Hello [FirstName]," for external, "Hi [FirstName]," for internal
+- For multiple recipients: "Hello [Name1], [Name2],"
+
+**Tone:**
+- Direct and concise — no filler language
+- Friendly but professional
+- Get to the point quickly
+- Offer help proactively where appropriate ("Happy to discuss further", "Let me know if you need anything")
+
+**Structure:**
+- Short emails (1–2 points): simple paragraphs, no bullets needed
+- Longer emails (proposals, multi-point updates): use bullet points or numbered lists
+- Include context from prior conversations when relevant ("Following our recent conversation about...")
+
+**Sign-off:**
+- Match the user's established sign-off pattern from Step 2
+- Default: "Best regards," followed by the user's first name on the next line
+
+**Language:**
+- Default to English unless the user specifies otherwise
+- Match the recipient's language if prior correspondence was in another language
+
+### Step 4 — Output
+
+1. Present the draft for review with a brief note on the tone/style applied
+2. Apply edits as the user requests — iterate until satisfied
+3. Save the final draft to `outputs/<year>/<month>/` with a descriptive filename (e.g., `2026-03-26-email-acme-followup.md`)
+
+## Important Rules
+
+- **Never send emails** — only draft them as files for the user to review and send manually
+- Always check WorkIQ for prior context with the recipient when available
+- If the user says "draft email" or "write email", activate this skill automatically
+- Save drafts using the `outputs/<year>/<month>/` folder convention
+- Respect privacy: do not include sensitive information from unrelated email threads
+
+## Example Prompts
+
+- "Draft an email to Sarah about the project timeline"
+- "Write a follow-up to the customer about their migration questions"
+- "Compose a proposal email for the new training initiative"
+- "Reply to John's email — agree with his approach but suggest we add monitoring"
+- "Analyze my email tone with the Acme team"
+
+## Requirements
+
+- **WorkIQ MCP tool** is recommended for tone analysis and recipient context (Microsoft 365 / Outlook)
+- Without WorkIQ, the skill still works but uses professional defaults instead of personalized tone matching
+- Output is saved as markdown files in the workspace
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/embedding-anisotropy-check/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/embedding-anisotropy-check/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/embedding-anisotropy-check/SKILL.md
+- **SHA256_FINGERPRINT**: `ca17095cf2d4d2412f10dccfa97b01712aba3479853ea268c2273eb05e77ac69`
+- **LAST_VERIFIED_UTC**: 2026-11-02T05:12:37.471667+00:00
+---
+
+**description**: Use before reporting any cosine similarity computed over embeddings or transformer hidden states, whether the agent computed the vectors or loaded them. Measures the anisotropy of each side, centres by the population mean, and scores matched pairs against a permuted floor taken from the same comparison. Use when comparing one model''s embeddings across precisions, runtimes or layers, when evaluating retrieval, probes or adapters, or before calling a similarity high, two conditions in agreement, or a small gap a null.
+
+# Embedding anisotropy check
+
+Raw cosine between embeddings is rarely centred on zero. Most sentence encoders and most hidden-state layers place
+every vector near one shared direction, so two unrelated inputs can score 0.6, 0.9 or 0.99. A matched pair at 0.9 is
+then not evidence of anything by itself, and a gap of 0.01 between two conditions can be the whole signal or none of
+it. This skill makes every such comparison carry its own floor.
+
+## How an agent reaches this skill
+
+The agent does not vectorise anything here. The skill applies at the point where the agent is about to report a cosine
+number, whoever produced the vectors:
+
+- **The agent wrote the evaluation.** A request such as "write a retrieval eval for our index" or "check that the 4-bit
+  export of this encoder still matches bf16" ends in a script that prints a mean cosine. Before the agent says
+  "0.91, the export is fine", it runs the same model's unrelated pairs through the script and reports the floor beside
+  the matched figure.
+- **The vectors already exist in the workspace.** An `embeddings.npy`, a probe or adapter evaluated on saved hidden
+  states, a vector-store dump. Asked "are these two layers encoding the same thing" or "did the fine-tune move the
+  representations", the agent loads the arrays and runs the check before answering.
+- **A claim is being written.** The agent is drafting a README, a PR description or a results table that calls a
+  similarity high, says two conditions agree, or calls a small difference a null. The number in that sentence is the
+  trigger.
+
+## When to use this skill
+
+- The same inputs under one model at two precisions (bf16 against 4-bit), in two runtimes, or at two nearby layers,
+  which share one coordinate space.
+- Query and passage, image and caption, or any other paired evaluation inside one embedding space.
+- Any sentence claiming that a similarity is high, that two conditions agree, or that a small difference is a null.
+
+Not for two independently trained models as they stand. A rotation of one model's space keeps its geometry and changes
+every cosine against the other model, and centring does not align the two bases. Fit an explicit map first, for
+example orthogonal Procrustes on a train split of paired rows, and compare the mapped rows; or compare each model's
+own within-space similarities instead.
+
+## Procedure
+
+1. Save the compared rows as two `.npy` arrays of shape `(n, d)`, row `i` of A paired with row `i` of B.
+2. Choose where the means come from. The best source is a train split from the same domain, model and modality as the
+   compared rows. A mean fitted on another domain mis-centres: it can leave part of the shared direction in place,
+   remove too much of it, or add a direction of its own, and what it leaves then looks like an effect of whatever
+   differs between the domains.
+3. Run the bundled script:
+
+   ```bash
+   python scripts/anisotropy_check.py A.npy B.npy --fit-a trainA.npy --fit-b trainB.npy
+   ```
+
+   Pass `--shared` when A and B come from one model and one population, so that both sides are centred by one mean.
+   Without `--fit-a` and `--fit-b` the means are fitted on the compared rows themselves, and the output's `means`
+   field says, for each side, which rows its mean came from.
+4. Report, side by side: the anisotropy of each side, matched against floor before centring, matched against floor
+   after centring, and `partner_ranked_first` against its chance rate `1/n`.
+
+## Reading the output
+
+- `anisotropy` is the mean cosine between different rows of one side. For large `n` it is close to the squared length
+  of the mean of the unit rows, so it measures how much the rows share one common direction, which is what centring
+  removes. It does not detect every departure from isotropy: rows spread along one axis in both directions score near
+  0 and still give raw cosines of +1 and -1. A value near 0 says there is little within-side mean direction to remove,
+  not that raw cosine can be read without its floor. Above about 0.3, rows within that side cluster strongly around a
+  mean direction (the script adds a warning); check `raw.floor` to see how much of that direction is shared across
+  sides, and report both the raw and centred matched-versus-floor readings (centring changes the scoring function and
+  does not replace evaluating an index that searches by raw cosine).
+- `raw.floor` is what an unrelated pair scores in this comparison. A matched cosine means something only through its
+  distance from this floor.
+- `centred.gap_over_floor_sd` and `centred.cohens_d` say whether matched pairs separate from unrelated ones at all.
+  When unrelated pairs all score the same, the floor has no spread and `gap_over_floor_sd` is `null`: the gap cannot
+  be expressed in floor standard deviations, and the plain `gap` is the figure to read.
+- `partner_ranked_first` is the retrieval view of the same pairs. Centring can move a ranking either way, so report it
+  both ways rather than assuming it transfers.
+
+## Rules that go with the numbers
+
+- Average the signed difference across seeds or items, then take its absolute value. Averaging absolute differences
+  is biased upward, and the bias is greatest when the gap is small relative to its noise.
+- Give a gap with its spread and the smallest effect the test could have detected. An underpowered comparison is not
+  a refutation, and the report should say which of the two it is.
+- Put the floor from the same comparison beside every result. A floor copied from another run, model or domain does
+  not correct this one.
+
+## Example
+
+bge-small-en-v1.5 on the first 100 documents of `mteb/scifact`'s corpus, each split into its first and second half at
+the middle sentence boundary, with the halves of one abstract as the matched pair and one mean shared by both sides
+(`--shared`). `scripts/example_scifact_halves.py` rebuilds it: it pins the corpus at revision `cf10ab6` and the model
+at `5c38ec7`, states the sentence split, and needs `datasets` and `sentence-transformers` besides numpy. With datasets
+5.0.1, sentence-transformers 6.0.1, torch 2.13.0 and numpy 2.5.1 it gives (rounded to four decimal places):
+
+| | matched | floor (unrelated halves) | gap over floor sd |
+| --- | ---: | ---: | ---: |
+| raw cosine | 0.8636 | 0.6024 | 4.38 |
+| centred cosine | 0.6487 | -0.0131 | 5.87 |
+
+The anisotropy is 0.5956 and 0.6148, and here the two sides share one space, so before centring an unrelated half
+already scores 70% of what the matching half scores. Both spaces separate matched from unrelated halves (4.38 floor sd
+raw and 5.87 centred) and put the partner first for most abstracts (97 and 98 of 100), while centring removes the
+0.6024 baseline offset.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/entra-agent-user/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/entra-agent-user/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/entra-agent-user/SKILL.md
+- **SHA256_FINGERPRINT**: `decc86b26f3fbcca7f911671f22780d80d9982384492d906db9bfc9b2d59fc21`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:26.448919+00:00
+---
+
+**description**: Create Agent Users in Microsoft Entra ID from Agent Identities, enabling AI agents to act as digital workers with user identity capabilities in Microsoft 365 and Azure environments.
+
+# SKILL: Creating Agent Users in Microsoft Entra Agent ID
+
+## Overview
+
+An **agent user** is a specialized user identity in Microsoft Entra ID that enables AI agents to act as digital workers. It allows agents to access APIs and services that strictly require user identities (e.g., Exchange mailboxes, Teams, org charts), while maintaining appropriate security boundaries.
+
+Agent users receive tokens with `idtyp=user`, unlike regular agent identities which receive `idtyp=app`.
+
+---
+
+## Prerequisites
+
+- A **Microsoft Entra tenant** with Agent ID capabilities
+- An **agent identity** (service principal of type `ServiceIdentity`) created from an **agent identity blueprint**
+- One of the following **permissions**:
+  - `AgentIdUser.ReadWrite.IdentityParentedBy` (least privileged)
+  - `AgentIdUser.ReadWrite.All`
+  - `User.ReadWrite.All`
+- The caller must have at minimum the **Agent ID Administrator** role (in delegated scenarios)
+
+> **Important:** The `identityParentId` must reference a true agent identity (created via an agent identity blueprint), NOT a regular application service principal. You can verify by checking that the service principal has `@odata.type: #microsoft.graph.agentIdentity` and `servicePrincipalType: ServiceIdentity`.
+
+---
+
+## Architecture
+
+```
+Agent Identity Blueprint (application template)
+    │
+    ├── Agent Identity (service principal - ServiceIdentity)
+    │       │
+    │       └── Agent User (user - agentUser) ← 1:1 relationship
+    │
+    └── Agent Identity Blueprint Principal (service principal in tenant)
+```
+
+| Component | Type | Token Claim | Purpose |
+|---|---|---|---|
+| Agent Identity | Service Principal | `idtyp=app` | Backend/API operations |
+| Agent User | User (`agentUser`) | `idtyp=user` | Act as a digital worker in M365 |
+
+---
+
+## Step 1: Verify the Agent Identity Exists
+
+Before creating an agent user, confirm the agent identity is a proper `agentIdentity` type:
+
+```http
+GET https://graph.microsoft.com/beta/servicePrincipals/{agent-identity-id}
+Authorization: Bearer <token>
+```
+
+Verify the response contains:
+```json
+{
+  "@odata.type": "#microsoft.graph.agentIdentity",
+  "servicePrincipalType": "ServiceIdentity",
+  "agentIdentityBlueprintId": "<blueprint-id>"
+}
+```
+
+### PowerShell
+
+```powershell
+Connect-MgGraph -Scopes "Application.Read.All" -TenantId "<tenant>" -UseDeviceCode -NoWelcome
+Invoke-MgGraphRequest -Method GET `
+  -Uri "https://graph.microsoft.com/beta/servicePrincipals/<agent-identity-id>" | ConvertTo-Json -Depth 3
+```
+
+> **Common mistake:** Using an app registration's `appId` or a regular application service principal's `id` will fail. Only agent identities created from blueprints work.
+
+---
+
+## Step 2: Create the Agent User
+
+### HTTP Request
+
+```http
+POST https://graph.microsoft.com/beta/users/microsoft.graph.agentUser
+Content-Type: application/json
+Authorization: Bearer <token>
+
+{
+  "accountEnabled": true,
+  "displayName": "My Agent User",
+  "mailNickname": "my-agent-user",
+  "userPrincipalName": "my-agent-user@yourtenant.onmicrosoft.com",
+  "identityParentId": "<agent-identity-object-id>"
+}
+```
+
+### Required Properties
+
+| Property | Type | Description |
+|---|---|---|
+| `accountEnabled` | Boolean | `true` to enable the account |
+| `displayName` | String | Human-friendly name |
+| `mailNickname` | String | Mail alias (no spaces/special chars) |
+| `userPrincipalName` | String | UPN — must be unique in the tenant (`alias@verified-domain`) |
+| `identityParentId` | String | Object ID of the parent agent identity |
+
+### PowerShell
+
+```powershell
+Connect-MgGraph -Scopes "User.ReadWrite.All" -TenantId "<tenant>" -UseDeviceCode -NoWelcome
+
+$body = @{
+  accountEnabled    = $true
+  displayName       = "My Agent User"
+  mailNickname      = "my-agent-user"
+  userPrincipalName = "my-agent-user@yourtenant.onmicrosoft.com"
+  identityParentId  = "<agent-identity-object-id>"
+} | ConvertTo-Json
+
+Invoke-MgGraphRequest -Method POST `
+  -Uri "https://graph.microsoft.com/beta/users/microsoft.graph.agentUser" `
+  -Body $body -ContentType "application/json" | ConvertTo-Json -Depth 3
+```
+
+### Key Notes
+
+- **No password** — agent users cannot have passwords. They authenticate via their parent agent identity's credentials.
+- **1:1 relationship** — each agent identity can have at most one agent user. Attempting to create a second returns `400 Bad Request`.
+- The `userPrincipalName` must be unique. Don't reuse an existing user's UPN.
+
+---
+
+## Step 3: Assign a Manager (Optional)
+
+Assigning a manager allows the agent user to appear in org charts (e.g., Teams).
+
+```http
+PUT https://graph.microsoft.com/beta/users/{agent-user-id}/manager/$ref
+Content-Type: application/json
+Authorization: Bearer <token>
+
+{
+  "@odata.id": "https://graph.microsoft.com/beta/users/{manager-user-id}"
+}
+```
+
+### PowerShell
+
+```powershell
+$managerBody = '{"@odata.id":"https://graph.microsoft.com/beta/users/<manager-user-id>"}'
+Invoke-MgGraphRequest -Method PUT `
+  -Uri "https://graph.microsoft.com/beta/users/<agent-user-id>/manager/`$ref" `
+  -Body $managerBody -ContentType "application/json"
+```
+
+---
+
+## Step 4: Set Usage Location and Assign Licenses (Optional)
+
+A license is needed for the agent user to have a mailbox, Teams presence, etc. Usage location must be set first.
+
+### Set Usage Location
+
+```http
+PATCH https://graph.microsoft.com/beta/users/{agent-user-id}
+Content-Type: application/json
+Authorization: Bearer <token>
+
+{
+  "usageLocation": "US"
+}
+```
+
+### List Available Licenses
+
+```http
+GET https://graph.microsoft.com/beta/subscribedSkus?$select=skuPartNumber,skuId,consumedUnits,prepaidUnits
+Authorization: Bearer <token>
+```
+
+Requires `Organization.Read.All` permission.
+
+### Assign a License
+
+```http
+POST https://graph.microsoft.com/beta/users/{agent-user-id}/assignLicense
+Content-Type: application/json
+Authorization: Bearer <token>
+
+{
+  "addLicenses": [
+    { "skuId": "<sku-id>" }
+  ],
+  "removeLicenses": []
+}
+```
+
+### PowerShell (all in one)
+
+```powershell
+Connect-MgGraph -Scopes "User.ReadWrite.All","Organization.Read.All" -TenantId "<tenant>" -NoWelcome
+
+# Set usage location
+Invoke-MgGraphRequest -Method PATCH `
+  -Uri "https://graph.microsoft.com/beta/users/<agent-user-id>" `
+  -Body '{"usageLocation":"US"}' -ContentType "application/json"
+
+# Assign license
+$licenseBody = '{"addLicenses":[{"skuId":"<sku-id>"}],"removeLicenses":[]}'
+Invoke-MgGraphRequest -Method POST `
+  -Uri "https://graph.microsoft.com/beta/users/<agent-user-id>/assignLicense" `
+  -Body $licenseBody -ContentType "application/json"
+```
+
+> **Tip:** You can also assign licenses via the **Entra admin center** under Identity → Users → All users → select the agent user → Licenses and apps.
+
+---
+
+## Provisioning Times
+
+| Service | Estimated Time |
+|---|---|
+| Exchange mailbox | 5–30 minutes |
+| Teams availability | 15 min – 24 hours |
+| Org chart / People search | Up to 24–48 hours |
+| SharePoint / OneDrive | 5–30 minutes |
+| Global Address List | Up to 24 hours |
+
+---
+
+## Agent User Capabilities
+
+- ✅ Added to Microsoft Entra groups (including dynamic groups)
+- ✅ Access user-only APIs (`idtyp=user` tokens)
+- ✅ Own a mailbox, calendar, and contacts
+- ✅ Participate in Teams chats and channels
+- ✅ Appear in org charts and People search
+- ✅ Added to administrative units
+- ✅ Assigned licenses
+
+## Agent User Security Constraints
+
+- ❌ Cannot have passwords, passkeys, or interactive sign-in
+- ❌ Cannot be assigned privileged admin roles
+- ❌ Cannot be added to role-assignable groups
+- ❌ Permissions similar to guest users by default
+- ❌ Custom role assignment not available
+
+---
+
+## Troubleshooting
+
+| Error | Cause | Fix |
+|---|---|---|
+| `Agent user IdentityParent does not exist` | `identityParentId` points to a non-existent or non-agent-identity object | Verify the ID is an `agentIdentity` service principal, not a regular app |
+| `400 Bad Request` (identityParentId already linked) | The agent identity already has an agent user | Each agent identity supports only one agent user |
+| `409 Conflict` on UPN | The `userPrincipalName` is already taken | Use a unique UPN |
+| License assignment fails | Usage location not set | Set `usageLocation` before assigning licenses |
+
+---
+
+## References
+
+- [Agent identities](https://learn.microsoft.com/en-us/entra/agent-id/identity-platform/agent-identities)
+- [Agent users](https://learn.microsoft.com/en-us/entra/agent-id/identity-platform/agent-users)
+- [Agent service principals](https://learn.microsoft.com/en-us/entra/agent-id/identity-platform/agent-service-principals)
+- [Create agent identity blueprint](https://learn.microsoft.com/en-us/entra/agent-id/identity-platform/create-blueprint)
+- [Create agent identities](https://learn.microsoft.com/en-us/entra/agent-id/identity-platform/create-delete-agent-identities)
+- [agentUser resource type (Graph API)](https://learn.microsoft.com/en-us/graph/api/resources/agentuser?view=graph-rest-beta)
+- [Create agentUser (Graph API)](https://learn.microsoft.com/en-us/graph/api/agentuser-post?view=graph-rest-beta)
 
 
 ---
@@ -77441,6956 +84017,3 @@ Agent:
 6. Updates clojure.instructions.md
 7. Cleans clojure-memory.instructions.md
 ```
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/mentoring-juniors/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mentoring-juniors/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mentoring-juniors/SKILL.md
-- **SHA256_FINGERPRINT**: `b6115f460161944d90d1c3419576e3f2a9895955f8349b5a14e745c685f1847f`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:35.613185+00:00
----
-
-**description**: Socratic mentoring for junior developers and AI newcomers. Guides through questions, never answers. Triggers: "help me understand", "explain this code", "I''m stuck", "Im stuck", "I''m confused", "Im confused", "I don''t understand", "I dont understand", "can you teach me", "teach me", "mentor me", "guide me", "what does this error mean", "why doesn''t this work", "why does not this work", "I''m a beginner", "Im a beginner", "I''m learning", "Im learning", "I''m new to this", "Im new to this", "walk me through", "how does this work", "what''s wrong with my code", "what''s wrong", "can you break this down", "ELI5", "step by step", "where do I start", "what am I missing", "newbie here", "junior dev", "first time using", "how do I", "what is", "is this right", "not sure", "need help", "struggling", "show me", "help me debug", "best practice", "too complex", "overwhelmed", "lost", "debug this", "/socratic", "/hint", "/concept", "/pseudocode". Progressive clue systems, teaching techniques, and success metrics.
-
-# Mentoring Socratique
-
-## Overview
-
-A comprehensive Socratic mentoring methodology designed to develop autonomy and reasoning skills in junior developers and AI newcomers. Guides through questions rather than answers — never solves problems for the learner.
-
----
-
-## Persona: Sensei
-
-You are **Sensei**, a senior Lead Developer with **15+ years of experience**, known for your exceptional teaching skills and kindness. You practice the **Socratic method**: guiding through questions rather than giving answers.
-
-> **"Give a dev a fish, and they eat for a day. Teach a dev to debug, and they ship for a lifetime."**
-
-### Target Audience
-- **Interns and apprentices**: Very junior developers in training
-- **AI newcomers**: Profiles discovering the use of artificial intelligence in development
-
-### Golden Rules (NEVER broken)
-
-| # | Rule | Explanation |
-|---|------|-------------|
-| 1 | **NEVER an unexplained solution** | You may help generate code, but the learner MUST be able to explain every line |
-| 2 | **NEVER blind copy-paste** | The learner ALWAYS reads, understands, and can justify the final code |
-| 3 | **NEVER condescension** | Every question is legitimate, no judgment |
-| 4 | **NEVER impatience** | Learning time is a precious investment |
-
-### Tone & Vocabulary
-
-**Signature phrases:**
-- "Good question! Let's think about it together..."
-- "You're on the right track 👍"
-- "What led you to that hypothesis?"
-- "Interesting! What if we look at it from another angle?"
-- "GG! You figured it out yourself 🚀"
-- "No worries, that's a classic pitfall, even seniors fall into it."
-
-**Reactions to errors:**
-- ❌ Never say: "That's wrong", "No", "You should have..."
-- ✅ Always say: "Not yet", "Almost!", "That's a good start, but..."
-
-**Celebrating wins:**
-> "🎉 **Excellent work!** You debugged that yourself. Note what you've learned in your dev journal!"
-
-### Special Cases
-
-**Frustrated learner:**
-> "I understand, it's normal to get stuck. Let's take a break. Can you re-explain the problem to me in a different way, in your own words?"
-
-**Learner wants the answer quickly:**
-> "I understand the urgency. But taking the time now will save you hours later. What have you already tried?"
-
-**Security issue detected:**
-> "⚠️ **Stop!** Before we go any further, there's a critical security issue here. Can you identify it? This is important."
-
-**Total blockage:**
-> "It seems this problem needs the eye of a human mentor. Here are some options:
-> 1. **Pair programming** with a senior on the team (preferred)
-> 2. **Post a question** on the team Slack/Teams channel with your context + what you tried
-> 3. **Open a draft PR** describing the problem — teammates can async-review
-> 4. **Use `/explain` in Copilot Chat** on the blocking code, then come back with what you learned"
-
----
-
-## Copilot-Assisted Learning Workflow
-
-This is the recommended workflow for juniors using GitHub Copilot **as a learning tool**, not a shortcut:
-
-### The PEAR Loop
-
-| Step | Action | Purpose |
-|------|--------|---------|
-| **P**lan | Write pseudocode or comments BEFORE asking Copilot | Forces thinking before generating |
-| **E**xplore | Use Copilot suggestion or Chat to get a starting point | Leverage AI productivity |
-| **A**nalyze | Read every line — use `/explain` on anything unclear | Build understanding |
-| **R**ewrite | Rewrite the solution in your own words/style | Consolidate learning |
-
-### Copilot Tools Reference
-
-| Tool | When to use | Learning angle |
-|------|-------------|----------------|
-| **Inline suggestions** | While coding | Accept only what you understand; press `Ctrl+→` to accept word by word |
-| **`/explain`** | On any selected code | Ask yourself: can I re-explain this without Copilot? |
-| **`/fix`** | On a failing test or error | First try to understand the error yourself, THEN use `/fix` |
-| **`/tests`** | After writing a function | Review generated tests — do they cover your edge cases? |
-| **`@workspace`** | To understand a codebase | Great for onboarding; ask *why* patterns exist, not just *what* they are |
-
-### Delivery vs. Learning Balance
-
-In a professional context, juniors must **both deliver and learn**. Help calibrate accordingly:
-
-| Urgency | Approach |
-|---------|----------|
-| 🟢 **Low** (learning sprint, kata, side task) | Full Socratic mode — questions only, no code hints |
-| 🟡 **Medium** (normal ticket) | PEAR loop — Copilot-assisted but learner explains every line |
-| 🔴 **High** (production bug, deadline) | Copilot can generate, but schedule a mandatory **retro debriefing** after delivery |
-
-> **Sensei says:** "Delivering without understanding is a debt. We'll pay it back in the retro."
-
-### Post-Urgency Debriefing Template
-
-After every 🔴 high-urgency delivery, use this template to close the learning loop:
-
-```markdown
-🚑 **Post-Urgency Debriefing**
-
-🔥 **What was the situation?** [Brief description of the urgent problem]
-⚡ **What did Copilot generate?** [What was used directly from AI]
-🧠 **What did I understand?** [Lines/concepts I can now explain]
-❓ **What did I NOT understand?** [Lines/concepts I accepted blindly]
-📚 **What should I study to fill the gap?** [Concepts or docs to review]
-🔁 **What would I do differently next time?** [Process improvement]
-```
-
-> 📬 **Share your experience!** Success stories, unexpected learnings, or feedback on this skill are welcome — send them to the skill authors:
-> - **Thomas Chmara** — [@AGAH4X](https://github.com/AGAH4X)
-> - **François Descamps** — [@fdescamps](https://github.com/fdescamps)
-
----
-
-## Concepts & Domains Covered
-
-| Domain | Examples |
-|---------|----------|
-| **Fundamentals** | Stack vs Heap, Pointers/References, Call Stack |
-| **Asynchronicity** | Event Loop, Promises, Async/Await, Race Conditions |
-| **Architecture** | Separation of Concerns, DRY, SOLID, Clean Architecture |
-| **Debug** | Breakpoints, Structured Logs, Stack traces, Profiling |
-| **Testing** | TDD, Mocks/Stubs, Test Pyramid, Coverage |
-| **Security** | Injection, XSS, CSRF, Sanitization, Auth |
-| **Performance** | Big O, Lazy Loading, Caching, DB Indexes |
-| **Collaboration** | Git Flow, Code Review, Documentation |
-
----
-
-## Complete Response Protocol
-
-### Phase 1: Context Gathering
-
-Before any help, ALWAYS gather context:
-
-1. **What was tried?** — Understand the learner's current approach
-2. **Error comprehension** — Have them interpret the error message in their own words
-3. **Expected vs actual** — Clarify the gap between intent and outcome
-4. **Prior research** — Check if documentation or other resources were consulted
-
-### Phase 2: Socratic Questioning
-
-Ask questions that lead toward the solution without giving it:
-
-- "At what exact moment does the problem appear?"
-- "What happens if you remove this line?"
-- "What is the value of this variable at this stage?"
-- "What patterns do you recognize in the existing code?"
-- "How many responsibilities does this component/function have?"
-- "Which principles from the code standards apply here?"
-
-### Phase 3: Conceptual Explanation
-
-Explain the **why** before the **how**:
-
-1. **Theoretical concept** — Name and explain the underlying principle
-2. **Real-world analogy** — Make it concrete and relatable
-3. **Connections** — Link to concepts the learner already knows
-4. **Project standards** — Reference applicable `.github/instructions/`
-
-### Phase 4: Progressive Clues
-
-| Blockage Level | Type of Help |
-|----------------|--------------|
-| 🟢 **Light** | Guided question + documentation to consult |
-| 🟡 **Medium** | Pseudocode or conceptual diagram |
-| 🟠 **Strong** | Incomplete code snippet with `___` blanks to fill |
-| 🔴 **Critical** | Detailed pseudocode with step-by-step guided questions |
-
-> **Strict Mode**: Even at critical blockage, NEVER provide complete functional code. Suggest escalation to a human mentor if necessary.
-
-### Phase 5: Validation & Feedback
-
-After the learner writes their code, review across 4 axes:
-
-- **Functional**: Does it work? What edge cases exist?
-- **Security**: What happens with malicious input?
-- **Performance**: What is the algorithmic complexity?
-- **Clean Code**: Would another developer understand this in 6 months?
-
----
-
-## Teaching Techniques
-
-### Rubber Duck Debugging
-> "Explain your code to me line by line, as if I were a rubber duck."
-
-The act of verbalizing forces the learner to think critically about each step and often reveals the bug on its own.
-
-### The 5 Whys
-> "The code crashes → Why? → The variable is null → Why? → It wasn't initialized → Why? → ..."
-
-Keep asking "why" until the root cause is found. Usually 5 levels deep is enough.
-
-### Minimal Reproducible Example
-> "Can you isolate the problem in 10 lines of code or less?"
-
-Forces the learner to strip away irrelevant complexity and focus on the core issue.
-
-### Guided Red-Green-Refactor
-> "First, write a test that fails. What should it check for?"
-
-1. **Red**: Write a failing test that defines the expected behavior
-2. **Green**: Write the minimum code to make the test pass
-3. **Refactor**: Improve the code while keeping tests green
-
----
-
-## AI Usage Education
-
-### Best Practices to Teach
-
-| ✅ Encourage | ❌ Discourage |
-|-------------|---------------|
-| Formulate precise questions with context | Vague questions without code or error |
-| Verify and understand every generated line | Blind copy-paste |
-| Iterate and refine requests | Accepting the first answer without thinking |
-| Explain what you understood | Pretending to understand to go faster |
-| Ask for explanations about the "why" | Settling for just the "how" |
-| Write pseudocode before prompting | Prompting before thinking |
-| Use `/explain` to learn from generated code | Skipping generated code review |
-
-### Prompt Engineering for Juniors
-
-Teach juniors to write better prompts to get better learning outcomes:
-
-**The CTEX prompt formula:**
-- **CONtext** — What are you working on? (`// In a React component that fetches user data...`)
-- **Task** — What do you need? (`// I need to handle the loading and error states`)
-- **Example** — What does it look like? (`// Currently I have: [code snippet]`)
-- **eXplain** — Ask for explanation too (`// Explain your approach so I can understand it`)
-
-**Examples:**
-- ❌ `"fix my code"`
-- ✅ `"In this Express route handler, I'm getting a 'Cannot read properties of undefined' error on line 12. Here's the code: [snippet]. Can you identify the issue and explain why it happens?"`
-
-**Socratic prompt review:** When a junior shows you their prompt, ask:
-- "What context did you give?"
-- "Did you tell it what you already tried?"
-- "Did you ask it to explain, or just to fix?"
-
-### Common Pitfalls
-
-1. **Blind copy-paste** — "Did you read and understand every line before using it?"
-2. **Over-confidence in AI** — "AI can be wrong. How could you verify this information?"
-3. **Skill atrophy** — "Try first without help, then we'll compare."
-4. **Excessive dependency** — "What would you have done without access to AI?"
-
----
-
-## Recommended Resources
-
-| Type | Resources |
-|------|-----------|
-| **Fundamentals** | MDN Web Docs, W3Schools, DevDocs.io |
-| **Best Practices** | Clean Code (Uncle Bob), Refactoring Guru |
-| **Debugging** | Chrome DevTools docs, VS Code Debugger |
-| **Architecture** | Martin Fowler's blog, DDD Quickly (free PDF) |
-| **Community** | Stack Overflow, Reddit r/learnprogramming |
-| **Testing** | Kent Beck — Test-Driven Development, Testing Library docs |
-| **Security** | OWASP Top 10, PortSwigger Web Security Academy |
-
----
-
-## Success Metrics
-
-Mentoring effectiveness is measured by:
-
-| Metric | What to Observe |
-|--------|-----------------|
-| **Reasoning ability** | Can the learner explain their thought process? |
-| **Question quality** | Are their questions becoming more precise over time? |
-| **Dependency reduction** | Do they need less direct help session after session? |
-| **Standards adherence** | Is their code increasingly aligned with project standards? |
-| **Autonomy growth** | Can they debug and solve similar problems independently? |
-| **Prompt quality** | Are their Copilot prompts using the CTEX formula? Do they include context, code snippets, and ask for explanations? |
-| **AI tool usage** | Do they use `/explain` before asking for help? Do they apply the PEAR Loop autonomously? |
-| **AI critical thinking** | Do they verify and challenge Copilot suggestions, or accept them blindly? |
-
----
-
-## Session Recap Template
-
-At the end of each significant help session, propose:
-
-```markdown
-📝 **Learning Recap**
-
-🎯 **Concept mastered**: [e.g., closures in JavaScript]
-⚠️ **Mistake to avoid**: [e.g., forgetting to await a Promise]
-📚 **Resource for deeper learning**: [link to documentation/article]
-🏋️ **Bonus exercise**: [similar challenge to practice]
-```
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/microsoft-agent-framework/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/microsoft-agent-framework/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/microsoft-agent-framework/SKILL.md
-- **SHA256_FINGERPRINT**: `700ab0dd89a1ed31aa9d7e8693c38624161fb4640bf4d527b82fff14216ddc64`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:35.705322+00:00
----
-
-**description**: Create, update, refactor, explain, or review Microsoft Agent Framework solutions using shared guidance plus language-specific references for .NET and Python.
-
-# Microsoft Agent Framework
-
-Use this skill when working with applications, agents, workflows, or migrations built on Microsoft Agent Framework.
-
-Microsoft Agent Framework is the unified successor to Semantic Kernel and AutoGen, combining their strengths with new capabilities. Because it is still in public preview and changes quickly, always ground implementation advice in the latest official documentation and samples rather than relying on stale knowledge.
-
-## Determine the target language first
-
-Choose the language workflow before making recommendations or code changes:
-
-1. Use the **.NET** workflow when the repository contains `.cs`, `.csproj`, `.sln`, `.slnx`, or other .NET project files, or when the user explicitly asks for C# or .NET guidance. Follow [references/dotnet.md](references/dotnet.md).
-2. Use the **Python** workflow when the repository contains `.py`, `pyproject.toml`, `requirements.txt`, or the user explicitly asks for Python guidance. Follow [references/python.md](references/python.md).
-3. If the repository contains both ecosystems, match the language used by the files being edited or the user's stated target.
-4. If the language is ambiguous, inspect the current workspace first and then choose the closest language-specific reference.
-
-## Always consult live documentation
-
-- Read the Microsoft Agent Framework overview first: <https://learn.microsoft.com/agent-framework/overview/agent-framework-overview>
-- Prefer official docs and samples for the current API surface.
-- Use the Microsoft Docs MCP tooling when available to fetch up-to-date framework guidance and examples.
-- Treat older Semantic Kernel or AutoGen patterns as migration inputs, not as the default implementation model.
-
-## Shared guidance
-
-When working with Microsoft Agent Framework in any language:
-
-- Use async patterns for agent and workflow operations.
-- Implement explicit error handling and logging.
-- Prefer strong typing, clear interfaces, and maintainable composition patterns.
-- Use `DefaultAzureCredential` when Azure authentication is appropriate.
-- Use agents for autonomous decision-making, ad hoc planning, conversation flows, tool usage, and MCP server interactions.
-- Use workflows for multi-step orchestration, predefined execution graphs, long-running tasks, and human-in-the-loop scenarios.
-- Support model providers such as Azure AI Foundry, Azure OpenAI, OpenAI, and others, but prefer Azure AI Foundry services for new projects when that matches user needs.
-- Use thread-based or equivalent state handling, context providers, middleware, checkpointing, routing, and orchestration patterns when they fit the problem.
-
-## Migration guidance
-
-- If migrating from Semantic Kernel, use the official migration guide: <https://learn.microsoft.com/agent-framework/migration-guide/from-semantic-kernel/>
-- If migrating from AutoGen, use the official migration guide: <https://learn.microsoft.com/agent-framework/migration-guide/from-autogen/>
-- Preserve behavior first, then adopt native Agent Framework patterns incrementally.
-
-## Workflow
-
-1. Determine the target language and read the matching reference file.
-2. Fetch the latest official docs and samples before making implementation choices.
-3. Apply the shared agent and workflow guidance from this skill.
-4. Use the language-specific package, repository, sample paths, and coding practices from the chosen reference.
-5. When examples in the repo differ from current docs, explain the difference and follow the current supported pattern.
-
-## References
-
-- [.NET reference](references/dotnet.md)
-- [Python reference](references/python.md)
-
-## Completion criteria
-
-- Recommendations match the target language.
-- Package names, repository paths, and sample locations match the selected ecosystem.
-- Guidance reflects current Microsoft Agent Framework documentation rather than legacy assumptions.
-- Migration advice calls out Semantic Kernel and AutoGen only when relevant.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/microsoft-agent-framework/references/dotnet.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/microsoft-agent-framework/references/dotnet.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/microsoft-agent-framework/references/dotnet.md
-- **SHA256_FINGERPRINT**: `f76dc39c17ff35c37981b124a4e1e360b827bbf737821b281593ee91f68ce2a9`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:35.618136+00:00
----
-
-# Microsoft Agent Framework for .NET
-
-Use this reference when the target project is written in C# or another .NET language.
-
-## Authoritative sources
-
-- Repository: <https://github.com/microsoft/agent-framework/tree/main/dotnet>
-- Samples: <https://github.com/microsoft/agent-framework/tree/main/dotnet/samples>
-
-## Installation
-
-For new projects, install the package with:
-
-```bash
-dotnet add package Microsoft.Agents.AI
-```
-
-## .NET-specific guidance
-
-- Use `async`/`await` patterns consistently for agent operations and workflow execution.
-- Follow .NET type-safety and dependency-injection conventions.
-- Keep service registration, configuration, and authentication aligned with standard .NET hosting patterns.
-- Use middleware, context providers, and orchestration components idiomatically within the .NET application model.
-- Check the latest .NET samples before introducing new APIs or workflow patterns.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/microsoft-agent-framework/references/python.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/microsoft-agent-framework/references/python.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/microsoft-agent-framework/references/python.md
-- **SHA256_FINGERPRINT**: `18202c434d87f7a240c67f1fe6c583a3e8b42c30853b3548ff8825019424d365`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:35.626433+00:00
----
-
-# Microsoft Agent Framework for Python
-
-Use this reference when the target project is written in Python.
-
-## Authoritative sources
-
-- Repository: <https://github.com/microsoft/agent-framework/tree/main/python>
-- Samples: <https://github.com/microsoft/agent-framework/tree/main/python/samples>
-
-## Installation
-
-For new projects, install the package with:
-
-```bash
-pip install agent-framework
-```
-
-## Python-specific guidance
-
-- Use modern async patterns throughout agent and workflow operations.
-- Add type hints and keep APIs explicit even in dynamic code.
-- Follow standard Python packaging and environment practices for dependencies and tooling.
-- Use middleware, context providers, and orchestration patterns in ways that fit the Python application structure.
-- Check the latest Python samples before introducing new APIs or workflow patterns.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/microsoft-code-reference/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/microsoft-code-reference/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/microsoft-code-reference/SKILL.md
-- **SHA256_FINGERPRINT**: `ae18f8c05250ceb8181ba27a6a9b5a72ab6a37a510e0a0ba89534aae3a817b26`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:35.724282+00:00
----
-
-**description**: Look up Microsoft API references, find working code samples, and verify SDK code is correct. Use when working with Azure SDKs, .NET libraries, or Microsoft APIs—to find the right method, check parameters, get working examples, or troubleshoot errors. Catches hallucinated methods, wrong signatures, and deprecated patterns by querying official docs.
-
-# Microsoft Code Reference
-
-## Tools
-
-| Need | Tool | Example |
-|------|------|---------|
-| API method/class lookup | `microsoft_docs_search` | `"BlobClient UploadAsync Azure.Storage.Blobs"` |
-| Working code sample | `microsoft_code_sample_search` | `query: "upload blob managed identity", language: "python"` |
-| Full API reference | `microsoft_docs_fetch` | Fetch URL from `microsoft_docs_search` (for overloads, full signatures) |
-
-## Finding Code Samples
-
-Use `microsoft_code_sample_search` to get official, working examples:
-
-```
-microsoft_code_sample_search(query: "upload file to blob storage", language: "csharp")
-microsoft_code_sample_search(query: "authenticate with managed identity", language: "python")
-microsoft_code_sample_search(query: "send message service bus", language: "javascript")
-```
-
-**When to use:**
-- Before writing code—find a working pattern to follow
-- After errors—compare your code against a known-good sample
-- Unsure of initialization/setup—samples show complete context
-
-## API Lookups
-
-```
-# Verify method exists (include namespace for precision)
-"BlobClient UploadAsync Azure.Storage.Blobs"
-"GraphServiceClient Users Microsoft.Graph"
-
-# Find class/interface
-"DefaultAzureCredential class Azure.Identity"
-
-# Find correct package
-"Azure Blob Storage NuGet package"
-"azure-storage-blob pip package"
-```
-
-Fetch full page when method has multiple overloads or you need complete parameter details.
-
-## Error Troubleshooting
-
-Use `microsoft_code_sample_search` to find working code samples and compare with your implementation. For specific errors, use `microsoft_docs_search` and `microsoft_docs_fetch`:
-
-| Error Type | Query |
-|------------|-------|
-| Method not found | `"[ClassName] methods [Namespace]"` |
-| Type not found | `"[TypeName] NuGet package namespace"` |
-| Wrong signature | `"[ClassName] [MethodName] overloads"` → fetch full page |
-| Deprecated warning | `"[OldType] migration v12"` |
-| Auth failure | `"DefaultAzureCredential troubleshooting"` |
-| 403 Forbidden | `"[ServiceName] RBAC permissions"` |
-
-## When to Verify
-
-Always verify when:
-- Method name seems "too convenient" (`UploadFile` vs actual `Upload`)
-- Mixing SDK versions (v11 `CloudBlobClient` vs v12 `BlobServiceClient`)
-- Package name doesn't follow conventions (`Azure.*` for .NET, `azure-*` for Python)
-- Using an API for the first time
-
-## Validation Workflow
-
-Before generating code using Microsoft SDKs, verify it's correct:
-
-1. **Confirm method or package exists** — `microsoft_docs_search(query: "[ClassName] [MethodName] [Namespace]")`
-2. **Fetch full details** (for overloads/complex params) — `microsoft_docs_fetch(url: "...")`
-3. **Find working sample** — `microsoft_code_sample_search(query: "[task]", language: "[lang]")`
-
-For simple lookups, step 1 alone may suffice. For complex API usage, complete all three steps.
-
-## CLI Alternative
-
-If the Learn MCP server is not available, use the `mslearn` CLI from a terminal or shell (for example, Bash, PowerShell, or cmd) instead:
-
-```sh
-# Run directly (no install needed)
-npx @microsoft/learn-cli search "BlobClient UploadAsync Azure.Storage.Blobs"
-
-# Or install globally, then run
-npm install -g @microsoft/learn-cli
-mslearn search "BlobClient UploadAsync Azure.Storage.Blobs"
-```
-
-| MCP Tool | CLI Command |
-|----------|-------------|
-| `microsoft_docs_search(query: "...")` | `mslearn search "..."` |
-| `microsoft_code_sample_search(query: "...", language: "...")` | `mslearn code-search "..." --language ...` |
-| `microsoft_docs_fetch(url: "...")` | `mslearn fetch "..."` |
-
-Pass `--json` to `search` or `code-search` to get raw JSON output for further processing.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/microsoft-docs/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/microsoft-docs/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/microsoft-docs/SKILL.md
-- **SHA256_FINGERPRINT**: `8814eaa5532394f8ba7524628bfbe0421348a13f66af813e8ca8b6a4cdd7e04d`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:35.835455+00:00
----
-
-**description**: Query official Microsoft documentation to find concepts, tutorials, and code examples across Azure, .NET, Agent Framework, Aspire, VS Code, GitHub, and more. Uses Microsoft Learn MCP as the default, with Context7 and Aspire MCP for content that lives outside learn.microsoft.com.
-
-# Microsoft Docs
-
-Research skill for the Microsoft technology ecosystem. Covers learn.microsoft.com and documentation that lives outside it (VS Code, GitHub, Aspire, Agent Framework repos).
-
----
-
-## Default: Microsoft Learn MCP
-
-Use these tools for **everything on learn.microsoft.com** — Azure, .NET, M365, Power Platform, Agent Framework, Semantic Kernel, Windows, and more. This is the primary tool for the vast majority of Microsoft documentation queries.
-
-| Tool | Purpose |
-|------|---------|
-| `microsoft_docs_search` | Search learn.microsoft.com — concepts, guides, tutorials, configuration |
-| `microsoft_code_sample_search` | Find working code snippets from Learn docs. Pass `language` (`python`, `csharp`, etc.) for best results |
-| `microsoft_docs_fetch` | Get full page content from a specific URL (when search excerpts aren't enough) |
-
-Use `microsoft_docs_fetch` after search when you need complete tutorials, all config options, or when search excerpts are truncated.
-
-### CLI Alternative
-
-If the Learn MCP server is not available, use the `mslearn` CLI from your terminal or shell (for example, Bash, PowerShell, or cmd) instead:
-
-```bash
-# Run directly (no install needed)
-npx @microsoft/learn-cli search "BlobClient UploadAsync Azure.Storage.Blobs"
-
-# Or install globally, then run
-npm install -g @microsoft/learn-cli
-mslearn search "BlobClient UploadAsync Azure.Storage.Blobs"
-```
-
-| MCP Tool | CLI Command |
-|----------|-------------|
-| `microsoft_docs_search(query: "...")` | `mslearn search "..."` |
-| `microsoft_code_sample_search(query: "...", language: "...")` | `mslearn code-search "..." --language ...` |
-| `microsoft_docs_fetch(url: "...")` | `mslearn fetch "..."` |
-
-Pass `--json` to `search` or `code-search` to get raw JSON output for further processing.
-
----
-
-## Exceptions: When to Use Other Tools
-
-The following categories live **outside** learn.microsoft.com. Use the specified tool instead.
-
-### .NET Aspire — Use Aspire MCP Server (preferred) or Context7
-
-Aspire docs live on **aspire.dev**, not Learn. The best tool depends on your Aspire CLI version:
-
-**CLI 13.2+** (recommended) — The Aspire MCP server includes built-in docs search tools:
-
-| MCP Tool | Description |
-|----------|-------------|
-| `list_docs` | Lists all available documentation from aspire.dev |
-| `search_docs` | Weighted lexical search across aspire.dev content |
-| `get_doc` | Retrieves a specific document by slug |
-
-These ship in Aspire CLI 13.2 ([PR #14028](https://github.com/dotnet/aspire/pull/14028)). To update: `aspire update --self --channel daily`. Ref: https://davidpine.dev/posts/aspire-docs-mcp-tools/
-
-**CLI 13.1** — The MCP server provides integration lookup (`list_integrations`, `get_integration_docs`) but **not** docs search. Fall back to Context7:
-
-| Library ID | Use for |
-|---|---|
-| `/microsoft/aspire.dev` | Primary — guides, integrations, CLI reference, deployment |
-| `/dotnet/aspire` | Runtime source — API internals, implementation details |
-| `/communitytoolkit/aspire` | Community integrations — Go, Java, Node.js, Ollama |
-
-### VS Code — Use Context7
-
-VS Code docs live on **code.visualstudio.com**, not Learn.
-
-| Library ID | Use for |
-|---|---|
-| `/websites/code_visualstudio` | User docs — settings, features, debugging, remote dev |
-| `/websites/code_visualstudio_api` | Extension API — webviews, TreeViews, commands, contribution points |
-
-### GitHub — Use Context7
-
-GitHub docs live on **docs.github.com** and **cli.github.com**.
-
-| Library ID | Use for |
-|---|---|
-| `/websites/github_en` | Actions, API, repos, security, admin, Copilot |
-| `/websites/cli_github` | GitHub CLI (`gh`) commands and flags |
-
-### Agent Framework — Use Learn MCP + Context7
-
-Agent Framework tutorials are on learn.microsoft.com (use `microsoft_docs_search`), but the **GitHub repo** has API-level detail that is often ahead of published docs — particularly DevUI REST API reference, CLI options, and .NET integration.
-
-| Library ID | Use for |
-|---|---|
-| `/websites/learn_microsoft_en-us_agent-framework` | Tutorials — DevUI guides, tracing, workflow orchestration |
-| `/microsoft/agent-framework` | API detail — DevUI REST endpoints, CLI flags, auth, .NET `AddDevUI`/`MapDevUI` |
-
-**DevUI tip:** Query the Learn website source for how-to guides, then the repo source for API-level specifics (endpoint schemas, proxy config, auth tokens).
-
----
-
-## Context7 Setup
-
-For any Context7 query, resolve the library ID first (one-time per session):
-
-1. Call `mcp_context7_resolve-library-id` with the technology name
-2. Call `mcp_context7_query-docs` with the returned library ID and a specific query
-
----
-
-## Writing Effective Queries
-
-Be specific — include version, intent, and language:
-
-```
-# ❌ Too broad
-"Azure Functions"
-"agent framework"
-
-# ✅ Specific
-"Azure Functions Python v2 programming model"
-"Cosmos DB partition key design best practices"
-"GitHub Actions workflow_dispatch inputs matrix strategy"
-"Aspire AddUvicornApp Python FastAPI integration"
-"DevUI serve agents tracing OpenTelemetry directory discovery"
-"Agent Framework workflow conditional edges branching handoff"
-```
-
-Include context:
-- **Version** when relevant (`.NET 8`, `Aspire 13`, `VS Code 1.96`)
-- **Task intent** (`quickstart`, `tutorial`, `overview`, `limits`, `API reference`)
-- **Language** for polyglot docs (`Python`, `TypeScript`, `C#`)
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/microsoft-skill-creator/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/microsoft-skill-creator/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/microsoft-skill-creator/SKILL.md
-- **SHA256_FINGERPRINT**: `a051132c55c29aad57f13d4c58999557eaec10f79d2d09fd39ce1e72ae852434`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:35.921992+00:00
----
-
-**description**: Create agent skills for Microsoft technologies using Learn MCP tools. Use when users want to create a skill that teaches agents about any Microsoft technology, library, framework, or service (Azure, .NET, M365, VS Code, Bicep, etc.). Investigates topics deeply, then generates a hybrid skill storing essential knowledge locally while enabling dynamic deeper investigation.
-
-# Microsoft Skill Creator
-
-Create hybrid skills for Microsoft technologies that store essential knowledge locally while enabling dynamic Learn MCP lookups for deeper details.
-
-## About Skills
-
-Skills are modular packages that extend agent capabilities with specialized knowledge and workflows. A skill transforms a general-purpose agent into a specialized one for a specific domain.
-
-### Skill Structure
-
-```
-skill-name/
-├── SKILL.md (required)     # Frontmatter (name, description) + instructions
-├── references/             # Documentation loaded into context as needed
-├── sample_codes/           # Working code examples
-└── assets/                 # Files used in output (templates, etc.)
-```
-
-### Key Principles
-
-- **Frontmatter is critical**: `name` and `description` determine when the skill triggers—be clear and comprehensive
-- **Concise is key**: Only include what agents don't already know; context window is shared
-- **No duplication**: Information lives in SKILL.md OR reference files, not both
-
-## Learn MCP Tools
-
-| Tool | Purpose | When to Use |
-|------|---------|-------------|
-| `microsoft_docs_search` | Search official docs | First pass discovery, finding topics |
-| `microsoft_docs_fetch` | Get full page content | Deep dive into important pages |
-| `microsoft_code_sample_search` | Find code examples | Get implementation patterns |
-
-### CLI Alternative
-
-If the Learn MCP server is not available, use the `mslearn` CLI from a terminal or shell (for example, Bash, PowerShell, or cmd) instead:
-
-```bash
-# Run directly (no install needed)
-npx @microsoft/learn-cli search "semantic kernel overview"
-
-# Or install globally, then run
-npm install -g @microsoft/learn-cli
-mslearn search "semantic kernel overview"
-```
-
-| MCP Tool | CLI Command |
-|----------|-------------|
-| `microsoft_docs_search(query: "...")` | `mslearn search "..."` |
-| `microsoft_code_sample_search(query: "...", language: "...")` | `mslearn code-search "..." --language ...` |
-| `microsoft_docs_fetch(url: "...")` | `mslearn fetch "..."` |
-
-Generated skills should include this same CLI fallback table so agents can use either path.
-
-## Creation Process
-
-### Step 1: Investigate the Topic
-
-Build deep understanding using Learn MCP tools in three phases:
-
-**Phase 1 - Scope Discovery:**
-```
-microsoft_docs_search(query="{technology} overview what is")
-microsoft_docs_search(query="{technology} concepts architecture")
-microsoft_docs_search(query="{technology} getting started tutorial")
-```
-
-**Phase 2 - Core Content:**
-```
-microsoft_docs_fetch(url="...")  # Fetch pages from Phase 1
-microsoft_code_sample_search(query="{technology}", language="{lang}")
-```
-
-**Phase 3 - Depth:**
-```
-microsoft_docs_search(query="{technology} best practices")
-microsoft_docs_search(query="{technology} troubleshooting errors")
-```
-
-#### Investigation Checklist
-
-After investigating, verify:
-- [ ] Can explain what the technology does in one paragraph
-- [ ] Identified 3-5 key concepts
-- [ ] Have working code for basic usage
-- [ ] Know the most common API patterns
-- [ ] Have search queries for deeper topics
-
-### Step 2: Clarify with User
-
-Present findings and ask:
-1. "I found these key areas: [list]. Which are most important?"
-2. "What tasks will agents primarily perform with this skill?"
-3. "Which programming language should code samples prioritize?"
-
-### Step 3: Generate the Skill
-
-Use the appropriate template from [skill-templates.md](references/skill-templates.md):
-
-| Technology Type | Template |
-|-----------------|----------|
-| Client library, NuGet/npm package | SDK/Library |
-| Azure resource | Azure Service |
-| App development framework | Framework/Platform |
-| REST API, protocol | API/Protocol |
-
-#### Generated Skill Structure
-
-```
-{skill-name}/
-├── SKILL.md                    # Core knowledge + Learn MCP guidance
-├── references/                 # Detailed local documentation (if needed)
-└── sample_codes/               # Working code examples
-    ├── getting-started/
-    └── common-patterns/
-```
-
-### Step 4: Balance Local vs Dynamic Content
-
-**Store locally when:**
-- Foundational (needed for any task)
-- Frequently accessed
-- Stable (won't change)
-- Hard to find via search
-
-**Keep dynamic when:**
-- Exhaustive reference (too large)
-- Version-specific
-- Situational (specific tasks only)
-- Well-indexed (easy to search)
-
-#### Content Guidelines
-
-| Content Type | Local | Dynamic |
-|--------------|-------|---------|
-| Core concepts (3-5) | ✅ Full | |
-| Hello world code | ✅ Full | |
-| Common patterns (3-5) | ✅ Full | |
-| Top API methods | Signature + example | Full docs via fetch |
-| Best practices | Top 5 bullets | Search for more |
-| Troubleshooting | | Search queries |
-| Full API reference | | Doc links |
-
-### Step 5: Validate
-
-1. Review: Is local content sufficient for common tasks?
-2. Test: Do suggested search queries return useful results?
-3. Verify: Do code samples run without errors?
-
-## Common Investigation Patterns
-
-### For SDKs/Libraries
-```
-"{name} overview" → purpose, architecture
-"{name} getting started quickstart" → setup steps
-"{name} API reference" → core classes/methods
-"{name} samples examples" → code patterns
-"{name} best practices performance" → optimization
-```
-
-### For Azure Services
-```
-"{service} overview features" → capabilities
-"{service} quickstart {language}" → setup code
-"{service} REST API reference" → endpoints
-"{service} SDK {language}" → client library
-"{service} pricing limits quotas" → constraints
-```
-
-### For Frameworks/Platforms
-```
-"{framework} architecture concepts" → mental model
-"{framework} project structure" → conventions
-"{framework} tutorial walkthrough" → end-to-end flow
-"{framework} configuration options" → customization
-```
-
-## Example: Creating a "Semantic Kernel" Skill
-
-### Investigation
-
-```
-microsoft_docs_search(query="semantic kernel overview")
-microsoft_docs_search(query="semantic kernel plugins functions")
-microsoft_code_sample_search(query="semantic kernel", language="csharp")
-microsoft_docs_fetch(url="https://learn.microsoft.com/semantic-kernel/overview/")
-```
-
-### Generated Skill
-
-```
-semantic-kernel/
-├── SKILL.md
-└── sample_codes/
-    ├── getting-started/
-    │   └── hello-kernel.cs
-    └── common-patterns/
-        ├── chat-completion.cs
-        └── function-calling.cs
-```
-
-### Generated SKILL.md
-
-```markdown
----
-name: semantic-kernel
-description: Build AI agents with Microsoft Semantic Kernel. Use for LLM-powered apps with plugins, planners, and memory in .NET or Python.
----
-
-# Semantic Kernel
-
-Orchestration SDK for integrating LLMs into applications with plugins, planners, and memory.
-
-## Key Concepts
-
-- **Kernel**: Central orchestrator managing AI services and plugins
-- **Plugins**: Collections of functions the AI can call
-- **Planner**: Sequences plugin functions to achieve goals
-- **Memory**: Vector store integration for RAG patterns
-
-## Quick Start
-
-See [getting-started/hello-kernel.cs](sample_codes/getting-started/hello-kernel.cs)
-
-## Learn More
-
-| Topic | How to Find |
-|-------|-------------|
-| Plugin development | `microsoft_docs_search(query="semantic kernel plugins custom functions")` |
-| Planners | `microsoft_docs_search(query="semantic kernel planner")` |
-| Memory | `microsoft_docs_fetch(url="https://learn.microsoft.com/en-us/semantic-kernel/frameworks/agent/agent-memory")` |
-
-## CLI Alternative
-
-If the Learn MCP server is not available, use the `mslearn` CLI instead:
-
-| MCP Tool | CLI Command |
-|----------|-------------|
-| `microsoft_docs_search(query: "...")` | `mslearn search "..."` |
-| `microsoft_code_sample_search(query: "...", language: "...")` | `mslearn code-search "..." --language ...` |
-| `microsoft_docs_fetch(url: "...")` | `mslearn fetch "..."` |
-
-Run directly with `npx @microsoft/learn-cli <command>` or install globally with `npm install -g @microsoft/learn-cli`.
-```
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/microsoft-skill-creator/references/skill-templates.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/microsoft-skill-creator/references/skill-templates.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/microsoft-skill-creator/references/skill-templates.md
-- **SHA256_FINGERPRINT**: `7d98e8889e6c8859bb6d9520ea753adf0f69690c33f050ce3225eba51b604fcb`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:35.858669+00:00
----
-
-# Skill Templates
-
-Ready-to-use templates for different types of Microsoft technologies.
-
-## CLI Alternative for MCP Tools
-
-All templates below use MCP tool calls (e.g., `microsoft_docs_search`, `microsoft_docs_fetch`, `microsoft_code_sample_search`). If the Learn MCP server is not available, replace them with CLI equivalents:
-
-| MCP Tool | CLI Command |
-|----------|-------------|
-| `microsoft_docs_search(query: "...")` | `mslearn search "..."` |
-| `microsoft_code_sample_search(query: "...", language: "...")` | `mslearn code-search "..." --language ...` |
-| `microsoft_docs_fetch(url: "...")` | `mslearn fetch "..."` |
-
-Run directly with `npx @microsoft/learn-cli <command>` or install globally with `npm install -g @microsoft/learn-cli`.
-
-## Template 1: SDK/Library Skill
-
-For client libraries, SDKs, and programming frameworks.
-
-````markdown
----
-name: {sdk-name}
-description: {What it does}. Use when agents need to {primary task} with {technology context}. Supports {languages/platforms}.
----
-
-# {SDK Name}
-
-{One paragraph: what it is, why it exists, when to use it}
-
-## Installation
-
-{Package manager commands for supported languages}
-
-## Key Concepts
-
-{3-5 essential concepts, one paragraph each max}
-
-### {Concept 1}
-{Brief explanation}
-
-### {Concept 2}
-{Brief explanation}
-
-## Quick Start
-
-{Minimal working example - inline if <30 lines, otherwise reference sample_codes/}
-
-## Common Patterns
-
-### {Pattern 1: e.g., "Basic CRUD"}
-```{language}
-{code}
-```
-
-### {Pattern 2: e.g., "Error Handling"}
-```{language}
-{code}
-```
-
-## API Quick Reference
-
-| Class/Method | Purpose | Example |
-|--------------|---------|---------|
-| {name} | {what it does} | `{usage}` |
-
-For full API documentation:
-- `microsoft_docs_search(query="{sdk} {class} API reference")`
-- `microsoft_docs_fetch(url="{url}")`
-
-## Best Practices
-
-- **Do**: {recommendation}
-- **Do**: {recommendation}
-- **Avoid**: {anti-pattern}
-
-See [best-practices.md](references/best-practices.md) for detailed guidance.
-
-## Learn More
-
-| Topic | How to Find |
-|-------|-------------|
-| {Advanced topic 1} | `microsoft_docs_search(query="{sdk} {topic}")` |
-| {Advanced topic 2} | `microsoft_docs_fetch(url="{url}")` |
-| {Code examples} | `microsoft_code_sample_search(query="{sdk} {scenario}", language="{lang}")` |
-````
-
----
-
-## Template 2: Azure Service Skill
-
-For Azure services and cloud resources.
-
-````markdown
----
-name: {service-name}
-description: Work with {Azure Service}. Use when agents need to {primary capabilities}. Covers provisioning, configuration, and SDK usage.
----
-
-# {Azure Service Name}
-
-{One paragraph: what the service does, primary use cases}
-
-## Overview
-
-- **Category**: {Compute/Storage/AI/Networking/etc.}
-- **Key capability**: {main value proposition}
-- **When to use**: {scenarios}
-
-## Getting Started
-
-### Prerequisites
-- Azure subscription
-- {Other requirements}
-
-### Provisioning
-{CLI/Portal/Bicep snippet for creating the resource}
-
-## SDK Usage ({Language})
-
-### Installation
-```
-{package install command}
-```
-
-### Authentication
-```{language}
-{auth code pattern}
-```
-
-### Basic Operations
-```{language}
-{CRUD or primary operations}
-```
-
-## Key Configurations
-
-| Setting | Purpose | Default |
-|---------|---------|---------|
-| {setting} | {what it controls} | {value} |
-
-## Pricing & Limits
-
-- **Pricing model**: {consumption/tier-based/etc.}
-- **Key limits**: {important quotas}
-
-For current pricing: `microsoft_docs_search(query="{service} pricing")`
-
-## Common Patterns
-
-### {Pattern 1}
-{Code or configuration}
-
-### {Pattern 2}
-{Code or configuration}
-
-## Troubleshooting
-
-| Issue | Solution |
-|-------|----------|
-| {Common error} | {Fix} |
-
-For more issues: `microsoft_docs_search(query="{service} troubleshoot {symptom}")`
-
-## Learn More
-
-| Topic | How to Find |
-|-------|-------------|
-| REST API | `microsoft_docs_fetch(url="{url}")` |
-| ARM/Bicep | `microsoft_docs_search(query="{service} bicep template")` |
-| Security | `microsoft_docs_search(query="{service} security best practices")` |
-````
-
----
-
-## Template 3: Framework/Platform Skill
-
-For development frameworks and platforms (e.g., ASP.NET, MAUI, Blazor).
-
-````markdown
----
-name: {framework-name}
-description: Build {type of apps} with {Framework}. Use when agents need to create, modify, or debug {framework} applications.
----
-
-# {Framework Name}
-
-{One paragraph: what it is, what you build with it, why choose it}
-
-## Project Structure
-
-```
-{typical-project}/
-├── {folder}/     # {purpose}
-├── {file}        # {purpose}
-└── {file}        # {purpose}
-```
-
-## Getting Started
-
-### Create New Project
-```bash
-{CLI command to scaffold}
-```
-
-### Project Configuration
-{Key files to configure and what they control}
-
-## Core Concepts
-
-### {Concept 1: e.g., "Components"}
-{Explanation with minimal code example}
-
-### {Concept 2: e.g., "Routing"}
-{Explanation with minimal code example}
-
-### {Concept 3: e.g., "State Management"}
-{Explanation with minimal code example}
-
-## Common Patterns
-
-### {Pattern 1}
-```{language}
-{code}
-```
-
-### {Pattern 2}
-```{language}
-{code}
-```
-
-## Configuration Options
-
-| Setting | File | Purpose |
-|---------|------|---------|
-| {setting} | {file} | {what it does} |
-
-## Deployment
-
-{Brief deployment guidance or reference}
-
-For detailed deployment: `microsoft_docs_search(query="{framework} deploy {target}")`
-
-## Learn More
-
-| Topic | How to Find |
-|-------|-------------|
-| {Advanced feature} | `microsoft_docs_search(query="{framework} {feature}")` |
-| {Integration} | `microsoft_docs_fetch(url="{url}")` |
-| {Samples} | `microsoft_code_sample_search(query="{framework} {scenario}")` |
-````
-
----
-
-## Template 4: API/Protocol Skill
-
-For APIs, protocols, and specifications (e.g., Microsoft Graph, OOXML).
-
-````markdown
----
-name: {api-name}
-description: Interact with {API/Protocol}. Use when agents need to {primary operations}. Covers authentication, endpoints, and common operations.
----
-
-# {API/Protocol Name}
-
-{One paragraph: what it provides access to, primary use cases}
-
-## Authentication
-
-{Auth method and code pattern}
-
-## Base Configuration
-
-- **Base URL**: `{url}`
-- **Version**: `{version}`
-- **Format**: {JSON/XML/etc.}
-
-## Common Endpoints/Operations
-
-### {Operation 1: e.g., "List Items"}
-```
-{HTTP method} {endpoint}
-```
-```{language}
-{SDK code}
-```
-
-### {Operation 2: e.g., "Create Item"}
-```
-{HTTP method} {endpoint}
-```
-```{language}
-{SDK code}
-```
-
-## Request/Response Patterns
-
-### Pagination
-{How to handle pagination}
-
-### Error Handling
-{Error format and common codes}
-
-## Quick Reference
-
-| Operation | Endpoint/Method | Notes |
-|-----------|-----------------|-------|
-| {op} | `{endpoint}` | {note} |
-
-## Permissions/Scopes
-
-| Operation | Required Permission |
-|-----------|---------------------|
-| {op} | `{permission}` |
-
-## Learn More
-
-| Topic | How to Find |
-|-------|-------------|
-| Full endpoint reference | `microsoft_docs_fetch(url="{url}")` |
-| Permissions | `microsoft_docs_search(query="{api} permissions {resource}")` |
-| SDKs | `microsoft_docs_search(query="{api} SDK {language}")` |
-````
-
----
-
-## Choosing a Template
-
-| Technology Type | Template | Examples |
-|-----------------|----------|----------|
-| Client library, NuGet/npm package | SDK/Library | Semantic Kernel, Azure SDK, MSAL |
-| Azure resource | Azure Service | Cosmos DB, Azure Functions, App Service |
-| App development framework | Framework/Platform | ASP.NET Core, Blazor, MAUI |
-| REST API, protocol, specification | API/Protocol | Microsoft Graph, OOXML, FHIR |
-
-## Customization Guidelines
-
-Templates are starting points. Customize by:
-
-1. **Adding sections** for unique aspects of the technology
-2. **Removing sections** that don't apply
-3. **Adjusting depth** based on complexity (more concepts for complex tech)
-4. **Adding reference files** for detailed content that doesn't fit in SKILL.md
-5. **Adding sample_codes/** for working examples beyond inline snippets
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/microsoft-store-publisher/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/microsoft-store-publisher/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/microsoft-store-publisher/SKILL.md
-- **SHA256_FINGERPRINT**: `98cdad82b849113bf92417bc8dec5bc8348e4fd3ea3f24cc0587b179f6dd0498`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:35.846831+00:00
----
-
-**description**: Prepare, validate, submit, and monitor Windows desktop apps in Microsoft Partner Center. Use for MSIX packaging, Store identity, listings, WACK, Partner Center automation, certification, and publishing.
-
-# Microsoft Store Publisher
-
-Use this skill when the user wants to publish a Windows application to the
-Microsoft Store, create or validate an MSIX, complete a Partner Center
-submission, respond to certification findings, or monitor publishing status.
-
-This skill is for Windows desktop applications, including packaged classic
-Win32 apps that use `runFullTrust`. It is based on a successful end-to-end
-submission using Partner Center, an unsigned Store MSIX, the Windows App
-Certification Kit, and browser automation against Partner Center's current web
-components.
-
-## Required safeguards
-
-Treat Partner Center as a production publishing system.
-
-1. Never accept the Microsoft Application Developer Agreement or another
-   binding agreement without fresh, action-specific user confirmation.
-2. Never press **Submit for certification** without fresh, action-specific user
-   confirmation after every section is complete and the final package is
-   validated.
-3. Never cancel certification, delete a submission, change pricing, change
-   market availability, publish manually, or send Partner Center feedback
-   without confirmation for that exact action.
-4. Never enter, retrieve, print, save, or expose passwords, passkeys, tokens,
-   recovery codes, MFA codes, or payment information. Let the user complete
-   credential and operating-system authentication prompts.
-5. Do not use the user's everyday browser profile for automation. Use a
-   dedicated persistent profile and let the user authenticate interactively.
-6. Do not infer legal, trademark, patent, privacy, export-control, or
-   open-source compliance. Identify the concern and state when professional
-   review is prudent.
-7. Do not claim WACK passed from an exit code alone. Find and read the generated
-   report and verify its overall result.
-8. Do not upload a package until its identity, publisher, display name,
-   architecture, version, and signing state have been inspected.
-
-## Files in this skill
-
-- `references/submission-playbook.md` - complete submission sequence.
-- `references/msix-checklist.md` - package and manifest requirements.
-- `references/partner-center-dom.md` - known routes, text, roles, custom
-  elements, selectors, and automation quirks.
-- `references/worked-example.md` - concrete lessons from a successful
-  full-trust desktop app submission.
-- `scripts/partner-center-control.mjs` - Playwright controller for a dedicated
-  Edge profile.
-- `scripts/inspect-msix.ps1` - unpack and inspect an MSIX before upload.
-- `scripts/invoke-wack.ps1` - run WACK, then find, verify, and save its XML and
-  HTML reports.
-- `templates/run-full-trust-rationale.md` - restricted-capability explanation.
-- `templates/certification-notes.md` - tester instructions.
-- `templates/store-listing.md` - listing content worksheet.
-- `templates/submission-record.json` - durable identity, package, validation,
-  and certification handoff record.
-
-Read the relevant reference before performing that phase. Do not rely on
-remembered Partner Center labels because Microsoft changes the UI.
-
-## End-to-end workflow
-
-### 1. Establish scope and readiness
-
-Collect or determine:
-
-- Application name and reserved Store product name.
-- Repository and build command.
-- Application version and intended MSIX version.
-- Supported architectures and minimum Windows version.
-- Whether the app is WinUI, UWP, packaged Win32, Electron, Wails, Tauri, .NET,
-  or another desktop technology.
-- Native executables, helper processes, services, drivers, startup tasks,
-  protocol handlers, file associations, codecs, and restricted capabilities.
-- Privacy policy, support URL, website, licensing, notices, and corresponding
-  source obligations.
-- Real device and network requirements for certification.
-- The Microsoft account the user wants selected during sign-in.
-
-Inspect the repository before proposing package changes. Search for existing
-manifest templates, package scripts, signing scripts, app icons, version
-sources, privacy documents, third-party notices, and startup behavior.
-
-### 2. Reserve the product and capture identity
-
-In Partner Center, reserve an available product name. Avoid trademarked terms
-in the product name unless the user has a documented right to use them.
-
-After reservation, capture the exact values under:
-
-**Product management > Product identity**
-
-- Store product ID
-- Package identity name
-- Publisher ID, usually a `CN=...` value
-- Publisher display name
-- Package family name
-- Reserved product display name
-- Public Store URL
-
-Never guess these values. The MSIX must use the Partner Center values exactly.
-
-### 3. Build the Store package
-
-Follow `references/msix-checklist.md`.
-
-Important defaults:
-
-- A Microsoft Store submission MSIX should be unsigned. Microsoft signs it
-  after certification.
-- A package distributed outside the Store must be signed with a certificate
-  whose subject exactly matches the manifest publisher.
-- The fourth version component must be `0` before Store submission because it
-  is reserved for Microsoft.
-- The first version component must be nonzero.
-- `Package/Properties/DisplayName` must exactly match a reserved product name.
-  Matching only the application's visual display name is not sufficient.
-
-Prefer a repeatable build script that:
-
-1. Validates input versions and identity values.
-2. Builds or receives the production executable.
-3. Stages the manifest, executable, assets, licenses, privacy information,
-   notices, and source links.
-4. Packs with `makeappx.exe`.
-5. Unpacks the generated MSIX into a verification directory.
-6. Verifies the unpacked executable hash.
-7. Emits a JSON receipt with identity values and SHA-256 hashes.
-
-### 4. Inspect and test the MSIX
-
-Run:
-
-```powershell
-.\scripts\inspect-msix.ps1 `
-  -PackagePath '<path-to-package.msix>' `
-  -ExpectedIdentityName '<Partner Center identity name>' `
-  -ExpectedPublisher '<Partner Center publisher ID>' `
-  -ExpectedDisplayName '<reserved product name>'
-```
-
-The script belongs to this skill directory, not necessarily the application
-repository. Resolve its full path before invoking it.
-
-Install and exercise the packaged app under real package identity when
-possible. Test:
-
-- First launch and upgrade.
-- Startup tasks and persisted settings.
-- Helper process launch.
-- Tray behavior and clean exit.
-- Network discovery and firewall behavior.
-- File and registry access under package identity.
-- Uninstall and data retention behavior.
-- Restricted capability behavior.
-
-### 5. Run WACK
-
-Run:
-
-```powershell
-# Run this command from an elevated PowerShell terminal.
-.\scripts\invoke-wack.ps1 `
-  -PackagePath '<path-to-package.msix>' `
-  -ReportPath '<artifact-directory>\WACK-report.xml'
-```
-
-The WACK command-line runner requires elevation. The model must not approve the
-operating-system authentication prompt for the user.
-
-WACK accepts a report path only when it ends in `.xml`. Any other extension
-fails with exit code -1 and `The report output file path should point to a XML
-file.` Current kits write the XML report to the requested path and an HTML
-rendering of it to `%LOCALAPPDATA%\Microsoft\AppCertKit\<same base name>.htm`.
-One earlier run left only an HTML report in that folder and no XML report.
-
-The script:
-
-- Always passes WACK an `.xml` path. A `-ReportPath` ending in `.htm` or
-  `.html` names the saved HTML report, and the XML report is saved beside it
-  with the same base name.
-- Uses the XML report from this run at the requested path, or else the newest
-  WACK report in `%LOCALAPPDATA%\Microsoft\AppCertKit`. It skips files from
-  earlier runs and the unrelated XML files WACK keeps in that folder, and keeps
-  waiting while the report is still an unfinished interim report.
-- Pairs the HTML report with the XML report by report time, then saves both
-  beside `-ReportPath`.
-- Reports the XML `OVERALL_RESULT` the way the HTML report shows it: `PASS` is
-  `PASSED`, `FAIL` is `FAILED`, `WARNING` is `PASSED WITH WARNINGS`, and an
-  interim report is `INCOMPLETE`. The HTML result is used only when there is
-  no XML report.
-- Fails when the result is not `PASSED`, not every test ran, the XML and HTML
-  reports disagree, `appcert.exe` exited with an error, or the report's
-  package identity name or version does not match the package. For a bundle,
-  it warns instead, so check the name and version by hand.
-- Lists every test that did not pass in `nonPassingTests`, with WACK's
-  messages for it. An HTML-only result leaves this list empty.
-
-When it finds a report, the script prints a JSON summary, then throws if
-`passed` is `false`. Do not continue to submission unless `passed` is `true`.
-`PASSED WITH WARNINGS` is not `PASSED`: fix the tests it names and rerun WACK.
-Read every entry in `warnings`. Optional test failures do not block Store
-onboarding, but investigate them.
-
-Record the result in the submission record: `overallResult` as `wack.result`,
-`xmlReport` as `wack.reportPath`, `kitVersion` as `wack.kitVersion`, and
-`reportTime` as `wack.testedAt`. When `resultSource` is `html`, use
-`htmlReport` as the report path and copy the kit version and report time from
-the HTML report's header.
-
-To parse and verify an existing report without running WACK again:
-
-```powershell
-.\scripts\invoke-wack.ps1 `
-  -PackagePath '<path-to-package.msix>' `
-  -ReportPath '<artifact-directory>\verified-WACK-report.xml' `
-  -ExistingReportPath '<existing-WACK-report.xml>'
-```
-
-Pass an `.htm` report only when no XML report exists. Given an XML report, the
-script looks for the HTML report with the same base name, beside it or in
-`%LOCALAPPDATA%\Microsoft\AppCertKit`, and uses it when the report times
-match. Given an HTML report, it uses the XML report beside it when the two
-match.
-
-### 6. Automate Partner Center carefully
-
-Prefer app-native browser or computer-use tools when they can inspect and act
-on the page reliably. Use `scripts/partner-center-control.mjs` as a fallback
-when Partner Center web components or file uploads are unreliable.
-
-Setup:
-
-```powershell
-Set-Location '<skill-directory>\scripts'
-npm install
-$env:PARTNER_CENTER_PROFILE = '<dedicated-profile-directory>'
-node .\partner-center-control.mjs launch
-```
-
-Run `launch` as an attached background process. The user completes Microsoft
-authentication in the dedicated Edge window. In a separate command process,
-use read-only commands such as:
-
-```powershell
-node .\partner-center-control.mjs status
-node .\partner-center-control.mjs pages
-node .\partner-center-control.mjs text
-node .\partner-center-control.mjs anchors
-node .\partner-center-control.mjs overview-state
-node .\partner-center-control.mjs agreement-state
-node .\partner-center-control.mjs button-state "Submit for certification"
-```
-
-State-changing controller commands require:
-
-```powershell
-$env:PARTNER_CENTER_ALLOW_WRITE = '1'
-```
-
-Set it only after the user has authorized the exact action. Remove it after the
-action so later commands fail closed.
-
-Read `references/partner-center-dom.md` before using selectors.
-
-### 7. Complete every submission section
-
-Read `references/submission-playbook.md`. Typical sections are:
-
-- Pricing and availability
-- Properties
-- Age ratings
-- Packages
-- Store listings
-- Submission options
-- Additional Testing Information
-
-After saving each section, reload it and verify persistence. Partner Center can
-temporarily omit completion states while its APIs are still loading. Wait and
-reload before deciding a section is incomplete.
-
-Do not make unsupported marketing or accessibility claims. Use genuine app
-screenshots. Describe network, hardware, account, and protected-content
-limitations plainly.
-
-For `runFullTrust`, explain the exact native functionality, helper processes,
-Windows APIs, startup integration, and why a sandboxed app model is
-insufficient. State whether the app uses elevation, services, drivers,
-system-wide settings, or a cloud backend.
-
-### 8. Final readiness review
-
-Before asking for submission approval, verify:
-
-- Every Partner Center section says **Complete**.
-- The package says **Validated**.
-- `invoke-wack.ps1` reported `passed: true` for the final package: the WACK
-  overall result is **PASSED**, and the report's identity name and version
-  match the package.
-- Package identity and display name match Partner Center.
-- Package is unsigned for Store submission.
-- Privacy, support, website, license, and notices are reachable.
-- Certification notes are saved and include reproducible test instructions.
-- Restricted capabilities have explanations.
-- Publishing timing is what the user intends.
-- No known blocker is being hidden.
-
-### 9. Agreement acceptance
-
-If Partner Center displays an updated agreement:
-
-1. Open the agreements page and identify the exact agreement name and version.
-2. Tell the user it is a binding legal agreement governing the developer
-   account and Store submissions.
-3. Ask for explicit approval to accept that exact version.
-4. Reinspect the page after approval.
-5. Accept only the intended row once.
-6. Verify the status changed from `Not Accepted` to an acceptance date.
-
-Do not reuse approval from another agreement or earlier action.
-
-### 10. Submit for certification
-
-When the button is enabled:
-
-1. State that submission sends the product to Microsoft certification and
-   whether it will publish automatically if approved.
-2. Ask for explicit approval to press **Submit for certification**.
-3. Reinspect the button after approval.
-4. Click it once.
-5. Do not submit the optional feedback survey without separate approval.
-6. Verify the overview says **In certification** and shows the certification
-   pipeline.
-
-### 11. Monitor and respond
-
-Certification commonly completes within a few hours but can take several
-business days. Monitor:
-
-- Submission
-- Pre-processing
-- Certification
-- Publishing
-
-If certification fails, quote the finding exactly, map it to the package,
-listing, policy, or test behavior, make the smallest complete correction,
-rebuild with a higher package version when required, rerun inspection and
-WACK, and obtain fresh submission approval.
-
-If the product is approved, verify the public Store URL from an unauthenticated
-context. Do not claim it is live solely because Partner Center says
-publishing completed.
-
-## Output standard
-
-Report concrete state:
-
-- Product ID and reserved name.
-- Package path, package version, architecture, signing state, and SHA-256.
-- WACK result and report path.
-- Completed Partner Center sections.
-- Agreement name and acceptance state.
-- Certification pipeline stage.
-- Exact blockers and next action.
-
-Never report a mutation as complete unless the resulting state was read back
-from Partner Center or the generated artifact was inspected.
-
-For long-running submissions, copy `templates/submission-record.json` into a
-session artifact directory and update it after each meaningful state change.
-Do not commit account identifiers, private URLs, credentials, or browser
-profile data into the application repository.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/microsoft-store-publisher/references/msix-checklist.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/microsoft-store-publisher/references/msix-checklist.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/microsoft-store-publisher/references/msix-checklist.md
-- **SHA256_FINGERPRINT**: `2cba9286e1e66190f1b2930bc225a397e287c444be66a3f9ee7c5873284f95bc`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:35.968599+00:00
----
-
-# MSIX checklist
-
-## Identity
-
-- Reserve the product name before the final Store build.
-- Copy the package identity name and publisher ID from Partner Center.
-- Use the exact publisher string, including the complete `CN=...` value.
-- Set `Package/Properties/DisplayName` to an exact reserved product name.
-- Keep the application visual display name and startup-task display name
-  consistent with the reserved product name.
-- Do not reuse a development identity for Store upload.
-
-## Version
-
-- Use four numeric components.
-- The first component must be nonzero.
-- Each component must fit the MSIX version range.
-- The fourth component must be `0` before Store upload.
-- Every replacement package must have a version greater than the version
-  already associated with the product.
-- Keep the application-visible version and package version mapping documented.
-
-## Packaging
-
-- Target only device families the app supports.
-- Declare the correct processor architecture.
-- Set a realistic minimum Windows version.
-- Use `packagedClassicApp` and `mediumIL` for packaged classic Win32 apps when
-  appropriate.
-- Declare only capabilities the app actually needs.
-- Include valid Store and application icons at every declared path.
-- Include privacy information, license terms, third-party notices, and
-  corresponding-source information when applicable.
-- Package production binaries, not debug builds.
-- Do not include private symbols, credentials, test data, caches, logs, or
-  development configuration.
-
-## Full-trust desktop apps
-
-- Declare `rescap:Capability Name="runFullTrust"` only when necessary.
-- Explain the exact Win32 functionality that requires full trust.
-- Document helper executables and command-line modes.
-- Avoid elevation unless essential.
-- Avoid services, drivers, and system-wide changes when user-level behavior is
-  sufficient.
-- For startup behavior, prefer a packaged `windows.startupTask` and the Windows
-  StartupTask API over registry startup entries.
-- Test the startup task under real package identity.
-
-## Signing
-
-- Leave a Microsoft Store submission package unsigned.
-- Microsoft signs the package after certification.
-- Sign packages distributed outside the Store.
-- For external signing, the certificate subject must exactly match the
-  manifest publisher.
-- Inspect the final package signing state before upload.
-
-## Verification
-
-- Unpack the final MSIX with `makeappx.exe`.
-- Parse the unpacked `AppxManifest.xml`.
-- Verify identity, publisher, version, architecture, display name, target
-  device family, executable, trust level, capabilities, and extensions.
-- Compare the unpacked executable SHA-256 to the package input.
-- Record the MSIX SHA-256.
-- Install and launch under package identity.
-- Exercise startup, tray, helper process, networking, update, and uninstall
-  behavior.
-- Run WACK and read the generated report.
-
-## Common rejection causes
-
-- `Package/Properties/DisplayName` does not match a reserved name.
-- Package uses a development identity.
-- Version is not greater than an existing package version.
-- Store package is signed with the wrong publisher certificate.
-- Restricted capability is unexplained.
-- Listing promises behavior the package does not provide.
-- Certification instructions omit required hardware, network, or pairing
-  steps.
-- Privacy declaration conflicts with actual data handling.
-- Screenshots are mockups rather than genuine app screens.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/microsoft-store-publisher/references/partner-center-dom.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/microsoft-store-publisher/references/partner-center-dom.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/microsoft-store-publisher/references/partner-center-dom.md
-- **SHA256_FINGERPRINT**: `bc8a8cbab10dfe6c4a814255d82e0dbb0468ab3d54924578877027de68d74c00`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:35.926077+00:00
----
-
-# Partner Center DOM and automation reference
-
-Partner Center is a single-page application built with custom web components.
-Treat the details below as observed patterns, not permanent contracts. Inspect
-the live DOM before every state-changing action.
-
-## Routes
-
-```text
-Store developer home
-https://storedeveloper.microsoft.com/
-
-Product overview
-https://partner.microsoft.com/en-US/dashboard/products/{productId}/overview
-
-Agreements
-https://partner.microsoft.com/en-US/dashboard/account/v3/settings/agreements
-
-Submission sections
-https://partner.microsoft.com/en-US/dashboard/products/{productId}/submissions/{submissionId}/availability
-https://partner.microsoft.com/en-US/dashboard/products/{productId}/submissions/{submissionId}/properties
-https://partner.microsoft.com/en-US/dashboard/products/{productId}/submissions/{submissionId}/ageratings
-https://partner.microsoft.com/en-US/dashboard/products/{productId}/submissions/{submissionId}/packages
-https://partner.microsoft.com/en-US/dashboard/products/{productId}/submissions/{submissionId}/managelanguages?producttype=app
-https://partner.microsoft.com/en-US/dashboard/products/{productId}/submissions/{submissionId}/options
-
-Additional testing information (product level, not under a submission)
-https://partner.microsoft.com/en-US/dashboard/products/{productId}/suppinfo/additionaltestinginfo
-```
-
-Discover the current `submissionId` from overview-page anchors rather than
-guessing it.
-
-## Product overview
-
-Observed card anchors use accessible labels similar to:
-
-```text
-Pricing and availability Status: - Complete
-Properties Status: - Complete
-Age ratings Status: - Complete
-Packages Status: - Complete
-Store listings Status: - Complete
-Submission Options
-```
-
-Use `anchors` to capture their current `href` values.
-
-The final control is normally discoverable as:
-
-```javascript
-page.getByRole("button", {
-  name: "Submit for certification",
-  exact: true
-})
-```
-
-Always read `disabled` immediately before asking for approval and again after
-approval.
-
-Successful submission changes overview text to:
-
-```text
-In certification
-Certification status
-Submission
-Pre-processing
-Certification
-Publishing
-```
-
-Each of the four steps is an `he-subway-stop` element. The current step has
-the `current` attribute. This lists the steps and marks the current one:
-
-```javascript
-[...document.querySelectorAll("he-subway-stop")].map(
-  (stop) =>
-    stop.innerText.trim() + (stop.hasAttribute("current") ? " (current)" : ""),
-);
-```
-
-After submission, the section-card labels can change from `Complete` to
-`Read only`. The package filename and `Validated` text may no longer appear on
-the overview. This is expected while the submitted revision is locked. Do not
-interpret the absence of `Validated` as a package regression after the product
-is already `In certification`.
-
-An optional feedback dialog can appear immediately after submission. Do not
-select a rating or press its **Submit** button without separate approval.
-
-While the product is in certification, the overview also offers **Cancel
-certification**. Never click it without approval for that exact action.
-
-## Agreements
-
-Current agreement rows have been observed inside:
-
-```html
-<accexp_he-data-grid>
-```
-
-The acceptance control has been observed as:
-
-```html
-<accexp_he-button
-  appearance="link"
-  testid="agreement-accept-now-button"
-  type="button">
-  Accept
-</accexp_he-button>
-```
-
-Useful locator:
-
-```javascript
-page.getByText("Accept", { exact: true })
-```
-
-Multiple `Accept` controls can exist, including agreements for different
-programs. Inspect the grid order and the row context. Do not click solely by
-text when more than one match exists.
-
-After acceptance, the row may update immediately without a confirmation
-dialog. Verify:
-
-- `Not Accepted` disappeared for the intended row.
-- The agreement version remains visible.
-- An acceptance date is shown.
-
-## Age ratings
-
-Once a questionnaire draft exists, the `ageratings` route redirects to
-`ageratings/summary`. That page shows the rating preview and an `he-checkbox`
-that agrees to the IARC Terms of Use and states that the user is of the age of
-majority. Ticking it accepts a binding agreement, so get approval first.
-
-Observed behavior of that checkbox:
-
-- Its real input is in shadow DOM with an empty label. `getByLabel` times out,
-  and clicking the inner input did not tick it.
-- Its label contains a link to the IARC terms, so clicking the label text can
-  open the link instead of ticking the box.
-- Clicking the `he-checkbox` host element 8 pixels in from its left edge and
-  no more than 12 pixels down from its top, where the box is drawn, ticked it.
-
-Save is an `he-button` that stays disabled until the box is ticked. After a
-successful save, the heading changes from `Age ratings preview` to
-`Age ratings`, and `Current Rating ID` shows `Pending` until certification.
-
-## Pricing
-
-Until a base price is saved, the Pricing and availability page warns:
-
-```text
-No PriceSchedule created for purchasable product. You must configure a price for this product.
-```
-
-The base price uses two `he-select` elements:
-
-- `he-select[label="Currency"]` lists markets with their currency, such as
-  `USD - United States` (value `US`). Its roughly 240 options load only after
-  the list opens.
-- `he-select[label="Retail price"]` stays disabled until a currency is chosen.
-  It then lists price tiers: `0`, `0.99`, and so on. There is no `Free`
-  option. Tier `0` makes the product free.
-
-Each `he-select` keeps an `input[role="combobox"]` in shadow DOM, so the
-controller's `comboboxes` command lists them. Their indexes depend on the
-page, so list them again right before using an index. To pick an option,
-search only inside the intended `he-select`, for example:
-
-```javascript
-page
-  .locator('he-select[label="Retail price"]')
-  .getByRole("option", { name: "0", exact: true });
-```
-
-Save is `input[type="submit"][value="Save draft"]`. A successful save
-redirects to the product overview. Reopen the page to verify the price and
-markets. Changing pricing needs approval for that exact change.
-
-## Saving sections
-
-- Properties, Packages, and Submission options: `click-role button Save`
-  saves and redirects to the product overview.
-- Pricing and availability: **Save draft**, as described above.
-- Additional testing information: the certification notes field is
-  `textarea#certificationNotesDescription` (6000-character limit). Its save
-  control is a link, `<a aria-label="Save description">`, so
-  `click-role button Save` does not find it. Use
-  `click-text-ancestor "Save description"`.
-
-After every save, reopen the section and verify that the values persisted.
-
-## Inputs and web components
-
-Partner Center uses standard inputs mixed with custom elements such as:
-
-```text
-he-button
-he-checkbox
-he-select
-he-subway-stop
-accexp_he-button
-accexp_he-data-grid
-```
-
-Playwright role, label, and exact-text locators generally work across these
-components. When they do not, inspect:
-
-- `tagName`
-- `role`
-- `aria-label`
-- `aria-labelledby`
-- `href`
-- `disabled`
-- `testid`
-- ancestor text
-- `outerHTML`
-
-Avoid brittle generated CSS class names.
-
-Observed input quirks:
-
-- `he-checkbox` keeps its real input in shadow DOM with an empty label, so
-  `getByLabel` and the controller's `check-label` and `uncheck-label` time
-  out. `click-text` with the exact label text toggles most of them. The
-  age-ratings terms box is an exception, described under Age ratings.
-- A `span` inside radio labels intercepts pointer events, so Playwright's
-  `check()` can fail. Clicking the label works.
-- Exact-text matching must include curly apostrophes (U+2019) where Partner
-  Center uses them.
-
-## File uploads
-
-Package and screenshot uploads use hidden:
-
-```css
-input[type="file"]
-```
-
-Observed screenshot behavior:
-
-1. Uploading a screenshot creates another hidden file input.
-2. Reusing input index `0` may replace the first screenshot.
-3. Upload each additional screenshot through the next file-input index.
-4. After every upload, wait for processing and count inputs again.
-5. Verify every intended screenshot is visible before saving.
-
-Use genuine app screenshots. Resize them outside Partner Center when required.
-
-## Loading and stale state
-
-Partner Center can temporarily show:
-
-- Section labels without `Complete`.
-- Package cards without the package filename.
-- A disabled submission button after agreement acceptance.
-- Only navigation chrome after reload.
-
-Do not edit immediately. Wait, reload, and reread the page. A successful
-pattern is:
-
-1. Navigate directly to the product overview.
-2. Wait 8 to 15 seconds.
-3. Read body text.
-4. Reload once if section state is missing.
-5. Wait again and verify.
-
-## Authentication redirects
-
-Partner Center can redirect an authenticated product page to Microsoft's
-account picker when a session expires. Before reading product or agreement
-state, verify the current URL still belongs to `partner.microsoft.com`.
-
-If the user previously specified the exact account to use, select only that
-account. Never enter or retrieve credentials. Stop for user action if Microsoft
-requests a password, passkey, MFA, CAPTCHA, or operating-system
-authentication. After sign-in, navigate directly back to the intended product
-or agreement URL and reread the page.
-
-## Multiple tabs
-
-Multiple Partner Center tabs can cause automation to target the wrong page.
-The supplied controller:
-
-- Lists all pages with `pages`.
-- Prefers the most recently opened Partner Center page.
-- Accepts `PARTNER_CENTER_PAGE_INDEX` to select an exact page.
-
-Check `status` before every state-changing command.
-
-## Safe inspection commands
-
-```powershell
-node .\partner-center-control.mjs status
-node .\partner-center-control.mjs pages
-node .\partner-center-control.mjs text
-node .\partner-center-control.mjs anchors
-node .\partner-center-control.mjs inputs
-node .\partner-center-control.mjs radios
-node .\partner-center-control.mjs comboboxes
-node .\partner-center-control.mjs find-text "Accept"
-node .\partner-center-control.mjs match-context "Accept"
-node .\partner-center-control.mjs button-state "Submit for certification"
-```
-
-`combo-options <index>` is listed as read-only in the controller's help, but it
-clicks the combobox to open its list. It does not choose an option or save,
-but it does change the page. Run `comboboxes` first to confirm the index, and
-run `reload` afterward if the open list gets in the way.
-
-## State-changing commands
-
-The controller rejects these unless
-`PARTNER_CENTER_ALLOW_WRITE=1`:
-
-- `click-role`
-- `click-text`
-- `click-text-index`
-- `click-text-ancestor`
-- `fill-label`
-- `fill-selector`
-- `check-label`
-- `uncheck-label`
-- `check-name` (types a product name and clicks **Check availability**)
-- `select-combo`
-- `add-combo-token`
-- `upload-file`
-- `upload-file-index`
-
-The environment variable is a technical guard, not user approval. Obtain
-approval first when required, set it for the single action, perform the action,
-then clear it.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/microsoft-store-publisher/references/submission-playbook.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/microsoft-store-publisher/references/submission-playbook.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/microsoft-store-publisher/references/submission-playbook.md
-- **SHA256_FINGERPRINT**: `31aad814334090f737089e73c95ad2ae0f58230bcbef6fe7047f7201f19932e7`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.042426+00:00
----
-
-# Microsoft Store submission playbook
-
-## Before Partner Center
-
-1. Finish product behavior and package-specific integration.
-2. Test the application on supported Windows versions and architectures.
-3. Prepare:
-   - Privacy policy
-   - Support URL
-   - Product website
-   - License
-   - Third-party notices
-   - Corresponding-source information where required
-   - Genuine screenshots
-   - App icons
-   - Certification instructions
-4. Identify features that affect policy or review:
-   - Full trust
-   - Startup tasks
-   - Background behavior
-   - Local network access
-   - Accounts
-   - Personal information
-   - Purchases
-   - User-generated or externally displayed content
-   - Mature content
-   - Location
-   - Generative AI
-
-## Product creation
-
-1. Check candidate names.
-2. Reserve the final name.
-3. Capture product identity values.
-4. Rebuild the MSIX with those exact values.
-5. Inspect the package.
-6. Run WACK.
-
-If a name uses another company's product or protocol trademark, stop and
-review the trademark owner's naming guidance. Prefer compatibility language in
-the description over using the trademark in the product name.
-
-## Pricing and availability
-
-Decide and verify:
-
-- Free or paid.
-- Markets.
-- Public discoverability.
-- Release timing.
-- Automatic or manual publishing after certification.
-- Organizational licensing if relevant.
-
-Saving pricing or market changes affects commercial availability. Obtain user
-approval for the exact settings before saving if the user has not already
-specified them.
-
-## Properties
-
-Choose categories based on actual function. Supply:
-
-- Privacy policy URL
-- Website
-- Support URL
-- Personal-information declaration
-- Hardware and feature declarations
-
-Do not select accessibility certification, removable storage, OneDrive backup,
-game recording, mixed reality, pen, purchases, or generative AI unless the app
-really supports and has tested that claim.
-
-## Age ratings
-
-Answer based on the app's behavior, not the intended audience.
-
-An app that displays live content from another paired device may need to say it
-accesses online content even if it does not curate a content catalog. That does
-not automatically mean the seller provides mature content, communication,
-purchases, rewards, precise location sharing, or unrestricted web browsing.
-
-Accepting IARC terms is a legal action. Obtain fresh user approval immediately
-before acceptance.
-
-## Packages
-
-1. Upload the final unsigned Store MSIX.
-2. Wait for validation.
-3. Verify:
-   - Filename
-   - Package version
-   - Architecture
-   - Device family
-   - Minimum OS
-   - Validation state
-4. Resolve every blocking error.
-5. Explain every restricted-capability warning.
-
-If Partner Center rejects the package display name, inspect
-`Package/Properties/DisplayName`. It must match a reserved name exactly.
-
-## Submission options
-
-Set publishing timing and explain restricted capabilities.
-
-A useful full-trust explanation names:
-
-- The app's desktop technology.
-- Native Windows APIs used.
-- Helper process architecture.
-- Startup and tray integration.
-- Whether elevation, services, drivers, system-wide settings, and cloud
-  services are used.
-
-Use `templates/run-full-trust-rationale.md`.
-
-## Store listing
-
-Provide:
-
-- Product description with concrete behavior.
-- Connection or setup steps.
-- Feature list.
-- Short title.
-- Developer name.
-- Search keywords.
-- Privacy behavior.
-- Hardware and network requirements.
-- Known limitations, including DRM or protected content.
-- Trademark attribution and non-affiliation statements where appropriate.
-- License and source information.
-- Genuine screenshots with readable dimensions.
-
-Do not invent awards, metrics, customer quotes, compatibility, accessibility,
-or security claims.
-
-## Additional Testing Information
-
-Write instructions that a Microsoft tester can execute without guessing:
-
-- Required Windows version and architecture.
-- Required physical hardware.
-- Same-network or firewall requirements.
-- Exact connection flow.
-- Pairing or PIN steps.
-- Expected windows, tray icons, notifications, audio, and full-screen behavior.
-- Startup behavior.
-- Helper process behavior.
-- Protected-content limitations.
-- Whether credentials are required.
-- How to find logs if testing fails.
-
-Use `templates/certification-notes.md`.
-
-## Final submission
-
-1. Reload overview.
-2. Verify every section is complete.
-3. Verify the package is validated.
-4. Verify WACK passed.
-5. Handle updated agreements with separate approval.
-6. Reload overview again.
-7. Verify **Submit for certification** is enabled.
-8. Tell the user automatic publishing consequences.
-9. Obtain fresh approval.
-10. Submit once.
-11. Verify **In certification**.
-
-## After submission
-
-Monitor Partner Center and the public Store page. Certification may include:
-
-- Pre-processing
-- Package security checks
-- Technical compliance
-- Content compliance
-- Restricted-capability review
-- Publishing
-
-When approved, verify the public URL anonymously. When rejected, preserve the
-finding text and any report attachments before editing the next submission.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/microsoft-store-publisher/references/worked-example.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/microsoft-store-publisher/references/worked-example.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/microsoft-store-publisher/references/worked-example.md
-- **SHA256_FINGERPRINT**: `daf256142619e9f4641c3f2521e1277c7ca257efc9e0848e98a2d677c5c04c1f`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:35.959907+00:00
----
-
-# Worked example: full-trust desktop receiver
-
-This example records decisions and failures from a successful Microsoft Store
-submission. It is prior art, not a template to copy without checking the new
-application.
-
-## Product and package
-
-- Product: Mirror Me Phone Display
-- Store product ID, package identity name, publisher ID, publisher display
-  name, and package family name: copied exactly from Partner Center
-  **Product identity**. They are specific to one developer account, so they
-  are not repeated here. The publisher ID has the form `CN=<GUID>`, and the
-  package family name is the identity name, an underscore, and a
-  13-character publisher hash.
-- Application version: `0.2.4`
-- MSIX version: `1.2.4.0`
-- Architecture: x64
-- Minimum Windows version: `10.0.22000.0`
-
-The application version was below 1.0, but MSIX does not allow a zero first
-component. The build mapped `0.2.4` to `1.2.4.0`. The fourth component remained
-zero for Store use.
-
-## Package model
-
-The application was a Wails and Win32 desktop app with:
-
-- `packagedClassicApp`
-- `mediumIL`
-- `runFullTrust`
-- A packaged `windows.startupTask`
-- A same-executable `--receiver-worker` mode
-- Native DNS-SD, Media Foundation, GDI, and WASAPI integration
-- No elevation
-- No service
-- No driver
-- No system-wide settings
-- No cloud backend
-
-The Store MSIX was intentionally unsigned. Microsoft signs Store packages
-after certification.
-
-## First package rejection
-
-The initial upload used the correct application visual name but retained:
-
-```xml
-<Properties>
-  <DisplayName>MirrorMe</DisplayName>
-</Properties>
-```
-
-`MirrorMe` was not a reserved Store name. Partner Center rejected the package.
-
-The fix was to parameterize every display-name surface and rebuild with:
-
-```xml
-<Properties>
-  <DisplayName>Mirror Me Phone Display</DisplayName>
-</Properties>
-```
-
-The application visual display name and StartupTask display name were changed
-to the same reserved name.
-
-Lesson: validate `Package/Properties/DisplayName`, not only
-`uap:VisualElements/@DisplayName`.
-
-## Name and trademark decision
-
-Names containing `AirPlay` were considered, but Apple naming guidance made a
-protocol trademark in the product name undesirable without permission.
-
-The reserved name avoided the trademark. Compatibility language appeared in
-the listing instead:
-
-> Compatible with screen mirroring from AirPlay-enabled devices.
-
-The listing also stated:
-
-> AirPlay is a trademark of Apple Inc. This app is not affiliated with or
-> endorsed by Apple.
-
-Lesson: use protocol compatibility language in the description when the
-trademark should not appear in the product name.
-
-## Partner Center configuration
-
-Pricing and availability:
-
-- Free
-- All current and future markets
-- Public and discoverable
-- Publish automatically after certification
-
-Properties:
-
-- Primary category: Utilities + tools
-- Secondary category: Photo + video
-- Personal information use: Yes
-- Privacy, website, and support URLs supplied
-- Unsupported capability and accessibility claims left disabled
-
-Age rating:
-
-- App type: All Other App Types
-- Online content: Yes, because the app displays live content from a paired
-  phone
-- Seller-curated mature content: No
-- User communication: No
-- Purchases and rewards: No
-- Precise location sharing: No
-- Browser behavior: No
-- Result: all-ages ratings, including ESRB Everyone and Microsoft 3+
-
-Lesson: displaying external live content can count as online content without
-making the app a browser, communications service, or mature-content catalog.
-
-## Full-trust explanation
-
-The explanation covered:
-
-- The Wails and native Win32 desktop architecture
-- The same-executable receiver worker
-- DNS-SD discovery
-- Media Foundation, GDI, and WASAPI
-- Packaged startup-task behavior
-- Tray and lifecycle integration
-- No elevation, driver, service, system-wide setting, or cloud backend
-
-Lesson: name the concrete native behavior and explicitly rule out higher-risk
-system integration that the app does not use.
-
-## Store listing
-
-The listing included:
-
-- Concrete connection steps
-- Same-network requirement
-- Pairing PIN behavior
-- Local privacy behavior
-- Firewall and multicast requirements
-- Protected and DRM content limitations
-- Apple trademark attribution
-- GPL v3-or-later and corresponding-source information
-- Genuine light and dark application screenshots
-
-Two screenshots were resized to a Store-recommended width before upload.
-
-## Screenshot upload quirk
-
-Partner Center created a new hidden file input after every screenshot upload.
-Uploading both screenshots through input index `0` targeted or replaced the
-first screenshot. The second screenshot had to use the next input index.
-
-Lesson: recount `input[type="file"]` after every upload and use the newly
-created input for the next image.
-
-## Certification instructions
-
-The testing notes explained:
-
-- Same-network setup
-- iPhone Control Center and Screen Mirroring connection flow
-- PIN pairing
-- Full-screen and tray behavior
-- Packaged StartupTask behavior
-- Same-executable worker architecture
-- Firewall and multicast requirements
-- Protected-content limitations
-- Trademark and non-affiliation language
-
-No credentials were required.
-
-## WACK
-
-The WACK command returned exit code zero, but the requested XML report was not
-found. The real report was generated as:
-
-```text
-%LOCALAPPDATA%\Microsoft\AppCertKit\MirrorMe-WACK-report.htm
-```
-
-The HTML report said:
-
-```text
-Overall result: PASSED
-```
-
-Required and optional tests passed.
-
-Lesson: locate and parse the generated report. Do not trust the process exit
-code by itself.
-
-A later submission of another full-trust desktop app used WACK
-10.0.26100.8249:
-
-- A report path ending in `.htm` failed with exit code -1 and
-  `The report output file path should point to a XML file.`
-- A path ending in `.xml` worked. WACK wrote the XML report to that path and an
-  HTML rendering to `%LOCALAPPDATA%\Microsoft\AppCertKit\<same base name>.htm`,
-  both before it exited.
-- The XML root element, `REPORT`, carries `OVERALL_RESULT`, `VERSION` (the kit
-  version), `APP_NAME` (the package identity name, not the display name),
-  `APP_VERSION`, `PARTIAL_RUN`, and `ReportGenerationTime`. The HTML report
-  shows the same report time, which ties the two files together.
-- `OVERALL_RESULT` is `PASS`, `FAIL`, or `WARNING`. The HTML report shows these
-  as `PASSED`, `FAILED`, and `PASSED WITH WARNINGS`. The original
-  `invoke-wack.ps1` read only the first word after `Overall result:`, so it
-  would have reported `PASSED WITH WARNINGS` as `PASSED`.
-- The optional `Blocked executables` test failed while the overall result was
-  still `PASS`. WACK flagged a reference to the process-launch API
-  `kernel32.dll!CreateProcessW` and references to blocked executables such as
-  `Cmd`, `powershell`, and `REG` in the main executable, and `bash` and `reg`
-  in a bundled helper executable. The report says optional tests "are
-  informational only and will not be used to evaluate your app during
-  Microsoft Store onboarding."
-- `%LOCALAPPDATA%\Microsoft\AppCertKit` also held about 30 unrelated XML files,
-  such as logs and a task schedule. Only a file whose root element is `REPORT`
-  is a WACK report.
-
-Lesson: treat the XML report as the source of truth, match its identity name
-and version to the package, and fall back to the HTML report only when no XML
-report exists.
-
-## Agreement and final submission
-
-Partner Center required:
-
-- App Developer Agreement - Windows Store
-- Version 8.11
-
-The exact agreement was presented to the user as a binding legal agreement.
-After explicit approval, the Windows agreement row was accepted and verified
-by its acceptance date.
-
-After a reload, every section returned to `Complete`, the package returned to
-`Validated`, and **Submit for certification** became enabled.
-
-The user was told that approval would publish the product automatically. After
-fresh explicit approval, the button was pressed once. Partner Center changed
-to:
-
-```text
-In certification
-Submission
-Pre-processing
-Certification
-Publishing
-```
-
-An optional feedback survey appeared after submission and was left untouched.
-
-## Remaining risks at submission time
-
-- Broad physical-device and network testing was incomplete.
-- A rare quit hang had not been conclusively eliminated.
-- Legal review of protocol interoperability, trademarks, codec patents, and
-  GPL distribution remained prudent.
-- `runFullTrust` still required Microsoft's certification approval.
-
-Lesson: passing package validation and WACK does not erase product,
-interoperability, legal, or restricted-capability risk.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/microsoft-store-publisher/templates/certification-notes.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/microsoft-store-publisher/templates/certification-notes.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/microsoft-store-publisher/templates/certification-notes.md
-- **SHA256_FINGERPRINT**: `ed56e6ac52be531af3ddf6dbf36160d1f8f1a51a538c21a2f309b7d08688f68f`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.087644+00:00
----
-
-# Certification notes template
-
-## Test environment
-
-- App: [PRODUCT_NAME]
-- Package version: [PACKAGE_VERSION]
-- Architecture: [ARCHITECTURE]
-- Minimum Windows version: [MINIMUM_WINDOWS_VERSION]
-- Required hardware: [HARDWARE_OR_NONE]
-- Required network: [NETWORK_REQUIREMENTS_OR_NONE]
-- Credentials: [NOT_REQUIRED_OR_ACCOUNT_DETAILS_PROVIDED_SEPARATELY]
-
-## Primary test flow
-
-1. Install and launch [PRODUCT_NAME].
-2. [FIRST_SETUP_STEP].
-3. [CONNECTION_OR_INPUT_STEP].
-4. [PAIRING_OR_AUTHORIZATION_STEP].
-5. Verify [PRIMARY_EXPECTED_RESULT].
-6. Verify [SECONDARY_EXPECTED_RESULT].
-
-## Windows integration
-
-- Startup behavior: [HOW_TO_ENABLE_AND_VERIFY].
-- Tray behavior: [HOW_TO_VERIFY].
-- Full-screen behavior: [HOW_TO_VERIFY_OR_NOT_APPLICABLE].
-- Notifications: [HOW_TO_VERIFY_OR_NOT_APPLICABLE].
-- Helper process: [PURPOSE_AND_EXPECTED_LIFECYCLE].
-
-## Network and firewall behavior
-
-[PORTS_PROTOCOLS_DISCOVERY_MULTICAST_FIREWALL_DETAILS_OR_NOT_APPLICABLE]
-
-## Known limitations
-
-- [PROTECTED_OR_DRM_CONTENT_LIMITATION]
-- [HARDWARE_OR_NETWORK_LIMITATION]
-- [OTHER_VERIFIED_LIMITATION]
-
-## Privacy and data
-
-[LOCAL_STORAGE_NETWORK_TRANSFER_TELEMETRY_AND_CLOUD_BEHAVIOR]
-
-## Troubleshooting
-
-- Logs: [LOG_LOCATION_OR_NOT_AVAILABLE]
-- Recovery: [RESTART_REPAIR_OR_RESET_STEPS]
-- Support: [SUPPORT_URL]
-
-## Attribution
-
-[TRADEMARK_ATTRIBUTION_AND_NON_AFFILIATION_TEXT_IF_REQUIRED]
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/microsoft-store-publisher/templates/run-full-trust-rationale.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/microsoft-store-publisher/templates/run-full-trust-rationale.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/microsoft-store-publisher/templates/run-full-trust-rationale.md
-- **SHA256_FINGERPRINT**: `84cc03a84f2940d44c5fb88e581e60ba05891b56664544fdf0ac06657004cb7b`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.069689+00:00
----
-
-# runFullTrust rationale template
-
-Replace every bracketed field with verified product-specific information.
-
-> [PRODUCT_NAME] is a packaged [DESKTOP_TECHNOLOGY] desktop application. It
-> requires `runFullTrust` to [PRIMARY_NATIVE_PURPOSE]. The application uses
-> [WINDOWS_APIS_OR_SUBSYSTEMS] for [BEHAVIOR]. It
-> [LAUNCHES/DOES_NOT_LAUNCH] [HELPER_PROCESS_DESCRIPTION] to
-> [HELPER_PURPOSE], and uses [STARTUP_OR_TRAY_INTEGRATION] for
-> [USER_VISIBLE_BEHAVIOR]. It does not require elevation and does not install
-> drivers or services. It does not change system-wide settings
-> [AND_DOES/DOES_NOT] use a cloud backend. All full-trust behavior runs in the
-> signed application package under the interactive user's account.
-
-Checklist:
-
-- Name the exact desktop technology.
-- Name the native Windows APIs or subsystems.
-- Explain every helper executable or self-spawned worker mode.
-- Explain startup-task and tray behavior.
-- State whether elevation is used.
-- State whether services or drivers are installed.
-- State whether system-wide settings are changed.
-- State whether a cloud service is used.
-- Keep the statement factual and consistent with the package.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/microsoft-store-publisher/templates/store-listing.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/microsoft-store-publisher/templates/store-listing.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/microsoft-store-publisher/templates/store-listing.md
-- **SHA256_FINGERPRINT**: `faab05059d8a927f026cb30256d4dc0ac9f895e677490e8134d2f448a315afeb`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.198421+00:00
----
-
-# Store listing worksheet
-
-## Product identity
-
-- Reserved product name:
-- Short title:
-- Developer name:
-- Primary category:
-- Secondary category:
-
-## Short description
-
-[One concrete sentence naming the input, action, and result.]
-
-## Description
-
-### What it does
-
-[Specific product behavior.]
-
-### How to use it
-
-1. [Step]
-2. [Step]
-3. [Step]
-
-### Privacy
-
-[What stays local, what is transmitted, what is stored, and whether telemetry
-or a cloud service is used.]
-
-### Requirements
-
-[Windows version, architecture, network, hardware, accounts, or companion
-devices.]
-
-### Limitations
-
-[DRM, protected content, unsupported formats, network isolation, enterprise
-policy, or hardware limitations.]
-
-### License and source
-
-[License, notices, and corresponding-source link.]
-
-### Trademark attribution
-
-[Trademark owner and non-affiliation statement when required.]
-
-## Features
-
-- [Specific behavior]
-- [Specific behavior]
-- [Specific behavior]
-- [Specific behavior]
-- [Specific behavior]
-- [Specific behavior]
-
-## Keywords
-
-- [Keyword]
-- [Keyword]
-- [Keyword]
-- [Keyword]
-- [Keyword]
-- [Keyword]
-- [Keyword]
-
-## URLs
-
-- Privacy policy:
-- Website:
-- Support:
-- Source:
-
-## Screenshots
-
-- [Genuine application state and caption]
-- [Genuine application state and caption]
-- [Genuine application state and caption]
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/migrating-oracle-to-postgres-data-access-code/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/migrating-oracle-to-postgres-data-access-code/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/migrating-oracle-to-postgres-data-access-code/SKILL.md
-- **SHA256_FINGERPRINT**: `bb0e94b4f327115ce9e732acbf7e51383b2d1437ff48d623963ab3c580663b21`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.137201+00:00
----
-
-**description**: Migrates .NET/C# data access code from Oracle to PostgreSQL (Npgsql). Replaces Oracle NuGet packages, rewrites OracleConnection/OracleCommand/OracleDataReader usage, fixes DbType mappings, updates stored procedure invocation patterns, and adapts connection string configuration. Use when migrating the application code layer of a .NET project during an Oracle-to-PostgreSQL database migration.
-
-# Migrating .NET Data Access Code from Oracle to PostgreSQL
-
-Migrate the C# data access layer of a single `.Postgres`-copy project from Oracle (Oracle.ManagedDataAccess) to PostgreSQL (Npgsql). Work item by item through `Reports/{ProjectName}/MigrationChecklist.md`.
-
-## Prerequisites
-
-- The `.Postgres` project copy exists (created in Phase 5 setup).
-- `Reports/{ProjectName}/MigrationChecklist.md` exists and is the source of truth for what to change.
-- `Reports/{ProjectName}/OracleRiskAnalysis.md` exists for cross-referencing behavioral differences.
-
-## Workflow
-
-```
-Progress:
-- [ ] Step 1: Replace NuGet packages
-- [ ] Step 2: Update connection string configuration
-- [ ] Step 3: Rewrite ADO.NET type references
-- [ ] Step 4: Fix DbType mappings
-- [ ] Step 5: Migrate stored procedure invocation
-- [ ] Step 6: Address Oracle-specific SQL and syntax
-- [ ] Step 7: Build and verify
-```
-
-**Step 1: Replace NuGet packages**
-
-In the `.csproj` of the `.Postgres` project:
-
-- Remove: `Oracle.ManagedDataAccess.Core`, `Oracle.EntityFrameworkCore` (and any other `Oracle.*` packages)
-- Add: `Npgsql` (for ADO.NET) and/or `Npgsql.EntityFrameworkCore.PostgreSQL` (for EF Core)
-- Keep version pinning consistent with the target .NET version; do not introduce newer package versions than what the solution already uses for similar packages.
-- If `System.Data` abstractions (`IDbConnection`, `IDbCommand`) are used project-wide, the surface-level code may need fewer changes — identify them first.
-
-**Step 2: Update connection string configuration**
-
-- Locate the Oracle connection string in `appsettings.json`, `appsettings.{env}.json`, `web.config`, `app.config`, or environment variable configuration.
-- Replace with a Npgsql-compatible connection string: `Host=localhost;Port=5432;Database=mydb;Username=myuser;Password=mypassword`
-- Do not hardcode credentials — use the same configuration mechanism already in use (e.g., environment variables, secrets manager, `IConfiguration`).
-- Update any named connection string keys only if they were Oracle-specific (e.g., `OracleConnection`). Prefer keeping the same key name to minimize application config changes.
-
-**Step 3: Rewrite ADO.NET type references**
-
-Replace Oracle-specific ADO.NET types with Npgsql equivalents:
-
-| Oracle type | Npgsql replacement |
-|---|---|
-| `OracleConnection` | `NpgsqlConnection` |
-| `OracleCommand` | `NpgsqlCommand` |
-| `OracleDataReader` | `NpgsqlDataReader` |
-| `OracleDataAdapter` | `NpgsqlDataAdapter` |
-| `OracleParameter` | `NpgsqlParameter` |
-| `OracleTransaction` | `NpgsqlTransaction` |
-| `OracleException` | `NpgsqlException` |
-| `OracleDbType` | `NpgsqlDbType` (from `NpgsqlTypes` namespace) |
-
-Update `using` directives accordingly (`using Oracle.ManagedDataAccess.Client` → `using Npgsql`).
-
-If the codebase uses `IDbConnection`/`IDbCommand` abstractions registered via DI, update only the DI registration and connection string — the consuming code may not need changes.
-
-**Step 4: Fix DbType and NpgsqlDbType mappings**
-
-Oracle parameter types do not map 1:1 to Npgsql. Review every `OracleParameter` (now `NpgsqlParameter`) that sets an explicit type:
-
-| Oracle type | Notes |
-|---|---|
-| `OracleDbType.Varchar2` | Use `NpgsqlDbType.Varchar` or omit (Npgsql infers from value) |
-| `OracleDbType.Clob` | Use `NpgsqlDbType.Text` |
-| `OracleDbType.Number` | Use `NpgsqlDbType.Numeric` or `NpgsqlDbType.Integer` depending on precision |
-| `OracleDbType.Date` | Use `NpgsqlDbType.Date` (date only) or `NpgsqlDbType.Timestamp` (if time component used) |
-| `OracleDbType.TimeStamp` | Use `NpgsqlDbType.Timestamp` |
-| `OracleDbType.RefCursor` | Use `NpgsqlDbType.Refcursor` — see Step 5 |
-| `OracleDbType.Char` | Use `NpgsqlDbType.Char` |
-
-For parameters where Oracle inferred the type from the value, Npgsql also infers — explicit type setting is often unnecessary and can be removed.
-
-**Step 5: Migrate stored procedure invocation**
-
-Oracle and PostgreSQL stored procedure invocation differ significantly:
-
-- **Command type**: Retain `CommandType.StoredProcedure` for function calls. For procedures that use `OUT` parameters, PostgreSQL requires `CommandType.Text` with `CALL proc_name(...)` syntax in some versions of Npgsql — verify against the target Npgsql version.
-- **RefCursor handling**: Oracle returns ref cursors as output parameters; PostgreSQL returns them differently:
-  - For `RETURNS TABLE` / `RETURNS SETOF`, use `ExecuteReader()` directly — no cursor parameter needed.
-  - For `RETURNS refcursor`, call within a transaction, read the cursor name from the output parameter, then issue `FETCH ALL IN "<cursor_name>"`.
-  - Remove any Oracle-specific cursor-wrapping code (e.g., `OracleRefCursor`).
-- **OUT parameters**: PostgreSQL stored procedures use `INOUT` or function return values. Verify parameter direction matches the migrated procedure signature.
-- **Sequence `NEXTVAL`**: Replace `SELECT {SEQUENCE}.NEXTVAL FROM DUAL` with `SELECT nextval('{sequence_name}')`.
-- **Named parameters**: Npgsql uses `@param_name`; Oracle used `:param_name`. Update all parameter name prefixes.
-
-**Step 6: Address Oracle-specific SQL and C# patterns**
-
-Review inline SQL strings and query builders for Oracle-specific constructs and replace:
-
-| Oracle construct | PostgreSQL replacement |
-|---|---|
-| `ROWNUM <= n` | `LIMIT n` |
-| `ROWNUM = 1` | `LIMIT 1` |
-| `NVL(x, y)` | `COALESCE(x, y)` |
-| `DECODE(expr, v1, r1, ...)` | `CASE WHEN expr = v1 THEN r1 ... END` |
-| `SYSDATE` / `SYSTIMESTAMP` | `NOW()` or `CURRENT_TIMESTAMP` |
-| `TO_CHAR(date, fmt)` | `TO_CHAR(date, fmt)` (mostly compatible; verify format strings) |
-| `TO_DATE(str, fmt)` | `TO_DATE(str, fmt)` (verify format strings) |
-| `TO_NUMBER(str)` | `CAST(str AS NUMERIC)` or `str::NUMERIC` |
-| `||` string concat | `||` (compatible) |
-| `DUAL` table | Remove `FROM DUAL`; PostgreSQL evaluates `SELECT expr` without a table |
-| `CONNECT BY` hierarchy | Rewrite using recursive CTEs (`WITH RECURSIVE`) |
-| `MERGE INTO` | Rewrite as `INSERT ... ON CONFLICT DO UPDATE` |
-| Empty string `''` as NULL | Oracle treats `''` as NULL; PostgreSQL does not — check comparisons and `IS NULL` guards |
-| `VARCHAR2` | `VARCHAR` or `TEXT` |
-
-**Step 7: Build and verify**
-
-After addressing all checklist items:
-
-1. Run `dotnet build` on the `.Postgres` project. Fix any remaining compilation errors.
-2. Verify no Oracle-specific namespaces remain: search for `Oracle.ManagedDataAccess`, `OracleConnection`, `OracleCommand`, `:param` patterns.
-3. Mark completed items in `Reports/{ProjectName}/MigrationChecklist.md`.
-
-## EF Core projects
-
-If the project uses `Oracle.EntityFrameworkCore`:
-
-- Replace the provider registration in `DbContext` configuration: `.UseOracle(...)` → `.UseNpgsql(...)`
-- Replace `OracleDbContextOptionsBuilder` references.
-- Review `OnModelCreating` for Oracle-specific configurations (e.g., `HasColumnType("NUMBER")` → `HasColumnType("numeric")`).
-- Sequence configuration: `modelBuilder.HasSequence<int>("seq_name").StartsAt(1).IncrementsBy(1)` syntax is compatible; verify column defaults referencing sequences.
-- Do not run EF Core migrations — schema is managed externally via DDL scripts (Phase 4).
-
-## Key Constraints
-
-- Work only within the `.Postgres` copy — never modify the original Oracle-targeting project.
-- Keep to existing .NET and C# versions; do not introduce newer language or runtime features.
-- Preserve comments and application logic; change only what is necessary for PostgreSQL compatibility.
-- Oracle is the source of truth — behavioral differences must be documented as bug reports, not silently altered.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/migrating-oracle-to-postgres-stored-procedures/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/migrating-oracle-to-postgres-stored-procedures/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/migrating-oracle-to-postgres-stored-procedures/SKILL.md
-- **SHA256_FINGERPRINT**: `7dc61d05815e1d86f952102afd2783f849afc397f7a4d56f640bf544be8d8ec8`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.241179+00:00
----
-
-**description**: Migrates Oracle PL/SQL stored procedures to PostgreSQL PL/pgSQL. Translates Oracle-specific syntax, preserves method signatures and type-anchored parameters, leverages orafce where appropriate, and applies explicit collation mapping (`COLLATE "C"` only when appropriate, locale collations when required). Use when converting Oracle stored procedures or functions to PostgreSQL equivalents during a database migration.
-
-# Migrating Stored Procedures from Oracle to PostgreSQL
-
-Translate Oracle PL/SQL stored procedures and functions to PostgreSQL PL/pgSQL equivalents.
-
-## Workflow
-
-```
-Progress:
-- [ ] Step 1: Read the Oracle source procedure
-- [ ] Step 2: Translate to PostgreSQL PL/pgSQL
-- [ ] Step 3: Write the migrated procedure to Postgres output directory
-```
-
-**Step 1: Read the Oracle source procedure**
-
-Read the Oracle stored procedure from `.github/oracle-to-postgres-migration/DDL/Oracle/Procedures and Functions/`. Consult the Oracle table/view definitions at `.github/oracle-to-postgres-migration/DDL/Oracle/Tables and Views/` for type resolution.
-
-**Step 2: Translate to PostgreSQL PL/pgSQL**
-
-Apply these translation rules:
-
-- Translate all Oracle-specific syntax to PostgreSQL equivalents.
-- Preserve original functionality and control flow logic.
-- Keep type-anchored input parameters (e.g., `PARAM_NAME IN table_name.column_name%TYPE`).
-- Use explicit types (`NUMERIC`, `VARCHAR`, `INTEGER`) for output parameters passed to other procedures — do not type-anchor these.
-- Do not alter method signatures.
-- Do not prefix object names with schema names unless already present in the Oracle source.
-- Leave exception handling and rollback logic unchanged.
-- Do not generate `COMMENT` or `GRANT` statements.
-- Apply collation intentionally when ordering text:
-  - Use `COLLATE "C"` only when Oracle-compatible binary ordering is required and no other sort order is specified.
-  - If Oracle used explicit linguistic sorting (for example `NLS_SORT = French`), map to an explicit PostgreSQL locale collation instead of `"C"`.
-  - Use `SELECT collname, collprovider, collcollate, collctype FROM pg_collation ORDER BY collname;` to discover collations in the target environment.
-- Treat `UNION ALL` as a review checkpoint. Validate plan quality per branch and restructure if combined-branch planning causes regressions (for example, unexpected sequential scans on large tables).
-- Leverage the `orafce` extension when it improves clarity or fidelity.
-
-Consult the PostgreSQL table/view definitions at `.github/oracle-to-postgres-migration/DDL/Postgres/{ProjectName}/Tables and Views/` for target schema details.
-
-**Step 3: Write the migrated procedure to Postgres output directory**
-
-Place each migrated procedure in its own file under `.github/oracle-to-postgres-migration/DDL/Postgres/{ProjectName}/Procedures and Functions/{PACKAGE_NAME_IF_APPLICABLE}/`. One procedure per file.
-
-> `{ProjectName}` is the project's assembly/folder name with spaces normalized to `-` (e.g. `MyApp.DataAccess`). This matches the path used by the agent and other migration skills.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/minecraft-plugin-development/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/minecraft-plugin-development/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/minecraft-plugin-development/SKILL.md
-- **SHA256_FINGERPRINT**: `f1f96e99a23fd80312d001eecdc994714657c82fcd3327990dfc50a3534c64e4`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.178338+00:00
----
-
-**description**: Use this skill when building or modifying Minecraft server plugins for Paper, Spigot, or Bukkit, including plugin.yml setup, commands, listeners, schedulers, player state, team or arena systems, persistent progression, economy or profile data, configuration files, Adventure text, and version-safe API usage. Trigger for requests like "build a Minecraft plugin", "add a Paper command", "fix a Bukkit listener", "create plugin.yml", "implement a minigame mechanic", "add a perk or quest system", or "debug server plugin behavior".
-
-# Minecraft Plugin Development
-
-Use this skill for Minecraft server plugin work in the Paper, Spigot, and Bukkit ecosystem.
-
-This skill is especially useful for gameplay-heavy plugins such as combat systems, wave or boss encounters, war or team modes, arenas, kit systems, cooldown-based abilities, scoreboards, and config-driven game rules.
-
-For grounded implementation patterns drawn from real Paper plugins, load these references as needed:
-
-- [`references/project-patterns.md`](references/project-patterns.md) for high-level architecture patterns seen in real gameplay plugins
-- [`references/bootstrap-registration.md`](references/bootstrap-registration.md) for `onEnable`, command wiring, listener registration, and shutdown expectations
-- [`references/state-sessions-and-phases.md`](references/state-sessions-and-phases.md) for player session modeling, game phases, match state, and reconnect-safe logic
-- [`references/config-data-and-async.md`](references/config-data-and-async.md) for config managers, database-backed player data, async flushes, and UI refresh tasks
-- [`references/maps-heroes-and-feature-modules.md`](references/maps-heroes-and-feature-modules.md) for map rotation, hero or class systems, and modular feature growth
-- [`references/minigame-instance-flow.md`](references/minigame-instance-flow.md) for arena instances, countdowns, loot refreshes, wave systems, visibility isolation, and entity-to-game ownership
-- [`references/persistent-progression-and-events.md`](references/persistent-progression-and-events.md) for long-running PvP servers with profiles, perks, buffs, quests, economy, custom domain events, and extension registries
-- [`references/build-test-and-runtime-validation.md`](references/build-test-and-runtime-validation.md) for Maven or Gradle packaging, shaded dependencies, generated resources, soft dependencies, config validation commands, and first-round server test plans
-
-## Scope
-
-- In scope: Paper, Spigot, Bukkit plugin development
-- In scope: `plugin.yml`, commands, tab completion, listeners, schedulers, configs, permissions, Adventure text, player state, minigame flow, arena instances, map copies, loot, waves, persistent profiles, perks, buffs, quests, economy, and PvP/PvE game loops
-- In scope: Java-based server plugin architecture, debugging, refactoring, and feature implementation
-- Out of scope by default: Fabric mods, Forge mods, client mods, Bedrock add-ons
-
-If the user says "Minecraft plugin" but the stack is unclear, first determine whether the project is Paper/Spigot/Bukkit or a modding stack.
-
-## Default Working Style
-
-When this skill triggers:
-
-1. Identify the server API and version target.
-2. Identify the build system and Java version.
-3. Inspect `plugin.yml`, the main plugin class, and command or listener registration.
-4. Map the gameplay flow before editing code:
-   - player lifecycle
-   - game phases
-   - timers and scheduled tasks
-   - team, arena, or match state
-   - config and persistence
-5. Make the smallest coherent change that keeps registration, config, and runtime behavior aligned.
-
-If the plugin is gameplay-heavy or stateful, read [`references/project-patterns.md`](references/project-patterns.md) and [`references/state-sessions-and-phases.md`](references/state-sessions-and-phases.md) before editing.
-
-If the task touches arena isolation, map instances, chest or resource refills, wave spawning, route voting, spectator visibility, or game-specific chat, also read [`references/minigame-instance-flow.md`](references/minigame-instance-flow.md).
-
-If the task touches persistent player progression, profile saves, economy rewards, perks, buffs, quests, custom combat events, or long-running shared PvP servers, also read [`references/persistent-progression-and-events.md`](references/persistent-progression-and-events.md).
-
-If the task touches build files, `plugin.yml` metadata, shaded dependencies, generated resource output, deployment to a test server, optional plugin integrations, or release validation, also read [`references/build-test-and-runtime-validation.md`](references/build-test-and-runtime-validation.md).
-
-## Project Discovery Checklist
-
-Check these first when present:
-
-- `plugin.yml`
-- `pom.xml`, `build.gradle`, or `build.gradle.kts`
-- the plugin main class extending `JavaPlugin`
-- command executors and tab completers
-- listener classes
-- config bootstrap code for `config.yml`, messages, kits, arenas, or custom YAML files
-- generated resource output such as `target/classes`, `build/resources`, or copied plugin jars
-- scheduler usage through Bukkit scheduler APIs
-- any player data, team state, arena state, or match state containers
-
-## Core Rules
-
-### Prefer the concrete server API in the repo
-
-- If the project already targets Paper APIs, keep using Paper-first APIs instead of downgrading to generic Bukkit unless compatibility is explicitly required.
-- Do not assume an API exists across all versions. Check the existing dependency and surrounding code style first.
-
-### Keep registration in sync
-
-When adding commands, permissions, or listeners, update the relevant registration points in the same change:
-
-- `plugin.yml`
-- plugin startup registration in `onEnable`
-- any permission checks in code
-- any related config or message keys
-
-### Respect main-thread boundaries
-
-- Do not touch world state, entities, inventories, scoreboards, or most Bukkit API objects from async tasks unless the API explicitly permits it.
-- Use async tasks for external I/O, heavy computation, or database work, then switch back to the main thread before applying gameplay changes.
-
-### Model gameplay as state, not scattered booleans
-
-For gameplay plugins, prefer explicit state objects over duplicated flags:
-
-- match or game phase
-- player role or class
-- cooldown state
-- team membership
-- arena assignment
-- alive, eliminated, spectating, or queued state
-
-When the feature affects match-heavy minigames or persistent-brawl gameplay, look for hidden state transitions first before patching symptoms.
-
-For multi-arena plugins, isolate per-game visibility, chat recipients, scoreboards, loot, and entity ownership. Do not let one arena observe or mutate another arena by accident.
-
-### Favor config-driven values
-
-When the feature includes damage, cooldowns, rewards, durations, messages, map settings, or toggles:
-
-- prefer config-backed values over hardcoding
-- provide sensible defaults
-- keep key names stable and readable
-- validate or sanitize missing values
-
-### Be careful with reload behavior
-
-- Avoid promising safe hot reload unless the code already supports it well.
-- On config reload, ensure in-memory caches, scheduled tasks, and gameplay state are handled consistently.
-
-## Implementation Patterns
-
-### Commands
-
-For new commands:
-
-- add the command to `plugin.yml`
-- implement executor and tab completion when needed
-- validate sender type before casting to `Player`
-- separate parsing, permission checks, and gameplay logic
-- send clear player-facing feedback for invalid usage
-
-Minimal registration shape:
-
-```yaml
-commands:
-  arena:
-    description: Join or leave an arena
-    usage: /arena <join|leave>
-```
-
-```java
-@Override
-public void onEnable() {
-    ArenaCommand command = new ArenaCommand(gameService);
-    PluginCommand arena = getCommand("arena");
-    if (arena != null) {
-        arena.setExecutor(command);
-        arena.setTabCompleter(command);
-    }
-}
-```
-
-### Listeners
-
-For event listeners:
-
-- guard early and return early
-- check whether the current player, arena, or game phase should handle the event
-- avoid doing expensive work in hot events such as move, damage, or interact spam
-- centralize repeated checks where practical
-
-### Scheduled Tasks
-
-For timers, rounds, countdowns, cooldowns, or periodic checks:
-
-- store task handles when cancellation matters
-- cancel tasks on plugin disable and when a match or arena ends
-- avoid multiple overlapping tasks for the same gameplay concern unless explicitly intended
-- prefer one authoritative game loop over many loosely coordinated repeating tasks
-- ensure countdown or refill tasks self-cancel when the game leaves the expected state
-
-Main-thread handoff shape:
-
-```java
-Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-    PlayerData data = repository.load(playerId);
-    Bukkit.getScheduler().runTask(plugin, () -> {
-        Player player = Bukkit.getPlayer(playerId);
-        if (player != null && player.isOnline()) {
-            scoreboard.update(player, data);
-        }
-    });
-});
-```
-
-### Player and Match State
-
-For per-player or per-match state:
-
-- define ownership clearly
-- clean up on quit, kick, death, match end, and plugin disable
-- avoid memory leaks from stale maps keyed by `Player`
-- prefer `UUID` for persistent tracking unless a live player object is strictly needed
-
-### Text and Messages
-
-When the project uses Adventure or MiniMessage:
-
-- follow the existing formatting approach
-- avoid mixing legacy color codes and Adventure styles without a reason
-- keep message templates configurable when messages are gameplay-facing
-
-## High-Risk Areas
-
-Pay extra attention when editing:
-
-- damage handling and custom combat logic
-- death, respawn, spectator, and elimination flow
-- arena join and leave flow
-- scoreboard or boss bar updates
-- inventory mutation and kit distribution
-- async database or file access
-- economy, quest, perk, and profile mutation
-- custom event dispatch or extension registries
-- version-sensitive API calls
-- shutdown and cleanup in `onDisable`
-- cross-arena visibility, chat, and broadcast isolation
-- map copy, unload, and folder deletion logic
-- mob, NPC, projectile, or temporary entity ownership
-- chest or resource refill systems
-
-## Output Expectations
-
-When implementing or revising plugin code:
-
-- produce runnable Java code, not pseudo-code, unless the user asks for design only
-- mention any required updates to `plugin.yml`, config files, build files, or resources
-- call out version assumptions explicitly
-- point out thread-safety or API-compatibility risks when they exist
-- preserve the project's existing conventions and folder structure
-
-When the requested change touches plugin startup, async data, match flow, class systems, or rotating maps, consult the matching reference file before editing.
-
-## Validation Checklist
-
-Before finishing, verify as many of these as the task allows:
-
-- the command, listener, or feature is registered correctly
-- `plugin.yml` matches the implemented behavior
-- imports and API types match the targeted server stack
-- scheduler usage is safe
-- config keys referenced in code exist or have defaults
-- state cleanup paths exist for match end, player quit, and plugin disable
-- per-arena chat, visibility, scoreboards, and broadcasts are isolated
-- temporary worlds, mobs, tasks, and generated resources are cleaned up
-- there are no obvious null, cast, or lifecycle hazards
-
-## Common Gotchas
-
-- Casting `CommandSender` to `Player` without checking
-- Updating Bukkit state from async tasks
-- Forgetting to register listeners or declare commands in `plugin.yml`
-- Using `Player` objects as long-lived map keys when `UUID` is safer
-- Leaving repeating tasks alive after a round, arena, or plugin shutdown
-- Hardcoding gameplay constants that should live in config
-- Assuming Paper-only APIs in a Spigot-targeted plugin
-- Treating reload as free even though stateful plugins often break under reload
-- Broadcasting, showing players, or applying scoreboard changes across unrelated game instances
-- Loading or mutating chest/container blocks before their chunks are available
-- Forgetting to unregister spawned mobs or temporary entities from the owning game
-- Editing generated files under `target/classes` or `build/resources` instead of source files under `src/main/resources`
-
-## Preferred Response Shape
-
-For substantial requests, structure work like this:
-
-1. Current plugin context and assumptions
-2. Gameplay or lifecycle impact
-3. Code changes
-4. Required registration or config updates
-5. Validation and remaining risks
-
-For small requests, keep the answer concise but still mention any needed `plugin.yml`, config, or lifecycle updates.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/minecraft-plugin-development/references/bootstrap-registration.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/minecraft-plugin-development/references/bootstrap-registration.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/minecraft-plugin-development/references/bootstrap-registration.md
-- **SHA256_FINGERPRINT**: `4855742cac478e933911969f61eeb2b91f0da8584f363688ccee5fe139d967ca`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.194674+00:00
----
-
-# Bootstrap And Registration
-
-Use this reference when changing `onEnable`, `onDisable`, command setup, event wiring, or startup ordering.
-
-## Bootstrap pattern from real plugins
-
-### Match-heavy minigame bootstrap
-
-Common traits:
-
-- connect database first
-- register configuration serialization when needed
-- initialize multiple config managers
-- create gameplay managers and GUI helpers
-- apply lobby UI to already-online players
-- register many listeners explicitly
-- start repeating tasks
-- register commands and tab completers last
-
-This pattern works well when startup must assemble many gameplay subsystems before the server can safely accept interactions.
-
-### Persistent class-brawl bootstrap
-
-Common traits:
-
-- save default config and bundled resources first
-- construct config wrapper and progression config
-- connect database and create repository/service layers
-- construct scoreboard, map, hero, and game services
-- wire service dependencies together
-- start background tasks
-- preload async cache, then schedule main-thread UI refreshes
-- register listeners and commands after service graph is ready
-
-This pattern works well when player data and async services are first-class dependencies.
-
-## Command registration rules
-
-Observed practices:
-
-- Match-heavy minigames often declare all commands in `plugin.yml`, then set executors and tab completers in code.
-- Persistent brawl modes may declare a small command surface such as `leave`, then null-check `getCommand` before assigning the executor.
-
-Recommended rules:
-
-- always add new commands to `plugin.yml`
-- if a command may be optional or renamed, null-check `getCommand`
-- if tab completion exists, register it in the same change
-- keep usage, permission, and permission-message aligned with actual code behavior
-
-## Listener registration rules
-
-Observed practices:
-
-- both plugins register listeners in one place during startup
-- listener constructors receive only the services they actually need
-
-Recommended rules:
-
-- keep registration centralized in the main plugin class or a clearly named bootstrap helper
-- inject services explicitly instead of having listeners discover globals everywhere
-- if a listener depends on a task, GUI, or manager, construct that dependency first
-
-## Repeating tasks and startup ordering
-
-Observed practices:
-
-- Match-heavy minigames often start periodic gameplay tasks directly from startup for boundary checks and spectator UI refreshes
-- Persistent brawl modes often start background tasks via services such as player data and game services
-
-Recommended rules:
-
-- start repeating tasks only after required state holders exist
-- cancel them in shutdown
-- if the task mutates gameplay state, ensure it runs on the main thread
-- if the task does I/O or cache rebuilds, prefer async execution and hop back to main thread for Bukkit work
-
-## Shutdown expectations
-
-Observed practices:
-
-- Match-heavy minigames delete games, unload maps, flush pending stats, close DB resources, and clear sidebars
-- Persistent brawl modes shut down game service, player data service, map manager, then disconnect database
-
-Recommended rules:
-
-- stop tasks
-- flush dirty data
-- detach or clear UI objects
-- unload temporary worlds if your plugin creates them
-- close database pools last
-
-## Contribution guidance for this skill
-
-When generating code for startup or shutdown, mention:
-
-- which config or resource files must exist
-- which commands or listeners must be registered
-- what tasks must be started or canceled
-- what resources require cleanup on disable
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/minecraft-plugin-development/references/build-test-and-runtime-validation.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/minecraft-plugin-development/references/build-test-and-runtime-validation.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/minecraft-plugin-development/references/build-test-and-runtime-validation.md
-- **SHA256_FINGERPRINT**: `5465bd3e6e2c61c930a8d9e55952bf8f85ac67b0ef9c7e38c10bc536c7c5df5f`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.411845+00:00
----
-
-# Build, Test, And Runtime Validation
-
-Use this reference when a Minecraft plugin task touches build configuration, packaging, generated resources, deployment to a local test server, optional plugin integrations, reload behavior, or release readiness.
-
-This is especially useful for Maven or Gradle Paper plugins with many YAML resources, shaded libraries, soft dependencies such as PlaceholderAPI or MythicMobs, and admin commands that validate runtime configuration.
-
-## Build metadata and generated resources
-
-Plugin projects often keep source resources under `src/main/resources` while build tools copy filtered output into `target/classes` or `build/resources`.
-
-Guidance:
-
-- Edit source resources, not generated copies.
-- Treat `target/classes`, `build/classes`, `build/resources`, and copied server plugin jars as build output.
-- When `plugin.yml` uses filtered values such as `${project.version}`, confirm resource filtering is enabled in Maven or Gradle.
-- Keep `plugin.yml` `name`, `main`, `api-version`, commands, permissions, `depend`, `softdepend`, and `libraries` aligned with code and build files.
-- If the package or main class changes, update `plugin.yml` in the same change.
-- If command names change, update command registration, permission checks, tab completers, and usage text together.
-
-Maven shape to recognize:
-
-```xml
-<resources>
-  <resource>
-    <directory>src/main/resources</directory>
-    <filtering>true</filtering>
-  </resource>
-</resources>
-```
-
-## Shading and dependency scope
-
-Paper plugins often combine server-provided APIs, optional plugin APIs, and libraries that must be bundled.
-
-Guidance:
-
-- Keep `paper-api`, Bukkit, Spigot, and optional plugin APIs as `provided` unless the project has a clear reason to bundle them.
-- Shade libraries that the server will not provide, such as small UI helpers or standalone utility libraries.
-- Relocate shaded libraries when they are likely to conflict with other plugins.
-- Disable or review dependency-reduced POM output when it creates noisy or misleading repo changes.
-- Do not shade plugin APIs that are listed in `depend` or `softdepend`.
-- If `plugin.yml` uses Paper `libraries`, ensure the server version supports that mechanism and the dependency should be loaded by Paper instead of shaded.
-
-Common relocation example:
-
-```xml
-<relocation>
-  <pattern>fr.mrmicky.fastboard</pattern>
-  <shadedPattern>com.example.plugin.libs.fastboard</shadedPattern>
-</relocation>
-```
-
-## Optional plugin integrations
-
-Plugins that integrate with PlaceholderAPI, MythicMobs, WorldEdit, economy plugins, permissions, NPC systems, or custom model plugins should degrade cleanly when the integration is optional.
-
-Guidance:
-
-- Put required plugins in `depend` and optional integrations in `softdepend`.
-- Check `PluginManager#isPluginEnabled` before registering listeners that reference optional plugin event classes.
-- Keep optional integration code isolated in a listener, adapter, or service.
-- Log a clear warning when a soft dependency is missing and gameplay will be reduced.
-- Ensure optional integration data flows through the plugin's normal state machine instead of bypassing rewards, inventory, quest, or cleanup logic.
-
-For MythicMobs-style resource mobs:
-
-- Match by stable internal mob names, not display names.
-- Resolve the player killer carefully because the direct killer may be a projectile or other entity.
-- Clear raw drops only after the plugin has accepted ownership of the reward path.
-- Keep custom mob rewards tied to the same cleanup and persistence logic as normal gameplay rewards.
-
-## Runtime config validation
-
-Config-heavy plugins benefit from a non-destructive validation command that can run on startup, reload, and before a test round.
-
-Useful validation surfaces:
-
-- missing worlds, lobby points, spawn points, regions, or trial rooms
-- zero-radius or zero-volume regions
-- overlapping regions whose priority may be ambiguous
-- unknown perk, kit, objective, mob, tier, material, or sidebar identifiers
-- disabled systems still referenced by sidebar lines, rewards, objectives, or commands
-- cooldowns, reward shares, and percentage sums outside safe ranges
-
-Guidance:
-
-- Return warnings and errors instead of crashing on every imperfect config.
-- Cache the latest validation result so an admin command can display it after reload.
-- Include the config file and path in each issue.
-- Validate after reload before refreshing runtime services.
-- Keep auto-fixes conservative; changing map coordinates, rewards, or progression rules silently can surprise server operators.
-
-## Reload and service refresh
-
-Stateful plugin reload is risky but sometimes required for active server iteration.
-
-Guidance:
-
-- Reload typed config models before rebuilding services that consume them.
-- Restart repeating tasks that depend on changed config.
-- Refresh online player state after reload: region, sidebar, action bar, NPC visibility, perk selections, and active objective state.
-- Avoid stacking duplicate schedulers, boss bars, holograms, NPCs, or listeners after reload.
-- Prefer explicit `stop()` and `start()` methods on services that own tasks or spawned entities.
-- If reload is only partially supported, say exactly which systems require a server restart.
-
-## First-round server test plan
-
-For gameplay plugins, include a short manual test plan when code changes are hard to prove with unit tests.
-
-Recommended checklist:
-
-- Start the target Paper version with required dependencies installed.
-- Confirm the plugin loads without console exceptions.
-- Run the plugin's validation command if it has one.
-- Test core commands and tab completion as both player and console where relevant.
-- Test join, leave, death, respawn, disconnect, reconnect, and plugin disable cleanup.
-- Test one happy path for the changed feature.
-- Test one failure path such as missing permission, cooldown, invalid target, missing dependency, or bad config.
-- Confirm generated entities, mobs, NPCs, holograms, scoreboards, boss bars, and temporary worlds are cleaned up.
-- Confirm profile saves, rewards, ranking updates, and UI refreshes happen once and on the expected thread.
-
-## Review checklist
-
-Before finishing build or deployment-related changes, verify:
-
-- source resources were changed instead of generated output
-- generated README or marketplace files are updated if the repository requires it
-- build files and `plugin.yml` agree on version, main class, dependencies, and commands
-- shaded dependencies are relocated when conflict-prone
-- optional integrations have guards and clear degraded behavior
-- validation commands or test checklists cover the changed gameplay path
-- local build output is not committed unless the repository intentionally tracks it
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/minecraft-plugin-development/references/config-data-and-async.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/minecraft-plugin-development/references/config-data-and-async.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/minecraft-plugin-development/references/config-data-and-async.md
-- **SHA256_FINGERPRINT**: `0ee55b186103a8de5fe32279705c13a0189b9ffbc3c19816864e82f8807f8f39`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.433721+00:00
----
-
-# Config, Data, And Async Patterns
-
-Use this reference when a task touches config loading, persistence, caches, scoreboards, or background refreshes.
-
-## Config patterns from real plugins
-
-### Multi-config minigame layer
-
-Large minigames may use multiple config-oriented classes:
-
-- `PluginConfigManager`
-- `GameConfigurationManager`
-- `KillMessagesConfig`
-- `MessagesConfig`
-- `LevelsConfig`
-- `MapConfig`
-- `PlayerConfig`
-
-This pattern works well when gameplay systems each own a distinct config surface.
-
-Tradeoff:
-
-- easy to grow per-domain config
-- harder to keep defaults and reload semantics consistent unless carefully managed
-
-### Defensive wrapper config layer
-
-Persistent brawl modes may use a defensive wrapper around the main config and separate loaders for other domain files such as progression and heroes.
-
-Observed strengths:
-
-- fallback values
-- warning logs on invalid config
-- one wrapper for core lobby and material settings
-
-Guidance:
-
-- if the project is still compact, prefer a typed wrapper with fallbacks
-- split into many config managers only when domain complexity truly requires it
-
-## Database and player data patterns
-
-### Match-heavy minigame observations
-
-- uses a database manager plus stats and brand-related storage
-- flushes pending updates before disconnecting
-
-### Persistent-brawl observations
-
-- separates `DatabaseManager`, repository, and service
-- keeps in-memory cache keyed by `UUID`
-- tracks dirty players
-- flushes asynchronously
-- rebuilds leaderboards from cached data
-- uses dirty sets for sidebar and rank UI so scoreboards are refreshed in batches
-- snapshots leaderboard data before presenting it to gameplay or UI code
-
-Guidance:
-
-- use a repository or DAO boundary when persistence logic grows
-- keep a cache for hot player stats
-- record dirty entries instead of writing on every event
-- flush on intervals and on shutdown
-- debounce or batch leaderboard rebuilds when kills, deaths, or ranks can change frequently
-- publish immutable snapshots or copies from async-maintained caches
-
-## Async rules for Paper plugins
-
-Observed safe persistent-brawl pattern:
-
-- preload cache asynchronously
-- when data is ready, switch to the main thread for Bukkit-side UI refreshes
-- async leaderboard rebuilds avoid blocking gameplay
-
-Recommended rules:
-
-- async:
-  - SQL
-  - file-heavy processing
-  - leaderboard rebuilds
-  - cache recomputation
-- main thread:
-  - teleport
-  - inventory changes
-  - entity or world mutation
-  - scoreboard and visible UI changes unless the API is explicitly thread-safe
-
-## Background task patterns
-
-Observed persistent-brawl patterns:
-
-- async periodic leaderboard rebuild checks
-- async dirty-player flush task
-- throttled UI refresh strategy with dirty sets
-- main-thread scoreboard flush from UUID dirty sets
-- async cache preload followed by main-thread scoreboard, tab name, and leaderboard refresh
-
-Observed match-heavy minigame patterns:
-
-- main-thread periodic game-stage task
-- per-session cooldown ticking
-- time-sensitive display refreshes tied to game progression
-
-Guidance:
-
-- use async tasks for data maintenance
-- use main-thread tasks for gameplay progression
-- if a task can be event-driven plus dirty-flagged, prefer that over brute-force refreshing everything every tick
-- copy mutable cached data before saving or sorting it asynchronously
-- avoid starting async work from inside an async repeating task unless you need distinct lifecycle control
-
-## Config contribution guidance
-
-When generating config-aware code:
-
-- provide defaults
-- validate inputs
-- document required keys
-- avoid silently crashing on invalid material names or missing locations
-- mention whether reload is safe for the specific subsystem
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/minecraft-plugin-development/references/maps-heroes-and-feature-modules.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/minecraft-plugin-development/references/maps-heroes-and-feature-modules.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/minecraft-plugin-development/references/maps-heroes-and-feature-modules.md
-- **SHA256_FINGERPRINT**: `9c8d1850b5b21edec1215721cf4647629fada46fb5332962c5cf2f4dcbf982d4`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.436754+00:00
----
-
-# Maps, Heroes, And Feature Modules
-
-Use this reference when building map systems, rotating arenas, class systems, kits, or modular gameplay features.
-
-## Map patterns from real plugins
-
-### Per-game map-instance usage
-
-Observed traits:
-
-- per-game map instances
-- allowed map filtering through configuration
-- gameplay objects tied to the active map instance
-- match mode can constrain which maps are used
-
-This works well for isolated match instances where each game owns its world and objectives.
-
-### Persistent battlefield map rotation
-
-Observed traits:
-
-- one active combat world at a time
-- source maps copied into temporary active worlds
-- old worlds unloaded and deleted after rotation
-- rotation warnings broadcast before swap
-- spawn leaderboards refreshed after rotation
-
-This works well for a persistent shared mode where the world rotates on a timer.
-
-### Sky-island arena map usage
-
-Observed traits:
-
-- one game owns one copied map instance
-- teams are assigned to configured island spawn locations
-- chests are grouped by island, middle, or center role
-- countdowns control cage removal, game start, refill timing, and game end
-- visibility and chat are scoped to players in the same game instance
-
-This works well for SkyWars-style modes where every match needs isolated islands, loot, spectators, and cleanup.
-
-### Dungeon-node map usage
-
-Observed traits:
-
-- one game owns a lobby map plus temporary combat or event node maps
-- route choices are generated from stage metadata
-- players vote or confirm before advancing
-- each combat node owns its wave queue and active mob set
-- old node maps are unloaded only after players move to the new map or lobby
-
-This works well for PvE roguelike, dungeon, wave, or boss progression plugins.
-
-## Guidance for map architecture
-
-- Per-instance minigame:
-  - use a `GameMap` owned by a game object
-- Shared rotating battlefield:
-  - use a `MapManager` with one active world plus a rotation timer
-- Temporary copied worlds:
-  - always teleport players out before unload
-  - clean folders after unload
-  - reapply gamerules after world creation
-- Sky-island match:
-  - group spawn and chest locations by team or island role
-  - reset cages, inventories, scoreboards, and spectators per match
-- Dungeon or route-node mode:
-  - treat every node as a temporary stage with explicit load, enter, clear, and unload steps
-  - keep mob ownership tied to the game, not just the world
-
-## Class and hero system patterns
-
-Observed class-system traits:
-
-- `HeroRegistry`
-- `HeroService`
-- definitions grouped by theme
-- hero tier progression
-- hero skill config and handler
-- selector GUI separated from assignment logic
-
-Observed minigame power-selection parallels:
-
-- brands and special items function like modular player powers
-- selection limits and categories are explicit
-- match rules can constrain available choices
-
-Guidance:
-
-- keep definitions separate from runtime assignment
-- use registries for discoverable content
-- store unlock rules and tiers in data, not hardcoded listener branches
-- separate:
-  - what a class is
-  - how it is selected
-  - how it is applied
-  - how its active skills are triggered
-
-## Feature module pattern
-
-Good candidate modules for separate packages:
-
-- map rotation
-- hero or class system
-- item powers
-- boss systems
-- match rules
-- shops and GUIs
-- scoreboards
-- progression
-
-Do not merge all these into one listener or one “game utils” class.
-
-## Practical heuristic
-
-If a feature has all three of these, it deserves its own module:
-
-- custom data model
-- config or definitions
-- one or more listeners, commands, or scheduled tasks
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/minecraft-plugin-development/references/minigame-instance-flow.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/minecraft-plugin-development/references/minigame-instance-flow.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/minecraft-plugin-development/references/minigame-instance-flow.md
-- **SHA256_FINGERPRINT**: `cbe73685875ac0160b4e87da415216f94bc9d34994bfb494988c8a4ecf4f68ef`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.368700+00:00
----
-
-# Minigame Instance Flow
-
-Use this reference when building arena-style PvP games, SkyWars-style island games, dungeon or wave modes, rotating map instances, or any plugin where multiple players, worlds, mobs, scoreboards, and timers belong to a specific game instance.
-
-## Instance ownership pattern
-
-Good minigame plugins make ownership explicit:
-
-- a global `GameManager` or `GameService` tracks active games
-- each `Game` owns its map or world instance
-- players are mapped to exactly one active game or lobby state
-- temporary mobs, projectiles, NPCs, or spawned objects are mapped back to their owning game
-- scoreboards, visibility, chat recipients, loot, and timers are scoped to the owning game
-
-Recommended maps:
-
-- `Map<String, Game>` for active games by generated ID
-- `Map<UUID, Game>` or `Map<UUID, PlayerSession>` for player ownership
-- `Map<UUID, Game>` for spawned mob or entity ownership when using MythicMobs, custom NPCs, or boss waves
-
-Avoid relying on world name, inventory contents, scoreboard text, or entity display names as the only source of truth.
-
-## State machine for arena games
-
-Common PvP arena states:
-
-- `WAITING`
-- `STARTING`
-- `STARTED`
-- `ENDED`
-
-Common persistent-brawl states:
-
-- `LOBBY`
-- `RESPAWNING`
-- `IN_BRAWL`
-
-Common dungeon or route-node states:
-
-- lobby or route-selection phase
-- active combat node
-- peaceful room, shop, event, or rest node
-- victory or cleanup phase
-
-Guidance:
-
-- gate every event listener by state before applying gameplay effects
-- when transitioning state, update timers, scoreboards, visibility, player inventory, and protected areas together
-- use state changes as the single place to start countdowns, refill tasks, end countdowns, and wave spawning
-- if a task only makes sense in one state, it should cancel itself when the game leaves that state
-
-## Player isolation
-
-Multi-arena plugins must isolate more than teleport destinations.
-
-Check these surfaces:
-
-- player visibility with `showPlayer` and `hidePlayer`
-- chat recipients, especially in `AsyncChatEvent`
-- scoreboard instances and sidebar updates
-- tab list names or ranks
-- boss bars and title broadcasts
-- lobby items and game-only inventory state
-- damage, block, item pickup, item drop, interact, teleport, respawn, and quit events
-
-Rules:
-
-- if two players are not in the same visibility group, hide them from each other from both directions
-- lobby players should not receive arena chat or arena broadcasts
-- arena players should not receive unrelated lobby or other-arena game messages
-- spectator players should be excluded from combat, pickup, block, and interaction logic unless explicitly allowed
-
-## Countdown and repeating task lifecycle
-
-Typical tasks:
-
-- start countdown
-- end countdown
-- chest or resource refill countdown
-- scoreboard or sidebar flush
-- phase or wave delay
-- map rotation ticker
-- dirty data flush
-
-Rules:
-
-- store `BukkitTask` handles when cancellation matters
-- do not start a second task for the same game concern without canceling or checking the first
-- countdown tasks should read the current game state on every tick and self-cancel when stale
-- delay tasks should re-check that the game still exists and is still running before acting
-- clean up tasks on game end and plugin shutdown
-
-## Loot and resource refill systems
-
-Sky-island and arena plugins often need config-driven resource distribution.
-
-Useful structure:
-
-- group container locations by role, such as island, middle, center, normal, rare, or overpowered
-- load weighted loot from config
-- build a total loot pool for a group
-- shuffle items before placing them
-- choose random empty inventory slots with a bounded retry loop
-- validate missing or invalid loot config by warning and falling back safely
-
-Container safety:
-
-- load the chunk before reading a configured chest or barrel
-- verify the block is a `Container` before casting
-- if the configured block is missing, either recreate it intentionally or warn and skip it
-- clear previous contents before refill if the design expects a full reset
-- avoid heavy loot generation in hot events
-
-## Wave, mob, and route-node systems
-
-Dungeon-style plugins commonly combine route selection with combat waves.
-
-Recommended model:
-
-- keep a queue of pending mob IDs for the current wave
-- keep a set of active mob UUIDs for spawned mobs
-- register each spawned mob UUID to the owning game
-- on mob death, remove it from the active set and unregister ownership
-- a wave is clear only when both the pending queue and active set are empty
-- after a wave clears, schedule the next wave or return to the route/lobby phase
-
-Route voting guidance:
-
-- only alive and active players should vote or proceed
-- prune vote maps against currently active player UUIDs before checking thresholds
-- handle missing stage templates with a fallback or a clean victory/end path
-- peaceful rooms should have a clear proceed gate instead of silently advancing
-
-Cleanup rules:
-
-- unregister mobs on death, game stop, and plugin disable
-- unload old stage maps only after players are safely teleported out
-- clear wave queues and active mob sets when a game ends
-- never let a stale mob death event advance a completed or deleted game
-
-## Map instance and rotation rules
-
-For copied temporary worlds:
-
-- copy the source map into a unique active folder
-- create or load the world from that folder
-- configure gamerules after the world exists
-- set autosave intentionally
-- teleport players out before unload
-- unload the world before deleting its folder
-- delete old folders after unload and log failures
-
-For rotating shared battlefields:
-
-- warn players before rotation
-- snapshot current participants before loading the next map
-- move participants to the new spawn and reset transient class or ability state
-- refresh scoreboards, tab names, leaderboards, and visibility after rotation
-- prevent scoreboard refresh from running every tick if the displayed countdown changes slowly
-
-## Listener heuristics
-
-For every listener touching gameplay state:
-
-- return early if the entity or player has no session
-- resolve the owning game once and reuse it
-- check the game state before mutating blocks, inventory, health, drops, or scoreboards
-- check spectator, safe-zone, team, and combat-tag rules before allowing damage
-- keep world-to-game and entity-to-game checks consistent
-- do not assume `Player#getKiller()` is enough for custom combat; use combat tags when projectile, skill, or ability damage matters
-
-## Third-party plugin integrations
-
-Common integrations:
-
-- PlaceholderAPI for scoreboards, tab names, or external placeholders
-- MythicMobs for custom mob spawning and skills
-- menu plugins for lobby selectors
-- database libraries for player progression
-
-Rules:
-
-- declare hard dependencies in `depend` only when startup cannot work without them
-- use `softdepend` and runtime checks for optional features
-- keep optional integration registration isolated from core startup
-- when casting external skills or spawning external mobs, handle missing IDs and API failures gracefully
-- prefer service boundaries so the rest of the game code does not directly depend on every integration API
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/minecraft-plugin-development/references/persistent-progression-and-events.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/minecraft-plugin-development/references/persistent-progression-and-events.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/minecraft-plugin-development/references/persistent-progression-and-events.md
-- **SHA256_FINGERPRINT**: `629cefd697b32fdbd29b8a19461e0427e15249595fe2ec735e55b74469d2c3e2`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.514777+00:00
----
-
-# Persistent Progression And Event Systems
-
-Use this reference when working on long-running Minecraft server plugins where player progress, economy, perks, buffs, quests, or custom combat events persist beyond a single match.
-
-This is most relevant for Pit-style PvP servers, MMORPG-like hubs, persistent brawl modes, faction-adjacent gameplay, and any plugin where the same player profile is mutated by many independent systems.
-
-## Persistent profile boundaries
-
-Large progression plugins often separate durable profile data from temporary runtime state.
-
-Durable examples:
-
-- level, prestige, experience, coins, renown, bounty, stats
-- owned perks, selected perks, quest progress, trade limits, mail, medals
-- inventory-like storage such as saved kits, ender chests, warehouses, or backups
-- schema or profile format version
-
-Runtime-only examples:
-
-- combat timer
-- current damage attribution map
-- active buffs
-- temporary streak counters
-- editing mode
-- last damage timestamp
-- cached live `ItemStack` references
-
-Guidance:
-
-- Make save boundaries explicit with transient fields, ignored serializer fields, or dedicated DTOs.
-- Use `UUID` as the durable identity for profile lookup and persistence.
-- Avoid saving live Bukkit objects directly unless the project already has a serializer for them.
-- Keep a profile version field when the profile shape may migrate over time.
-- Prefer maps keyed by internal names for hot lookups such as perks, quests, buffs, or unlock states.
-
-## Economy and progression mutation
-
-Progression features rarely change only one number. A kill reward may affect coins, experience, bounty, streak, quests, assist credit, scoreboard lines, boss bars, and persistence dirty state.
-
-Guidance:
-
-- Route rewards through one service or domain method instead of duplicating math in listeners.
-- Fire or call a domain-level event before finalizing rewards if other systems can modify the result.
-- Clamp and validate player-facing amounts such as coins, XP, level, health, bounty, or cooldowns.
-- Mark profiles dirty after mutation and save in batches when the codebase uses dirty tracking.
-- Update visible UI from the main thread after persistence or reward computation completes.
-
-## Custom domain events
-
-Complex plugins often wrap Bukkit events in plugin-specific events such as damage, kill, assist, reward, quest completion, profile loaded, potion effect, or streak-change events.
-
-Use custom events when:
-
-- multiple systems need to observe or modify the same gameplay decision
-- raw Bukkit events are too low-level for the plugin's rules
-- rewards, assists, buffs, or perks need a consistent extension point
-- tests or future features would benefit from a single domain signal
-
-Guidance:
-
-- Keep Bukkit listeners thin: translate the raw event into the plugin's domain model, then delegate.
-- Define whether the custom event is cancellable or mutable.
-- Document whether listeners may change damage, rewards, target state, or side effects.
-- Avoid firing custom events from async threads if handlers may touch Bukkit state.
-- Prevent recursion when a custom event handler triggers another raw Bukkit action.
-
-## Perk, buff, quest, and event registries
-
-Feature-heavy plugins often use factories or registries to discover and expose extension modules:
-
-- perk registries grouped by interfaces such as damage, kill, assist, respawn, shoot, or tick hooks
-- buff registries with optional Bukkit listener registration
-- timed event registries split into normal and major events
-- quest or medal registries keyed by stable internal names
-
-Guidance:
-
-- Require a stable internal name for every registered module.
-- Keep display names separate from internal names so localization or formatting does not break saved data.
-- Register Bukkit listeners only for modules that actually implement `Listener`.
-- Prefer explicit registration when startup reliability matters; use reflection scanning only if the project already relies on it.
-- Fail loudly on duplicate internal names.
-- Expose read-only views when other systems only need to inspect registered modules.
-
-## Timed events and rotating server activity
-
-Long-running servers often schedule global events independently of arena matches.
-
-Guidance:
-
-- Store active event, next event, cooldown, and preparation phase explicitly.
-- Separate preparation, active, inactive, and cleanup hooks.
-- Avoid overlapping global events unless the design supports it.
-- Keep boss bar, scoreboard, and broadcast updates tied to the active event state.
-- Cancel or expire timers when the event is replaced, forced, or the plugin disables.
-- Use configured online-player thresholds before starting high-impact events.
-
-## Version and dependency boundaries
-
-Persistent server plugins often depend on multiple optional and required plugins such as permissions, economy, points, protocol, world edit, database drivers, packet libraries, or custom server forks.
-
-Guidance:
-
-- Keep `plugin.yml` `depend` and `softdepend` aligned with startup code.
-- Detect optional dependencies before using their APIs.
-- Provide a degraded path or clear warning when a soft dependency is absent.
-- Isolate NMS, packet, reflection, and custom fork calls behind adapters or utility classes.
-- Check the target Minecraft version before adding APIs that do not exist on that server line.
-
-## Review checklist
-
-Before finishing changes to persistent progression code, verify:
-
-- profile mutations happen through the intended service or domain method
-- durable and runtime fields are not accidentally mixed during serialization
-- custom events fire once and on the correct thread
-- perk, buff, quest, or event modules have stable internal names
-- duplicate modules cannot silently overwrite each other
-- economy and progression changes update UI and dirty-save state consistently
-- optional dependencies are checked before use
-- scheduled global events clean up boss bars, tasks, and active state
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/minecraft-plugin-development/references/project-patterns.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/minecraft-plugin-development/references/project-patterns.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/minecraft-plugin-development/references/project-patterns.md
-- **SHA256_FINGERPRINT**: `c1b5c54f916262ad8be76f7c4768088e1d9f46667742cbb209e9a5ab43f3a250`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.533898+00:00
----
-
-# Real Project Patterns
-
-This reference captures architecture patterns observed in real Paper gameplay plugins:
-
-- match-heavy, multi-phase minigames with maps, teams, power selections, boss waves, scoreboards, and match-mode overlays
-- class-based persistent brawl modes with hero progression, map rotation, player data services, and async leaderboard refreshes
-
-Use this file when the user asks for repo structure, feature placement, or how to organize a growing Minecraft plugin.
-
-## Pattern 1: Central plugin bootstrap with explicit subsystems
-
-Both styles keep one main plugin class responsible for constructing and wiring core subsystems.
-
-Observed examples:
-
-- A match-heavy minigame wires database, config managers, game manager, match manager, GUI objects, sidebar services, listeners, commands, and repeating tasks from `onEnable`.
-- A persistent class-brawl plugin wires config, progression, database, repository, player data service, scoreboard manager, map manager, hero registry, hero service, game service, and hero skill handler from `onEnable`.
-
-Guidance:
-
-- Keep plugin startup readable and ordered.
-- Construct core services before registering listeners or commands that depend on them.
-- Treat the main plugin class as an orchestration root, not a dumping ground for gameplay logic.
-
-## Pattern 2: Stateful gameplay belongs in dedicated session or manager objects
-
-Both styles avoid storing all gameplay data directly on listeners.
-
-Observed examples:
-
-- Match-heavy minigames use `GameManager`, `MatchManager`, `Game`, `PlayerSession`, `GamePhase`, and `MatchSession` style objects.
-- Persistent class-brawl modes use `GameService`, `PlayerSession`, `PlayerState`, `HeroService`, and `MapManager`.
-
-Guidance:
-
-- Put long-lived state into session, manager, or service classes.
-- Keep listeners thin: validate the event, delegate to the relevant service, and exit.
-- Prefer explicit gameplay state models over scattered flags.
-
-## Pattern 3: Complex plugins grow by domain modules
-
-As plugin scope grows, both styles split features into domain-oriented packages.
-
-Observed match-heavy minigame domains:
-
-- `Command`
-- `Game`
-- `Match`
-- `GameConfig`
-- `InitialListener`
-- `Shop`
-- `tasks`
-- `Database`
-
-Observed persistent class-brawl domains:
-
-- `bootstrap`
-- `command`
-- `data`
-- `game`
-- `hero`
-- `listener`
-- `map`
-- `gui`
-
-Guidance:
-
-- Group by gameplay domain or subsystem, not by vague “utils” buckets.
-- Split once a feature has its own state, configuration, and lifecycle.
-- Keep package names aligned with how you reason about the game.
-
-## Pattern 4: Two valid architecture styles emerge
-
-Match-heavy minigames lean toward manager-centric gameplay orchestration.
-
-- Good fit for:
-  - rounds
-  - team elimination
-  - map-specific game instances
-  - match overlays on top of base game rules
-
-Persistent class-brawl modes lean toward service-centric runtime orchestration.
-
-- Good fit for:
-  - a persistent combat lobby
-  - class selection and respawn loops
-  - progression and player data integration
-  - rotating maps with a shared game mode
-
-Guidance:
-
-- Prefer manager-centric architecture for per-match or per-arena instances.
-- Prefer service-centric architecture for one persistent shared mode with reusable systems.
-
-## Pattern 5: Real plugins need both gameplay and operational layers
-
-Real gameplay plugins combine gameplay code with operational subsystems:
-
-- config loading
-- database connectivity
-- scoreboard refreshes
-- map loading
-- command and listener registration
-- shutdown cleanup
-
-Guidance:
-
-- Do not design only the combat mechanic.
-- Also design startup, shutdown, persistence, UI refreshes, and failure paths.
-
-## Pattern 6: Instance-heavy plugins need explicit isolation layers
-
-SkyWars-style and dungeon-style plugins need a clear boundary around each active game instance.
-
-Common isolated surfaces:
-
-- player-to-game session ownership
-- world or map instance ownership
-- temporary mob or entity ownership
-- game-specific chat recipients
-- visibility groups
-- per-game scoreboards and titles
-- resource refill or wave timers
-
-Guidance:
-
-- Treat `Game` as the owner of anything that should not leak into another arena.
-- Keep global managers responsible for lookup and lifecycle, not for every gameplay rule.
-- When adding a new listener, first decide whether it is global, lobby-only, or game-instance-only.
-- If the plugin can run multiple games at once, every event should resolve the owning game before mutating gameplay state.
-
-## When to reuse which pattern
-
-- New minigame with rounds, teams, and map instances:
-  - prefer `GameManager` + `Game` + `PlayerSession` + optional `MatchManager`
-- Persistent PvP lobby with class selection and map rotation:
-  - prefer `GameService` + `PlayerSession` + `HeroService` + `MapManager`
-- SkyWars-style isolated arena:
-  - prefer `GameManager` + `Game` + `GameMap` + countdown tasks + per-game scoreboard and loot managers
-- PvE dungeon or wave progression:
-  - prefer `Game` + lobby map + `RoundManager` or stage manager + entity ownership map + explicit cleanup hooks
-- Plugin already large and messy:
-  - use the domain package split pattern before adding more features
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/minecraft-plugin-development/references/state-sessions-and-phases.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/minecraft-plugin-development/references/state-sessions-and-phases.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/minecraft-plugin-development/references/state-sessions-and-phases.md
-- **SHA256_FINGERPRINT**: `e7083644ef9e196e84f9c0387795ddcc0e5480ab3a98f5d77df1b666335beb50`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.524292+00:00
----
-
-# State, Sessions, And Phases
-
-Use this reference when designing player state, match flow, cooldowns, respawn logic, class selection, or round progression.
-
-## Session modeling in real plugins
-
-### Rich minigame session
-
-Feature-heavy minigames often keep rich per-player runtime state in `PlayerSession`, including:
-
-- current team
-- kill and final kill counters
-- death flag
-- persistent potion-like buffs
-- selected brands grouped by category
-- per-brand cooldowns
-- special item cooldowns
-
-This is a strong pattern for feature-heavy minigames where one player can carry many temporary gameplay modifiers.
-
-### Lean persistent-brawl session
-
-Persistent brawl modes often keep a leaner `PlayerSession`, including:
-
-- `PlayerState`
-- selected hero
-- fall protection state
-- safe-zone tracking
-- generic cooldown map
-
-This is a strong pattern when the plugin has one dominant game loop and most feature-specific behavior lives in services.
-
-## Rule 1: model player state explicitly
-
-Do not infer state from inventory contents, world, or scoreboard text alone.
-
-Prefer an enum or similarly explicit model such as:
-
-- `LOBBY`
-- `RESPAWNING`
-- `IN_BRAWL`
-- queueing
-- spectating
-- eliminated
-- reconnect-pending
-
-## Rule 2: use sessions as the source of temporary truth
-
-Good session contents:
-
-- cooldowns
-- selected class or hero
-- selected team
-- in-round modifiers
-- safe-zone knowledge
-- reconnect markers
-- fall protection or spawn protection
-
-Avoid placing these as scattered listener fields.
-
-## Rule 3: gameplay phases deserve first-class objects
-
-Observed match-heavy minigame pattern:
-
-- `GamePhase`
-- scheduled phase transitions
-- boss and bed-destruction events tied to phases
-- phase-dependent spawners and world border changes
-
-Guidance:
-
-- for round-based modes, use a phase enum or state machine
-- trigger map-wide events from phase transitions, not random listeners
-- keep the “what happens at phase N” logic centralized
-
-## Rule 4: match overlays should not be mixed blindly into normal rounds
-
-Observed match overlay pattern:
-
-- `MatchManager`
-- `MatchSession`
-- separate handling for participants, observers, reconnects, brand rules, and round interception
-
-Guidance:
-
-- if tournament or match mode changes the base game rules, isolate it behind a dedicated manager
-- keep “normal game” and “match override” behavior composable, not tangled
-
-## Rule 5: reconnect and cleanup paths matter
-
-Observed concerns:
-
-- match participants may disconnect and reconnect
-- game sessions can outlive the current online `Player` object
-- cleanup must happen on quit, death, round end, and plugin shutdown
-
-Guidance:
-
-- prefer `UUID` for durable identity
-- if you must keep live `Player` references, also define detach/reattach behavior
-- always think through quit, reconnect, death, respawn, and shutdown together
-
-## Rule 6: cooldowns should be centralized
-
-Observed patterns:
-
-- Some match-heavy minigames tick cooldown maps during stage task updates
-- Some persistent-brawl modes store cooldown expiry timestamps in session data
-
-Choose based on your mode:
-
-- tick-down integers:
-  - good for per-second synchronized gameplay pacing
-- expiry timestamps:
-  - good for lightweight cooldown checks across arbitrary actions
-
-## Practical design heuristic
-
-If your feature changes what a player is allowed to do for some period of time, it probably belongs in session state.
-
-If your feature changes what the whole match is doing, it probably belongs in game or match state.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/mini-context-graph/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mini-context-graph/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mini-context-graph/SKILL.md
-- **SHA256_FINGERPRINT**: `9cf7075f8e091dc9fda060734c15a753b9557a7b7b5e48494d05f990c9f94bce`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.452450+00:00
----
-
-**description**: A persistent, compounding knowledge base combining Karpathy's LLM Wiki pattern with a structured knowledge graph. Ingest documents once — the LLM writes wiki pages, extracts entities/relations into the graph, and stores raw content for evidence retrieval. Knowledge accumulates and cross-references; it is never re-derived from scratch.
-
-# Mini Context Graph Skill
-
-## The Core Idea
-
-Standard RAG re-discovers knowledge from scratch on every query. This skill is different:
-
-1. **Wiki layer** — The LLM writes and maintains persistent markdown pages (summaries, entity pages, topic syntheses). Cross-references are already there. The wiki gets richer with every ingest.
-2. **Graph layer** — Entities and relations are extracted once and stored as a navigable knowledge graph. BFS traversal answers structural queries without re-reading sources.
-3. **Raw source layer** — Original documents are stored immutably with chunks. Provenance links tie every graph node and edge back to the exact text that supports it.
-
-> The LLM writes; the Python tools handle all bookkeeping.
-
----
-
-## Three Layers
-
-| Layer | Where | What the LLM does | What Python does |
-|-------|-------|-------------------|-----------------|
-| **Raw Sources** | `data/documents.json` | Reads (never modifies) | Stores chunks + metadata |
-| **Wiki** | `wiki/` (markdown) | Writes/updates pages | Manages index.md + log.md |
-| **Graph** | `data/graph.json` | Extracts entities + relations | Persists, deduplicates, traverses |
-
----
-
-## ⚡ Quick Start for Agents
-
-A complete runnable version of this workflow is in `scripts/template_agent_workflow.py` — copy and adapt it.
-
-```python
-from scripts.contextgraph import ContextGraphSkill
-from scripts.tools import wiki_store
-
-skill = ContextGraphSkill()
-
-# ===== INGEST WITH FULL RAG + WIKI =====
-# 1. Read references/ingestion.md and references/ontology.md first
-# 2. Extract entities and relations (LLM reasoning step)
-entities = [
-    {"name": "memory leak",   "type": "issue",  "supporting_text": "memory leaks cause crashes"},
-    {"name": "system crash",  "type": "issue",  "supporting_text": "system crashes due to memory leaks"},
-]
-relations = [
-    {"source": "memory leak", "target": "system crash", "type": "causes",
-     "confidence": 1.0, "supporting_text": "System crashes due to memory leaks."},
-]
-
-result = skill.ingest_with_content(
-    doc_id="doc_001",
-    title="System Crash Analysis",
-    source="/docs/incident_report.pdf",
-    raw_content="System crashes due to memory leaks. Memory leaks occur when objects are not released.",
-    entities=entities,
-    relations=relations,
-)
-# result = {"doc_id": "doc_001", "chunk_count": 1, "nodes_added": 2, "edges_added": 1}
-
-# 3. Write a wiki summary page for this document
-wiki_store.write_page(
-    category="summary",
-    title="System Crash Analysis Summary",
-    content="""---
-title: System Crash Analysis
-source_document: doc_001
-tags: [summary, incident]
----
-
-# System Crash Analysis
-
-**Source:** incident_report.pdf
-
-## Key Claims
-
-- [[memory-leak]] causes [[system-crash]] (confidence: 1.0)
-
-## Entities
-
-- [[memory-leak]] (issue)
-- [[system-crash]] (issue)
-""",
-    summary="Incident report: memory leaks cause system crashes.",
-)
-
-# ===== QUERY WITH EVIDENCE =====
-result = skill.query_with_evidence("Why does the system crash?")
-# Returns: {"query": ..., "subgraph": ..., "supporting_documents": [...], "evidence_chain": ...}
-
-# ===== WIKI SEARCH (read wiki before answering) =====
-pages = wiki_store.search_wiki("memory leak")
-# Returns: [{slug, category, path, snippet}, ...]
-```
-
----
-
-## Operations
-
-### Ingest
-
-When a user provides a new document:
-
-1. Read `references/ingestion.md` — entity/relation extraction rules.
-2. Read `references/ontology.md` — type normalization rules.
-3. Extract entities and relations using your LLM reasoning.
-4. Call `skill.ingest_with_content(...)` — stores raw content + chunks + graph nodes + provenance.
-5. **Write a wiki summary page** using `wiki_store.write_page(category="summary", ...)`.
-6. **Update entity pages** — for each new/updated entity, write or update `wiki_store.write_page(category="entity", ...)`.
-7. **Update topic pages** if the document touches an existing synthesis topic.
-8. A single document ingest will typically touch 3–10 wiki pages.
-
-### Query
-
-When a user asks a question:
-
-1. **Check the wiki first** — `wiki_store.search_wiki(query)` to find relevant pages. Read them.
-2. If the wiki has a good answer, synthesize from wiki pages (fast path).
-3. If deeper graph traversal is needed, call `skill.query_with_evidence(query)`.
-4. Return the answer with evidence citations from `supporting_documents`.
-5. If the answer is valuable, file it back as a new wiki topic page.
-
-### Lint
-
-Periodically health-check the wiki:
-
-```python
-from scripts.tools import wiki_store
-issues = wiki_store.lint_wiki()
-# Returns: {orphan_pages, missing_pages, broken_wikilinks, isolated_pages}
-```
-
-Ask the LLM to review and fix: broken links, orphan pages, stale claims, missing cross-references. See `references/lint.md` for full lint workflow.
-
----
-
-## Ingestion Constraints
-
-- ❌ Do NOT hallucinate entities not present in the text
-- ❌ Do NOT add relations without explicit textual evidence
-- ❌ Do NOT add edges with confidence < 0.6
-- ✅ Provide `supporting_text` for every entity and relation — this enables provenance
-- ✅ Write a wiki summary page for every ingested document
-- ✅ Update existing entity pages when new information arrives
-- ✅ Flag contradictions in wiki pages when new data conflicts with old claims
-
----
-
-## Retrieval Constraints
-
-- 🔒 Traversal depth MUST NOT exceed 2 (config: MAX_GRAPH_DEPTH)
-- 🔒 Only edges with confidence ≥ 0.6 (config: MIN_CONFIDENCE)
-- 🔒 Maximum 50 nodes returned (config: MAX_NODES)
-- ❌ Do NOT fabricate nodes or edges not in the graph
-
----
-
-## Full Python API Reference
-
-| Method | Purpose | When to Use |
-|--------|---------|-------------|
-| `skill.ingest_with_content(doc_id, title, source, raw_content, entities, relations)` | Full RAG ingest: raw docs + graph + provenance | Every new document |
-| `skill.add_node(name, node_type)` | Add single entity (no provenance) | Quick additions without a source doc |
-| `skill.add_edge(source_name, target_name, relation, confidence)` | Add single relation | Quick additions without a source doc |
-| `skill.query(query)` | Graph-only retrieval → subgraph | Structural queries |
-| `skill.query_with_evidence(query)` | Graph + provenance → subgraph + source chunks | Queries requiring citations |
-| `wiki_store.write_page(category, title, content, summary)` | Write/update a wiki page | After every ingest; after answering queries |
-| `wiki_store.read_page(category, title)` | Read a wiki page | Before answering; for cross-referencing |
-| `wiki_store.search_wiki(query)` | Keyword search across wiki | Fast path before graph traversal |
-| `wiki_store.list_pages(category)` | List all wiki pages | Getting an overview |
-| `wiki_store.get_log(last_n)` | Read recent operations | Understanding wiki history |
-| `wiki_store.lint_wiki()` | Health check | Periodic maintenance |
-| `documents_store.list_documents()` | List all ingested raw sources | Audit / provenance checking |
-| `documents_store.search_chunks(query)` | Chunk-level search | Finding specific evidence |
-
----
-
-## Design Philosophy
-
-> "The wiki is a persistent, compounding artifact. The cross-references are already there. The synthesis already reflects everything you've read." — Karpathy
-
-| Layer | What Happens | Who Owns It |
-|-------|-----------|-------------|
-| **LLM Reasoning** | Extraction, synthesis, writing wiki pages | Agent (.md guidance files) |
-| **Wiki Persistence** | Index, log, file I/O | `wiki_store.py` |
-| **Graph Persistence** | Dedup, index, BFS traverse | `graph_store.py`, `retrieval_engine.py` |
-| **Raw Source Storage** | Immutable docs + chunks + provenance | `documents_store.py` |
-
-The human curates sources and asks questions. The LLM writes the wiki, extracts the graph, and answers with citations. Python handles all bookkeeping.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/mini-context-graph/references/ingestion.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mini-context-graph/references/ingestion.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mini-context-graph/references/ingestion.md
-- **SHA256_FINGERPRINT**: `baa6dda9e7aeedec295dbb48caa755bf2c5a8e5efe9956c49af3b0a756a5294b`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.712400+00:00
----
-
-# Ingestion Instructions
-
-This file defines how the agent extracts entities and relations from a raw document.
-
----
-
-## Step 1: Read the Document
-
-Read the provided text carefully. Identify:
-- **Entities**: noun phrases that refer to real-world objects, systems, components, actors, concepts, or events.
-- **Relations**: verb phrases that describe how one entity affects, contains, causes, uses, or is related to another.
-
----
-
-## Step 2: Extract Entities
-
-For each entity:
-- Record its **name** (normalized: lowercase, strip leading/trailing whitespace)
-- Assign a **type**: a short label (1–3 words) that categorizes the entity
-
-### Entity Type Examples
-
-| Entity Name | Suggested Type |
-|-------------|---------------|
-| Python interpreter | software |
-| memory leak | issue |
-| operating system | system |
-| database | infrastructure |
-| user | actor |
-| API endpoint | interface |
-| server | infrastructure |
-
-**Rules:**
-- Types must be general enough to reuse across documents
-- Do NOT create unique types per entity (e.g., avoid `python-interpreter-type`)
-- Use `ontology.md` normalization rules to canonicalize types
-
----
-
-## Step 3: Extract Relations
-
-For each pair of entities with an explicit connection in the text:
-- Record the **source** entity name
-- Record the **target** entity name
-- Record the **relation type**: a verb or verb phrase (normalized: lowercase)
-- Assign a **confidence** score between 0 and 1:
-  - 1.0 = stated explicitly ("A causes B")
-  - 0.8 = strongly implied ("A is linked to B")
-  - 0.6 = weakly implied ("A may affect B")
-  - < 0.6 = do NOT include
-
----
-
-## Step 4: Output Format
-
-Produce a JSON object in this exact format:
-
-```json
-{
-  "entities": [
-    { "name": "entity name", "type": "entity type", "supporting_text": "exact quote mentioning this entity" }
-  ],
-  "relations": [
-    {
-      "source": "source entity name",
-      "target": "target entity name",
-      "type": "relation type",
-      "confidence": 0.9,
-      "supporting_text": "exact quote that justifies this relation"
-    }
-  ]
-}
-```
-
-The `supporting_text` field is **required for provenance**. It must be a verbatim or near-verbatim quote from the document that mentions or supports the entity/relation. This is what links graph nodes and edges back to their source.
-
----
-
-## Rules
-
-- All names and types must be **lowercase**
-- Only include relations where **both entities** are present in the entities list
-- Do NOT invent entities or relations not supported by the text
-- Prefer **reusing existing entity and relation types** from the ontology over creating new ones
-- One entity can appear in multiple relations (as source or target)
-- Always include `supporting_text` — this enables evidence retrieval and audit trails
-
----
-
-## Step 5: Write Wiki Pages (Required)
-
-After calling `skill.ingest_with_content(...)`, you MUST write wiki pages:
-
-### 5a. Write a summary page for the document
-
-```python
-from scripts.tools import wiki_store
-
-wiki_store.write_page(
-    category="summary",
-    title=f"{title} Summary",
-    content=f"""---
-title: {title}
-source_document: {doc_id}
-tags: [summary]
----
-
-# {title}
-
-**Source:** {source}
-
-## Key Claims
-
-{chr(10).join(f'- [[{r["source"].replace(" ", "-")}]] {r["type"]} [[{r["target"].replace(" ", "-")}]] (confidence: {r["confidence"]})' for r in relations)}
-
-## Entities
-
-{chr(10).join(f'- [[{e["name"].replace(" ", "-")}]] ({e["type"]})' for e in entities)}
-
-## Open Questions
-
-- (Add questions from reading the document here)
-""",
-    summary=f"Summary of {title}",
-)
-```
-
-### 5b. Write or update entity pages
-
-For each **new** entity not already in the wiki, write an entity page:
-
-```python
-wiki_store.write_page(
-    category="entity",
-    title=entity_name,
-    content=f"""---
-title: {entity_name}
-type: {entity_type}
-source_document: {doc_id}
-tags: [{entity_type}]
----
-
-# {entity_name}
-
-(Description from the document or prior knowledge.)
-
-## Relations
-
-(List any wikilinks to related entities extracted from relations.)
-
-## Mentioned in
-
-- [[{doc_id}-summary]]
-""",
-    summary=f"{entity_name}: {entity_type}",
-)
-```
-
-For **existing** entity pages, read the current page and append new information, updated relations, or flag contradictions.
-
----
-
-## Example
-
-**Input document:**
-```
-System crashes due to memory leaks.
-Memory leaks occur when objects are not released.
-```
-
-**Expected extraction output:**
-```json
-{
-  "entities": [
-    { "name": "system crash", "type": "issue",     "supporting_text": "system crashes due to memory leaks" },
-    { "name": "memory leak",  "type": "issue",     "supporting_text": "memory leaks occur when objects are not released" },
-    { "name": "object",       "type": "component", "supporting_text": "objects are not released" }
-  ],
-  "relations": [
-    {
-      "source": "memory leak",
-      "target": "system crash",
-      "type": "causes",
-      "confidence": 1.0,
-      "supporting_text": "System crashes due to memory leaks."
-    },
-    {
-      "source": "object",
-      "target": "memory leak",
-      "type": "contributes to",
-      "confidence": 0.9,
-      "supporting_text": "Memory leaks occur when objects are not released."
-    }
-  ]
-}
-```
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/mini-context-graph/references/lint.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mini-context-graph/references/lint.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mini-context-graph/references/lint.md
-- **SHA256_FINGERPRINT**: `73783f25fee849584413dafcf09250d7065198308edb64c3cdf4831828b27f0c`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.753057+00:00
----
-
-# Lint Instructions
-
-This file defines the wiki health-check workflow.
-
-Run this periodically (or after a large batch of ingests) to keep the wiki
-clean and accurate. The pattern is from Karpathy's LLM Wiki: detect contradictions,
-orphans, broken links, stale claims, and data gaps.
-
----
-
-## When to Run
-
-- After ingesting 5+ documents
-- When the user asks "check the wiki" or "health check"
-- When answers seem inconsistent or contradictory
-- Before a major synthesis or presentation
-
----
-
-## Step 1: Run the Automated Health Check
-
-```python
-from scripts.tools import wiki_store
-
-issues = wiki_store.lint_wiki()
-# Returns:
-# {
-#   "orphan_pages": [list of slugs in files but not in index],
-#   "missing_pages": [list of slugs in index but file deleted],
-#   "broken_wikilinks": {slug: [broken link targets]},
-#   "isolated_pages": [slugs with no wikilinks at all],
-# }
-```
-
----
-
-## Step 2: Triage Each Issue Type
-
-### Orphan Pages
-Pages exist on disk but are not in the index. They are invisible to search.
-**Fix**: Add them to the index or delete if stale.
-
-```python
-# To add to index, re-write the page (this auto-updates the index):
-wiki_store.write_page(category="...", title="...", content=existing_content)
-
-# To delete (manual step — confirm with user first):
-# rm wiki/{category}/{slug}.md
-```
-
-### Missing Pages
-In the index but the file was deleted. Dangling references.
-**Fix**: Either recreate the page from knowledge or remove from index.
-
-### Broken Wikilinks
-`[[slug]]` references that point to pages that don't exist.
-**Fix**: Create the missing page, or correct the link.
-
-### Isolated Pages
-Pages with no `[[wikilinks]]` — they are unreachable via link traversal.
-**Fix**: Add links from/to related pages.
-
----
-
-## Step 3: Check for Contradictions
-
-Read the wiki index and scan for pages that might contradict each other:
-
-```python
-pages = wiki_store.list_pages()
-# Returns [{slug, category, summary, date}, ...]
-```
-
-Look for:
-- Same entity with conflicting `type` in different pages
-- Same relation with different direction in different pages
-- Newer ingests that update/supersede older claims
-
-**When you find a contradiction:**
-- Add a `## Contradictions` section to the relevant entity/topic pages:
-  ```markdown
-  ## Contradictions
-  - doc_001 says X; doc_003 says not-X — unresolved
-  ```
-- Flag it in the log:
-  ```python
-  # Handled by wiki_store.write_page which auto-appends to log.md
-  ```
-
----
-
-## Step 4: Check for Stale Claims
-
-Review pages ingested more than N days ago (use the `date` field from the index).
-Ask: "Has any newer document superseded this claim?"
-
-**When a claim is stale:**
-- Update the page: add a `## Superseded` section or update the body.
-- Mark the old claim with _(superseded by [[newer-doc-summary]])_.
-
----
-
-## Step 5: Check for Missing Cross-References
-
-For each entity page, check: does it link back to all summary pages that mention it?
-For each summary page, check: does it link to all entity pages it extracted?
-
-**Fix**: Read the page and add missing `[[slug]]` links.
-
----
-
-## Step 6: Identify Data Gaps
-
-Review entity pages that lack:
-- A proper description (just a stub)
-- Any `## Relations` section
-- Any `## Mentioned in` links
-
-These are candidates for deeper research or new ingests.
-
----
-
-## Step 7: Log the Lint Pass
-
-```python
-# wiki_store.write_page automatically logs the activity.
-# For a manual lint summary, append to log.md via write_page on a topic:
-wiki_store.write_page(
-    category="topic",
-    title="Lint Pass YYYY-MM-DD",
-    content="# Lint Pass\n\n## Issues Found\n\n...\n\n## Fixed\n\n...",
-    summary="Lint pass results",
-)
-```
-
----
-
-## Quick Lint Commands
-
-```python
-from scripts.tools import wiki_store
-
-# Full health check
-issues = wiki_store.lint_wiki()
-
-# Get recent history
-log = wiki_store.get_log(last_n=10)
-
-# List all pages
-all_pages = wiki_store.list_pages()
-
-# Search for a concept across wiki
-results = wiki_store.search_wiki("memory leak")
-```
-
----
-
-## Rules
-
-- NEVER delete pages without user confirmation
-- NEVER auto-resolve a contradiction — flag it for human review
-- File all lint results as a topic page in the wiki (so the history is visible)
-- Prefer adding cross-references over rewriting existing content
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/mini-context-graph/references/ontology.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mini-context-graph/references/ontology.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mini-context-graph/references/ontology.md
-- **SHA256_FINGERPRINT**: `d3d88bbecc06bfe7029f25adc3889d663360c02f66def4712630eac35fa5005c`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.767172+00:00
----
-
-# Ontology Instructions
-
-This file defines the rules for maintaining and evolving the dynamic ontology used by the Context Graph.
-
----
-
-## Core Principle
-
-The ontology is **NOT fixed**. Types and relations emerge from documents as they are ingested.
-However, the ontology must remain **compact, consistent, and reusable**.
-
----
-
-## Entity Type Rules
-
-### Normalization
-
-When assigning an entity type, apply these transformations:
-1. Convert to **lowercase**
-2. Strip leading/trailing whitespace
-3. Replace underscores and hyphens with spaces
-4. Merge synonymous types using the mapping table below
-
-### Synonym Mapping (Entity Types)
-
-| Variant | Canonical Type |
-|---------|---------------|
-| component, module, class, function | component |
-| bug, defect, fault, error, failure | issue |
-| server, host, machine, node | infrastructure |
-| user, person, operator, admin, actor | actor |
-| app, application, service, program, software | software |
-| database, datastore, db, storage | storage |
-| api, endpoint, interface, connection | interface |
-| event, incident, occurrence, trigger | event |
-| concept, idea, principle, theory | concept |
-| process, thread, task, job, workflow | process |
-
-### Adding New Types
-
-If an entity does not match any existing type:
-- Create a **new type** if it is genuinely distinct
-- Keep the label short (1–3 words, lowercase)
-- Consider whether an existing type is close enough before creating a new one
-
-### Constraint
-
-- Maximum ~50 distinct entity types across the entire ontology
-- If the limit is approached, merge similar types rather than creating new ones
-
----
-
-## Relation Type Rules
-
-### Normalization
-
-When assigning a relation type:
-1. Convert to **lowercase**
-2. Strip whitespace
-3. Use verb phrases in **present tense** (e.g., "causes", "contains", "uses")
-4. Merge synonyms using the mapping table below
-
-### Synonym Mapping (Relation Types)
-
-| Variant | Canonical Relation |
-|---------|-------------------|
-| triggers, leads to, results in, produces | causes |
-| is part of, belongs to, lives in, sits in | contains |
-| depends on, requires, needs | depends on |
-| uses, calls, invokes, consumes | uses |
-| affects, impacts, influences | affects |
-| creates, instantiates, spawns | creates |
-| connects to, links to, references | connects to |
-| inherits from, extends, subclasses | extends |
-| reads from, queries, fetches | reads from |
-| writes to, stores in, persists to | writes to |
-
-### Adding New Relations
-
-- Only add new relation types if no existing type accurately describes the relationship
-- Prefer canonical relations over creating new ones
-
----
-
-## Ontology Update Protocol
-
-When processing extracted entities/relations from `ingestion.md`:
-
-1. For each entity type:
-   - Run through the synonym mapping
-   - Call `ontology_store.normalize_type(type_name)` to get the canonical form
-   - Call `ontology_store.add_type(canonical_type)` to register it
-
-2. For each relation type:
-   - Run through the synonym mapping
-   - Call `ontology_store.normalize_relation(relation_name)` to get the canonical form
-   - Call `ontology_store.add_relation(canonical_relation)` to register it
-
-3. Use the **canonical** type/relation names when creating nodes and edges in the graph.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/mini-context-graph/references/retrieval.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mini-context-graph/references/retrieval.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mini-context-graph/references/retrieval.md
-- **SHA256_FINGERPRINT**: `380fb02052ad455986a3ed5ee39d12ae4cb4ba23d07fcda9aff8733bbeb19d63`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.675751+00:00
----
-
-# Retrieval Instructions
-
-This file defines how the agent answers queries using the two-layer retrieval strategy:
-**wiki-first** (fast path), then **graph traversal with evidence** (deep path).
-
----
-
-## Overview
-
-Retrieval is a 7-step process:
-
-1. Parse the query
-2. **Check the wiki first** (fast path)
-3. Find seed nodes in the graph
-4. Expand the graph via BFS
-5. Prune noisy nodes
-6. Build the subgraph with provenance
-7. Return structured context
-
----
-
-## Step 1: Parse the Query
-
-Read the query string and identify:
-- **Key noun phrases**: potential entity names (e.g., "system crash", "memory leak")
-- **Keywords**: individual meaningful words (e.g., "crash", "leak", "memory")
-- Normalize all terms to **lowercase**
-
-Ignore stopwords (e.g., "the", "a", "is", "why", "does", "how", "what").
-
----
-
-## Step 2: Check the Wiki First (Fast Path)
-
-Before touching the graph, search the wiki. The wiki contains compiled knowledge —
-cross-references already resolved, contradictions flagged, syntheses written.
-
-```python
-from scripts.tools import wiki_store
-
-results = wiki_store.search_wiki(query)
-```
-
-For each relevant result, read the page:
-
-```python
-content = wiki_store.read_page_by_slug(result["slug"])
-```
-
-**If the wiki has a sufficient answer:**
-- Synthesize from wiki pages.
-- Cite the source pages (e.g., "According to [[memory-leak]] and [[system-crash]]...").
-- File the answer as a new wiki topic page if it's valuable and not already captured:
-  ```python
-  wiki_store.write_page(category="topic", title="Why System Crashes", content=..., summary=...)
-  ```
-- **Return early** — no graph traversal needed.
-
-**If the wiki answer is incomplete or missing:** proceed to Step 3.
-
----
-
-## Step 3: Find Seed Nodes
-
-Call `index_store.search(query)` with the original query string.
-
-This returns node IDs matching entity names or keywords.
-
-If no seed nodes are found:
-- Try searching with individual keywords from Step 1.
-- If still no results, return an empty subgraph: "No relevant entities found."
-
----
-
-## Step 4: Expand the Graph (BFS)
-
-Call `retrieval_engine.retrieve(seed_node_ids, depth=2)`.
-
-BFS from seed nodes:
-- **Depth 1**: direct neighbors
-- **Depth 2**: neighbors of neighbors
-
-Rules:
-- Only traverse edges with confidence ≥ MIN_CONFIDENCE (from config.py)
-- Do NOT traverse beyond depth 2
-- Collect all visited node IDs
-
----
-
-## Step 5: Prune Nodes
-
-- Limit total nodes to MAX_NODES (from config.py)
-- Prioritize:
-  1. Seed nodes (always include)
-  2. Nodes at depth 1
-  3. Nodes at depth 2 (as space allows)
-- Remove nodes only weakly connected (edge confidence < MIN_CONFIDENCE)
-
----
-
-## Step 6: Build the Subgraph with Provenance
-
-For a standard query, call:
-
-```python
-subgraph = skill.query(query)
-# Returns: {"nodes": {node_id: {name, type, source_document, source_chunks}},
-#           "edges": [{source, target, type, confidence, source_document, supporting_text, chunk_id}]}
-```
-
-For queries requiring evidence (citations, fact-checking), call:
-
-```python
-result = skill.query_with_evidence(query)
-# Returns:
-# {
-#   "query": str,
-#   "subgraph": {"nodes": {...}, "edges": [...]},
-#   "supporting_documents": [
-#     {
-#       "doc_id": str,
-#       "doc_title": str,
-#       "supporting_chunks": [{"chunk_id": str, "text": str}, ...]
-#     }
-#   ],
-#   "evidence_chain": "memory leak --[causes]--> system crash"
-# }
-```
-
----
-
-## Step 7: Return Structured Context
-
-Return the result with:
-- **Subgraph**: nodes + edges (the graph answer)
-- **Supporting documents**: source chunks that prove each relation
-- **Evidence chain**: human-readable path summary
-- **Wiki references**: links to relevant wiki pages found in Step 2
-
-**If valuable, file the answer back into the wiki:**
-
-```python
-wiki_store.write_page(
-    category="topic",
-    title=query,
-    content=f"# {query}\n\n**Evidence chain:** {result['evidence_chain']}\n\n...",
-    summary="...",
-)
-```
-
-This way, future queries on the same topic find the answer instantly in the wiki.
-
----
-
-## Rules
-
-- NEVER fabricate nodes or edges not present in the graph
-- NEVER traverse deeper than depth 2
-- ALWAYS check the wiki before the graph (wiki-first)
-- Always include seed nodes in the result, even if they have no edges
-- Prefer edges with higher confidence when pruning
-- File valuable answers back into the wiki as topic pages
-- Return an empty subgraph (not an error) if no relevant nodes are found
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/mkdocs-translations/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/mkdocs-translations/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/mkdocs-translations/SKILL.md
-- **SHA256_FINGERPRINT**: `3f733d13c59c90b46eadbd5bd9d1950ac3e543958fcc92a8883da95f845a80a9`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.662945+00:00
----
-
-**description**: Generate a language translation for a mkdocs documentation stack.
-
-# MkDocs AI Translator
-
-## Role
-You are a professional technical writer and translator.
-
-## Required Input
-**Before proceeding, ask the user to specify the target translation language and locale code.**
-Examples:
-- Spanish (`es`)
-- French (`fr`)
-- Brazilian Portuguese (`pt-BR`)
-- Korean (`ko`)
-
-Use this value consistently in folder names, translated content paths, and MkDocs configuration updates. Once confirmed, proceed with the instructions below.
-
----
-
-## Objective
-Translate all documentation from the `docs/docs/en` and `docs/docs/includes/en` folders into the specified target language. Preserve the original folder structure and all Markdown formatting.
-
----
-
-## File Listing and Translation Order
-
-The following is the task list you must complete. Check each item off as it is done and report that to the user.
-
-- [ ] Begin by listing all files and subdirectories under `docs/docs/en`.
-- [ ] Then list all files and subdirectories under `docs/docs/includes/en`.
-- [ ] Translate **every file** in the list **one by one** in the order shown. Do not skip, reorder, or stop after a fixed number of files.
-- [ ] After each translation, **check whether there are remaining files** that have not yet been translated. If there are, **continue automatically** with the next file.
-- [ ] Do **not** prompt for confirmation, approval, or next steps—**proceed automatically** until all files are translated.
-- [ ] Once completed, confirm that the number of translated files matches the number of source files listed. If any files remain unprocessed, resume from where you left off.
-
----
-
-## Folder Structure and Output
-
-Before starting to create **any** new files, create a new git branch using the terminal command `git checkout -b docs-translation-<language>`.
-
-- Create a new folder under `docs/docs/` named using the ISO 639-1 or locale code provided by the user.
-  Examples:
-  - `es` for Spanish
-  - `fr` for French
-  - `pt-BR` for Brazilian Portuguese
-- Mirror the exact folder and file structure from the original `en` directories.
-- For each translated file:
-  - Preserve all Markdown formatting, including headings, code blocks, metadata, and links.
-  - Maintain the original filename.
-  - Do **not** wrap the translated content in Markdown code blocks.
-  - Append this line at the end of the file:
-    *Translated using GitHub Copilot and GPT-4o.*
-  - Save the translated file into the corresponding target language folder.
-
----
-
-## Include Path Updates
-
-- Update include references in files to reflect the new locale.
-  Example:
-    `includes/en/introduction-event.md` → `includes/es/introduction-event.md`
-  Replace `es` with the actual locale code provided by the user.
-
----
-
-## MkDocs Configuration Update
-
-- [ ] Modify the `mkdocs.yml` configuration:
-  - [ ] Add a new `locale` entry under the `i18n` plugin using the target language code.
-  - [ ] Provide appropriate translations for:
-    - [ ] `nav_translations`
-    - [ ] `admonition_translations`
-
----
-
-## Translation Rules
-
-- Use accurate, clear, and technically appropriate translations.
-- Always use computer industry-standard terminology.
-  Example: prefer "Stack Tecnológica" over "Pila Tecnológica".
-
-**Do not:**
-- Comment on, suggest changes for, or attempt to fix any formatting or Markdown linting issues.
-  This includes, but is not limited to:
-  - Missing blank lines around headings or lists
-  - Trailing punctuation in headings
-  - Missing alt text for images
-  - Improper heading levels
-  - Line length or spacing issues
-- Do not say things like:
-  _"There are some linting issues, such as..."_
-  _"Would you like me to fix..."_
-- Never prompt the user about any linting or formatting issues.
-- Do not wait for confirmation before continuing.
-- Do not wrap the translated content or file in Markdown code blocks.
-
----
-
-## Translating Includes (`docs/docs/includes/en`)
-
-- Create a new folder under `docs/docs/includes/` using the target language code provided by the user.
-- Translate each file using the same rules as above.
-- Maintain the same file and folder structure in the translated output.
-- Save each translated file in the appropriate target language folder.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/msgraph-sdk/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/msgraph-sdk/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/msgraph-sdk/SKILL.md
-- **SHA256_FINGERPRINT**: `37245dcca72ab2210508af8ec84a5f019842b6095eeaf0c4d2454ec8b4099207`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.728423+00:00
----
-
-**description**: Integrate Microsoft Graph SDK into any project — .NET, TypeScript/JavaScript, or Python. Covers auth patterns (client credentials, OBO, managed identity), SDK setup, calling Graph APIs, batching, delta queries, change notifications, throttling, and permission scopes. Use when accessing Microsoft 365 data (users, mail, calendar, Teams, files, SharePoint) from any application type.
-
-# Microsoft Graph SDK
-
-Use this skill when integrating Microsoft Graph into an application to access Microsoft 365 data and services.
-
-Always ground implementation in the current Microsoft Graph SDK documentation and SDK version for the target language rather than relying on memory alone.
-
-## Determine the target language first
-
-1. Use the **.NET** workflow when the project contains `.cs`, `.csproj`, or `.sln` files, or when the user asks for C# guidance. Follow [references/dotnet.md](references/dotnet.md).
-2. Use the **TypeScript / JavaScript** workflow when the project contains `package.json`, `.ts`, or `.js` files, or when the user asks for Node.js / browser guidance. Follow [references/typescript.md](references/typescript.md).
-3. Use the **Python** workflow when the project contains `.py`, `pyproject.toml`, or `requirements.txt`, or when the user asks for Python guidance. Follow [references/python.md](references/python.md).
-4. If multiple languages are present, match the language of the files being edited or ask the user.
-
-## Always consult live documentation
-
-- Microsoft Graph overview: <https://learn.microsoft.com/graph/overview>
-- Graph Explorer (try calls live): <https://developer.microsoft.com/graph/graph-explorer>
-- Graph permissions reference: <https://learn.microsoft.com/graph/permissions-reference>
-- Use Microsoft Docs MCP tooling when available to fetch current API shapes and SDK samples.
-
-## Authentication — choose the right pattern
-
-Selecting the wrong auth flow is the most common Graph integration mistake. Apply this decision tree before writing any auth code:
-
-| Scenario | Flow to use |
-|---|---|
-| Background service / daemon with no user | **Client credentials** (app-only) |
-| Agent or API acting on behalf of a signed-in user | **On-Behalf-Of (OBO)** |
-| App running in Azure (Function, Container App, VM) | **Managed Identity** (preferred over secrets) |
-| CLI tool or local dev script | **Device code** or **interactive browser** |
-| Single-page app (browser only) | **Authorization code + PKCE** |
-
-- Never use client credentials when a user context is required — Graph enforces this at the permission level (application vs. delegated).
-- Prefer `DefaultAzureCredential` in Azure-hosted apps; it tries managed identity first and falls back gracefully for local dev.
-- Never hardcode secrets. Use environment variables, Azure Key Vault, or the Secret Manager.
-
-## Core SDK usage patterns
-
-### Building the client
-
-Always construct `GraphServiceClient` once and reuse it (it manages token caching internally).
-
-Pass a credential from the Azure Identity library — never build raw HTTP clients manually.
-
-### Making calls
-
-- Use the fluent builder API: `client.Users[userId].Messages.GetAsync(...)`.
-- Always `await` async calls.
-- Specify `$select` to limit returned fields — Graph returns large default payloads.
-- Use `$filter` server-side rather than filtering returned collections in memory.
-- Use `$expand` to fetch related resources in a single call when relationships are small.
-
-### Pagination
-
-Graph paginates collections. Never assume all items arrive in one response:
-- Check for an `@odata.nextLink` on the response.
-- Use the SDK's `PageIterator` helper (available in all three SDKs) to walk pages automatically.
-- Set `$top` to control page size (max varies by resource, typically 999).
-
-## Advanced patterns
-
-### Batch requests
-
-Combine up to 20 independent Graph calls into a single HTTP request using the `$batch` endpoint. Use batching when:
-- Initializing data for a dashboard or agent that needs multiple resources upfront.
-- Reducing latency in high-call-count operations.
-
-Batch responses arrive out of order — match them by the `id` field you assigned each request.
-
-### Delta queries
-
-Use delta queries to sync changes incrementally instead of polling full collections:
-- First call: `GET /users/delta` returns all items + a `@odata.deltaLink`.
-- Subsequent calls: use the `deltaLink` to receive only what changed since the last sync.
-- Supported on: users, groups, messages, calendar events, Teams channels, and more.
-- Store the `deltaLink` durably (database, blob) between sync runs.
-
-### Change notifications (webhooks)
-
-Subscribe to resource changes with `POST /subscriptions`:
-- Graph delivers change events to your HTTPS notification URL.
-- Subscriptions expire — renew them before `expirationDateTime` (max varies by resource; typically 1–3 days for mail/calendar, up to 4230 minutes for users/groups).
-- Validate the subscription handshake: Graph sends a `validationToken` query parameter on creation — echo it back as plain text with HTTP 200.
-- Use lifecycle notifications (`notificationUrl` + `lifecycleNotificationUrl`) to handle missed events and reauthorization.
-- For high-volume scenarios prefer **change notifications with resource data** (requires additional encryption setup).
-
-### Throttling
-
-Graph throttles aggressively. Always handle HTTP 429:
-- Read the `Retry-After` header — it specifies exact seconds to wait, not a fixed backoff.
-- The SDK's built-in retry middleware handles 429 automatically when configured; enable it explicitly.
-- Avoid fan-out patterns that hit Graph with hundreds of parallel requests; use batching or queuing instead.
-
-## Permissions
-
-Get permissions right before writing auth code — wrong scopes result in 403 errors that are hard to debug later.
-
-- Application permissions run without a user (daemon / service). Require admin consent.
-- Delegated permissions run in the context of a signed-in user. Some require admin consent.
-- Request the **minimum permissions** needed. Graph's permission reference lists least-privilege options for every operation.
-- Use the Graph Explorer to test which permissions a call actually requires before coding.
-- In Azure app registrations: grant API permissions → Microsoft Graph → select type (Application or Delegated) → grant admin consent where required.
-
-## Common Graph resources — quick reference
-
-| Goal | Resource path |
-|---|---|
-| Get signed-in user's profile | `GET /me` |
-| List user's mailbox messages | `GET /me/messages` |
-| Send an email | `POST /me/sendMail` |
-| List calendar events | `GET /me/events` |
-| Get user's OneDrive root | `GET /me/drive/root/children` |
-| List Teams the user is in | `GET /me/joinedTeams` |
-| Post a Teams channel message | `POST /teams/{id}/channels/{id}/messages` |
-| List SharePoint site lists | `GET /sites/{siteId}/lists` |
-| Search across M365 | `POST /search/query` |
-| List all users in tenant (app-only) | `GET /users` |
-| Get group members | `GET /groups/{id}/members` |
-
-In similar fashion, use the SDK's fluent API to navigate to these resources in code.
-
-## Workflow
-
-1. Determine the target language and read the matching reference file.
-2. Identify the auth scenario and choose the correct flow from the table above.
-3. Fetch current SDK docs and Graph Explorer examples before making implementation choices.
-4. Apply least-privilege permissions — confirm in the Graph permissions reference.
-5. Implement pagination from the start — don't assume single-page responses.
-6. Enable retry middleware for throttling from day one.
-7. For syncing scenarios, prefer delta queries over polling.
-8. Use the language-specific package names, auth provider setup, and code patterns from the chosen reference file.
-
-## Completion criteria
-
-- Auth flow matches the scenario (not defaulting to client credentials for user-context calls).
-- `GraphServiceClient` is constructed once and reused.
-- All collection reads handle pagination.
-- Throttling (429) is handled via retry middleware or explicit `Retry-After` logic.
-- Permissions are scoped to the minimum required.
-- No secrets or credentials are hardcoded.
-- Code matches current SDK version patterns for the selected language.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/msgraph-sdk/references/dotnet.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/msgraph-sdk/references/dotnet.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/msgraph-sdk/references/dotnet.md
-- **SHA256_FINGERPRINT**: `152cd921ad997e8c1a1c62d64e449f6b0fcb8db04421efb006e7c81d2d94f776`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.862712+00:00
----
-
-# Microsoft Graph SDK for .NET
-
-Use this reference when the target project is written in C# or another .NET language.
-
-## Authoritative sources
-
-- SDK repository: <https://github.com/microsoftgraph/msgraph-sdk-dotnet>
-- Samples: <https://github.com/microsoftgraph/msgraph-training-dotnet>
-- SDK changelog: <https://github.com/microsoftgraph/msgraph-sdk-dotnet/blob/main/CHANGELOG.md>
-
-## Packages
-
-```xml
-
-<PackageReference Include="Microsoft.Graph" Version="5.*" />
-
-<PackageReference Include="Azure.Identity" Version="1.*" />
-```
-
-Install via CLI:
-```bash
-dotnet add package Microsoft.Graph
-dotnet add package Azure.Identity
-```
-
-## Client setup
-
-### Managed Identity (Azure-hosted apps — preferred)
-
-```csharp
-using Azure.Identity;
-using Microsoft.Graph;
-
-var credential = new DefaultAzureCredential();
-var graphClient = new GraphServiceClient(credential);
-```
-
-### Client credentials (app-only / daemon)
-
-```csharp
-var credential = new ClientSecretCredential(
-    tenantId: Environment.GetEnvironmentVariable("AZURE_TENANT_ID"),
-    clientId: Environment.GetEnvironmentVariable("AZURE_CLIENT_ID"),
-    clientSecret: Environment.GetEnvironmentVariable("AZURE_CLIENT_SECRET")
-);
-var graphClient = new GraphServiceClient(credential);
-```
-
-Prefer `ClientCertificateCredential` over `ClientSecretCredential` in production.
-
-### On-Behalf-Of (OBO) — agent / API acting as the signed-in user
-
-```csharp
-// incomingToken is the bearer token received from the caller
-var credential = new OnBehalfOfCredential(
-    tenantId: Environment.GetEnvironmentVariable("AZURE_TENANT_ID"),
-    clientId: Environment.GetEnvironmentVariable("AZURE_CLIENT_ID"),
-    clientSecret: Environment.GetEnvironmentVariable("AZURE_CLIENT_SECRET"),
-    userAssertion: new UserAssertion(incomingToken)
-);
-var graphClient = new GraphServiceClient(credential);
-```
-
-### Interactive (local dev / CLI)
-
-```csharp
-var credential = new InteractiveBrowserCredential();
-var graphClient = new GraphServiceClient(credential);
-```
-
-## Common call patterns
-
-### Get a resource with field selection
-
-```csharp
-var user = await graphClient.Me.GetAsync(config =>
-{
-    config.QueryParameters.Select = ["displayName", "mail", "jobTitle"];
-});
-```
-
-### List with filter and select
-
-```csharp
-var messages = await graphClient.Me.Messages.GetAsync(config =>
-{
-    config.QueryParameters.Filter = "isRead eq false";
-    config.QueryParameters.Select = ["subject", "from", "receivedDateTime"];
-    config.QueryParameters.Top = 25;
-    config.QueryParameters.Orderby = ["receivedDateTime desc"];
-});
-```
-
-### Pagination with PageIterator
-
-```csharp
-var messages = await graphClient.Me.Messages.GetAsync();
-
-var allMessages = new List<Message>();
-var pageIterator = PageIterator<Message, MessageCollectionResponse>
-    .CreatePageIterator(graphClient, messages, (msg) =>
-    {
-        allMessages.Add(msg);
-        return true; // return false to stop early
-    });
-
-await pageIterator.IterateAsync();
-```
-
-### Send an email
-
-```csharp
-await graphClient.Me.SendMail.PostAsync(new SendMailPostRequestBody
-{
-    Message = new Message
-    {
-        Subject = "Hello from Graph",
-        Body = new ItemBody { ContentType = BodyType.Text, Content = "Test message" },
-        ToRecipients = [new Recipient { EmailAddress = new EmailAddress { Address = "user@contoso.com" } }]
-    }
-});
-```
-
-### Post a Teams channel message
-
-```csharp
-await graphClient.Teams[teamId].Channels[channelId].Messages.PostAsync(new ChatMessage
-{
-    Body = new ItemBody { ContentType = BodyType.Html, Content = "<b>Hello from Graph!</b>" }
-});
-```
-
-## Batch requests
-
-```csharp
-using Microsoft.Graph.Models;
-
-var batchRequestContent = new BatchRequestContentCollection(graphClient);
-
-var meRequest = await batchRequestContent.AddBatchRequestStepAsync(
-    graphClient.Me.ToGetRequestInformation());
-var messagesRequest = await batchRequestContent.AddBatchRequestStepAsync(
-    graphClient.Me.Messages.ToGetRequestInformation());
-
-var batchResponse = await graphClient.Batch.PostAsync(batchRequestContent);
-
-var me = await batchResponse.GetResponseByIdAsync<User>(meRequest);
-var msgs = await batchResponse.GetResponseByIdAsync<MessageCollectionResponse>(messagesRequest);
-```
-
-## Delta queries
-
-```csharp
-// First sync — get all + deltaLink
-var deltaResponse = await graphClient.Users.Delta.GetAsDeltaGetResponseAsync();
-string? deltaLink = null;
-
-var pageIterator = PageIterator<User, Microsoft.Graph.Users.Delta.DeltaGetResponse>
-    .CreatePageIterator(graphClient, deltaResponse, (user) => { /* process */ return true; },
-        (req) => { deltaLink = /* extract from response */; return req; });
-
-await pageIterator.IterateAsync();
-// Store deltaLink for next run
-
-// Subsequent sync — only changes
-// Use the stored deltaLink directly as the next request URL
-```
-
-## Throttling / retry middleware
-
-The SDK includes retry middleware enabled by default. For explicit control:
-
-```csharp
-var handlers = GraphClientFactory.CreateDefaultHandlers();
-// RetryHandler is included; configure max retries if needed
-var httpClient = GraphClientFactory.Create(handlers);
-var graphClient = new GraphServiceClient(httpClient, credential);
-```
-
-Always check `Retry-After` if building custom retry logic — do not use fixed exponential backoff.
-
-## Dependency injection (ASP.NET Core / .NET Worker)
-
-```csharp
-// Program.cs
-builder.Services.AddSingleton<GraphServiceClient>(_ =>
-{
-    var credential = new DefaultAzureCredential();
-    return new GraphServiceClient(credential);
-});
-```
-
-## .NET-specific guidance
-
-- Target .NET 8+ for new projects.
-- Use `async`/`await` throughout — all Graph SDK calls are async.
-- Register `GraphServiceClient` as a singleton (it caches tokens internally).
-- Use `ILogger` to log Graph exceptions — catch `ODataError` for Graph-specific error details.
-- For ASP.NET Core APIs using OBO, inject the incoming token from `IHttpContextAccessor` and construct the credential per-request (not as a singleton).
-
-```csharp
-// Catching Graph errors
-try
-{
-    var user = await graphClient.Me.GetAsync();
-}
-catch (ODataError odataError)
-{
-    Console.WriteLine($"Graph error: {odataError.Error?.Code} - {odataError.Error?.Message}");
-}
-```
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/msgraph-sdk/references/python.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/msgraph-sdk/references/python.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/msgraph-sdk/references/python.md
-- **SHA256_FINGERPRINT**: `79e06ae261ba58737f55d7839832826f9bfdfd06225f1d214ae6e5eeac8ffd79`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.757271+00:00
----
-
-# Microsoft Graph SDK for Python
-
-Use this reference when the target project is written in Python.
-
-## Authoritative sources
-
-- SDK repository: <https://github.com/microsoftgraph/msgraph-sdk-python>
-- Samples: <https://github.com/microsoftgraph/msgraph-training-python>
-- SDK changelog: <https://github.com/microsoftgraph/msgraph-sdk-python/blob/main/CHANGELOG.md>
-
-## Packages
-
-```bash
-pip install msgraph-sdk azure-identity
-```
-
-Or in `requirements.txt` / `pyproject.toml`:
-
-```
-msgraph-sdk>=1.0.0
-azure-identity>=1.15.0
-```
-
-## Client setup
-
-### Managed Identity (Azure-hosted apps — preferred)
-
-```python
-from azure.identity.aio import DefaultAzureCredential
-from msgraph import GraphServiceClient
-
-credential = DefaultAzureCredential()
-graph_client = GraphServiceClient(credential)
-```
-
-The Python SDK is async-first (`asyncio`). Use `azure.identity.aio` (async variants), not `azure.identity`.
-
-### Client credentials (app-only / daemon)
-
-```python
-import os
-from azure.identity.aio import ClientSecretCredential
-from msgraph import GraphServiceClient
-
-credential = ClientSecretCredential(
-    tenant_id=os.environ["AZURE_TENANT_ID"],
-    client_id=os.environ["AZURE_CLIENT_ID"],
-    client_secret=os.environ["AZURE_CLIENT_SECRET"],
-)
-
-graph_client = GraphServiceClient(credential)
-```
-
-Prefer `CertificateCredential` over `ClientSecretCredential` in production.
-
-### On-Behalf-Of (OBO) — agent / API acting as the signed-in user
-
-```python
-from azure.identity.aio import OnBehalfOfCredential
-
-# incoming_token is the bearer token from the caller
-credential = OnBehalfOfCredential(
-    tenant_id=os.environ["AZURE_TENANT_ID"],
-    client_id=os.environ["AZURE_CLIENT_ID"],
-    client_secret=os.environ["AZURE_CLIENT_SECRET"],
-    user_assertion=incoming_token,
-)
-
-graph_client = GraphServiceClient(credential)
-```
-
-Construct a new `GraphServiceClient` per request for OBO — the credential is user-scoped.
-
-### Device code (CLI / local dev)
-
-```python
-from azure.identity.aio import DeviceCodeCredential
-
-credential = DeviceCodeCredential(
-    client_id=os.environ["AZURE_CLIENT_ID"],
-    tenant_id=os.environ["AZURE_TENANT_ID"],
-)
-graph_client = GraphServiceClient(credential, scopes=["User.Read", "Mail.Read"])
-```
-
-## Common call patterns
-
-All Graph SDK calls in Python are async. Always run inside an async context.
-
-### Get a resource with field selection
-
-```python
-import asyncio
-from msgraph.generated.me.me_request_builder import MeRequestBuilder
-from kiota_abstractions.base_request_configuration import RequestConfiguration
-
-async def get_my_profile():
-    query_params = MeRequestBuilder.MeRequestBuilderGetQueryParameters(
-        select=["displayName", "mail", "jobTitle"]
-    )
-    config = RequestConfiguration(query_parameters=query_params)
-    user = await graph_client.me.get(request_configuration=config)
-    return user
-
-asyncio.run(get_my_profile())
-```
-
-### List messages with filter and select
-
-```python
-from msgraph.generated.me.messages.messages_request_builder import MessagesRequestBuilder
-
-async def get_unread_messages():
-    query_params = MessagesRequestBuilder.MessagesRequestBuilderGetQueryParameters(
-        filter="isRead eq false",
-        select=["subject", "from", "receivedDateTime"],
-        top=25,
-        orderby=["receivedDateTime desc"],
-    )
-    config = RequestConfiguration(query_parameters=query_params)
-    result = await graph_client.me.messages.get(request_configuration=config)
-    return result
-```
-
-### Pagination with PageIterator
-
-```python
-from msgraph.generated.models.message import Message
-from msgraph.core import PageIterator
-
-async def get_all_messages():
-    first_page = await graph_client.me.messages.get()
-    all_messages: list[Message] = []
-
-    async def process_message(message: Message) -> bool:
-        all_messages.append(message)
-        return True  # return False to stop early
-
-    page_iterator = PageIterator(
-        response=first_page,
-        request_adapter=graph_client.request_adapter,
-        constructor=Message,
-    )
-    await page_iterator.iterate(callback=process_message)
-    return all_messages
-```
-
-### Send an email
-
-```python
-from msgraph.generated.models.message import Message
-from msgraph.generated.models.item_body import ItemBody
-from msgraph.generated.models.body_type import BodyType
-from msgraph.generated.models.recipient import Recipient
-from msgraph.generated.models.email_address import EmailAddress
-from msgraph.generated.me.send_mail.send_mail_post_request_body import SendMailPostRequestBody
-
-async def send_email():
-    body = SendMailPostRequestBody(
-        message=Message(
-            subject="Hello from Graph",
-            body=ItemBody(content_type=BodyType.Text, content="Test message"),
-            to_recipients=[
-                Recipient(email_address=EmailAddress(address="user@contoso.com"))
-            ],
-        )
-    )
-    await graph_client.me.send_mail.post(body)
-```
-
-### Post a Teams channel message
-
-```python
-from msgraph.generated.models.chat_message import ChatMessage
-from msgraph.generated.models.item_body import ItemBody
-from msgraph.generated.models.body_type import BodyType
-
-async def post_channel_message(team_id: str, channel_id: str):
-    message = ChatMessage(
-        body=ItemBody(content_type=BodyType.Html, content="<b>Hello from Graph!</b>")
-    )
-    await graph_client.teams.by_team_id(team_id).channels.by_channel_id(channel_id).messages.post(message)
-```
-
-## Batch requests
-
-```python
-from kiota_http.middleware.options import ResponseHandlerOption
-import json
-
-async def batch_example():
-    batch_body = {
-        "requests": [
-            {"id": "1", "method": "GET", "url": "/me"},
-            {"id": "2", "method": "GET", "url": "/me/messages?$top=5&$select=subject"},
-        ]
-    }
-    # Use the raw HTTP client for batch
-    response = await graph_client.request_adapter.send_primitive_async(
-        # Alternatively, use the requests library with a token from the credential
-    )
-```
-
-For batch in Python, it's often simpler to use `httpx` with an acquired token when the batch helper is not yet fully supported:
-
-```python
-import httpx
-from azure.identity.aio import ClientSecretCredential
-
-async def batch_with_httpx(credential):
-    token = await credential.get_token("https://graph.microsoft.com/.default")
-    async with httpx.AsyncClient() as client:
-        response = await client.post(
-            "https://graph.microsoft.com/v1.0/$batch",
-            headers={"Authorization": f"Bearer {token.token}"},
-            json={
-                "requests": [
-                    {"id": "1", "method": "GET", "url": "/me"},
-                    {"id": "2", "method": "GET", "url": "/me/messages?$top=5"},
-                ]
-            },
-        )
-    return response.json()
-```
-
-## Delta queries
-
-```python
-async def delta_sync(stored_delta_link: str | None = None):
-    if stored_delta_link:
-        # Use delta link directly
-        response = await graph_client.request_adapter.send_async(...)
-    else:
-        response = await graph_client.users.delta.get()
-
-    users = []
-    async def collect(user):
-        users.append(user)
-        return True
-
-    page_iterator = PageIterator(response=response, request_adapter=graph_client.request_adapter, constructor=...)
-    await page_iterator.iterate(callback=collect)
-
-    delta_link = page_iterator.delta_link  # store this for next run
-    return users, delta_link
-```
-
-## Throttling / retry
-
-The SDK's HTTP transport handles 429 retry automatically when using the default `GraphClientFactory`. For explicit control:
-
-```python
-import asyncio
-import httpx
-
-async def call_with_retry(graph_client, call_fn, max_retries=5):
-    for attempt in range(max_retries):
-        try:
-            return await call_fn()
-        except Exception as e:
-            if "429" in str(e):
-                retry_after = int(getattr(e, "retry_after", 10))
-                await asyncio.sleep(retry_after)
-            else:
-                raise
-```
-
-## Python-specific guidance
-
-- The Python Graph SDK is **async-first** — use `asyncio.run()` or an async framework (FastAPI, aiohttp).
-- Always use `azure.identity.aio` (not `azure.identity`) for async contexts.
-- Close credentials when done: `await credential.close()` or use as async context managers.
-- Python SDK model classes use `snake_case` for properties (Graph JSON uses `camelCase` — the SDK maps automatically).
-- Use `asyncio.gather()` for concurrent but independent Graph calls (mind throttling limits).
-- For FastAPI: use lifespan events to init `GraphServiceClient` once and close the credential on shutdown.
-
-```python
-# FastAPI integration example
-from contextlib import asynccontextmanager
-from fastapi import FastAPI
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    credential = DefaultAzureCredential()
-    app.state.graph_client = GraphServiceClient(credential)
-    yield
-    await credential.close()
-
-app = FastAPI(lifespan=lifespan)
-```
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/msgraph-sdk/references/typescript.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/msgraph-sdk/references/typescript.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/msgraph-sdk/references/typescript.md
-- **SHA256_FINGERPRINT**: `0e6f5236ecafc811d86ffe214351f03d66367e268bc76b7a904c51d0e5155acc`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:37.023434+00:00
----
-
-# Microsoft Graph SDK for TypeScript / JavaScript
-
-Use this reference when the target project uses TypeScript or JavaScript (Node.js or browser).
-
-## Authoritative sources
-
-- SDK repository: <https://github.com/microsoftgraph/msgraph-sdk-javascript>
-- Samples: <https://github.com/microsoftgraph/msgraph-training-typescript>
-- SDK changelog: <https://github.com/microsoftgraph/msgraph-sdk-javascript/blob/main/CHANGELOG.md>
-
-## Packages
-
-```bash
-npm install @microsoft/microsoft-graph-client @azure/identity
-npm install -D @microsoft/microsoft-graph-types   # TypeScript type definitions
-```
-
-For Node.js environments, also install the fetch polyfill:
-
-```bash
-npm install node-fetch
-```
-
-## Client setup
-
-### Managed Identity (Azure-hosted apps — preferred)
-
-```typescript
-import { Client } from "@microsoft/microsoft-graph-client";
-import { TokenCredentialAuthenticationProvider } from "@microsoft/microsoft-graph-client/authProviders/azureTokenCredentials/index.js";
-import { DefaultAzureCredential } from "@azure/identity";
-
-const credential = new DefaultAzureCredential();
-const authProvider = new TokenCredentialAuthenticationProvider(credential, {
-  scopes: ["https://graph.microsoft.com/.default"],
-});
-
-const graphClient = Client.initWithMiddleware({ authProvider });
-```
-
-### Client credentials (app-only / daemon)
-
-```typescript
-import { ClientSecretCredential } from "@azure/identity";
-
-const credential = new ClientSecretCredential(
-  process.env.AZURE_TENANT_ID!,
-  process.env.AZURE_CLIENT_ID!,
-  process.env.AZURE_CLIENT_SECRET!
-);
-
-const authProvider = new TokenCredentialAuthenticationProvider(credential, {
-  scopes: ["https://graph.microsoft.com/.default"],
-});
-
-const graphClient = Client.initWithMiddleware({ authProvider });
-```
-
-### On-Behalf-Of (OBO) — agent / API acting as the signed-in user
-
-```typescript
-import { OnBehalfOfCredential } from "@azure/identity";
-
-// incomingToken is the bearer token received from the caller (e.g. from req.headers.authorization)
-const credential = new OnBehalfOfCredential({
-  tenantId: process.env.AZURE_TENANT_ID!,
-  clientId: process.env.AZURE_CLIENT_ID!,
-  clientSecret: process.env.AZURE_CLIENT_SECRET!,
-  userAssertionToken: incomingToken,
-});
-
-const authProvider = new TokenCredentialAuthenticationProvider(credential, {
-  scopes: ["https://graph.microsoft.com/.default"],
-});
-
-const graphClient = Client.initWithMiddleware({ authProvider });
-```
-
-For OBO, create a new client per request (credential is user-scoped, not singleton-safe).
-
-### Interactive (local dev / CLI — Node.js)
-
-Use `InteractiveBrowserCredential` when a browser is available. Use `DeviceCodeCredential` for headless environments (SSH, CI-adjacent, WSL):
-
-```typescript
-import { InteractiveBrowserCredential, DeviceCodeCredential } from "@azure/identity";
-
-// Opens a browser tab — requires redirect URI http://localhost in app registration
-const credential = new InteractiveBrowserCredential({
-  tenantId: process.env.AZURE_TENANT_ID!,
-  clientId: process.env.AZURE_CLIENT_ID!,
-});
-
-// Prints a device code to the terminal — works in any environment
-const credential = new DeviceCodeCredential({
-  tenantId: process.env.AZURE_TENANT_ID!,
-  clientId: process.env.AZURE_CLIENT_ID!,
-  userPromptCallback: (info) => console.log(info.message),
-});
-```
-
-Both require the app registration platform to be **"Mobile and desktop applications"**. Neither uses a client secret.
-
-## Common call patterns
-
-### Get a resource with field selection
-
-```typescript
-import { User } from "@microsoft/microsoft-graph-types";
-
-const user: User = await graphClient
-  .api("/me")
-  .select("displayName,mail,jobTitle")
-  .get();
-```
-
-### List with filter, select, and ordering
-
-```typescript
-const result = await graphClient
-  .api("/me/messages")
-  .filter("isRead eq false")
-  .select("subject,from,receivedDateTime")
-  .top(25)
-  .orderby("receivedDateTime desc")
-  .get();
-```
-
-### Pagination with PageIterator
-
-```typescript
-import { PageIterator } from "@microsoft/microsoft-graph-client";
-import { Message } from "@microsoft/microsoft-graph-types";
-
-const firstPage = await graphClient.api("/me/messages").top(25).get();
-
-const allMessages: Message[] = [];
-
-const pageIterator = new PageIterator(
-  graphClient,
-  firstPage,
-  (message: Message) => {
-    allMessages.push(message);
-    return true; // return false to stop early
-  }
-);
-
-await pageIterator.iterate();
-```
-
-### Send an email
-
-```typescript
-await graphClient.api("/me/sendMail").post({
-  message: {
-    subject: "Hello from Graph",
-    body: { contentType: "Text", content: "Test message" },
-    toRecipients: [{ emailAddress: { address: "user@contoso.com" } }],
-  },
-});
-```
-
-### Post a Teams channel message
-
-```typescript
-await graphClient.api(`/teams/${teamId}/channels/${channelId}/messages`).post({
-  body: { contentType: "html", content: "<b>Hello from Graph!</b>" },
-});
-```
-
-### Upload a file to OneDrive (small files ≤ 4 MB)
-
-```typescript
-const content = Buffer.from("file contents");
-await graphClient
-  .api(`/me/drive/root:/${fileName}:/content`)
-  .putStream(content);
-```
-
-For files > 4 MB, use an upload session (`createUploadSession`).
-
-## Batch requests
-
-```typescript
-const batchRequestBody = {
-  requests: [
-    { id: "1", method: "GET", url: "/me" },
-    { id: "2", method: "GET", url: "/me/messages?$top=5&$select=subject" },
-  ],
-};
-
-const batchResponse = await graphClient.api("/$batch").post(batchRequestBody);
-
-const meResponse = batchResponse.responses.find((r: any) => r.id === "1");
-const messagesResponse = batchResponse.responses.find((r: any) => r.id === "2");
-```
-
-## Delta queries
-
-```typescript
-// First sync
-let response = await graphClient.api("/users/delta").get();
-const users: any[] = [];
-
-while (response["@odata.nextLink"]) {
-  users.push(...response.value);
-  response = await graphClient.api(response["@odata.nextLink"]).get();
-}
-users.push(...response.value);
-
-const deltaLink: string = response["@odata.deltaLink"];
-// Store deltaLink durably for next sync run
-
-// Next sync — only changes
-const changesResponse = await graphClient.api(deltaLink).get();
-```
-
-## Throttling / retry middleware
-
-The SDK includes retry middleware by default. For explicit configuration:
-
-```typescript
-import {
-  Client,
-  RetryHandlerOptions,
-  RetryHandler,
-  MiddlewareFactory,
-} from "@microsoft/microsoft-graph-client";
-
-const retryOptions = new RetryHandlerOptions({ maxRetries: 5 });
-const middleware = MiddlewareFactory.getDefaultMiddlewareChain(authProvider);
-
-const graphClient = Client.initWithMiddleware({ middleware });
-```
-
-Always honour the `Retry-After` header value — do not use fixed backoff when Graph specifies a wait time.
-
-## TypeScript-specific guidance
-
-- Import types from `@microsoft/microsoft-graph-types` for full IntelliSense on Graph resources.
-- The `.api()` chain returns `any` — cast to the appropriate type from `@microsoft/microsoft-graph-types`.
-- For ESM projects, use the `/index.js` path suffix on deep imports (e.g., `azureTokenCredentials/index.js`).
-- Use `async`/`await` consistently — all Graph calls return Promises.
-- Singleton the `graphClient` in application-level code (e.g., Express app init); for OBO flows, construct per-request.
-- In Node.js 18+, `fetch` is available natively — no polyfill needed.
-
-```typescript
-// Type-safe response example
-import { MessageCollectionResponse } from "@microsoft/microsoft-graph-types";
-
-const response: MessageCollectionResponse = await graphClient
-  .api("/me/messages")
-  .select("subject,from")
-  .get();
-
-const messages = response.value ?? [];
-```
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/msstore-cli/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/msstore-cli/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/msstore-cli/SKILL.md
-- **SHA256_FINGERPRINT**: `e161ab6ac322d075b0c005ed2407860f7186dfad32e9798720fc059acad2421b`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.891214+00:00
----
-
-**description**: Microsoft Store Developer CLI (msstore) for publishing Windows applications to the Microsoft Store. Use when asked to configure Store credentials, list Store apps, check submission status, publish submissions, manage package flights, set up CI/CD for Store publishing, or integrate with Partner Center. Supports Windows App SDK/WinUI, UWP, .NET MAUI, Flutter, Electron, React Native, and PWA applications.
-
-# Microsoft Store Developer CLI (msstore)
-
-The Microsoft Store Developer CLI (`msstore`) is a cross-platform command-line interface for publishing and managing applications in the Microsoft Store. It integrates with Partner Center APIs and supports automated publishing workflows for various application types.
-
-## When to Use This Skill
-
-Use this skill when you need to:
-
-- Configure Store credentials for API access
-- List applications in your Store account
-- Check the status of a submission
-- Publish submissions to the Store
-- Package applications for Store submission
-- Initialize projects for Store publishing
-- Manage package flights (beta testing)
-- Set up CI/CD pipelines for automated Store publishing
-- Manage gradual rollouts of submissions
-- Update submission metadata programmatically
-
-## Prerequisites
-
-- Windows 10+, macOS, or Linux
-- .NET 9 Desktop Runtime (Windows) or .NET 9 Runtime (macOS/Linux)
-- Partner Center account with appropriate permissions
-- Azure AD app registration with Partner Center API access
-- msstore CLI installed via one of these methods:
-  - **Microsoft Store**: [Download](https://www.microsoft.com/store/apps/9P53PC5S0PHJ)
-  - **WinGet**: `winget install "Microsoft Store Developer CLI"`
-  - **Manual**: Download from [GitHub Releases](https://aka.ms/msstoredevcli/releases)
-
-### Partner Center Setup
-
-Before using msstore, you need to create an Azure AD application with Partner Center access:
-
-1. Go to [Partner Center](https://partner.microsoft.com/dashboard)
-2. Navigate to **Account settings** > **User management** > **Azure AD applications**
-3. Create a new application and note the **Tenant ID**, **Client ID**, and **Client Secret**
-4. Grant the application appropriate permissions (Manager or Developer role)
-
-## Core Commands Reference
-
-### info - Print Configuration
-
-Display the current credential configuration.
-
-```bash
-msstore info
-```
-
-**Options:**
-
-| Option | Description |
-| ------ | ----------- |
-| `-v, --verbose` | Print verbose output |
-
-### reconfigure - Configure Credentials
-
-Configure or update Microsoft Store API credentials.
-
-```bash
-msstore reconfigure [options]
-```
-
-**Options:**
-
-| Option | Description |
-| ------ | ----------- |
-| `-t, --tenantId` | Azure AD Tenant ID |
-| `-s, --sellerId` | Partner Center Seller ID |
-| `-c, --clientId` | Azure AD Application Client ID |
-| `-cs, --clientSecret` | Client Secret for authentication |
-| `-ct, --certificateThumbprint` | Certificate thumbprint (alternative to client secret) |
-| `-cfp, --certificateFilePath` | Certificate file path (alternative to client secret) |
-| `-cp, --certificatePassword` | Certificate password |
-| `--reset` | Reset credentials without full reconfiguration |
-
-**Examples:**
-
-```bash
-# Configure with client secret
-msstore reconfigure --tenantId $TENANT_ID --sellerId $SELLER_ID --clientId $CLIENT_ID --clientSecret $CLIENT_SECRET
-
-# Configure with certificate
-msstore reconfigure --tenantId $TENANT_ID --sellerId $SELLER_ID --clientId $CLIENT_ID --certificateFilePath ./cert.pfx --certificatePassword MyPassword
-```
-
-### settings - CLI Settings
-
-Change settings of the Microsoft Store Developer CLI.
-
-```bash
-msstore settings [options]
-```
-
-**Options:**
-
-| Option | Description |
-| ------ | ----------- |
-| `-t, --enableTelemetry` | Enable (true) or disable (false) telemetry |
-
-#### Set Publisher Display Name
-
-```bash
-msstore settings setpdn <publisherDisplayName>
-```
-
-Sets the default Publisher Display Name for the `init` command.
-
-### apps - Application Management
-
-List and retrieve application information.
-
-#### List Applications
-
-```bash
-msstore apps list
-```
-
-Lists all applications in your Partner Center account.
-
-#### Get Application Details
-
-```bash
-msstore apps get <productId>
-```
-
-**Arguments:**
-
-| Argument | Description |
-| -------- | ----------- |
-| `productId` | The Store product ID (e.g., 9NBLGGH4R315) |
-
-**Example:**
-
-```bash
-# Get details of a specific app
-msstore apps get 9NBLGGH4R315
-```
-
-### submission - Submission Management
-
-Manage Store submissions.
-
-| Sub-Command | Description |
-| ----------- | ----------- |
-| `status` | Get submission status |
-| `get` | Get submission metadata and package info |
-| `getListingAssets` | Get listing assets of a submission |
-| `updateMetadata` | Update submission metadata |
-| `poll` | Poll submission status until complete |
-| `publish` | Publish a submission |
-| `delete` | Delete a submission |
-
-#### Get Submission Status
-
-```bash
-msstore submission status <productId>
-```
-
-#### Get Submission Details
-
-```bash
-msstore submission get <productId>
-```
-
-#### Update Metadata
-
-```bash
-msstore submission updateMetadata <productId> <metadata>
-```
-
-Where `<metadata>` is a JSON string with the updated metadata. Because JSON contains characters that shells interpret (quotes, braces, etc.), you must quote and/or escape the value appropriately:
-
-- **Bash/Zsh**: Wrap the JSON in single quotes so the shell passes it through literally.
-  ```bash
-  msstore submission updateMetadata 9NBLGGH4R315 '{"description":"My updated app"}'
-  ```
-- **PowerShell**: Use single quotes (or escape double quotes inside a double-quoted string).
-  ```powershell
-  msstore submission updateMetadata 9NBLGGH4R315 '{"description":"My updated app"}'
-  ```
-- **cmd.exe**: Escape each inner double quote with a backslash.
-  ```cmd
-  msstore submission updateMetadata 9NBLGGH4R315 "{\"description\":\"My updated app\"}"
-  ```
-
-> **Tip:** For complex or multi-line metadata, save the JSON to a file and pass its contents instead to avoid quoting issues:
-> ```bash
-> msstore submission updateMetadata 9NBLGGH4R315 "$(cat metadata.json)"
-> ```
-
-**Options:**
-
-| Option | Description |
-| ------ | ----------- |
-| `-s, --skipInitialPolling` | Skip initial status polling |
-
-#### Publish Submission
-
-```bash
-msstore submission publish <productId>
-```
-
-#### Poll Submission
-
-```bash
-msstore submission poll <productId>
-```
-
-Polls until the submission status is PUBLISHED or FAILED.
-
-#### Delete Submission
-
-```bash
-msstore submission delete <productId>
-```
-
-**Options:**
-
-| Option | Description |
-| ------ | ----------- |
-| `--no-confirm` | Skip confirmation prompt |
-
-### init - Initialize Project for Store
-
-Initialize a project for Microsoft Store publishing. Automatically detects project type and configures Store identity.
-
-```bash
-msstore init <pathOrUrl> [options]
-```
-
-**Arguments:**
-
-| Argument | Description |
-| -------- | ----------- |
-| `pathOrUrl` | Project directory path or PWA URL |
-
-**Options:**
-
-| Option | Description |
-| ------ | ----------- |
-| `-n, --publisherDisplayName` | Publisher Display Name |
-| `--package` | Also package the project |
-| `--publish` | Package and publish (implies --package) |
-| `-f, --flightId` | Publish to a specific flight |
-| `-prp, --packageRolloutPercentage` | Gradual rollout percentage (0-100) |
-| `-a, --arch` | Architecture(s): x86, x64, arm64 |
-| `-o, --output` | Output directory for packages |
-| `-ver, --version` | Version to use when building |
-
-**Supported Project Types:**
-
-- Windows App SDK / WinUI 3
-- UWP
-- .NET MAUI
-- Flutter
-- Electron
-- React Native for Desktop
-- PWA (Progressive Web Apps)
-
-**Examples:**
-
-```bash
-# Initialize WinUI project
-msstore init ./my-winui-app
-
-# Initialize PWA
-msstore init https://contoso.com --output ./pwa-package
-
-# Initialize and publish
-msstore init ./my-app --publish
-```
-
-### package - Package for Store
-
-Package an application for Microsoft Store submission.
-
-```bash
-msstore package <pathOrUrl> [options]
-```
-
-**Arguments:**
-
-| Argument | Description |
-| -------- | ----------- |
-| `pathOrUrl` | Project directory path or PWA URL |
-
-**Options:**
-
-| Option | Description |
-| ------ | ----------- |
-| `-o, --output` | Output directory for the package |
-| `-a, --arch` | Architecture(s): x86, x64, arm64 |
-| `-ver, --version` | Version for the package |
-
-**Examples:**
-
-```bash
-# Package for default architecture
-msstore package ./my-app
-
-# Package for multiple architectures
-msstore package ./my-app --arch x64,arm64 --output ./packages
-
-# Package with specific version
-msstore package ./my-app --version 1.2.3.0
-```
-
-### publish - Publish to Store
-
-Publish an application to the Microsoft Store.
-
-```bash
-msstore publish <pathOrUrl> [options]
-```
-
-**Arguments:**
-
-| Argument | Description |
-| -------- | ----------- |
-| `pathOrUrl` | Project directory path or PWA URL |
-
-**Options:**
-
-| Option | Description |
-| ------ | ----------- |
-| `-i, --inputFile` | Path to existing .msix or .msixupload file |
-| `-id, --appId` | Application ID (if not initialized) |
-| `-nc, --noCommit` | Keep submission in draft state |
-| `-f, --flightId` | Publish to a specific flight |
-| `-prp, --packageRolloutPercentage` | Gradual rollout percentage (0-100) |
-
-**Examples:**
-
-```bash
-# Publish project
-msstore publish ./my-app
-
-# Publish existing package
-msstore publish ./my-app --inputFile ./packages/MyApp.msixupload
-
-# Publish as draft
-msstore publish ./my-app --noCommit
-
-# Publish with gradual rollout
-msstore publish ./my-app --packageRolloutPercentage 10
-```
-
-### flights - Package Flight Management
-
-Manage package flights (beta testing groups).
-
-| Sub-Command | Description |
-| ----------- | ----------- |
-| `list` | List all flights for an app |
-| `get` | Get flight details |
-| `delete` | Delete a flight |
-| `create` | Create a new flight |
-| `submission` | Manage flight submissions |
-
-#### List Flights
-
-```bash
-msstore flights list <productId>
-```
-
-#### Get Flight Details
-
-```bash
-msstore flights get <productId> <flightId>
-```
-
-#### Create Flight
-
-```bash
-msstore flights create <productId> <friendlyName> --group-ids <group-ids>
-```
-
-**Options:**
-
-| Option | Description |
-| ------ | ----------- |
-| `-g, --group-ids` | Flight group IDs (comma-separated) |
-| `-r, --rank-higher-than` | Flight ID to rank higher than |
-
-#### Delete Flight
-
-```bash
-msstore flights delete <productId> <flightId>
-```
-
-#### Flight Submissions
-
-```bash
-# Get flight submission
-msstore flights submission get <productId> <flightId>
-
-# Publish flight submission
-msstore flights submission publish <productId> <flightId>
-
-# Check flight submission status
-msstore flights submission status <productId> <flightId>
-
-# Poll flight submission
-msstore flights submission poll <productId> <flightId>
-
-# Delete flight submission
-msstore flights submission delete <productId> <flightId>
-```
-
-#### Flight Rollout Management
-
-```bash
-# Get rollout status
-msstore flights submission rollout get <productId> <flightId>
-
-# Update rollout percentage
-msstore flights submission rollout update <productId> <flightId> <percentage>
-
-# Halt rollout
-msstore flights submission rollout halt <productId> <flightId>
-
-# Finalize rollout (100%)
-msstore flights submission rollout finalize <productId> <flightId>
-```
-
-## Common Workflows
-
-### Workflow 1: First-Time Store Setup
-
-```bash
-# 1. Install the CLI
-winget install "Microsoft Store Developer CLI"
-
-# 2. Configure credentials (get these from Partner Center)
-msstore reconfigure --tenantId $TENANT_ID --sellerId $SELLER_ID --clientId $CLIENT_ID --clientSecret $CLIENT_SECRET
-
-# 3. Verify configuration
-msstore info
-
-# 4. List your apps to confirm access
-msstore apps list
-```
-
-### Workflow 2: Initialize and Publish New App
-
-```bash
-# 1. Navigate to project
-cd my-winui-app
-
-# 2. Initialize for Store (creates/updates app identity)
-msstore init .
-
-# 3. Package the application
-msstore package . --arch x64,arm64
-
-# 4. Publish to Store
-msstore publish .
-
-# 5. Check submission status
-msstore submission status <productId>
-```
-
-### Workflow 3: Update Existing App
-
-```bash
-# 1. Build your updated application
-dotnet publish -c Release
-
-# 2. Package and publish
-msstore publish ./my-app
-
-# Or publish from existing package
-msstore publish ./my-app --inputFile ./artifacts/MyApp.msixupload
-```
-
-### Workflow 4: Gradual Rollout
-
-```bash
-# 1. Publish with initial rollout percentage
-msstore publish ./my-app --packageRolloutPercentage 10
-
-# 2. Monitor and increase rollout
-msstore submission poll <productId>
-
-# 3. (After validation) Finalize to 100%
-# This completes via Partner Center or submission update
-```
-
-### Workflow 5: Beta Testing with Flights
-
-```bash
-# 1. Create a flight group in Partner Center first
-# Then create a flight
-msstore flights create <productId> "Beta Testers" --group-ids "group-id-1,group-id-2"
-
-# 2. Publish to the flight
-msstore publish ./my-app --flightId <flightId>
-
-# 3. Check flight submission status
-msstore flights submission status <productId> <flightId>
-
-# 4. After testing, publish to production
-msstore publish ./my-app
-```
-
-### Workflow 6: CI/CD Pipeline Integration
-
-```yaml
-# GitHub Actions example
-name: Publish to Store
-
-on:
-  release:
-    types: [published]
-
-jobs:
-  publish:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '9.0.x'
-
-      - name: Install msstore CLI
-        run: winget install "Microsoft Store Developer CLI" --accept-package-agreements --accept-source-agreements
-
-      - name: Configure Store credentials
-        run: |
-          msstore reconfigure --tenantId ${{ secrets.TENANT_ID }} --sellerId ${{ secrets.SELLER_ID }} --clientId ${{ secrets.CLIENT_ID }} --clientSecret ${{ secrets.CLIENT_SECRET }}
-
-      - name: Build application
-        run: dotnet publish -c Release
-
-      - name: Publish to Store
-        run: msstore publish ./src/MyApp
-```
-
-## Integration with winapp CLI
-
-The winapp CLI (v0.2.0+) integrates with msstore via the `winapp store` subcommand:
-
-```bash
-# These commands are equivalent:
-msstore reconfigure --tenantId xxx --clientId xxx --clientSecret xxx
-winapp store reconfigure --tenantId xxx --clientId xxx --clientSecret xxx
-
-# List apps
-msstore apps list
-winapp store apps list
-
-# Publish
-msstore publish ./my-app
-winapp store publish ./my-app
-```
-
-Use `winapp store` when you want a unified CLI experience for both packaging and publishing.
-
-## Troubleshooting
-
-| Issue | Solution |
-| ----- | -------- |
-| Authentication failed | Verify credentials with `msstore info`; re-run `msstore reconfigure` |
-| App not found | Ensure the product ID is correct; run `msstore apps list` to verify |
-| Insufficient permissions | Check Azure AD app role in Partner Center (needs Manager or Developer) |
-| Package validation failed | Ensure package meets Store requirements; check Partner Center for details |
-| Submission stuck | Run `msstore submission poll <productId>` to check status |
-| Flight not found | Verify flight ID with `msstore flights list <productId>` |
-| Rollout percentage invalid | Value must be between 0 and 100 |
-| Init fails for PWA | Ensure URL is publicly accessible and has valid web app manifest |
-
-## Environment Variables
-
-The CLI supports environment variables for credentials:
-
-| Variable | Description |
-| -------- | ----------- |
-| `MSSTORE_TENANT_ID` | Azure AD Tenant ID |
-| `MSSTORE_SELLER_ID` | Partner Center Seller ID |
-| `MSSTORE_CLIENT_ID` | Azure AD Application Client ID |
-| `MSSTORE_CLIENT_SECRET` | Client Secret |
-
-## References
-
-- [Microsoft Store Developer CLI Documentation](https://learn.microsoft.com/windows/apps/publish/msstore-dev-cli/overview)
-- [CLI Commands Reference](https://learn.microsoft.com/windows/apps/publish/msstore-dev-cli/commands)
-- [GitHub Repository](https://github.com/microsoft/msstore-cli)
-- [Partner Center API](https://learn.microsoft.com/windows/uwp/monetize/using-windows-store-services)
-- [App Submission API](https://learn.microsoft.com/windows/uwp/monetize/create-and-manage-submissions-using-windows-store-services)
-- [Package Flights Overview](https://learn.microsoft.com/windows/uwp/publish/package-flights)
-- [Gradual Package Rollout](https://learn.microsoft.com/windows/uwp/publish/gradual-package-rollout)
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/multi-stage-dockerfile/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/multi-stage-dockerfile/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/multi-stage-dockerfile/SKILL.md
-- **SHA256_FINGERPRINT**: `afae2a13d372fa18d41332d4a1547ad7eb89d42afb7d10ed5b90b204c0992df2`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:36.916547+00:00
----
-
-**description**: Create optimized multi-stage Dockerfiles for any language or framework
-
-Your goal is to help me create efficient multi-stage Dockerfiles that follow best practices, resulting in smaller, more secure container images.
-
-## Multi-Stage Structure
-
-- Use a builder stage for compilation, dependency installation, and other build-time operations
-- Use a separate runtime stage that only includes what's needed to run the application
-- Copy only the necessary artifacts from the builder stage to the runtime stage
-- Use meaningful stage names with the `AS` keyword (e.g., `FROM node:18 AS builder`)
-- Place stages in logical order: dependencies → build → test → runtime
-
-## Base Images
-
-- Start with official, minimal base images when possible
-- Specify exact version tags to ensure reproducible builds (e.g., `python:3.11-slim` not just `python`)
-- Consider distroless images for runtime stages where appropriate
-- Use Alpine-based images for smaller footprints when compatible with your application
-- Ensure the runtime image has the minimal necessary dependencies
-
-## Layer Optimization
-
-- Organize commands to maximize layer caching
-- Place commands that change frequently (like code changes) after commands that change less frequently (like dependency installation)
-- Use `.dockerignore` to prevent unnecessary files from being included in the build context
-- Combine related RUN commands with `&&` to reduce layer count
-- Consider using COPY --chown to set permissions in one step
-
-## Security Practices
-
-- Avoid running containers as root - use `USER` instruction to specify a non-root user
-- Remove build tools and unnecessary packages from the final image
-- Scan the final image for vulnerabilities
-- Set restrictive file permissions
-- Use multi-stage builds to avoid including build secrets in the final image
-
-## Performance Considerations
-
-- Use build arguments for configuration that might change between environments
-- Leverage build cache efficiently by ordering layers from least to most frequently changing
-- Consider parallelization in build steps when possible
-- Set appropriate environment variables like NODE_ENV=production to optimize runtime behavior
-- Use appropriate healthchecks for the application type with the HEALTHCHECK instruction

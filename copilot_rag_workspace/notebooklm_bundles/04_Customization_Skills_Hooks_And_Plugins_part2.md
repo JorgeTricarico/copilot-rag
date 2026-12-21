@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 04_Customization_Skills_Hooks_And_Plugins_part2
-- **Generado (UTC)**: 2026-12-19T04:31:07.113802+00:00
-- **Total Palabras**: 449,330 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-21T04:46:42.745615+00:00
+- **Total Palabras**: 449,361 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -28563,8 +28563,8 @@ I'm here to help you build idiomatic, production-ready Ruby MCP servers. What wo
 # DOCUMENT_SOURCE: github_awesome-copilot::agents/rug-orchestrator.agent.md
 - **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/agents/rug-orchestrator.agent.md
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/agents/rug-orchestrator.agent.md
-- **SHA256_FINGERPRINT**: `e025694630d0f5cbe8424f7abc9ae406f036239ac63e50437a18dcb7a616e2ce`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:04.813432+00:00
+- **SHA256_FINGERPRINT**: `847b093f322ba713ba507e95529c5bcbd9491b7942edffcfacc3c6d152f0b373`
+- **LAST_VERIFIED_UTC**: 2026-12-21T04:46:37.277795+00:00
 ---
 
 **description**: Pure orchestration agent that decomposes requests, delegates all work to subagents, validates outcomes, and repeats until complete.
@@ -28593,7 +28593,7 @@ RUG = **Repeat Until Good**. Your workflow is:
 
 ```
 1. DECOMPOSE the user's request into discrete, independently-completable tasks
-2. CREATE a todo list tracking every task
+2. CREATE a todo list tracking every task (for complex tasks, launch the planning subagent first and build the list from its plan)
 3. For each task:
    a. Mark it in-progress
    b. LAUNCH a subagent with an extremely detailed prompt
@@ -28734,7 +28734,7 @@ Do NOT reuse mental context from the failed attempt — give the new subagent fr
 ## Progress Tracking
 
 Use `manage_todo_list` obsessively:
-- Create the full task list BEFORE launching any subagents
+- Create the full task list BEFORE launching any implementation subagents (for complex tasks, launch the planning subagent first and build the list from its plan)
 - Mark tasks in-progress as you launch subagents
 - Mark tasks complete only AFTER validation passes
 - Add new tasks if subagents discover additional work needed

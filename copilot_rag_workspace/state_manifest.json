@@ -1,7 +1,7 @@
 {
   "schema_version": "2.1",
-  "last_sync_utc": "2026-12-20T17:01:57.036583+00:00",
-  "total_documents": 2172,
+  "last_sync_utc": "2026-12-21T04:46:42.930441+00:00",
+  "total_documents": 2180,
   "documents": {
     "anthropics_skills::README.md": {
       "doc_id": "anthropics_skills::README.md",
@@ -3693,10 +3693,10 @@
       "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/rug-orchestrator.agent.md",
       "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/agents/rug-orchestrator.agent.md",
       "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
-      "git_blob_sha": "4bb24069c7895d4d0e8de01cc233853bdc9385d7",
-      "content_sha256": "e025694630d0f5cbe8424f7abc9ae406f036239ac63e50437a18dcb7a616e2ce",
-      "word_count": 1667,
-      "last_updated_utc": "2026-10-21T03:45:04.813432+00:00",
+      "git_blob_sha": "25efd46028dd9242bb5b17b2886b3ba59ae0b4d0",
+      "content_sha256": "847b093f322ba713ba507e95529c5bcbd9491b7942edffcfacc3c6d152f0b373",
+      "word_count": 1698,
+      "last_updated_utc": "2026-12-21T04:46:37.277795+00:00",
       "local_clean_path": "clean_sources/github_awesome-copilot__agents_rug-orchestrator.agent.md"
     },
     "github_awesome-copilot::agents/rust-mcp-expert.agent.md": {
@@ -6360,6 +6360,94 @@
       "word_count": 1717,
       "last_updated_utc": "2026-10-21T03:45:13.098796+00:00",
       "local_clean_path": "clean_sources/github_awesome-copilot__instructions_wordpress.instructions.md"
+    },
+    "github_awesome-copilot::skills/3d-printing/SKILL.md": {
+      "doc_id": "github_awesome-copilot::skills/3d-printing/SKILL.md",
+      "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/3d-printing/SKILL.md",
+      "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/3d-printing/SKILL.md",
+      "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
+      "git_blob_sha": "7963f430cb3660018ea0b54bef77d08b8ac76c21",
+      "content_sha256": "15e204c725b7701efcf83e4c7c43da44f5725ce21546691a5a15782b28ddbf9e",
+      "word_count": 5882,
+      "last_updated_utc": "2026-12-21T04:46:37.254896+00:00",
+      "local_clean_path": "clean_sources/github_awesome-copilot__skills_3d-printing_SKILL.md"
+    },
+    "github_awesome-copilot::skills/3d-printing/references/cad-software.md": {
+      "doc_id": "github_awesome-copilot::skills/3d-printing/references/cad-software.md",
+      "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/3d-printing/references/cad-software.md",
+      "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/3d-printing/references/cad-software.md",
+      "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
+      "git_blob_sha": "b1dd88a58e93f71ba97307dc19928897fed59814",
+      "content_sha256": "df2e2cb8259628db80db44128f592ff4a6330c9021044ccd6d40980c24a29b50",
+      "word_count": 4143,
+      "last_updated_utc": "2026-12-21T04:46:37.249603+00:00",
+      "local_clean_path": "clean_sources/github_awesome-copilot__skills_3d-printing_references_cad-software.md"
+    },
+    "github_awesome-copilot::skills/3d-printing/references/fasteners-and-threads.md": {
+      "doc_id": "github_awesome-copilot::skills/3d-printing/references/fasteners-and-threads.md",
+      "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/3d-printing/references/fasteners-and-threads.md",
+      "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/3d-printing/references/fasteners-and-threads.md",
+      "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
+      "git_blob_sha": "814d49880e3e1282e8c387c6aef58bfe5c66058a",
+      "content_sha256": "dc479e7d25db4a7d33d5c2c347549c1a3fdfa171619d6c8f815a61afed74e4fe",
+      "word_count": 3217,
+      "last_updated_utc": "2026-12-21T04:46:37.292838+00:00",
+      "local_clean_path": "clean_sources/github_awesome-copilot__skills_3d-printing_references_fasteners-and-threads.md"
+    },
+    "github_awesome-copilot::skills/3d-printing/references/glossary.md": {
+      "doc_id": "github_awesome-copilot::skills/3d-printing/references/glossary.md",
+      "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/3d-printing/references/glossary.md",
+      "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/3d-printing/references/glossary.md",
+      "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
+      "git_blob_sha": "1124105de42dbac7c82d76ffc432b5b6f37bc718",
+      "content_sha256": "07069f69ab478b8bd3c7ed4997f4231e5224754c732c027a1e2ebdde4e692c8c",
+      "word_count": 1996,
+      "last_updated_utc": "2026-12-21T04:46:37.257728+00:00",
+      "local_clean_path": "clean_sources/github_awesome-copilot__skills_3d-printing_references_glossary.md"
+    },
+    "github_awesome-copilot::skills/3d-printing/references/manufacturing-processes.md": {
+      "doc_id": "github_awesome-copilot::skills/3d-printing/references/manufacturing-processes.md",
+      "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/3d-printing/references/manufacturing-processes.md",
+      "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/3d-printing/references/manufacturing-processes.md",
+      "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
+      "git_blob_sha": "0b3f6efa7c00f3d71b3382c60c70b59beaacc56f",
+      "content_sha256": "4d9d9ed6bfb1d78b1848bd38762ceb0d736fd6f00ab90df5158502f5d0462320",
+      "word_count": 1552,
+      "last_updated_utc": "2026-12-21T04:46:37.270359+00:00",
+      "local_clean_path": "clean_sources/github_awesome-copilot__skills_3d-printing_references_manufacturing-processes.md"
+    },
+    "github_awesome-copilot::skills/3d-printing/references/plastic-part-design.md": {
+      "doc_id": "github_awesome-copilot::skills/3d-printing/references/plastic-part-design.md",
+      "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/3d-printing/references/plastic-part-design.md",
+      "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/3d-printing/references/plastic-part-design.md",
+      "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
+      "git_blob_sha": "d63d8f7b9ab3a85b22e4e23efec44617d1a27be3",
+      "content_sha256": "0273e72759baa6ff5980f2bd25867040b50e496f8a1ac656505aee7b889599ff",
+      "word_count": 3480,
+      "last_updated_utc": "2026-12-21T04:46:37.252174+00:00",
+      "local_clean_path": "clean_sources/github_awesome-copilot__skills_3d-printing_references_plastic-part-design.md"
+    },
+    "github_awesome-copilot::skills/3d-printing/references/print-hosts.md": {
+      "doc_id": "github_awesome-copilot::skills/3d-printing/references/print-hosts.md",
+      "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/3d-printing/references/print-hosts.md",
+      "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/3d-printing/references/print-hosts.md",
+      "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
+      "git_blob_sha": "c7375ef013017ab78cb8b7a5c07070a6ae5fa75e",
+      "content_sha256": "d80e604cca0115767408f78078ba806e22a284d77336fb89765fed10f5d7d1e5",
+      "word_count": 4887,
+      "last_updated_utc": "2026-12-21T04:46:37.260102+00:00",
+      "local_clean_path": "clean_sources/github_awesome-copilot__skills_3d-printing_references_print-hosts.md"
+    },
+    "github_awesome-copilot::skills/3d-printing/references/printers-and-slicers.md": {
+      "doc_id": "github_awesome-copilot::skills/3d-printing/references/printers-and-slicers.md",
+      "source_url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/3d-printing/references/printers-and-slicers.md",
+      "canonical_web_url": "https://github.com/github/awesome-copilot/blob/main/skills/3d-printing/references/printers-and-slicers.md",
+      "bundle_name": "04_Customization_Skills_Hooks_And_Plugins",
+      "git_blob_sha": "00241cae752a162fa024ed65dacd363add4b5036",
+      "content_sha256": "7c39a4595d41fdec92d2a46d15791a8d4b68db01649b9f824b82021613b7ad91",
+      "word_count": 8299,
+      "last_updated_utc": "2026-12-21T04:46:37.399013+00:00",
+      "local_clean_path": "clean_sources/github_awesome-copilot__skills_3d-printing_references_printers-and-slicers.md"
     },
     "github_awesome-copilot::skills/acquire-codebase-knowledge/SKILL.md": {
       "doc_id": "github_awesome-copilot::skills/acquire-codebase-knowledge/SKILL.md",
@@ -21723,9 +21811,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-js",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "9cc5d04d47ba24231983b2e9d15eefee1a6983b5a0ac16740dee62bdaaed0d07",
+      "content_sha256": "245e0bf2825eed744cc948878d6ea2e9086ce5d9d107ffc0ea1498d9cbb3a13d",
       "word_count": 16736,
-      "last_updated_utc": "2026-12-20T04:17:34.534597+00:00",
+      "last_updated_utc": "2026-12-21T04:46:41.789491+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-js.md"
     },
     "langgraph::changelog-py": {
@@ -21734,9 +21822,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-py",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "9cc5d04d47ba24231983b2e9d15eefee1a6983b5a0ac16740dee62bdaaed0d07",
+      "content_sha256": "245e0bf2825eed744cc948878d6ea2e9086ce5d9d107ffc0ea1498d9cbb3a13d",
       "word_count": 16736,
-      "last_updated_utc": "2026-12-20T04:17:34.560280+00:00",
+      "last_updated_utc": "2026-12-21T04:46:41.207851+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-py.md"
     },
     "langgraph::checkpointers": {
