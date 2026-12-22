@@ -1,5 +1,19 @@
 # GitHub Copilot Official Changelog Feed
 
+## Email notification fixes on github.com
+- **Date**: Mon, 21 Dec 2026 22:29:48 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-21-email-notification-fixes-on-github-com/
+
+We’ve fixed several issues affecting notification emails on github.com, including updating email headers and the "Pull Request pushes" email setting.
+The post Email notification fixes on github.com appeared first on The GitHub Blog .
+
+## Claude Opus 5.6 and Claude Sonnet 5.6 in GitHub Copilot
+- **Date**: Mon, 21 Dec 2026 22:00:36 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-21-claude-opus-5-6-and-claude-sonnet-5-6-in-github-copilot/
+
+Claude Opus 5.6 and Claude Sonnet 5.6, Anthropic's newest Opus and Sonnet models, are now generally available in GitHub Copilot.
+The post Claude Opus 5.6 and Claude Sonnet 5.6 in GitHub Copilot appeared first on The GitHub Blog .
+
 ## Issue timeline preview on by default and draft issue status
 - **Date**: Mon, 21 Dec 2026 18:07:50 +0000
 - **URL**: https://blog.github.com/changelog/2026-12-21-issue-timeline-preview-on-by-default-and-draft-issue-status/
@@ -55,17 +69,3 @@ The post AI Scan adds alerts for weak and classical cryptography appeared first 
 
 You can now control whether your teams can use GitHub Copilot in GitHub Mobile from an enterprise setting. The policy is generally available.
 The post Separate policy for Copilot in GitHub Mobile appeared first on The GitHub Blog .
-
-## Corrected VS Code agent counts in Copilot usage metrics
-- **Date**: Fri, 18 Dec 2026 00:58:37 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-17-corrected-vs-code-agent-counts-in-copilot-usage-metrics/
-
-We fixed a bug in Copilot usage metrics that counted Copilot agent activity in Visual Studio Code twice. Your developers' actual Copilot usage hasn't changed. Only how it's counted has.
-The post Corrected VS Code agent counts in Copilot usage metrics appeared first on The GitHub Blog .
-
-## GitHub Copilot app versions now available in the usage metrics API
-- **Date**: Fri, 18 Dec 2026 00:46:43 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-17-copilot-app-versions-now-available-in-the-usage-metrics-api-ga/
-
-You can now see the latest Copilot app version recorded for each user in per-user Copilot usage metrics reports.
-The post GitHub Copilot app versions now available in the usage metrics API appeared first on The GitHub Blog .

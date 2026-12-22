@@ -1,7 +1,1400 @@
 # COMPENDIO RAG NOTEBOOKLM: 04_Customization_Skills_Hooks_And_Plugins_part6
-- **Generado (UTC)**: 2026-12-21T04:46:42.912936+00:00
-- **Total Palabras**: 176,743 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-22T06:00:32.041663+00:00
+- **Total Palabras**: 180,983 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/spring-boot-4-migration/references/11-checklist-pitfalls-resources.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/spring-boot-4-migration/references/11-checklist-pitfalls-resources.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/spring-boot-4-migration/references/11-checklist-pitfalls-resources.md
+- **SHA256_FINGERPRINT**: `855947d2bde793288fea82234ca4bea11bac210e92aed5ef451f7a572c19416d`
+- **LAST_VERIFIED_UTC**: 2026-11-02T05:12:38.098387+00:00
+---
+
+## Migration Checklist
+
+### Pre-Migration
+
+- [ ] Upgrade to latest Spring Boot 3.5.x
+- [ ] Review and fix all deprecation warnings
+- [ ] Document current dependency versions
+- [ ] Run full test suite and verify green build
+- [ ] Review [Spring Boot 3.5.x → 4.0 dependency changes](https://docs.spring.io/spring-boot/4.0/appendix/dependency-versions/coordinates.html)
+
+### Core Migration
+
+- [ ] Update `libs.versions.toml` with the selected current Spring Boot 4.0.x patch
+- [ ] Update Kotlin version to 2.2.0+
+- [ ] Rename starters: `spring-boot-starter-web` → `spring-boot-starter-webmvc`, etc.
+- [ ] Add technology-specific test starters (or use classic starters temporarily)
+- [ ] Remove Undertow dependency if present (switch to Tomcat/Jetty)
+- [ ] Remove `spring-session-hazelcast` / `spring-session-mongodb` or add explicit versions
+
+### Jackson 3 Migration
+
+- [ ] Update imports: `com.fasterxml.jackson` → `tools.jackson`
+- [ ] Update exception: `jackson-annotations` still uses `com.fasterxml.jackson.core`
+- [ ] Rename: `@JsonComponent` → `@JacksonComponent`
+- [ ] Rename: `Jackson2ObjectMapperBuilderCustomizer` → `JsonMapperBuilderCustomizer`
+- [ ] Review Boot 3 `spring.jackson.parser.*` / `spring.jackson.generator.*` settings against Jackson 3's `spring.jackson.json.read.*` / `spring.jackson.json.write.*` features; verify each feature name and behavior rather than mechanically replacing prefixes
+- [ ] Review databind settings separately: `spring.jackson.deserialization.*` / `spring.jackson.serialization.*` may move to `spring.jackson.datatype.enum.*` or `spring.jackson.datatype.datetime.*` (see `03-jackson-3.md`)
+- [ ] Consider temporary `spring-boot-jackson2` module if needed
+
+### Property Updates
+
+- [ ] MongoDB: `spring.data.mongodb.*` → `spring.mongodb.*` (for non-Spring Data properties)
+- [ ] Session: `spring.session.redis.*` → `spring.session.data.redis.*`
+- [ ] Persistence: `spring.dao.exceptiontranslation` → `spring.persistence.exceptiontranslation`
+- [ ] Kafka retry: `backoff.random` → `backoff.jitter`
+
+### Code Updates
+
+- [ ] Update package: `BootstrapRegistry` → `org.springframework.boot.bootstrap.BootstrapRegistry`
+- [ ] Update package: `EnvironmentPostProcessor` → `org.springframework.boot.EnvironmentPostProcessor`
+- [ ] Update package: `EntityScan` → `org.springframework.boot.persistence.autoconfigure.EntityScan`
+- [ ] Update: `RestClient` → `Rest5Client` (Elasticsearch)
+- [ ] Update: `StreamsBuilderFactoryBeanCustomizer` → `StreamsBuilderFactoryBeanConfigurer` (Kafka)
+- [ ] Split: `RabbitRetryTemplateCustomizer` → `RabbitTemplateRetrySettingsCustomizer` / `RabbitListenerRetrySettingsCustomizer`
+- [ ] Replace: `HttpMessageConverters` → `ClientHttpMessageConvertersCustomizer` / `ServerHttpMessageConvertersCustomizer`
+- [ ] Update: `PropertyMapper` usage with `.always()` if null handling needed
+
+### Testing Updates
+
+- [ ] Add `@ExtendWith(MockitoExtension::class)` to tests using `@Mock` / `@Captor`
+- [ ] Add `@AutoConfigureMockMvc` to tests using `MockMvc`
+- [ ] Add `@AutoConfigureWebTestClient` to tests using `WebTestClient`
+- [ ] Migrate `TestRestTemplate` → `RestTestClient` (or add `@AutoConfigureTestRestTemplate`)
+- [ ] Update: `@PropertyMapping` imports → `org.springframework.boot.test.context`
+
+### Build Configuration
+
+- [ ] Update Gradle to 8.14+
+- [ ] Update Gradle CycloneDX plugin to 3.0.0+
+- [ ] Review optional dependency inclusion in uber jars
+- [ ] Remove `loaderImplementation = CLASSIC` if present
+- [ ] Remove `launchScript()` configuration if present
+
+### Verification
+
+- [ ] Run `./gradlew clean build`
+- [ ] Run full test suite
+- [ ] Verify integration tests with TestContainers
+- [ ] Check for new Kotlin null-safety warnings
+- [ ] Test Spring Boot Actuator endpoints
+- [ ] Verify health probes (`/actuator/health/liveness`, `/actuator/health/readiness`)
+- [ ] Performance test with new defaults
+
+### Post-Migration
+
+- [ ] Review Spring Boot 4.0 release notes for additional features
+- [ ] Consider adopting new Spring Framework 7.0 features
+- [ ] Plan migration away from classic starters (if used)
+- [ ] Plan migration away from `spring-boot-jackson2` module (if used)
+- [ ] Update CI/CD pipelines for Java 17+ requirement
+- [ ] Update deployment manifests (Servlet 6.1 containers)
+
+## Common Pitfalls
+
+1. **Classic starters**: Remember these are deprecated - plan migration to technology-specific starters
+2. **Undertow**: Completely removed, no workaround - must use Tomcat or Jetty
+3. **Jackson 3 packages**: Easy to miss `jackson-annotations` still using old group ID
+4. **MongoDB properties**: Many moved to `spring.mongodb.*` but some remain in `spring.data.mongodb.*`
+5. **Test configuration**: `@SpringBootTest` no longer auto-configures MockMVC/WebTestClient/TestRestTemplate
+6. **Kotlin 2.2**: Required minimum - older versions won't work
+7. **Null-safety**: JSpecify annotations may surface new warnings in Kotlin
+8. **PropertyMapper**: Behavioral change with null handling - review usage
+9. **Jersey + Jackson 3**: Incompatible - use `spring-boot-jackson2` module
+10. **Health probes**: Now enabled by default - may affect non-Kubernetes deployments
+
+## Performance Considerations
+
+- **Modular starters**: Smaller JARs and faster startup with technology-specific starters
+- **Spring Framework 7**: Performance improvements in core framework
+- **Jackson 3**: Improved JSON processing performance
+- **Virtual threads**: Consider enabling with Java 21+ (`spring.threads.virtual.enabled=true`)
+
+## Resources
+
+- [Spring Boot 4.0 Migration Guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide)
+- [Spring Boot 4.0 Release Notes](https://github.com/spring-projects/spring-boot/releases)
+- [Spring Framework 7.0 Documentation](https://docs.spring.io/spring-framework/reference/)
+- [Jackson 3 Migration Guide](https://github.com/FasterXML/jackson/blob/main/jackson3/MIGRATING_TO_JACKSON_3.md)
+- [Kotlin 2.2 Release Notes](https://kotlinlang.org/docs/whatsnew22.html)
+
+---
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/spring-boot-testing/SKILL.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/spring-boot-testing/SKILL.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/spring-boot-testing/SKILL.md
+- **SHA256_FINGERPRINT**: `6c3a071e151f16d77a3111138a361c9c82ca3ca6cc7ceb0418fdff045e84b7ab`
+- **LAST_VERIFIED_UTC**: 2026-11-02T05:12:38.099353+00:00
+---
+
+**description**: Expert Spring Boot testing specialist that selects the best testing techniques for your situation: test slices, Testcontainers with @ServiceConnection, Failsafe integration tests, MockitoBean, JUnit and AssertJ. Written for Spring Boot 4 with notes for Boot 3.
+
+# Spring Boot Testing
+
+This skill provides expert guidance for testing Spring Boot applications with modern patterns and best practices. Examples target Spring Boot 4; see the compatibility note below for Boot 3.
+
+## Compatibility: detect first
+
+Read the project's Spring Boot version and test dependencies before writing tests, and do not upgrade them implicitly.
+
+| | Spring Boot 3.x | Spring Boot 4.x |
+|--|-----------------|-----------------|
+| JUnit | 5 (Jupiter) | 6 by default (same `org.junit.jupiter.api` annotations; JUnit 5 tests keep working) |
+| Mock beans | `@MockitoBean` / `@MockitoSpyBean` from 3.4 (Spring Framework 6.2); `@MockBean` / `@SpyBean` are deprecated | `@MockitoBean` replaces `@MockBean` (do not use the old ones) |
+| Test starters | `spring-boot-starter-test` covers everything | modular: add `spring-boot-starter-webmvc-test`, `spring-boot-starter-data-jpa-test`, ... |
+| Slice imports | `org.springframework.boot.test.autoconfigure...` | moved, e.g. `org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest` |
+| Testcontainers | 1.x names | 2.x names (`testcontainers-postgresql`) |
+
+Details: [references/sb4-migration.md](references/sb4-migration.md), [references/mockitobean.md](references/mockitobean.md).
+
+## Core Principles
+
+1. **Test Pyramid**: Unit (fast) > Slice (focused) > Integration (complete)
+2. **Right Tool**: Use the narrowest slice that gives you confidence
+3. **AssertJ Style**: Fluent, readable assertions over verbose matchers
+4. **Modern APIs**: Prefer MockMvcTester and RestTestClient over legacy alternatives
+
+## Which Test Slice?
+
+| Scenario | Annotation | Reference |
+|----------|------------|-----------|
+| Controller + HTTP semantics | `@WebMvcTest` | [references/webmvctest.md](references/webmvctest.md) |
+| Repository + JPA queries | `@DataJpaTest` | [references/datajpatest.md](references/datajpatest.md) |
+| REST client + external APIs | `@RestClientTest` | [references/restclienttest.md](references/restclienttest.md) |
+| JSON (de)serialization | `@JsonTest` | [references/test-slices-overview.md](references/test-slices-overview.md) |
+| Full application | `@SpringBootTest` | [references/test-slices-overview.md](references/test-slices-overview.md) |
+
+## Test Slices Reference
+
+- [references/test-slices-overview.md](references/test-slices-overview.md) - Decision matrix and comparison
+- [references/webmvctest.md](references/webmvctest.md) - Web layer with MockMvc
+- [references/datajpatest.md](references/datajpatest.md) - Data layer with Testcontainers
+- [references/restclienttest.md](references/restclienttest.md) - REST client testing
+
+## Testing Tools Reference
+
+- [references/mockmvc-tester.md](references/mockmvc-tester.md) - AssertJ-style MockMvc (3.2+)
+- [references/mockmvc-classic.md](references/mockmvc-classic.md) - Traditional MockMvc (pre-3.2)
+- [references/resttestclient.md](references/resttestclient.md) - Spring Boot 4+ REST client
+- [references/mockitobean.md](references/mockitobean.md) - Mocking dependencies
+
+## Assertion Libraries
+
+- [references/assertj-basics.md](references/assertj-basics.md) - Scalars, strings, booleans, dates
+- [references/assertj-collections.md](references/assertj-collections.md) - Lists, Sets, Maps, arrays
+
+## Testcontainers and integration tests
+
+- [references/testcontainers-jdbc.md](references/testcontainers-jdbc.md) - `@ServiceConnection` quickstart, PostgreSQL, MySQL, etc.
+- [references/failsafe-integration-tests.md](references/failsafe-integration-tests.md) - `*IT` classes silently skipped unless Failsafe is bound; run `./mvnw verify`
+
+> **Maven gotcha:** Failsafe declared only in `<pluginManagement>` means `*IT` tests never run. Declare it in `<build><plugins>` with the `integration-test` and `verify` goals and run `./mvnw verify`.
+
+## Test Data Generation
+
+- [references/instancio.md](references/instancio.md) - Generate complex test objects (3+ properties)
+
+## Performance & Migration
+
+- [references/context-caching.md](references/context-caching.md) - Speed up test suites
+- [references/sb4-migration.md](references/sb4-migration.md) - Spring Boot 4.0 changes
+
+## Quick Decision Tree
+
+```
+Testing a controller endpoint?
+  Yes → @WebMvcTest with MockMvcTester
+
+Testing repository queries?
+  Yes → @DataJpaTest with Testcontainers (real DB)
+
+Testing business logic in service?
+  Yes → Plain JUnit + Mockito (no Spring context)
+
+Testing external API client?
+  Yes → @RestClientTest with MockRestServiceServer
+
+Testing JSON mapping?
+  Yes → @JsonTest
+
+Need full integration test?
+  Yes → @SpringBootTest with minimal context config
+```
+
+## Spring Boot 4 Highlights
+
+- **RestTestClient**: Modern alternative to TestRestTemplate
+- **@MockitoBean**: Replaces @MockBean (deprecated)
+- **MockMvcTester**: AssertJ-style assertions for web tests
+- **Modular starters**: Technology-specific test starters
+- **Context pausing**: Automatic pausing of cached contexts (Spring Framework 7)
+
+## Testing Best Practices
+
+### Code Complexity Assessment
+
+When a method or class is too complex to test effectively:
+
+1. **Analyze complexity** - If you need more than 5-7 test cases to cover a single method, it's likely too complex
+2. **Recommend refactoring** - Suggest breaking the code into smaller, focused functions
+3. **User decision** - If the user agrees to refactor, help identify extraction points
+4. **Proceed if needed** - If the user decides to continue with the complex code, implement tests despite the difficulty
+
+**Example of refactoring recommendation:**
+```java
+// Before: Complex method hard to test
+public Order processOrder(OrderRequest request) {
+  // Validation, discount calculation, payment, inventory, notification...
+  // 50+ lines of mixed concerns
+}
+
+// After: Refactored into testable units
+public Order processOrder(OrderRequest request) {
+  validateOrder(request);
+  var order = createOrder(request);
+  applyDiscount(order);
+  processPayment(order);
+  updateInventory(order);
+  sendNotification(order);
+  return order;
+}
+```
+
+### Avoid Code Redundancy
+
+Create helper methods for commonly used objects and mock setup to enhance readability and maintainability.
+
+### Test Organization with @DisplayName
+
+Use descriptive display names to clarify test intent:
+
+```java
+@Test
+@DisplayName("Should calculate discount for VIP customer")
+void shouldCalculateDiscountForVip() { }
+
+@Test
+@DisplayName("Should reject order when customer has insufficient credit")
+void shouldRejectOrderForInsufficientCredit() { }
+```
+
+### Test Coverage Order
+
+Always structure tests in this order:
+
+1. **Main scenario** - The happy path, most common use case
+2. **Other paths** - Alternative valid scenarios, edge cases
+3. **Exceptions/Errors** - Invalid inputs, error conditions, failure modes
+
+### Test Production Scenarios
+
+Write tests with real production scenarios in mind. This makes tests more relatable and helps understand code behavior in actual production cases.
+
+### Test Coverage Goals
+
+Aim for 80% code coverage as a practical balance between quality and effort. Higher coverage is beneficial but not the only goal.
+
+Use Jacoco maven plugin for coverage reporting and tracking.
+
+**Coverage Rules:**
+- 80+% coverage minimum
+- Focus on meaningful assertions, not just execution
+
+**What to Prioritize:**
+1. Business-critical paths (payment processing, order validation)
+2. Complex algorithms (pricing, discount calculations)
+3. Error handling (exceptions, edge cases)
+4. Integration points (external APIs, databases)
+
+## Dependencies (Spring Boot 4)
+
+See also: <https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html> and <https://docs.spring.io/spring-boot/reference/features/dev-services.html>.
+
+```xml
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-test</artifactId>
+  <scope>test</scope>
+</dependency>
+
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-webmvc-test</artifactId>
+  <scope>test</scope>
+</dependency>
+
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-testcontainers</artifactId>
+  <scope>test</scope>
+</dependency>
+```
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/spring-boot-testing/references/assertj-basics.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/spring-boot-testing/references/assertj-basics.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/spring-boot-testing/references/assertj-basics.md
+- **SHA256_FINGERPRINT**: `0d629fe48538bb4d17932b9cbc493d5270d78da109000f463dfcc5bf2bba7cc8`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:49.914332+00:00
+---
+
+# AssertJ Basics
+
+Fluent assertions for readable, maintainable tests.
+
+## Basic Assertions
+
+### Object Equality
+
+```java
+assertThat(order.getStatus()).isEqualTo("PENDING");
+assertThat(order.getId()).isNotEqualTo(0);
+assertThat(order).isEqualTo(expectedOrder);
+assertThat(order).isNotNull();
+assertThat(nullOrder).isNull();
+```
+
+### String Assertions
+
+```java
+assertThat(order.getDescription())
+  .isEqualTo("Test Order")
+  .startsWith("Test")
+  .endsWith("Order")
+  .contains("Test")
+  .hasSize(10)
+  .matches("[A-Za-z ]+");
+```
+
+### Number Assertions
+
+```java
+assertThat(order.getAmount())
+  .isEqualTo(99.99)
+  .isGreaterThan(50)
+  .isLessThan(100)
+  .isBetween(50, 100)
+  .isPositive()
+  .isNotZero();
+```
+
+### Boolean Assertions
+
+```java
+assertThat(order.isActive()).isTrue();
+assertThat(order.isDeleted()).isFalse();
+```
+
+## Date/Time Assertions
+
+```java
+assertThat(order.getCreatedAt())
+  .isEqualTo(LocalDateTime.of(2024, 1, 15, 10, 30))
+  .isBefore(LocalDateTime.now())
+  .isAfter(LocalDateTime.of(2024, 1, 1))
+  .isCloseTo(LocalDateTime.now(), within(5, ChronoUnit.SECONDS));
+```
+
+## Optional Assertions
+
+```java
+Optional<Order> maybeOrder = orderService.findById(1L);
+
+assertThat(maybeOrder)
+  .isPresent()
+  .hasValueSatisfying(order -> {
+    assertThat(order.getId()).isEqualTo(1L);
+  });
+
+assertThat(orderService.findById(999L)).isEmpty();
+```
+
+## Exception Assertions
+
+### JUnit 5 Exception Handling
+
+```java
+@Test
+void shouldThrowException() {
+  OrderService service = new OrderService();
+
+  assertThatThrownBy(() -> service.findById(999L))
+    .isInstanceOf(OrderNotFoundException.class)
+    .hasMessage("Order 999 not found")
+    .hasMessageContaining("999");
+}
+```
+
+### AssertJ Exception Handling
+
+```java
+@Test
+void shouldThrowExceptionWithCause() {
+  assertThatExceptionOfType(OrderProcessingException.class)
+    .isThrownBy(() -> service.processOrder(invalidOrder))
+    .withCauseInstanceOf(ValidationException.class);
+}
+```
+
+## Custom Assertions
+
+Create domain-specific assertions for reusable test code:
+
+```java
+public class OrderAssert extends AbstractAssert<OrderAssert, Order> {
+
+  public static OrderAssert assertThat(Order actual) {
+    return new OrderAssert(actual);
+  }
+
+  private OrderAssert(Order actual) {
+    super(actual, OrderAssert.class);
+  }
+
+  public OrderAssert isPending() {
+    isNotNull();
+    if (!"PENDING".equals(actual.getStatus())) {
+      failWithMessage("Expected order status to be PENDING but was %s", actual.getStatus());
+    }
+    return this;
+  }
+
+  public OrderAssert hasTotal(BigDecimal expected) {
+    isNotNull();
+    if (!expected.equals(actual.getTotal())) {
+      failWithMessage("Expected total %s but was %s", expected, actual.getTotal());
+    }
+    return this;
+  }
+}
+```
+
+Usage:
+
+```java
+OrderAssert.assertThat(order)
+  .isPending()
+  .hasTotal(new BigDecimal("99.99"));
+```
+
+## Soft Assertions
+
+Collect multiple failures before failing:
+
+```java
+@Test
+void shouldValidateOrder() {
+  Order order = orderService.findById(1L);
+
+  SoftAssertions.assertSoftly(softly -> {
+    softly.assertThat(order.getId()).isEqualTo(1L);
+    softly.assertThat(order.getStatus()).isEqualTo("PENDING");
+    softly.assertThat(order.getItems()).isNotEmpty();
+  });
+}
+```
+
+## Satisfies Pattern
+
+```java
+assertThat(order)
+  .satisfies(o -> {
+    assertThat(o.getId()).isPositive();
+    assertThat(o.getStatus()).isNotBlank();
+    assertThat(o.getCreatedAt()).isNotNull();
+  });
+```
+
+## Using with Spring
+
+```java
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest
+class OrderServiceTest {
+
+  @Autowired
+  private OrderService orderService;
+
+  @Test
+  void shouldCreateOrder() {
+    Order order = orderService.create(new OrderRequest("Product", 2));
+
+    assertThat(order)
+      .isNotNull()
+      .extracting(Order::getId, Order::getStatus)
+      .containsExactly(1L, "PENDING");
+  }
+}
+```
+
+## Static Import
+
+Always use static import for clean assertions:
+
+```java
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
+```
+
+## Key Benefits
+
+1. **Readable**: Sentence-like structure
+2. **Type-safe**: IDE autocomplete works
+3. **Rich API**: Many built-in assertions
+4. **Extensible**: Custom assertions for your domain
+5. **Better Errors**: Clear failure messages
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/spring-boot-testing/references/assertj-collections.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/spring-boot-testing/references/assertj-collections.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/spring-boot-testing/references/assertj-collections.md
+- **SHA256_FINGERPRINT**: `108c029ac107026a4f0454979fcca34fc04172e3ed2f673b68071a9fe36150e3`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:49.808175+00:00
+---
+
+# AssertJ Collections
+
+AssertJ assertions for collections: `List`, `Set`, `Map`, arrays, and streams.
+
+## When to Use This Reference
+
+- The value under test is a `List`, `Set`, `Map`, array, or `Stream`
+- You need to assert on multiple elements, their order, or specific fields within them
+- You are using `extracting()`, `filteredOn()`, `containsExactly()`, or similar collection methods
+- Asserting a single scalar or single object → use [assertj-basics.md](assertj-basics.md) instead
+
+## Basic Collection Checks
+
+```java
+List<Order> orders = orderService.findAll();
+
+assertThat(orders).isNotEmpty();
+assertThat(orders).isEmpty();
+assertThat(orders).hasSize(3);
+assertThat(orders).hasSizeGreaterThan(0);
+assertThat(orders).hasSizeLessThanOrEqualTo(10);
+```
+
+## Containment Assertions
+
+```java
+// Contains (any order, allows extras)
+assertThat(orders).contains(order1, order2);
+
+// Contains exactly these elements in this order (no extras)
+assertThat(statuses).containsExactly("NEW", "PENDING", "COMPLETED");
+
+// Contains exactly these elements in any order (no extras)
+assertThat(statuses).containsExactlyInAnyOrder("COMPLETED", "NEW", "PENDING");
+
+// Contains any of these elements (at least one match required)
+assertThat(statuses).containsAnyOf("NEW", "CANCELLED");
+
+// Does not contain
+assertThat(statuses).doesNotContain("DELETED");
+```
+
+## Extracting Fields
+
+Extract a single field from each element before asserting:
+
+```java
+assertThat(orders)
+  .extracting(Order::getStatus)
+  .containsExactly("NEW", "PENDING", "COMPLETED");
+```
+
+Extract multiple fields as tuples:
+
+```java
+assertThat(orders)
+  .extracting(Order::getId, Order::getStatus)
+  .containsExactly(
+    tuple(1L, "NEW"),
+    tuple(2L, "PENDING"),
+    tuple(3L, "COMPLETED")
+  );
+```
+
+## Filtering Before Asserting
+
+```java
+assertThat(orders)
+  .filteredOn(order -> order.getStatus().equals("PENDING"))
+  .hasSize(2)
+  .extracting(Order::getId)
+  .containsExactlyInAnyOrder(1L, 3L);
+
+// Filter by field value
+assertThat(orders)
+  .filteredOn("status", "PENDING")
+  .hasSize(2);
+```
+
+## Predicate Checks
+
+```java
+assertThat(orders).allMatch(o -> o.getTotal().compareTo(BigDecimal.ZERO) > 0);
+assertThat(orders).anyMatch(o -> o.getStatus().equals("COMPLETED"));
+assertThat(orders).noneMatch(o -> o.getStatus().equals("DELETED"));
+
+// With description for failure messages
+assertThat(orders)
+  .allSatisfy(o -> assertThat(o.getId()).isPositive());
+```
+
+## Per-Element Ordered Assertions
+
+Assert each element in order with individual conditions:
+
+```java
+assertThat(orders).satisfiesExactly(
+  first  -> assertThat(first.getStatus()).isEqualTo("NEW"),
+  second -> assertThat(second.getStatus()).isEqualTo("PENDING"),
+  third  -> {
+    assertThat(third.getStatus()).isEqualTo("COMPLETED");
+    assertThat(third.getTotal()).isGreaterThan(BigDecimal.ZERO);
+  }
+);
+```
+
+## Nested / Flat Collections
+
+```java
+// flatExtracting: flatten one level of nested collections
+assertThat(orders)
+  .flatExtracting(Order::getItems)
+  .extracting(OrderItem::getProduct)
+  .contains("Laptop", "Mouse");
+```
+
+## Recursive Field Comparison
+
+Compare elements by fields instead of object identity:
+
+```java
+assertThat(orders)
+  .usingRecursiveFieldByFieldElementComparator()
+  .containsExactlyInAnyOrder(expectedOrder1, expectedOrder2);
+
+// Ignore specific fields (e.g. generated IDs or timestamps)
+assertThat(orders)
+  .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id", "createdAt")
+  .containsExactly(expectedOrder1, expectedOrder2);
+```
+
+## Map Assertions
+
+```java
+Map<String, Integer> stockByProduct = inventoryService.getStock();
+
+assertThat(stockByProduct)
+  .isNotEmpty()
+  .hasSize(3)
+  .containsKey("Laptop")
+  .doesNotContainKey("Fax Machine")
+  .containsEntry("Laptop", 10)
+  .containsEntries(entry("Laptop", 10), entry("Mouse", 50));
+
+assertThat(stockByProduct)
+  .hasEntrySatisfying("Laptop", qty -> assertThat(qty).isGreaterThan(0));
+```
+
+## Array Assertions
+
+```java
+String[] roles = user.getRoles();
+
+assertThat(roles).hasSize(2);
+assertThat(roles).contains("ADMIN");
+assertThat(roles).containsExactlyInAnyOrder("USER", "ADMIN");
+```
+
+## Set Assertions
+
+```java
+Set<String> tags = product.getTags();
+
+assertThat(tags).contains("electronics", "sale");
+assertThat(tags).doesNotContain("expired");
+assertThat(tags).hasSizeGreaterThanOrEqualTo(1);
+```
+
+## Static Import
+
+```java
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
+import static org.assertj.core.api.Assertions.entry;
+```
+
+## Key Points
+
+1. **`containsExactly` vs `containsExactlyInAnyOrder`** — use the former when order matters
+2. **`extracting()` before containment checks** — avoids implementing `equals()` on domain objects
+3. **`filteredOn()` + `extracting()`** — compose to assert a subset of a collection precisely
+4. **`satisfiesExactly()`** — use when each element needs different assertions
+5. **`usingRecursiveFieldByFieldElementComparator()`** — preferred over `equals()` for DTOs and records
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/spring-boot-testing/references/context-caching.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/spring-boot-testing/references/context-caching.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/spring-boot-testing/references/context-caching.md
+- **SHA256_FINGERPRINT**: `509385ecef595f6deaad2bf636c710a6cbfe30927d82d8112e320325145b0694`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:50.169905+00:00
+---
+
+# Context Caching
+
+Optimize Spring Boot test suite performance through context caching.
+
+## How Context Caching Works
+
+Spring's TestContext Framework caches application contexts based on their configuration "key". Tests with identical configurations reuse the same context.
+
+### What Affects the Cache Key
+
+- @ContextConfiguration
+- @TestPropertySource
+- @ActiveProfiles
+- @WebAppConfiguration
+- @MockitoBean definitions
+- @TestConfiguration imports
+
+## Cache Key Examples
+
+### Same Key (Context Reused)
+
+```java
+@WebMvcTest(OrderController.class)
+class OrderControllerTest1 {
+  @MockitoBean private OrderService orderService;
+}
+
+@WebMvcTest(OrderController.class)
+class OrderControllerTest2 {
+  @MockitoBean private OrderService orderService;
+}
+// Same context reused
+```
+
+### Different Key (New Context)
+
+```java
+@WebMvcTest(OrderController.class)
+@ActiveProfiles("test")
+class OrderControllerTest1 { }
+
+@WebMvcTest(OrderController.class)
+@ActiveProfiles("integration")
+class OrderControllerTest2 { }
+// Different contexts loaded
+```
+
+## Viewing Cache Statistics
+
+### Spring Boot Actuator
+
+```yaml
+management:
+  endpoints:
+    web:
+      exposure:
+        include: metrics
+```
+
+Access: `GET /actuator/metrics/spring.test.context.cache`
+
+### Debug Logging
+
+```properties
+logging.level.org.springframework.test.context.cache=DEBUG
+```
+
+## Optimizing Cache Hit Rate
+
+### Group Tests by Configuration
+
+```
+ tests/
+   unit/           # No context
+   web/            # @WebMvcTest
+   repository/     # @DataJpaTest
+   integration/    # @SpringBootTest
+```
+
+### Minimize @TestPropertySource Variations
+
+**Bad (multiple contexts):**
+
+```java
+@TestPropertySource(properties = "app.feature-x=true")
+class FeatureXTest { }
+
+@TestPropertySource(properties = "app.feature-y=true")
+class FeatureYTest { }
+```
+
+**Better (grouped):**
+
+```java
+@TestPropertySource(properties = {"app.feature-x=true", "app.feature-y=true"})
+class FeaturesTest { }
+```
+
+### Use @DirtiesContext Sparingly
+
+Only when context state truly changes:
+
+```java
+@Test
+@DirtiesContext // Forces context rebuild after test
+void testThatModifiesBeanDefinitions() { }
+```
+
+## Best Practices
+
+1. **Group by configuration** - Keep tests with same config together
+2. **Limit property variations** - Use profiles over individual properties
+3. **Avoid @DirtiesContext** - Prefer test data cleanup
+4. **Use narrow slices** - @WebMvcTest vs @SpringBootTest
+5. **Monitor cache hits** - Enable debug logging occasionally
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/spring-boot-testing/references/datajpatest.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/spring-boot-testing/references/datajpatest.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/spring-boot-testing/references/datajpatest.md
+- **SHA256_FINGERPRINT**: `5c045f25d39b04eb4f92d431d630253e687cd2769f4f63d60a2deff3daed5161`
+- **LAST_VERIFIED_UTC**: 2026-11-02T05:12:38.179261+00:00
+---
+
+# @DataJpaTest
+
+Testing JPA repositories with isolated data layer slice.
+
+## Basic Structure
+
+```java
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Testcontainers
+class OrderRepositoryTest {
+
+  @Container
+  @ServiceConnection
+  // Testcontainers 2.x: org.testcontainers.postgresql.PostgreSQLContainer (non-generic); 1.x: PostgreSQLContainer<?> in org.testcontainers.containers
+  static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18");
+
+  @Autowired
+  private OrderRepository orderRepository;
+
+  @Autowired
+  private TestEntityManager entityManager;
+}
+```
+
+## What Gets Loaded
+
+- Repository beans
+- EntityManager / TestEntityManager
+- DataSource
+- Transaction manager
+- No web layer, no services, no controllers
+
+## Testing Custom Queries
+
+```java
+@Test
+void shouldFindOrdersByStatus() {
+  // Given - Using var for cleaner code
+  var pending = new Order("PENDING");
+  var completed = new Order("COMPLETED");
+  entityManager.persist(pending);
+  entityManager.persist(completed);
+  entityManager.flush();
+
+  // When
+  var pendingOrders = orderRepository.findByStatus("PENDING");
+
+  // Then - Using sequenced collection methods
+  assertThat(pendingOrders).hasSize(1);
+  assertThat(pendingOrders.getFirst().getStatus()).isEqualTo("PENDING");
+}
+```
+
+## Testing Native Queries
+
+```java
+@Test
+void shouldExecuteNativeQuery() {
+  entityManager.persist(new Order("PENDING", BigDecimal.valueOf(100)));
+  entityManager.persist(new Order("PENDING", BigDecimal.valueOf(200)));
+  entityManager.flush();
+
+  var total = orderRepository.calculatePendingTotal();
+
+  assertThat(total).isEqualTo(new BigDecimal("300.00"));
+}
+```
+
+## Testing Pagination
+
+```java
+@Test
+void shouldReturnPagedResults() {
+  // Insert 20 orders using IntStream
+  IntStream.range(0, 20).forEach(i -> {
+    entityManager.persist(new Order("PENDING"));
+  });
+  entityManager.flush();
+
+  var page = orderRepository.findByStatus("PENDING", PageRequest.of(0, 10));
+
+  assertThat(page.getContent()).hasSize(10);
+  assertThat(page.getTotalElements()).isEqualTo(20);
+  assertThat(page.getContent().getFirst().getStatus()).isEqualTo("PENDING");
+}
+```
+
+## Testing Lazy Loading
+
+```java
+@Test
+void shouldLazyLoadOrderItems() {
+  var order = new Order("PENDING");
+  order.addItem(new OrderItem("Product", 2));
+  entityManager.persist(order);
+  entityManager.flush();
+  entityManager.clear(); // Detach from persistence context
+
+  var found = orderRepository.findById(order.getId());
+
+  assertThat(found).isPresent();
+  // This will trigger lazy loading
+  assertThat(found.get().getItems()).hasSize(1);
+  assertThat(found.get().getItems().getFirst().getProduct()).isEqualTo("Product");
+}
+```
+
+## Testing Cascading
+
+```java
+@Test
+void shouldCascadeDelete() {
+  var order = new Order("PENDING");
+  order.addItem(new OrderItem("Product", 2));
+  entityManager.persist(order);
+  entityManager.flush();
+
+  orderRepository.delete(order);
+  entityManager.flush();
+
+  assertThat(entityManager.find(OrderItem.class, order.getItems().getFirst().getId()))
+    .isNull();
+}
+```
+
+## Testing @Query Methods
+
+```java
+@Query("SELECT o FROM Order o WHERE o.createdAt > :date AND o.status = :status")
+List<Order> findRecentByStatus(@Param("date") LocalDateTime date,
+                               @Param("status") String status);
+
+@Test
+void shouldFindRecentOrders() {
+  var old = new Order("PENDING");
+  old.setCreatedAt(LocalDateTime.now().minusDays(10));
+  var recent = new Order("PENDING");
+  recent.setCreatedAt(LocalDateTime.now().minusHours(1));
+
+  entityManager.persist(old);
+  entityManager.persist(recent);
+  entityManager.flush();
+
+  var recentOrders = orderRepository.findRecentByStatus(
+    LocalDateTime.now().minusDays(1), "PENDING");
+
+  assertThat(recentOrders).hasSize(1);
+  assertThat(recentOrders.getFirst().getId()).isEqualTo(recent.getId());
+}
+```
+
+## Using H2 vs Real Database
+
+### H2 (Default - Not Recommended for Production Parity)
+
+```java
+@DataJpaTest // Uses embedded H2 by default
+class OrderRepositoryH2Test {
+  // Fast but may miss DB-specific issues
+}
+```
+
+### Testcontainers (Recommended)
+
+```java
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Testcontainers
+class OrderRepositoryPostgresTest {
+  @Container
+  @ServiceConnection
+  static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18");
+}
+```
+
+## Transaction Behavior
+
+Tests are @Transactional by default and roll back after each test.
+
+```java
+@Test
+@Rollback(false) // Don't roll back (rarely needed)
+void shouldPersistData() {
+  orderRepository.save(new Order("PENDING"));
+  // Data will remain in database after test
+}
+```
+
+## Key Points
+
+1. Use TestEntityManager for setup data
+2. Always flush() after persist() to trigger SQL
+3. Clear() the entity manager to test lazy loading
+4. Use real database (Testcontainers) for accurate results
+5. Test both success and failure cases
+6. Leverage Java 25 var keyword for cleaner variable declarations
+7. Use sequenced collection methods (getFirst(), getLast(), reversed())
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/spring-boot-testing/references/failsafe-integration-tests.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/spring-boot-testing/references/failsafe-integration-tests.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/spring-boot-testing/references/failsafe-integration-tests.md
+- **SHA256_FINGERPRINT**: `5dc80c1069bb73ebeecdd2ab9e84ed34a2a18f10713ffa8c79e58110c616732e`
+- **LAST_VERIFIED_UTC**: 2026-11-02T05:12:38.195146+00:00
+---
+
+# Failsafe: running `*IT` integration tests (Maven)
+
+## The gotcha
+
+Surefire runs `*Test`, `Test*`, `*Tests`, `*TestCase`. Classes named `*IT` / `IT*` / `*ITCase` are run by **maven-failsafe-plugin**. If Failsafe is only declared in `<pluginManagement>` (or not at all), it is never bound to the lifecycle: `*IT` classes compile but **silently never run**, and `./mvnw test` or `./mvnw package` still reports success.
+
+Spring Boot's parent POM configures Failsafe in `<pluginManagement>` (with the `integration-test` and `verify` goals) but does **not** activate it.
+
+## Fix
+
+Declare the plugin in `<build><plugins>` and bind the goals:
+
+```xml
+<build>
+  <plugins>
+    <plugin>
+      <groupId>org.apache.maven.plugins</groupId>
+      <artifactId>maven-failsafe-plugin</artifactId>
+      <executions>
+        <execution>
+          <goals>
+            <goal>integration-test</goal>
+            <goal>verify</goal>
+          </goals>
+        </execution>
+      </executions>
+    </plugin>
+  </plugins>
+</build>
+```
+
+The version is managed by `spring-boot-starter-parent`; if the project does not use it, pin one explicitly.
+
+## Run and verify
+
+```bash
+./mvnw verify
+```
+
+`verify` runs `integration-test` and then `verify` (which fails the build on IT failures). Do not use `./mvnw test` or `package` for ITs, and do not use `integration-test` alone: failures would not fail the build.
+
+Confirm they ran: the output must contain a `failsafe:<version>:integration-test` line (Maven 3.10 prints `--- failsafe:3.5.6:integration-test (default)`; older Maven prints `maven-failsafe-plugin:...`) and `Tests run: N` for your `*IT` classes (also look in `target/failsafe-reports/`). If N is 0 or the plugin line is missing, the binding is absent.
+
+## Alternatives
+
+- Name integration tests `*Test` and run them with Surefire (simplest; no split).
+- Gradle has no such issue: put them in `test`, or define a separate suite (JVM Test Suite plugin, verified with Boot 4.1; sources in `src/integrationTest/java`, a failing test fails `./gradlew build`):
+
+```groovy
+plugins { id 'jvm-test-suite' }
+
+testing {
+    suites {
+        integrationTest(JvmTestSuite) {
+            useJUnitJupiter()
+            dependencies {
+                implementation project()
+                implementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+            }
+            targets { all { testTask.configure { shouldRunAfter(test) } } }
+        }
+    }
+}
+
+tasks.named('check') { dependsOn testing.suites.integrationTest }
+```
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::skills/spring-boot-testing/references/instancio.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/spring-boot-testing/references/instancio.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/spring-boot-testing/references/instancio.md
+- **SHA256_FINGERPRINT**: `5602c7e7d4eea5c9900f530e2cc59e4351f3417a1a6203932d7d9d026b612385`
+- **LAST_VERIFIED_UTC**: 2026-11-02T05:12:38.245221+00:00
+---
+
+# Instancio
+
+Generate complex test objects automatically. Use when entities/DTOs have 3+ properties.
+
+## When to Use
+
+- Objects with **3 or more properties**
+- Setting up test data for repositories
+- Creating DTOs for controller tests
+- Avoiding repetitive builder/setter calls
+
+## Dependency
+
+```xml
+<dependency>
+  <groupId>org.instancio</groupId>
+  <artifactId>instancio-junit</artifactId>
+  <version>5.5.1</version>
+  <scope>test</scope>
+</dependency>
+```
+
+## Basic Usage
+
+### Simple Object
+
+```java
+final var order = Instancio.create(Order.class);
+// All fields populated with random data
+```
+
+### List of Objects
+
+```java
+final var orders = Instancio.ofList(Order.class).size(5).create();
+// 5 orders with random data
+```
+
+## Customizing Values
+
+### Set Specific Fields
+
+```java
+final var order = Instancio.of(Order.class)
+  .set(field(Order::getStatus), "PENDING")
+  .set(field(Order::getTotal), new BigDecimal("99.99"))
+  .create();
+```
+
+### Supply Generated Values
+
+```java
+final var order = Instancio.of(Order.class)
+  .supply(field(Order::getEmail), () -> "user" + UUID.randomUUID() + "@test.com")
+  .create();
+```
+
+### Ignore Fields
+
+```java
+final var order = Instancio.of(Order.class)
+  .ignore(field(Order::getId)) // Let DB generate
+  .create();
+```
+
+## Complex Objects
+
+### Nested Objects
+
+```java
+final var order = Instancio.of(Order.class)
+  .set(field(Order::getCustomer), Instancio.create(Customer.class))
+  .set(field(Order::getItems), Instancio.ofList(OrderItem.class).size(3).create())
+  .create();
+```
+
+### All Fields Random
+
+```java
+// When you need fully random but valid data
+final var randomOrder = Instancio.create(Order.class);
+// Customer, items, addresses - all populated
+```
+
+## Spring Boot Integration
+
+### Repository Test Setup
+
+```java
+@DataJpaTest
+@AutoConfigureTestDatabase
+@Testcontainers
+class OrderRepositoryTest {
+
+  @Container
+  @ServiceConnection
+  // Testcontainers 2.x: org.testcontainers.postgresql.PostgreSQLContainer (non-generic); 1.x: PostgreSQLContainer<?> in org.testcontainers.containers
+  static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18");
+
+  @Autowired
+  private OrderRepository orderRepository;
+
+  @Test
+  void shouldFindOrdersByStatus() {
+    // Given: Create 10 random orders with PENDING status
+    final var orders = Instancio.ofList(Order.class)
+      .size(10)
+      .set(field(Order::getStatus), "PENDING")
+      .create();
+
+    orderRepository.saveAll(orders);
+
+    // When
+    final var found = orderRepository.findByStatus("PENDING");
+
+    // Then
+    assertThat(found).hasSize(10);
+  }
+}
+```
+
+### Controller Test Setup
+
+```java
+@WebMvcTest(OrderController.class)
+class OrderControllerTest {
+
+  @Autowired
+  private MockMvcTester mvc;
+
+  @MockitoBean
+  private OrderService orderService;
+
+  @Test
+  void shouldReturnOrder() {
+    // Given: Random order with specific ID
+    Order order = Instancio.of(Order.class)
+      .set(field(Order::getId), 1L)
+      .create();
+
+    given(orderService.findById(1L)).willReturn(order);
+
+    // When/Then
+    assertThat(mvc.get().uri("/orders/1"))
+      .hasStatus(HttpStatus.OK)
+      .bodyJson()
+      .convertTo(OrderResponse.class)
+      .satisfies(response -> {
+        assertThat(response.getId()).isEqualTo(1L);
+      });
+  }
+}
+```
+
+## Patterns
+
+### Builder Pattern Alternative
+
+```java
+// Instead of:
+Order order = Order.builder()
+  .id(1L)
+  .status("PENDING")
+  .customer(Customer.builder().name("John").build())
+  .items(List.of(
+    OrderItem.builder().product("A").price(10).build(),
+    OrderItem.builder().product("B").price(20).build()
+  ))
+  .build();
+
+// Use:
+Order order = Instancio.of(Order.class)
+  .set(field(Order::getId), 1L)
+  .set(field(Order::getStatus), "PENDING")
+  .create();
+// Customer and items auto-generated
+```
+
+### Seeded Data
+
+```java
+// Consistent "random" data for reproducible tests
+Order order = Instancio.of(Order.class)
+  .withSeed(12345L)
+  .create();
+// Same data every test run with seed 12345
+```
+
+## Common Patterns
+
+### Email Generation
+
+```java
+String email = Instancio.gen().net().email();
+```
+
+### Date Generation
+
+```java
+LocalDateTime createdAt = Instancio.gen().temporal()
+  .localDateTime()
+  .past()
+  .create();
+```
+
+### String Patterns
+
+```java
+String phone = Instancio.gen().text().pattern("+1-###-###-####");
+```
+
+## Comparison
+
+| Approach | Lines of Code | Maintainability |
+| -------- | ------------- | --------------- |
+| Manual setters | 10-20 | Low |
+| Builder pattern | 5-10 | Medium |
+| **Instancio** | 2-5 | **High** |
+
+## Best Practices
+
+1. **Use for 3+ property objects** - Not worth it for simple objects
+2. **Set only what's relevant** - Let Instancio fill the rest
+3. **Use with Testcontainers** - Great for database seeding
+4. **Set IDs explicitly** - When testing specific scenarios
+5. **Ignore auto-generated fields** - Like createdAt, updatedAt
+
+## Links
+
+- [Instancio Documentation](https://www.instancio.org/)
+- [JUnit 5 Extension](https://www.instancio.org/user-guide/#junit-integration)
 
 
 ---

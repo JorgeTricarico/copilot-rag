@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 07_Release_Notes_And_Changelog_Radar
-- **Generado (UTC)**: 2026-12-21T20:55:35.861087+00:00
-- **Total Palabras**: 21,457 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-22T06:00:32.049498+00:00
+- **Total Palabras**: 21,438 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -2569,11 +2569,25 @@ Legend of annotations:
 # DOCUMENT_SOURCE: web::github_changelog_copilot_rss
 - **CANONICAL_URL**: https://github.blog/changelog/label/copilot/feed/
 - **RAW_SOURCE_URL**: https://github.blog/changelog/label/copilot/feed/
-- **SHA256_FINGERPRINT**: `219d1291d66c79e8006cdea73aedabf58d2aec8231c0d80b845f9ebcbff63080`
-- **LAST_VERIFIED_UTC**: 2026-12-21T20:55:32.936420+00:00
+- **SHA256_FINGERPRINT**: `a8a2a3fb90ac7c7cfcd8a9ad6112c8f1c423258dbd27001c455eabc0ae7ce81f`
+- **LAST_VERIFIED_UTC**: 2026-12-22T06:00:29.805732+00:00
 ---
 
 # GitHub Copilot Official Changelog Feed
+
+## Email notification fixes on github.com
+- **Date**: Mon, 21 Dec 2026 22:29:48 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-21-email-notification-fixes-on-github-com/
+
+We’ve fixed several issues affecting notification emails on github.com, including updating email headers and the "Pull Request pushes" email setting.
+The post Email notification fixes on github.com appeared first on The GitHub Blog .
+
+## Claude Opus 5.6 and Claude Sonnet 5.6 in GitHub Copilot
+- **Date**: Mon, 21 Dec 2026 22:00:36 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-21-claude-opus-5-6-and-claude-sonnet-5-6-in-github-copilot/
+
+Claude Opus 5.6 and Claude Sonnet 5.6, Anthropic's newest Opus and Sonnet models, are now generally available in GitHub Copilot.
+The post Claude Opus 5.6 and Claude Sonnet 5.6 in GitHub Copilot appeared first on The GitHub Blog .
 
 ## Issue timeline preview on by default and draft issue status
 - **Date**: Mon, 21 Dec 2026 18:07:50 +0000
@@ -2630,17 +2644,3 @@ The post AI Scan adds alerts for weak and classical cryptography appeared first 
 
 You can now control whether your teams can use GitHub Copilot in GitHub Mobile from an enterprise setting. The policy is generally available.
 The post Separate policy for Copilot in GitHub Mobile appeared first on The GitHub Blog .
-
-## Corrected VS Code agent counts in Copilot usage metrics
-- **Date**: Fri, 18 Dec 2026 00:58:37 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-17-corrected-vs-code-agent-counts-in-copilot-usage-metrics/
-
-We fixed a bug in Copilot usage metrics that counted Copilot agent activity in Visual Studio Code twice. Your developers' actual Copilot usage hasn't changed. Only how it's counted has.
-The post Corrected VS Code agent counts in Copilot usage metrics appeared first on The GitHub Blog .
-
-## GitHub Copilot app versions now available in the usage metrics API
-- **Date**: Fri, 18 Dec 2026 00:46:43 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-17-copilot-app-versions-now-available-in-the-usage-metrics-api-ga/
-
-You can now see the latest Copilot app version recorded for each user in per-user Copilot usage metrics reports.
-The post GitHub Copilot app versions now available in the usage metrics API appeared first on The GitHub Blog .
