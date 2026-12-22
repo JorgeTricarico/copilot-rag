@@ -1,6 +1,6 @@
 {
   "schema_version": "2.1",
-  "last_sync_utc": "2026-12-22T06:00:32.055338+00:00",
+  "last_sync_utc": "2026-12-22T18:57:42.469925+00:00",
   "total_documents": 2180,
   "documents": {
     "anthropics_skills::README.md": {
@@ -21756,9 +21756,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/add-memory",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "96f9d9b1a6d99f0e47533480a05f2a67172d937fa14ca0819f6d742dff56da3e",
-      "word_count": 9113,
-      "last_updated_utc": "2026-12-15T09:48:04.019529+00:00",
+      "content_sha256": "987cd3089bc01238e3652b77a3da670d5e63ecfe5d6398f3c8a3a224ff04e8a5",
+      "word_count": 9138,
+      "last_updated_utc": "2026-12-22T18:57:40.092103+00:00",
       "local_clean_path": "clean_sources/langgraph__add-memory.md"
     },
     "langgraph::agentic-rag": {
@@ -21811,9 +21811,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-js",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "540c63b73cfd8c800b13c51a09b2b3da031c99d3aa0db909bd1251d3d56e133b",
-      "word_count": 16743,
-      "last_updated_utc": "2026-12-22T06:00:30.696732+00:00",
+      "content_sha256": "40093395cfa3446c51efacea2bff54e280ecdc035a64094a39f4d77d175c8ec2",
+      "word_count": 16722,
+      "last_updated_utc": "2026-12-22T18:57:40.124785+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-js.md"
     },
     "langgraph::changelog-py": {
@@ -21822,9 +21822,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-py",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "540c63b73cfd8c800b13c51a09b2b3da031c99d3aa0db909bd1251d3d56e133b",
-      "word_count": 16743,
-      "last_updated_utc": "2026-12-22T06:00:30.582161+00:00",
+      "content_sha256": "40093395cfa3446c51efacea2bff54e280ecdc035a64094a39f4d77d175c8ec2",
+      "word_count": 16722,
+      "last_updated_utc": "2026-12-22T18:57:40.145356+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-py.md"
     },
     "langgraph::checkpointers": {
@@ -22218,9 +22218,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/workflows-agents",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "a24bab8a89b845801407e8363f6844d7db7810f04243c36e59d13742a4f5e142",
+      "content_sha256": "e78660dbc7e3a204987745163f560e26d235ed65423a017921829af38cd3c428",
       "word_count": 2940,
-      "last_updated_utc": "2026-12-15T09:48:04.421644+00:00",
+      "last_updated_utc": "2026-12-22T18:57:41.143703+00:00",
       "local_clean_path": "clean_sources/langgraph__workflows-agents.md"
     },
     "microsoft_vscode-docs::.github/skills/docs-product-alignment/SKILL.md": {
@@ -23967,9 +23967,9 @@
       "canonical_web_url": "https://github.blog/changelog/label/copilot/feed/",
       "bundle_name": "07_Release_Notes_And_Changelog_Radar",
       "git_blob_sha": null,
-      "content_sha256": "a8a2a3fb90ac7c7cfcd8a9ad6112c8f1c423258dbd27001c455eabc0ae7ce81f",
-      "word_count": 631,
-      "last_updated_utc": "2026-12-22T06:00:29.805732+00:00",
+      "content_sha256": "7d82a9ba409ec856397f94837f7889ae70669b60c0f4258b447b42016c5f2429",
+      "word_count": 614,
+      "last_updated_utc": "2026-12-22T18:57:39.095679+00:00",
       "local_clean_path": "clean_sources/web__github_changelog_copilot_rss.md"
     },
     "web::vscode_api_contribution_points": {

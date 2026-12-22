@@ -1,5 +1,19 @@
 # GitHub Copilot Official Changelog Feed
 
+## Secret scanning adds a detector for Confluent
+- **Date**: Tue, 22 Dec 2026 17:07:53 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-22-secret-scanning-adds-a-detector-for-confluent/
+
+This update expands secret scanning's detection coverage:
+The post Secret scanning adds a detector for Confluent appeared first on The GitHub Blog .
+
+## Public monitoring adds alerts for generic patterns
+- **Date**: Tue, 22 Dec 2026 17:03:34 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-22-public-monitoring-adds-alerts-for-generic-patterns/
+
+In your enterprise’s "Public monitoring" view, you can now see alerts for secrets that aren’t tied to a specific provider, such as private keys and database connection strings.
+The post Public monitoring adds alerts for generic patterns appeared first on The GitHub Blog .
+
 ## Email notification fixes on github.com
 - **Date**: Mon, 21 Dec 2026 22:29:48 +0000
 - **URL**: https://blog.github.com/changelog/2026-12-21-email-notification-fixes-on-github-com/
@@ -55,17 +69,3 @@ The post GitHub Apps now trust Actions workflows as credentials appeared first o
 
 Google's Gemini Helium is now generally available in GitHub Copilot. Its intended use includes agentic coding, working through a task using a sequence of tool calls. Try it for tool-assisted, multist...
 The post Gemini Helium in GitHub Copilot appeared first on The GitHub Blog .
-
-## AI Scan adds alerts for weak and classical cryptography
-- **Date**: Fri, 18 Dec 2026 13:37:18 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-18-ai-scan-support-for-cryptographic-strength-and-pqc-migration-alerts-public-previ/
-
-You can now use AI Scan for repositories in GitHub code scanning to spot weak cryptography and prepare for a move to post-quantum cryptography (PQC).
-The post AI Scan adds alerts for weak and classical cryptography appeared first on The GitHub Blog .
-
-## Separate policy for Copilot in GitHub Mobile
-- **Date**: Fri, 18 Dec 2026 13:32:36 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-18-standalone-policy-for-copilot-in-github-mobile-ga/
-
-You can now control whether your teams can use GitHub Copilot in GitHub Mobile from an enterprise setting. The policy is generally available.
-The post Separate policy for Copilot in GitHub Mobile appeared first on The GitHub Blog .

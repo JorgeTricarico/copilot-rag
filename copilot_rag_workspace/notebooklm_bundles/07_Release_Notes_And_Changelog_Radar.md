@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 07_Release_Notes_And_Changelog_Radar
-- **Generado (UTC)**: 2026-12-22T06:00:32.049498+00:00
-- **Total Palabras**: 21,438 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-22T18:57:42.458230+00:00
+- **Total Palabras**: 21,421 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -2569,11 +2569,25 @@ Legend of annotations:
 # DOCUMENT_SOURCE: web::github_changelog_copilot_rss
 - **CANONICAL_URL**: https://github.blog/changelog/label/copilot/feed/
 - **RAW_SOURCE_URL**: https://github.blog/changelog/label/copilot/feed/
-- **SHA256_FINGERPRINT**: `a8a2a3fb90ac7c7cfcd8a9ad6112c8f1c423258dbd27001c455eabc0ae7ce81f`
-- **LAST_VERIFIED_UTC**: 2026-12-22T06:00:29.805732+00:00
+- **SHA256_FINGERPRINT**: `7d82a9ba409ec856397f94837f7889ae70669b60c0f4258b447b42016c5f2429`
+- **LAST_VERIFIED_UTC**: 2026-12-22T18:57:39.095679+00:00
 ---
 
 # GitHub Copilot Official Changelog Feed
+
+## Secret scanning adds a detector for Confluent
+- **Date**: Tue, 22 Dec 2026 17:07:53 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-22-secret-scanning-adds-a-detector-for-confluent/
+
+This update expands secret scanning's detection coverage:
+The post Secret scanning adds a detector for Confluent appeared first on The GitHub Blog .
+
+## Public monitoring adds alerts for generic patterns
+- **Date**: Tue, 22 Dec 2026 17:03:34 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-22-public-monitoring-adds-alerts-for-generic-patterns/
+
+In your enterprise’s "Public monitoring" view, you can now see alerts for secrets that aren’t tied to a specific provider, such as private keys and database connection strings.
+The post Public monitoring adds alerts for generic patterns appeared first on The GitHub Blog .
 
 ## Email notification fixes on github.com
 - **Date**: Mon, 21 Dec 2026 22:29:48 +0000
@@ -2630,17 +2644,3 @@ The post GitHub Apps now trust Actions workflows as credentials appeared first o
 
 Google's Gemini Helium is now generally available in GitHub Copilot. Its intended use includes agentic coding, working through a task using a sequence of tool calls. Try it for tool-assisted, multist...
 The post Gemini Helium in GitHub Copilot appeared first on The GitHub Blog .
-
-## AI Scan adds alerts for weak and classical cryptography
-- **Date**: Fri, 18 Dec 2026 13:37:18 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-18-ai-scan-support-for-cryptographic-strength-and-pqc-migration-alerts-public-previ/
-
-You can now use AI Scan for repositories in GitHub code scanning to spot weak cryptography and prepare for a move to post-quantum cryptography (PQC).
-The post AI Scan adds alerts for weak and classical cryptography appeared first on The GitHub Blog .
-
-## Separate policy for Copilot in GitHub Mobile
-- **Date**: Fri, 18 Dec 2026 13:32:36 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-18-standalone-policy-for-copilot-in-github-mobile-ga/
-
-You can now control whether your teams can use GitHub Copilot in GitHub Mobile from an enterprise setting. The policy is generally available.
-The post Separate policy for Copilot in GitHub Mobile appeared first on The GitHub Blog .
