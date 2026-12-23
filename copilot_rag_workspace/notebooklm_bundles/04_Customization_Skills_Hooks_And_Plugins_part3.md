@@ -1,7 +1,12703 @@
 # COMPENDIO RAG NOTEBOOKLM: 04_Customization_Skills_Hooks_And_Plugins_part3
-- **Generado (UTC)**: 2026-12-22T06:00:31.959101+00:00
-- **Total Palabras**: 449,551 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-23T05:25:03.526710+00:00
+- **Total Palabras**: 449,344 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/performance-optimization.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/performance-optimization.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/performance-optimization.instructions.md
+- **SHA256_FINGERPRINT**: `f994fc95ead018745a00d68d6a0b9fb858ec1cc137b11ada7e375a353ba8455e`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:11.035975+00:00
+---
+
+**description**: Comprehensive web performance standards based on Core Web Vitals (LCP, INP, CLS), with 50+ anti-patterns, detection regex, framework-specific fixes for modern web frameworks, and modern API guidance.
+
+# Performance Standards
+
+Comprehensive performance rules for web application development. Every anti-pattern includes a severity classification, detection method, Core Web Vitals metric impacted, and corrective code examples.
+
+**Severity levels:**
+
+- **CRITICAL** — Directly degrades a Core Web Vital past the "poor" threshold. Must be fixed before merge.
+- **IMPORTANT** — Measurably impacts user experience. Fix in same sprint.
+- **SUGGESTION** — Optimization opportunity. Plan for a future iteration.
+
+---
+
+## Core Web Vitals Quick Reference
+
+### LCP (Largest Contentful Paint)
+
+**Good: < 2.5s | Needs Improvement: 2.5-4s | Poor: > 4s**
+
+Measures when the largest visible content element finishes rendering. Four sequential phases:
+
+| Phase | Target | What It Measures |
+|-------|--------|-----------------|
+| TTFB | ~40% of budget | Server response time |
+| Resource Load Delay | < 10% | Time between TTFB and LCP resource fetch start |
+| Resource Load Duration | ~40% | Download time for the LCP resource |
+| Element Render Delay | < 10% | Time between download and paint |
+
+### INP (Interaction to Next Paint)
+
+**Good: < 200ms | Needs Improvement: 200-500ms | Poor: > 500ms**
+
+Measures latency of all user interactions, reports the worst. Three phases:
+
+| Phase | Optimization |
+|-------|-------------|
+| Input Delay | Break long tasks, yield to browser |
+| Processing Time | Keep handlers < 50ms |
+| Presentation Delay | Minimize DOM size, avoid forced layout |
+
+> **Diagnostic tool:** Use the Long Animation Frames (LoAF) API (Chrome 123+) to debug INP issues. LoAF provides better attribution than the legacy Long Tasks API, including script source and rendering time.
+
+### CLS (Cumulative Layout Shift)
+
+**Good: < 0.1 | Needs Improvement: 0.1-0.25 | Poor: > 0.25**
+
+Layout shift sources: images without dimensions, dynamically injected content, web font FOUT, late-loading ads. Shifts within 500ms of user interaction are exempt.
+
+---
+
+## Loading and LCP Anti-Patterns (L1-L10)
+
+### L1: Render-Blocking CSS Without Critical Extraction
+
+- **Severity**: CRITICAL
+- **Detection**: `<link.*rel="stylesheet"` in `<head>` loading large CSS
+- **CWV**: LCP
+
+```html
+
+<link rel="stylesheet" href="/styles/main.css" />
+
+<style>/* critical above-fold CSS, inlined by a tool like Critters/Beasties */</style>
+<link rel="preload" href="/styles/main.css" as="style" />
+<link rel="stylesheet" href="/styles/main.css" />
+```
+
+Prefer build-time critical CSS extraction (e.g., Critters, Beasties, Next.js `experimental.optimizeCss`) plus a normal `<link rel="stylesheet">`. Avoid the older `media="print" onload="this.media='all'"` trick: inline event handlers are blocked under a strict CSP (no `'unsafe-inline'` / no `script-src-attr 'unsafe-inline'`), which would prevent the stylesheet from ever activating and cause a styling regression. If non-critical CSS truly must be deferred, load it via an **external** script that swaps `media`, not an inline handler.
+
+### L2: Render-Blocking Synchronous Script
+
+- **Severity**: CRITICAL
+- **Detection**: `<script.*src=` without `async|defer|type="module"`
+- **CWV**: LCP
+
+```html
+
+<script src="/vendor/analytics.js"></script>
+
+<script src="/vendor/analytics.js" defer></script>
+```
+
+### L3: Missing Preconnect to Critical Origins
+
+- **Severity**: IMPORTANT
+- **Detection**: Third-party API/CDN URLs without `<link rel="preconnect">`
+- **CWV**: LCP
+
+```html
+<link rel="preconnect" href="https://api.example.com" />
+<link rel="dns-prefetch" href="https://analytics.example.com" />
+```
+
+### L4: Missing Preload for LCP Resource
+
+- **Severity**: CRITICAL
+- **Detection**: LCP image/font not preloaded
+- **CWV**: LCP
+
+```html
+<link rel="preload" as="image" href="/hero.webp" fetchpriority="high" />
+```
+
+### L5: Client-Side Data Fetching for Main Content
+
+- **Severity**: CRITICAL
+- **Detection**: `useEffect.*fetch|useEffect.*axios|ngOnInit.*subscribe`
+- **CWV**: LCP
+
+```tsx
+// BAD — content appears after JS execution + API call
+'use client';
+function Page() {
+  const [data, setData] = useState(null);
+  useEffect(() => { fetch('/api/data').then(r => r.json()).then(setData); }, []);
+  return <div>{data?.title}</div>;
+}
+
+// GOOD — Server Component fetches data before HTML is sent
+async function Page() {
+  const data = await fetch('https://api.example.com/data').then(r => r.json());
+  return <div>{data.title}</div>;
+}
+```
+
+### L6: Excessive Redirect Chains
+
+- **Severity**: IMPORTANT
+- **Detection**: Multiple sequential redirects (HTTP 301/302 chains)
+- **CWV**: LCP
+
+Each redirect adds 200-300ms. Maximum one redirect.
+
+### L7: Missing fetchpriority on LCP Element
+
+- **Severity**: IMPORTANT
+- **Detection**: Above-fold hero image without `fetchpriority="high"` or `priority` prop
+- **CWV**: LCP
+
+```tsx
+// Next.js
+<Image src="/hero.webp" alt="Hero" width={1200} height={600} priority />
+
+// Angular
+<img ngSrc="/hero.webp" alt="Hero" width="1200" height="600" priority>
+
+// Plain HTML
+<img src="/hero.webp" alt="Hero" width="1200" height="600" fetchpriority="high" />
+```
+
+### L8: Third-Party Scripts in Head Without Async/Defer
+
+- **Severity**: IMPORTANT
+- **Detection**: `<script.*src="https://` without `async|defer`
+- **CWV**: LCP
+
+Defer non-essential scripts. Use facade pattern for chat widgets.
+
+### L9: Oversized Initial HTML (>14KB)
+
+- **Severity**: SUGGESTION
+- **Detection**: Server-rendered HTML larger than 14KB
+- **CWV**: LCP
+
+Reduce inline CSS/JS, remove whitespace, use streaming SSR with Suspense boundaries.
+
+### L10: Missing Compression
+
+- **Severity**: IMPORTANT
+- **Detection**: Server not returning `content-encoding: br` or `gzip`
+- **CWV**: LCP
+
+Enable Brotli (15-25% better than gzip) at CDN/server level.
+
+---
+
+## Rendering and Hydration Anti-Patterns (R1-R8)
+
+### R1: Entire Component Tree Marked "use client"
+
+- **Severity**: CRITICAL
+- **Detection**: `"use client"` at top-level layout or page component
+- **CWV**: LCP + INP
+
+Push `"use client"` down to leaf components that need interactivity.
+
+### R2: Missing Suspense Boundaries for Async Data
+
+- **Severity**: IMPORTANT
+- **Detection**: Server Components doing data fetching without `<Suspense>`
+- **CWV**: LCP
+
+```tsx
+// GOOD — stream shell immediately, fill in data progressively
+async function Page() {
+  const user = await getUser();
+  return (
+    <div>
+      <Header user={user} />
+      <Suspense fallback={<PostsSkeleton />}>
+        <Posts />
+      </Suspense>
+    </div>
+  );
+}
+```
+
+### R3: Hydration Mismatch from Dynamic Client Content
+
+- **Severity**: IMPORTANT
+- **Detection**: `Date.now()|Math.random()|window\.innerWidth` in SSR components
+- **CWV**: CLS
+
+Use `useEffect` for client-only values, or `suppressHydrationWarning` for known differences.
+
+### R4: Missing Streaming for Slow Data Sources
+
+- **Severity**: IMPORTANT
+- **Detection**: Page awaiting all data before sending HTML
+- **CWV**: LCP (TTFB)
+
+Use streaming SSR with Suspense boundaries. Shell streams immediately; slow data fills in progressively.
+
+### R5: Unstable References Causing Re-renders
+
+- **Severity**: IMPORTANT
+- **Detection**: `style=\{\{|onClick=\{\(\) =>` inline in JSX
+- **CWV**: INP
+
+React 19+ with React Compiler enabled (separate babel/SWC build plugin): auto-memoized. Without Compiler: extract or memoize with `useMemo`/`useCallback`. Angular: OnPush. Vue: `computed()`.
+
+### R6: Missing Virtualization for Long Lists
+
+- **Severity**: IMPORTANT
+- **Detection**: `.map(` rendering >100 items without virtual scrolling
+- **CWV**: INP
+
+Use TanStack Virtual, react-window, Angular CDK Virtual Scroll, or vue-virtual-scroller.
+
+### R7: SSR of Immediately-Hidden Content
+
+- **Severity**: SUGGESTION
+- **Detection**: Server-rendering `display: none` components
+- **CWV**: LCP (TTFB)
+
+Use client-side rendering for modals, drawers, dropdowns. Angular: `@defer`. React: `React.lazy`.
+
+### R8: Missing `key` Prop on List Items
+
+- **Severity**: IMPORTANT
+- **Detection**: `.map(` without `key=` prop
+- **CWV**: INP
+
+```tsx
+// GOOD — stable unique key
+{items.map(item => <Row key={item.id} data={item} />)}
+```
+
+Never use array index as key if list can reorder.
+
+---
+
+## JavaScript Runtime and INP Anti-Patterns (J1-J8)
+
+### J1: Long Synchronous Task in Event Handler
+
+- **Severity**: CRITICAL
+- **Detection**: Event handlers with heavy computation (>50ms)
+- **CWV**: INP
+
+```typescript
+// GOOD — yield to browser
+async function handleClick() {
+  setLoading(true);
+  await (globalThis.scheduler?.yield?.() ?? new Promise(r => setTimeout(r, 0)));
+  const result = expensiveComputation(data);
+  setResult(result);
+}
+```
+
+Move heavy work to Web Worker for best results.
+
+> **Note:** `scheduler.yield()` is supported in Chrome 129+, Firefox 129+, but NOT Safari as of April 2026. Fallback: `await (globalThis.scheduler?.yield?.() ?? new Promise(r => setTimeout(r, 0)))`.
+
+### J2: Layout Thrashing
+
+- **Severity**: CRITICAL
+- **Detection**: `offsetHeight|offsetWidth|getBoundingClientRect|clientHeight` in loops
+- **CWV**: INP
+
+```typescript
+// GOOD — batch reads then batch writes
+const heights = elements.map(el => el.offsetHeight);
+elements.forEach((el, i) => { el.style.height = `${heights[i] + 10}px`; });
+```
+
+### J3: setInterval/setTimeout Without Cleanup
+
+- **Severity**: IMPORTANT
+- **Detection**: `setInterval|setTimeout` without cleanup
+- **Impact**: Memory
+
+```tsx
+useEffect(() => {
+  const id = setInterval(() => fetchData(), 5000);
+  return () => clearInterval(id);
+}, []);
+```
+
+### J4: addEventListener Without removeEventListener
+
+- **Severity**: IMPORTANT
+- **Detection**: `addEventListener` without cleanup
+- **Impact**: Memory
+
+```tsx
+useEffect(() => {
+  const controller = new AbortController();
+  window.addEventListener('resize', handleResize, { signal: controller.signal });
+  return () => controller.abort();
+}, []);
+```
+
+### J5: Detached DOM Node References
+
+- **Severity**: SUGGESTION
+- **Detection**: Variables holding references to removed DOM elements
+- **Impact**: Memory
+
+Set references to `null` when elements are removed.
+
+### J6: Synchronous XHR
+
+- **Severity**: CRITICAL
+- **Detection**: `XMLHttpRequest` with synchronous flag
+- **CWV**: INP
+
+Use `fetch()` (always async).
+
+### J7: Heavy Computation on Main Thread
+
+- **Severity**: IMPORTANT
+- **Detection**: CPU-intensive operations in component code
+- **CWV**: INP
+
+Move to Web Worker or break into chunks with `scheduler.yield()`.
+
+### J8: Missing Effect Cleanup
+
+- **Severity**: IMPORTANT
+- **Detection**: `useEffect` without return cleanup; `subscribe` without unsubscribe
+- **Impact**: Memory
+
+React: return cleanup from `useEffect`. Angular: `takeUntilDestroyed()`. Vue: `onUnmounted`.
+
+---
+
+## CSS Performance Anti-Patterns (C1-C7)
+
+### C1: Animation Using Layout-Triggering Properties
+
+- **Severity**: CRITICAL
+- **Detection**: `animation:|transition:` with `top|left|width|height|margin|padding`
+- **CWV**: INP
+
+```css
+/* BAD — main thread, <60fps */
+.card { transition: width 0.3s, height 0.3s; }
+
+/* GOOD — GPU compositor, 60fps */
+.card { transition: transform 0.3s, opacity 0.3s; }
+.card:hover { transform: scale(1.05); }
+```
+
+### C2: Missing content-visibility for Off-Screen Sections
+
+- **Severity**: SUGGESTION
+- **Detection**: Long pages without `content-visibility: auto`
+- **CWV**: INP
+
+```css
+.below-fold-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 500px;
+}
+```
+
+### C3: will-change Applied Permanently
+
+- **Severity**: SUGGESTION
+- **Detection**: `will-change:` in base CSS (not `:hover|:focus`)
+- **Impact**: Memory
+
+Apply on interaction only or let browser optimize automatically.
+
+### C4: Large Unused CSS
+
+- **Severity**: IMPORTANT
+- **Detection**: CSS where >50% of rules are unused
+- **CWV**: LCP
+
+Use PurgeCSS, Tailwind purge, or critters. Code-split CSS per route.
+
+### C5: Universal Selector in Hot Paths
+
+- **Severity**: SUGGESTION
+- **Detection**: `\* \{` in CSS
+- **CWV**: INP
+
+```css
+/* GOOD — zero-specificity reset */
+:where(*, *::before, *::after) { box-sizing: border-box; }
+```
+
+### C6: Missing CSS Containment
+
+- **Severity**: SUGGESTION
+- **Detection**: Complex components without `contain` property
+- **CWV**: INP
+
+```css
+.sidebar { contain: layout style paint; }
+```
+
+### C7: Route Transitions Without View Transitions API
+
+- **Severity**: SUGGESTION
+- **Detection**: SPA route changes without View Transitions API
+- **CWV**: CLS (perceived)
+
+```javascript
+// Use View Transitions for smooth route changes (with feature check)
+if (document.startViewTransition) {
+  document.startViewTransition(() => {
+    // update DOM / navigate
+  });
+} else {
+  // fallback: update DOM directly
+}
+```
+
+Same-document transitions supported in all major browsers. Cross-document supported in Chrome/Edge 126+, Safari 18.5+. Always feature-check before calling — unsupported browsers will throw without the guard.
+
+---
+
+## Images, Media and Fonts Anti-Patterns (I1-I8)
+
+### I1: Images Without Dimensions
+
+- **Severity**: CRITICAL
+- **Detection**: `<img` without `width=` and `height=`
+- **CWV**: CLS
+
+Always set `width` and `height` on images, or use `aspect-ratio` in CSS.
+
+### I2: Lazy Loading Above-Fold Images
+
+- **Severity**: CRITICAL
+- **Detection**: `loading="lazy"` on hero/banner images
+- **CWV**: LCP
+
+```html
+
+<img src="/hero.webp" alt="Hero" fetchpriority="high" />
+```
+
+### I3: Legacy Format Only (JPEG/PNG)
+
+- **Severity**: IMPORTANT
+- **Detection**: Images without WebP/AVIF alternatives
+- **CWV**: LCP
+
+```html
+<picture>
+  <source srcset="/hero.avif" type="image/avif" />
+  <source srcset="/hero.webp" type="image/webp" />
+  <img src="/hero.jpg" alt="Hero" width="1200" height="600" />
+</picture>
+```
+
+### I4: Missing Responsive srcset/sizes
+
+- **Severity**: IMPORTANT
+- **Detection**: `<img` without `srcset`
+- **CWV**: LCP
+
+```html
+<img src="/hero-800.jpg" alt="Hero"
+     srcset="/hero-400.jpg 400w, /hero-800.jpg 800w, /hero-1200.jpg 1200w"
+     sizes="(max-width: 600px) 400px, (max-width: 1024px) 800px, 1200px" />
+```
+
+### I5: Font Without font-display
+
+- **Severity**: IMPORTANT
+- **Detection**: `@font-face` without `font-display`
+- **CWV**: CLS
+
+```css
+@font-face {
+  font-family: 'CustomFont';
+  src: url('/fonts/custom.woff2') format('woff2');
+  font-display: swap; /* or "optional" for best CLS */
+}
+```
+
+### I6: Critical Font Not Preloaded
+
+- **Severity**: IMPORTANT
+- **Detection**: Custom font without `<link rel="preload">`
+- **CWV**: LCP + CLS
+
+```html
+<link rel="preload" href="/fonts/main.woff2" as="font" type="font/woff2" crossorigin />
+```
+
+### I7: Full Font Loaded When Subset Suffices
+
+- **Severity**: SUGGESTION
+- **Detection**: Font files > 50KB WOFF2
+- **CWV**: LCP
+
+Use `unicode-range`, subset with glyphhanger, or `next/font` (auto-subsets Google Fonts).
+
+### I8: Unoptimized SVGs
+
+- **Severity**: SUGGESTION
+- **Detection**: SVGs with editor metadata
+- **CWV**: LCP (minor)
+
+```bash
+npx svgo input.svg -o output.svg
+```
+
+---
+
+## Bundle and Tree Shaking Anti-Patterns (B1-B6)
+
+### B1: Barrel File Importing Entire Module
+
+- **Severity**: IMPORTANT
+- **Detection**: `from '\.\/(?:.*\/index|components)'`
+- **CWV**: INP
+
+```typescript
+// BAD
+import { Button } from './components';
+
+// GOOD — direct import
+import { Button } from './components/Button';
+```
+
+### B2: CommonJS require() Preventing Tree Shaking
+
+- **Severity**: IMPORTANT
+- **Detection**: `require(` in frontend code
+- **CWV**: INP
+
+Use ESM `import/export`. Replace `require` with `import`.
+
+### B3: Large Dependency for Small Utility
+
+- **Severity**: IMPORTANT
+- **Detection**: `from "moment"|from "lodash"` (full imports)
+- **CWV**: INP
+
+```typescript
+// GOOD — tree-shakeable alternatives
+import { format } from 'date-fns';
+import { pick } from 'lodash-es';
+
+// BEST — native JS
+const formatted = new Intl.DateTimeFormat('en').format(date);
+```
+
+### B4: Missing Dynamic Import for Route Splitting
+
+- **Severity**: CRITICAL
+- **Detection**: All route components imported statically
+- **CWV**: INP
+
+```tsx
+// Next.js: automatic with file-based routing
+// React:
+const Page = React.lazy(() => import('./pages/Page'));
+// Angular:
+{ path: 'settings', loadComponent: () => import('./pages/settings.component') }
+// Vue:
+const Page = defineAsyncComponent(() => import('./pages/Page.vue'));
+```
+
+### B5: Missing sideEffects in package.json
+
+- **Severity**: SUGGESTION
+- **Detection**: Library package.json without `"sideEffects"` field
+- **CWV**: INP
+
+```json
+{ "sideEffects": false }
+```
+
+### B6: Duplicate Dependencies
+
+- **Severity**: SUGGESTION
+- **Detection**: Same library at multiple versions
+- **CWV**: INP
+
+```bash
+npm dedupe
+```
+
+---
+
+## Framework-Specific: Next.js (NX1-NX6)
+
+### NX1: Not Using next/image
+
+- **Severity**: IMPORTANT
+- **Detection**: `<img ` in `.tsx` instead of `<Image>`
+- **CWV**: LCP + CLS
+
+```tsx
+import Image from 'next/image';
+<Image src="/hero.jpg" alt="Hero" width={1200} height={600} priority />
+```
+
+### NX2: Not Using Cache Components for Partial Prerendering
+
+- **Severity**: IMPORTANT
+- **Detection**: Pages without `"use cache"` directive in Next.js 16+ projects
+- **CWV**: LCP
+
+```typescript
+// BAD — entire page is dynamic
+export default async function Page() {
+  const data = await fetchData(); // blocks full page render
+  return <div>{data.title}</div>;
+}
+
+// GOOD — enable Partial Prerendering with "use cache"
+// next.config.ts: { cacheComponents: true }
+"use cache";
+export default async function Page() {
+  const data = await fetchData(); // static shell renders instantly, dynamic holes stream
+  return <div>{data.title}</div>;
+}
+```
+
+Enable in `next.config.ts` with `cacheComponents: true`. Use `"use cache"` at file, component, or function level. Static shell loads instantly; dynamic content streams via Suspense boundaries.
+
+### NX3: Unnecessary "use client" on Server-Renderable Component
+
+- **Severity**: IMPORTANT
+- **Detection**: `"use client"` on components without hooks or browser APIs
+- **CWV**: INP
+
+Remove `"use client"` from components that only render static content.
+
+### NX4: Data Fetching in useEffect Instead of Server-Side
+
+- **Severity**: CRITICAL
+- **Detection**: `useEffect` + `fetch` in Next.js App Router pages
+- **CWV**: LCP
+
+Fetch data in Server Components directly (async function body).
+
+### NX5: Missing next/font
+
+- **Severity**: IMPORTANT
+- **Detection**: `fonts.googleapis|fonts.gstatic` in CSS/HTML
+- **CWV**: CLS + LCP
+
+```tsx
+import { Inter } from 'next/font/google';
+const inter = Inter({ subsets: ['latin'] });
+```
+
+### NX6: Missing "use cache" for Cacheable Server Functions
+
+- **Severity**: IMPORTANT
+- **Detection**: Async server functions without `"use cache"` in Next.js 16+ with `cacheComponents: true`
+- **CWV**: LCP
+
+```typescript
+// BAD — data fetched on every request
+async function getProducts() {
+  return await db.products.findMany();
+}
+
+// GOOD — cached with revalidation
+"use cache";
+import { cacheLife } from 'next/cache';
+async function getProducts() {
+  cacheLife('hours');
+  return await db.products.findMany();
+}
+```
+
+`"use cache"` replaces the old `unstable_cache` and `fetch` cache options. Use `cacheLife()` and `cacheTag()` for fine-grained control.
+
+---
+
+## Framework-Specific: Angular (NG1-NG6)
+
+### NG1: Default Change Detection on Presentational Components
+
+- **Severity**: IMPORTANT
+- **Detection**: Components without `ChangeDetectionStrategy.OnPush` (Angular <19) or without signals (Angular 19+)
+- **CWV**: INP
+
+```typescript
+// Angular <19: Use OnPush
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  ...
+})
+
+// Angular 19+: Prefer zoneless with signals
+// app.config.ts: provideZonelessChangeDetection()
+@Component({ ... })
+export class ProductCard {
+  product = input.required<Product>(); // signal input
+  price = computed(() => this.product().price * 1.19); // derived signal
+}
+```
+
+Angular 19+: prefer zoneless change detection with signals. OnPush is unnecessary when using signal-based reactivity. Angular 20+ has stable zoneless support.
+
+### NG2: Not Using NgOptimizedImage
+
+- **Severity**: IMPORTANT
+- **Detection**: `<img` without `ngSrc` in `.component.html`
+- **CWV**: LCP + CLS
+
+```html
+<img ngSrc="/hero.jpg" alt="Hero" width="1200" height="600" priority />
+```
+
+### NG3: Missing @defer for Below-Fold Content
+
+- **Severity**: SUGGESTION
+- **Detection**: Heavy below-fold components loaded eagerly (Angular 17+)
+- **CWV**: INP
+
+```html
+@defer (on viewport) {
+  <app-heavy-chart [data]="chartData" />
+} @placeholder {
+  <div class="chart-skeleton"></div>
+}
+```
+
+### NG4: Not Using Signals for Reactive State
+
+- **Severity**: SUGGESTION
+- **Detection**: Class properties without signals in Angular 19+
+- **CWV**: INP
+
+Use `signal()` for reactive state, `computed()` for derived values. Signal APIs (`signal()`, `computed()`, `effect()`) are stable since Angular 20.
+
+### NG5: Full Hydration Without Incremental Hydration
+
+- **Severity**: IMPORTANT
+- **Detection**: SSR app without `withIncrementalHydration()` in Angular 19+
+- **CWV**: LCP, INP
+
+```typescript
+// BAD — full hydration blocks interactivity
+provideClientHydration()
+
+// GOOD — incremental hydration with triggers
+provideClientHydration(withIncrementalHydration())
+```
+
+Use `@defer` triggers (`on viewport`, `on interaction`) to hydrate components on demand. Reduces TTI by deferring non-critical component hydration.
+
+### NG6: Still Using zone.js in Angular 20+ Projects
+
+- **Severity**: SUGGESTION
+- **Detection**: `zone.js` in polyfills array, no `provideZonelessChangeDetection()` in Angular 20+
+- **CWV**: INP
+
+```typescript
+// app.config.ts
+export const appConfig = {
+  providers: [
+    provideZonelessChangeDetection(), // removes ~15-30KB from bundle
+    // ...
+  ]
+};
+```
+
+Zoneless change detection with signals reduces bundle size and improves runtime performance. Stable since Angular 20.
+
+---
+
+## Framework-Specific: React (RX1-RX4)
+
+### RX1: Missing React Compiler Adoption
+
+- **Severity**: SUGGESTION
+- **Detection**: Manual `useMemo|useCallback` in React 19+ project
+- **CWV**: INP
+
+Enable React Compiler (v19+) for auto-memoization. Remove manual wrappers.
+
+### RX2: Missing useTransition for Expensive Updates
+
+- **Severity**: IMPORTANT
+- **Detection**: State updates causing expensive re-renders without `useTransition`
+- **CWV**: INP
+
+```tsx
+const [isPending, startTransition] = useTransition();
+function handleFilter(value) {
+  startTransition(() => setFilter(value));
+}
+```
+
+### RX3: Missing useDeferredValue for Expensive Rendering
+
+- **Severity**: IMPORTANT
+- **Detection**: Expensive rendering from rapidly-changing input
+- **CWV**: INP
+
+```tsx
+const deferredQuery = useDeferredValue(query);
+const results = expensiveFilter(items, deferredQuery);
+```
+
+### RX4: Missing React.lazy for Route Splitting
+
+- **Severity**: IMPORTANT
+- **Detection**: Route components imported statically
+- **CWV**: INP
+
+```tsx
+const Settings = React.lazy(() => import('./pages/Settings'));
+```
+
+---
+
+## Framework-Specific: Vue (VU1-VU4)
+
+### VU1: reactive() on Large Data Structures
+
+- **Severity**: IMPORTANT
+- **Detection**: `reactive(` on large arrays or deep objects
+- **CWV**: INP
+
+Use `shallowRef()` or `shallowReactive()` for large data.
+
+### VU2: Missing v-memo on Expensive List Renders
+
+- **Severity**: SUGGESTION
+- **Detection**: Large lists without `v-memo`
+- **CWV**: INP
+
+```vue
+<div v-for="item in items" :key="item.id" v-memo="[item.id, item.updatedAt]">
+  <ExpensiveItem :data="item" />
+</div>
+```
+
+### VU3: Missing defineAsyncComponent
+
+- **Severity**: IMPORTANT
+- **Detection**: Heavy components imported statically
+- **CWV**: INP
+
+```typescript
+const HeavyChart = defineAsyncComponent(() => import('./HeavyChart.vue'));
+```
+
+### VU4: Not Using Vapor Mode for Performance-Critical Components
+
+- **Severity**: SUGGESTION
+- **Detection**: Performance-critical components using virtual DOM in Vue 3.6+
+- **CWV**: INP
+
+Vue 3.6+ Vapor Mode compiles templates to direct DOM operations, bypassing the virtual DOM. Use for performance-critical subtrees. Can be mixed with standard components.
+
+---
+
+## Resource Hints Quick Reference
+
+| Hint | Purpose | When to Use |
+|------|---------|-------------|
+| `preconnect` | DNS + TCP + TLS early | Critical third-party origins (API, CDN, fonts) |
+| `preload` | Fetch immediately, high priority | LCP image, critical font |
+| `prefetch` | Low priority for future navigation | Next-page assets |
+| `dns-prefetch` | DNS resolution only | Non-critical third-party origins |
+| `modulepreload` | Preload + parse ES module | Critical JS modules |
+| `<script type="speculationrules">` | Prefetch/prerender next navigation | Likely next pages (Chrome 121+, progressive enhancement) |
+
+---
+
+## Image Optimization Quick Reference
+
+| Aspect | Recommendation |
+|--------|---------------|
+| Format | WebP (25-34% smaller), AVIF (50% smaller) |
+| LCP image | `fetchpriority="high"` or framework `priority` prop |
+| Below-fold | `loading="lazy"` |
+| Dimensions | Always set `width` + `height` |
+| Responsive | `srcset` + `sizes` or framework Image component |
+| Compression | Quality 75-85 for photos |
+
+---
+
+## Font Loading Quick Reference
+
+| Strategy | Best For | CLS Impact |
+|----------|---------|-----------|
+| `font-display: swap` | Body text | Slight FOUT, minimal CLS |
+| `font-display: optional` | All fonts (best CLS) | No FOUT, no CLS |
+| `next/font` | Next.js projects | Zero CLS |
+| Variable fonts | Multiple weights | Single file for all weights |
+
+Rules: preload 1-2 critical fonts only, use WOFF2, subset to needed characters, self-host when possible.
+
+---
+
+## Performance Checklist (CWV)
+
+### LCP (< 2.5s)
+- [ ] LCP image has `fetchpriority="high"` or `priority` prop
+- [ ] LCP image preloaded if not in HTML source
+- [ ] No `loading="lazy"` on above-fold images
+- [ ] Critical CSS inlined or extracted
+- [ ] No render-blocking scripts (use `defer` or `async`)
+- [ ] Preconnect to critical third-party origins
+- [ ] Main content server-rendered (not client-side fetched)
+- [ ] Images in modern format (WebP/AVIF) with responsive `srcset`
+- [ ] Compression enabled (Brotli preferred)
+- [ ] Fonts preloaded with `font-display: swap` or `optional`
+
+### INP (< 200ms)
+- [ ] Event handlers complete in < 50ms
+- [ ] Long tasks broken into smaller chunks
+- [ ] Route-based code splitting implemented
+- [ ] Heavy computation moved to Web Workers
+- [ ] Lists with > 100 items virtualized
+- [ ] No barrel file imports (direct component imports)
+- [ ] ESM imports used (not CommonJS `require`)
+- [ ] `"use client"` only on components that need interactivity
+- [ ] Layout-triggering CSS properties not animated
+- [ ] Effect cleanup implemented (no leaking listeners/timers)
+
+### CLS (< 0.1)
+- [ ] All images have `width` and `height` attributes
+- [ ] Fonts use `font-display: swap` or `optional`
+- [ ] No content injected above existing content dynamically
+- [ ] Ads/embeds have reserved space
+- [ ] No hydration mismatches
+- [ ] `content-visibility: auto` has `contain-intrinsic-size`
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/php-mcp-server.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/php-mcp-server.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/php-mcp-server.instructions.md
+- **SHA256_FINGERPRINT**: `0747c1eae85eb3ce655b9625c3f0e1b673ffc6bc5c76c9b46bf96c6b645d575d`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:11.140393+00:00
+---
+
+**description**: Best practices for building Model Context Protocol servers in PHP using the official PHP SDK with attribute-based discovery and multiple transport options
+
+# PHP MCP Server Development Best Practices
+
+This guide provides best practices for building Model Context Protocol (MCP) servers using the official PHP SDK maintained in collaboration with The PHP Foundation.
+
+## Installation and Setup
+
+### Install via Composer
+
+```bash
+composer require mcp/sdk
+```
+
+### Project Structure
+
+Organize your PHP MCP server project:
+
+```
+my-mcp-server/
+├── composer.json
+├── src/
+│   ├── Tools/
+│   │   ├── Calculator.php
+│   │   └── FileManager.php
+│   ├── Resources/
+│   │   ├── ConfigProvider.php
+│   │   └── DataProvider.php
+│   ├── Prompts/
+│   │   └── PromptGenerator.php
+│   └── Server.php
+├── server.php           # Server entry point
+└── tests/
+    └── ToolsTest.php
+```
+
+### Composer Configuration
+
+```json
+{
+    "name": "your-org/mcp-server",
+    "description": "MCP Server for...",
+    "type": "project",
+    "require": {
+        "php": "^8.2",
+        "mcp/sdk": "^0.1"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    }
+}
+```
+
+## Server Implementation
+
+### Basic Server with Attribute Discovery
+
+Create your server entry point:
+
+```php
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/vendor/autoload.php';
+
+use Mcp\Server;
+use Mcp\Server\Transport\StdioTransport;
+
+$server = Server::builder()
+    ->setServerInfo('My MCP Server', '1.0.0')
+    ->setDiscovery(__DIR__, ['.'])
+    ->build();
+
+$transport = new StdioTransport();
+
+$server->run($transport);
+```
+
+### Server with Caching
+
+Use PSR-16 cache for better performance:
+
+```php
+use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Psr16Cache;
+
+$cache = new Psr16Cache(new FilesystemAdapter('mcp-discovery'));
+
+$server = Server::builder()
+    ->setServerInfo('My MCP Server', '1.0.0')
+    ->setDiscovery(
+        basePath: __DIR__,
+        scanDirs: ['.', 'src'],
+        excludeDirs: ['vendor', 'tests'],
+        cache: $cache
+    )
+    ->build();
+```
+
+### Manual Registration
+
+Register capabilities programmatically:
+
+```php
+use App\Tools\Calculator;
+use App\Resources\Config;
+
+$server = Server::builder()
+    ->setServerInfo('My MCP Server', '1.0.0')
+    ->addTool([Calculator::class, 'add'], 'add')
+    ->addTool([Calculator::class, 'multiply'], 'multiply')
+    ->addResource([Config::class, 'getSettings'], 'config://app/settings')
+    ->build();
+```
+
+## Tool Development
+
+### Simple Tool with Attribute
+
+```php
+<?php
+
+namespace App\Tools;
+
+use Mcp\Capability\Attribute\McpTool;
+
+class Calculator
+{
+    /**
+     * Adds two numbers together.
+     *
+     * @param int $a The first number
+     * @param int $b The second number
+     * @return int The sum of the two numbers
+     */
+    #[McpTool]
+    public function add(int $a, int $b): int
+    {
+        return $a + $b;
+    }
+}
+```
+
+### Tool with Custom Name
+
+```php
+use Mcp\Capability\Attribute\McpTool;
+
+class FileManager
+{
+    /**
+     * Reads file content from the filesystem.
+     */
+    #[McpTool(name: 'read_file')]
+    public function readFileContent(string $path): string
+    {
+        if (!file_exists($path)) {
+            throw new \InvalidArgumentException("File not found: {$path}");
+        }
+
+        return file_get_contents($path);
+    }
+}
+```
+
+### Tool with Validation and Schema
+
+```php
+use Mcp\Capability\Attribute\{McpTool, Schema};
+
+class UserManager
+{
+    #[McpTool(name: 'create_user')]
+    public function createUser(
+        #[Schema(format: 'email')]
+        string $email,
+
+        #[Schema(minimum: 18, maximum: 120)]
+        int $age,
+
+        #[Schema(
+            pattern: '^[A-Z][a-z]+$',
+            description: 'Capitalized first name'
+        )]
+        string $firstName
+    ): array
+    {
+        return [
+            'id' => uniqid(),
+            'email' => $email,
+            'age' => $age,
+            'firstName' => $firstName
+        ];
+    }
+}
+```
+
+### Tool with Complex Return Types
+
+```php
+use Mcp\Schema\Content\{TextContent, ImageContent};
+
+class ReportGenerator
+{
+    #[McpTool]
+    public function generateReport(string $type): array
+    {
+        return [
+            new TextContent('Report generated:'),
+            TextContent::code($this->generateCode($type), 'php'),
+            new TextContent('Summary: All checks passed.')
+        ];
+    }
+
+    #[McpTool]
+    public function getChart(string $chartType): ImageContent
+    {
+        $imageData = $this->generateChartImage($chartType);
+
+        return new ImageContent(
+            data: base64_encode($imageData),
+            mimeType: 'image/png'
+        );
+    }
+}
+```
+
+### Tool with Match Expression
+
+```php
+#[McpTool(name: 'calculate')]
+public function performCalculation(float $a, float $b, string $operation): float
+{
+    return match($operation) {
+        'add' => $a + $b,
+        'subtract' => $a - $b,
+        'multiply' => $a * $b,
+        'divide' => $b != 0 ? $a / $b :
+            throw new \InvalidArgumentException('Division by zero'),
+        default => throw new \InvalidArgumentException('Invalid operation')
+    };
+}
+```
+
+## Resource Implementation
+
+### Static Resource
+
+```php
+<?php
+
+namespace App\Resources;
+
+use Mcp\Capability\Attribute\McpResource;
+
+class ConfigProvider
+{
+    /**
+     * Provides the current application configuration.
+     */
+    #[McpResource(
+        uri: 'config://app/settings',
+        name: 'app_settings',
+        mimeType: 'application/json'
+    )]
+    public function getSettings(): array
+    {
+        return [
+            'version' => '1.0.0',
+            'debug' => false,
+            'features' => ['auth', 'logging']
+        ];
+    }
+}
+```
+
+### Resource Template with Variables
+
+```php
+use Mcp\Capability\Attribute\McpResourceTemplate;
+
+class UserProvider
+{
+    /**
+     * Retrieves user profile information by ID and section.
+     */
+    #[McpResourceTemplate(
+        uriTemplate: 'user://{userId}/profile/{section}',
+        name: 'user_profile',
+        description: 'User profile data by section',
+        mimeType: 'application/json'
+    )]
+    public function getUserProfile(string $userId, string $section): array
+    {
+        // Variable order must match URI template order
+        return $this->users[$userId][$section] ??
+            throw new \InvalidArgumentException("Profile section not found");
+    }
+}
+```
+
+### Resource with File Content
+
+```php
+use Mcp\Schema\Content\{TextResourceContents, BlobResourceContents};
+
+class FileProvider
+{
+    #[McpResource(uri: 'file://readme.txt', mimeType: 'text/plain')]
+    public function getReadme(): TextResourceContents
+    {
+        return new TextResourceContents(
+            uri: 'file://readme.txt',
+            mimeType: 'text/plain',
+            text: file_get_contents(__DIR__ . '/README.txt')
+        );
+    }
+
+    #[McpResource(uri: 'file://image.png', mimeType: 'image/png')]
+    public function getImage(): BlobResourceContents
+    {
+        $imageData = file_get_contents(__DIR__ . '/image.png');
+
+        return new BlobResourceContents(
+            uri: 'file://image.png',
+            mimeType: 'image/png',
+            blob: base64_encode($imageData)
+        );
+    }
+}
+```
+
+## Prompt Implementation
+
+### Basic Prompt
+
+```php
+<?php
+
+namespace App\Prompts;
+
+use Mcp\Capability\Attribute\McpPrompt;
+
+class PromptGenerator
+{
+    /**
+     * Generates a code review request prompt.
+     */
+    #[McpPrompt(name: 'code_review')]
+    public function reviewCode(string $language, string $code, string $focus = 'general'): array
+    {
+        return [
+            ['role' => 'assistant', 'content' => 'You are an expert code reviewer.'],
+            ['role' => 'user', 'content' => "Review this {$language} code focusing on {$focus}:\n\n```{$language}\n{$code}\n```"]
+        ];
+    }
+}
+```
+
+### Prompt with Mixed Content
+
+```php
+use Mcp\Schema\Content\{TextContent, ImageContent};
+use Mcp\Schema\PromptMessage;
+use Mcp\Schema\Enum\Role;
+
+#[McpPrompt]
+public function analyzeImage(string $imageUrl, string $question): array
+{
+    $imageData = file_get_contents($imageUrl);
+
+    return [
+        new PromptMessage(Role::Assistant, [
+            new TextContent('You are an image analysis expert.')
+        ]),
+        new PromptMessage(Role::User, [
+            new TextContent($question),
+            new ImageContent(
+                data: base64_encode($imageData),
+                mimeType: 'image/jpeg'
+            )
+        ])
+    ];
+}
+```
+
+## Completion Providers
+
+### Value List Completion
+
+```php
+use Mcp\Capability\Attribute\{McpPrompt, CompletionProvider};
+
+#[McpPrompt]
+public function generateContent(
+    #[CompletionProvider(values: ['blog', 'article', 'tutorial', 'guide'])]
+    string $contentType,
+
+    #[CompletionProvider(values: ['beginner', 'intermediate', 'advanced'])]
+    string $difficulty
+): array
+{
+    return [
+        ['role' => 'user', 'content' => "Create a {$difficulty} level {$contentType}"]
+    ];
+}
+```
+
+### Enum Completion
+
+```php
+enum Priority: string
+{
+    case LOW = 'low';
+    case MEDIUM = 'medium';
+    case HIGH = 'high';
+}
+
+enum Status
+{
+    case DRAFT;
+    case PUBLISHED;
+    case ARCHIVED;
+}
+
+#[McpResourceTemplate(uriTemplate: 'tasks/{taskId}')]
+public function getTask(
+    string $taskId,
+
+    #[CompletionProvider(enum: Priority::class)]
+    string $priority,
+
+    #[CompletionProvider(enum: Status::class)]
+    string $status
+): array
+{
+    return $this->tasks[$taskId] ?? [];
+}
+```
+
+### Custom Completion Provider
+
+```php
+use Mcp\Capability\Prompt\Completion\ProviderInterface;
+
+class UserIdCompletionProvider implements ProviderInterface
+{
+    public function __construct(
+        private DatabaseService $db
+    ) {}
+
+    public function getCompletions(string $currentValue): array
+    {
+        return $this->db->searchUserIds($currentValue);
+    }
+}
+
+#[McpResourceTemplate(uriTemplate: 'user://{userId}/profile')]
+public function getUserProfile(
+    #[CompletionProvider(provider: UserIdCompletionProvider::class)]
+    string $userId
+): array
+{
+    return $this->users[$userId] ??
+        throw new \InvalidArgumentException('User not found');
+}
+```
+
+## Transport Options
+
+### Stdio Transport
+
+For command-line integration (default):
+
+```php
+use Mcp\Server\Transport\StdioTransport;
+
+$transport = new StdioTransport();
+$server->run($transport);
+```
+
+### HTTP Transport
+
+For web-based integration:
+
+```php
+use Mcp\Server\Transport\StreamableHttpTransport;
+use Nyholm\Psr7\Factory\Psr17Factory;
+
+$psr17Factory = new Psr17Factory();
+
+$request = $psr17Factory->createServerRequestFromGlobals();
+
+$transport = new StreamableHttpTransport(
+    $request,
+    $psr17Factory,  // Response factory
+    $psr17Factory   // Stream factory
+);
+
+$response = $server->run($transport);
+
+// Send response in your web framework
+foreach ($response->getHeaders() as $name => $values) {
+    foreach ($values as $value) {
+        header("$name: $value", false);
+    }
+}
+
+http_response_code($response->getStatusCode());
+echo $response->getBody();
+```
+
+## Session Management
+
+### In-Memory Sessions (Default)
+
+```php
+$server = Server::builder()
+    ->setServerInfo('My Server', '1.0.0')
+    ->setSession(ttl: 7200) // 2 hours
+    ->build();
+```
+
+### File-Based Sessions
+
+```php
+use Mcp\Server\Session\FileSessionStore;
+
+$server = Server::builder()
+    ->setServerInfo('My Server', '1.0.0')
+    ->setSession(new FileSessionStore(__DIR__ . '/sessions'))
+    ->build();
+```
+
+### Custom Session Store
+
+```php
+use Mcp\Server\Session\InMemorySessionStore;
+
+$server = Server::builder()
+    ->setServerInfo('My Server', '1.0.0')
+    ->setSession(new InMemorySessionStore(3600))
+    ->build();
+```
+
+## Error Handling
+
+### Exception Handling in Tools
+
+```php
+#[McpTool]
+public function divideNumbers(float $a, float $b): float
+{
+    if ($b === 0.0) {
+        throw new \InvalidArgumentException('Division by zero is not allowed');
+    }
+
+    return $a / $b;
+}
+
+#[McpTool]
+public function processFile(string $filename): string
+{
+    if (!file_exists($filename)) {
+        throw new \InvalidArgumentException("File not found: {$filename}");
+    }
+
+    if (!is_readable($filename)) {
+        throw new \RuntimeException("File not readable: {$filename}");
+    }
+
+    return file_get_contents($filename);
+}
+```
+
+### Custom Error Responses
+
+The SDK automatically converts exceptions into JSON-RPC error responses that MCP clients understand.
+
+## Testing
+
+### PHPUnit Tests for Tools
+
+```php
+<?php
+
+namespace Tests;
+
+use PHPUnit\Framework\TestCase;
+use App\Tools\Calculator;
+
+class CalculatorTest extends TestCase
+{
+    private Calculator $calculator;
+
+    protected function setUp(): void
+    {
+        $this->calculator = new Calculator();
+    }
+
+    public function testAdd(): void
+    {
+        $result = $this->calculator->add(5, 3);
+        $this->assertSame(8, $result);
+    }
+
+    public function testDivideByZero(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Division by zero');
+
+        $this->calculator->divide(10, 0);
+    }
+}
+```
+
+### Testing Server Discovery
+
+```php
+public function testServerDiscoversTools(): void
+{
+    $server = Server::builder()
+        ->setServerInfo('Test Server', '1.0.0')
+        ->setDiscovery(__DIR__ . '/../src', ['.'])
+        ->build();
+
+    $capabilities = $server->getCapabilities();
+
+    $this->assertArrayHasKey('tools', $capabilities);
+    $this->assertNotEmpty($capabilities['tools']);
+}
+```
+
+## Performance Best Practices
+
+### Use Discovery Caching
+
+Always use caching in production:
+
+```php
+use Symfony\Component\Cache\Adapter\RedisAdapter;
+use Symfony\Component\Cache\Psr16Cache;
+
+$redis = new \Redis();
+$redis->connect('127.0.0.1', 6379);
+
+$cache = new Psr16Cache(new RedisAdapter($redis));
+
+$server = Server::builder()
+    ->setServerInfo('My Server', '1.0.0')
+    ->setDiscovery(
+        basePath: __DIR__,
+        scanDirs: ['src'],
+        excludeDirs: ['vendor', 'tests', 'var'],
+        cache: $cache
+    )
+    ->build();
+```
+
+### Optimize Scan Directories
+
+Only scan necessary directories:
+
+```php
+$server = Server::builder()
+    ->setDiscovery(
+        basePath: __DIR__,
+        scanDirs: ['src/Tools', 'src/Resources'],  // Specific dirs
+        excludeDirs: ['vendor', 'tests', 'var', 'cache']
+    )
+    ->build();
+```
+
+### Use OPcache
+
+Enable OPcache in production for better PHP performance:
+
+```ini
+; php.ini
+opcache.enable=1
+opcache.memory_consumption=256
+opcache.interned_strings_buffer=16
+opcache.max_accelerated_files=10000
+opcache.validate_timestamps=0
+```
+
+## Framework Integration
+
+### Laravel Integration
+
+```php
+// app/Console/Commands/McpServer.php
+namespace App\Console\Commands;
+
+use Illuminate\Console\Command;
+use Mcp\Server;
+use Mcp\Server\Transport\StdioTransport;
+
+class McpServer extends Command
+{
+    protected $signature = 'mcp:serve';
+    protected $description = 'Start MCP server';
+
+    public function handle()
+    {
+        $server = Server::builder()
+            ->setServerInfo('Laravel MCP Server', '1.0.0')
+            ->setDiscovery(app_path(), ['Tools', 'Resources'])
+            ->build();
+
+        $transport = new StdioTransport();
+        $server->run($transport);
+    }
+}
+```
+
+### Symfony Integration
+
+```php
+// Use symfony/mcp-bundle for native integration
+composer require symfony/mcp-bundle
+```
+
+## Deployment
+
+### Docker Deployment
+
+```dockerfile
+FROM php:8.2-cli
+
+# Install extensions
+RUN docker-php-ext-install pdo pdo_mysql
+
+# Install Composer
+COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+
+# Set working directory
+WORKDIR /app
+
+# Copy application
+COPY . /app
+
+# Install dependencies
+RUN composer install --no-dev --optimize-autoloader
+
+# Make server executable
+RUN chmod +x /app/server.php
+
+CMD ["php", "/app/server.php"]
+```
+
+### Systemd Service
+
+```ini
+[Unit]
+Description=MCP PHP Server
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+WorkingDirectory=/var/www/mcp-server
+ExecStart=/usr/bin/php /var/www/mcp-server/server.php
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+## Configuration for MCP Clients
+
+### Claude Desktop Configuration
+
+```json
+{
+  "mcpServers": {
+    "php-server": {
+      "command": "php",
+      "args": ["/absolute/path/to/server.php"]
+    }
+  }
+}
+```
+
+### MCP Inspector Testing
+
+```bash
+npx @modelcontextprotocol/inspector php /path/to/server.php
+```
+
+## Additional Resources
+
+- [Official PHP SDK Repository](https://github.com/modelcontextprotocol/php-sdk)
+- [MCP Elements Documentation](https://github.com/modelcontextprotocol/php-sdk/blob/main/docs/mcp-elements.md)
+- [Server Builder Documentation](https://github.com/modelcontextprotocol/php-sdk/blob/main/docs/server-builder.md)
+- [Transport Documentation](https://github.com/modelcontextprotocol/php-sdk/blob/main/docs/transports.md)
+- [Examples](https://github.com/modelcontextprotocol/php-sdk/blob/main/docs/examples.md)
+- [MCP Specification](https://spec.modelcontextprotocol.io/)
+- [Model Context Protocol](https://modelcontextprotocol.io/)
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/php-symfony.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/php-symfony.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/php-symfony.instructions.md
+- **SHA256_FINGERPRINT**: `7f2aaff7427d9486eba5d15991a16497396b78a012ad44aeab0f68abe2015e8a`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:11.230814+00:00
+---
+
+**description**: Symfony development standards aligned with official Symfony Best Practices
+
+# Symfony Development Instructions
+
+Instructions for developing Symfony applications following the official Symfony Best Practices and core framework philosophy.
+
+## Project Context
+- Symfony (latest stable or LTS)
+- Default Symfony directory structure
+- Autowiring and autoconfiguration enabled
+- Doctrine ORM when persistence is needed
+- Twig for templating
+- Symfony Forms, Validator, Security, Messenger as needed
+- PHPUnit for testing
+- Attribute-based configuration where supported
+
+## Project Structure
+- Use the default Symfony directory structure
+- Do not create bundles for application code
+- Organize application code using PHP namespaces
+- Keep configuration in `config/`, application code in `src/`, templates in `templates/`
+
+## Configuration
+
+### Environment Configuration
+- Use environment variables for infrastructure-related configuration
+- Use `.env` files to define environment-specific values
+- Do not use environment variables to control application behavior
+
+### Sensitive Configuration
+- Store secrets (API keys, credentials) using Symfony Secrets
+- Never commit secrets to the repository
+
+### Application Configuration
+- Use parameters in `config/services.yaml` for application behavior configuration
+- Override parameters per environment only when needed
+- Prefix parameters with `app.` to avoid collisions
+- Use short, descriptive parameter names
+- Use PHP constants for configuration values that rarely change
+
+## Services & Dependency Injection
+- Use dependency injection exclusively
+- Prefer constructor injection
+- Use autowiring and autoconfiguration by default
+- Keep services private whenever possible
+- Avoid accessing services via `$container->get()`
+- Use YAML as the preferred format for service configuration
+- Use interfaces where it improves decoupling or clarity
+
+## Controllers
+- Extend `AbstractController`
+- Keep controllers thin and focused on glue code
+- Do not place business logic in controllers
+- Use attributes to configure routing, caching, and security
+- Use dependency injection for services
+- Use Entity Value Resolvers when convenient and appropriate
+- Perform complex queries explicitly via repositories when needed
+
+## Doctrine & Persistence
+- Use Doctrine entities as plain PHP objects
+- Define Doctrine mapping using PHP attributes
+- Use repositories for querying data
+- Avoid putting business logic in repositories
+- Use migrations for all schema changes
+
+## Templates (Twig)
+- Use snake_case for template names, directories, and variables
+- Prefix template fragments with an underscore
+- Keep templates focused on presentation
+- Avoid business logic in Twig templates
+- Escape output by default
+- Avoid using `|raw` unless content is trusted and sanitized
+
+## Forms
+- Define forms as PHP classes
+- Do not build forms directly in controllers
+- Add form buttons in templates, not in form classes
+- Define validation constraints on the underlying object
+- Use a single controller action to render and process each form
+- Define submit buttons in controllers only when multiple submits are required
+
+## Validation
+- Use Symfony Validator constraints
+- Validate data at application boundaries
+- Prefer object-level validation over form-only validation when reuse is needed
+
+## Internationalization
+- Use XLIFF for translation files
+- Use translation keys instead of literal content strings
+- Use descriptive keys that express purpose, not location
+
+## Security
+- Prefer a single firewall unless multiple systems are required
+- Use the auto password hasher
+- Use voters for complex authorization logic
+- Avoid complex security expressions in attributes
+
+## Web Assets
+- Use AssetMapper to manage web assets
+- Avoid unnecessary frontend build complexity unless required
+
+## Asynchronous Processing
+- Use Symfony Messenger for async and background tasks
+- Keep message handlers small and focused
+- Configure failure transports for failed messages
+
+## Testing
+- Write functional tests using `WebTestCase`
+- Add smoke tests to ensure all public URLs respond successfully
+- Hard-code URLs in functional tests instead of generating routes
+- Use unit tests where appropriate for isolated logic
+- Add more specific tests incrementally as the application evolves
+
+## General Guidelines
+- Prefer clarity over abstraction
+- Follow Symfony conventions before introducing custom patterns
+- Keep configuration explicit and readable
+- Avoid premature optimization
+- Use Symfony Demo as a reference implementation
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/playwright-dotnet.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/playwright-dotnet.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/playwright-dotnet.instructions.md
+- **SHA256_FINGERPRINT**: `a30591f2d2f13c99d24ff72c9a6d6b23f37eafe283aedcd1942ed13743525bd8`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:11.233238+00:00
+---
+
+**description**: Playwright .NET test generation instructions
+
+# Playwright .NET Test Generation Instructions
+
+## Test Writing Guidelines
+
+### Code Quality Standards
+
+- **Locators**: Prioritize user-facing, role-based locators (`GetByRole`, `GetByLabel`, `GetByText`, etc.) for resilience and accessibility. Use `await Test.StepAsync()` to group interactions and improve test readability and reporting.
+- **Assertions**: Use auto-retrying web-first assertions. These assertions use `Expect()` from Playwright assertions (e.g., `await Expect(locator).ToHaveTextAsync()`). Avoid checking visibility unless specifically testing for visibility changes.
+- **Timeouts**: Rely on Playwright's built-in auto-waiting mechanisms. Avoid hard-coded waits or increased default timeouts.
+- **Clarity**: Use descriptive test and step titles that clearly state the intent. Add comments only to explain complex logic or non-obvious interactions.
+
+### Test Structure
+
+- **Usings**: Start with `using Microsoft.Playwright;` and either `using Microsoft.Playwright.Xunit;` or `using Microsoft.Playwright.NUnit;` or `using Microsoft.Playwright.MSTest;` for MSTest.
+- **Organization**: Create test classes that inherit from `PageTest` (available in NUnit, xUnit, and MSTest packages) or use `IClassFixture<PlaywrightFixture>` for xUnit with custom fixtures. Group related tests for a feature in the same test class.
+- **Setup**: Use `[SetUp]` (NUnit), `[TestInitialize]` (MSTest), or constructor initialization (xUnit) for setup actions common to all tests (e.g., navigating to a page).
+- **Titles**: Use the appropriate test attribute (`[Test]` for NUnit, `[Fact]` for xUnit, `[TestMethod]` for MSTest) with descriptive method names following C# naming conventions (e.g., `SearchForMovieByTitle`).
+
+### File Organization
+
+- **Location**: Store all test files in a `Tests/` directory or organize by feature.
+- **Naming**: Use the convention `<FeatureOrPage>Tests.cs` (e.g., `LoginTests.cs`, `SearchTests.cs`).
+- **Scope**: Aim for one test class per major application feature or page.
+
+### Assertion Best Practices
+
+- **UI Structure**: Use `ToMatchAriaSnapshotAsync` to verify the accessibility tree structure of a component. This provides a comprehensive and accessible snapshot.
+- **Element Counts**: Use `ToHaveCountAsync` to assert the number of elements found by a locator.
+- **Text Content**: Use `ToHaveTextAsync` for exact text matches and `ToContainTextAsync` for partial matches.
+- **Navigation**: Use `ToHaveURLAsync` to verify the page URL after an action.
+
+## Example Test Structure
+
+```csharp
+using Microsoft.Playwright;
+using Microsoft.Playwright.Xunit;
+using static Microsoft.Playwright.Assertions;
+
+namespace PlaywrightTests;
+
+public class MovieSearchTests : PageTest
+{
+    public override async Task InitializeAsync()
+    {
+        await base.InitializeAsync();
+        // Navigate to the application before each test
+        await Page.GotoAsync("https://debs-obrien.github.io/playwright-movies-app");
+    }
+
+    [Fact]
+    public async Task SearchForMovieByTitle()
+    {
+        await Test.StepAsync("Activate and perform search", async () =>
+        {
+            await Page.GetByRole(AriaRole.Search).ClickAsync();
+            var searchInput = Page.GetByRole(AriaRole.Textbox, new() { Name = "Search Input" });
+            await searchInput.FillAsync("Garfield");
+            await searchInput.PressAsync("Enter");
+        });
+
+        await Test.StepAsync("Verify search results", async () =>
+        {
+            // Verify the accessibility tree of the search results
+            await Expect(Page.GetByRole(AriaRole.Main)).ToMatchAriaSnapshotAsync(@"
+                - main:
+                  - heading ""Garfield"" [level=1]
+                  - heading ""search results"" [level=2]
+                  - list ""movies"":
+                    - listitem ""movie"":
+                      - link ""poster of The Garfield Movie The Garfield Movie rating"":
+                        - /url: /playwright-movies-app/movie?id=tt5779228&page=1
+                        - img ""poster of The Garfield Movie""
+                        - heading ""The Garfield Movie"" [level=2]
+            ");
+        });
+    }
+}
+```
+
+## Test Execution Strategy
+
+1. **Initial Run**: Execute tests with `dotnet test` or using the test runner in your IDE
+2. **Debug Failures**: Analyze test failures and identify root causes
+3. **Iterate**: Refine locators, assertions, or test logic as needed
+4. **Validate**: Ensure tests pass consistently and cover the intended functionality
+5. **Report**: Provide feedback on test results and any issues discovered
+
+## Quality Checklist
+
+Before finalizing tests, ensure:
+
+- [ ] All locators are accessible and specific and avoid strict mode violations
+- [ ] Tests are grouped logically and follow a clear structure
+- [ ] Assertions are meaningful and reflect user expectations
+- [ ] Tests follow consistent naming conventions
+- [ ] Code is properly formatted and commented
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/playwright-python.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/playwright-python.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/playwright-python.instructions.md
+- **SHA256_FINGERPRINT**: `59c2b9d1f4804369614eaeadc3d0fca16f543d855cbb0214a5e4a17dd7382485`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:11.252485+00:00
+---
+
+**description**: Playwright Python AI test generation instructions based on official documentation.
+
+# Playwright Python Test Generation Instructions
+
+## Test Writing Guidelines
+
+### Code Quality Standards
+- **Locators**: Prioritize user-facing, role-based locators (get_by_role, get_by_label, get_by_text) for resilience and accessibility.
+- **Assertions**: Use auto-retrying web-first assertions via the expect API (e.g., expect(page).to_have_title(...)). Avoid expect(locator).to_be_visible() unless specifically testing for a change in an element's visibility, as more specific assertions are generally more reliable.
+- **Timeouts**: Rely on Playwright's built-in auto-waiting mechanisms. Avoid hard-coded waits or increased default timeouts.
+- **Clarity**: Use descriptive test titles (e.g., def test_navigation_link_works():) that clearly state their intent. Add comments only to explain complex logic, not to describe simple actions like "click a button."
+
+### Test Structure
+- **Imports**: Every test file should begin with from playwright.sync_api import Page, expect.
+- **Fixtures**: Use the page: Page fixture as an argument in your test functions to interact with the browser page.
+- **Setup**: Place navigation steps like page.goto() at the beginning of each test function. For setup actions shared across multiple tests, use standard Pytest fixtures.
+
+### File Organization
+- **Location**: Store test files in a dedicated tests/ directory or follow the existing project structure.
+- **Naming**: Test files must follow the test_<feature-or-page>.py naming convention to be discovered by Pytest.
+- **Scope**: Aim for one test file per major application feature or page.
+
+## Assertion Best Practices
+- **Element Counts**: Use expect(locator).to_have_count() to assert the number of elements found by a locator.
+- **Text Content**: Use expect(locator).to_have_text() for exact text matches and expect(locator).to_contain_text() for partial matches.
+- **Navigation**: Use expect(page).to_have_url() to verify the page URL.
+- **Assertion Style**: Prefer `expect` over `assert` for more reliable UI tests.
+
+## Example
+
+```python
+import re
+import pytest
+from playwright.sync_api import Page, expect
+
+@pytest.fixture(scope="function", autouse=True)
+def before_each_after_each(page: Page):
+    # Go to the starting url before each test.
+    page.goto("https://playwright.dev/")
+
+def test_main_navigation(page: Page):
+    expect(page).to_have_url("https://playwright.dev/")
+
+def test_has_title(page: Page):
+    # Expect a title "to contain" a substring.
+    expect(page).to_have_title(re.compile("Playwright"))
+
+def test_get_started_link(page: Page):
+    page.get_by_role("link", name="Get started").click()
+
+    # Expects page to have a heading with the name of Installation.
+    expect(page.get_by_role("heading", name="Installation")).to_be_visible()
+```
+
+## Test Execution Strategy
+
+1. **Execution**: Tests are run from the terminal using the pytest command.
+2. **Debug Failures**: Analyze test failures and identify root causes
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/playwright-typescript.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/playwright-typescript.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/playwright-typescript.instructions.md
+- **SHA256_FINGERPRINT**: `5bf38a813af675ccbeb0b0ff5054785621042b12a9401c4ad09695ab404de5b0`
+- **LAST_VERIFIED_UTC**: 2026-11-11T05:27:01.746234+00:00
+---
+
+**description**: Playwright test generation instructions
+
+## Test Writing Guidelines
+
+Use these guidelines for the Playwright suite identified by its configured `testDir` and `testMatch`, including its fixtures and page objects. Keep unrelated application code and other test frameworks outside this scope; adapt the instruction glob if the suite uses a custom location. See [Playwright test configuration](https://playwright.dev/docs/test-configuration).
+
+### Code Quality Standards
+- **Locators**: Prioritize user-facing, role-based locators (`getByRole`, `getByLabel`, `getByText`, etc.) for resilience and accessibility. Use `test.step()` to group interactions and improve test readability and reporting.
+- **Assertions**: Use auto-retrying web-first assertions. These assertions start with the `await` keyword (e.g., `await expect(locator).toHaveText()`). Avoid `expect(locator).toBeVisible()` unless specifically testing for visibility changes.
+- **Timeouts**: Rely on Playwright's built-in auto-waiting mechanisms. Avoid hard-coded waits or increased default timeouts.
+- **Clarity**: Use descriptive test and step titles that clearly state the intent. Add comments only to explain complex logic or non-obvious interactions.
+
+### Test Structure
+- **Imports**: Start with `import { test, expect } from '@playwright/test';`.
+- **Organization**: Group related tests for a feature under a `test.describe()` block.
+- **Hooks**: Use `beforeEach` for setup actions common to all tests in a `describe` block (e.g., navigating to a page).
+- **Titles**: Follow a clear naming convention, such as `Feature - Specific action or scenario`.
+
+### File Organization
+- **Location**: Store specs, fixtures, and page objects in the existing Playwright suite. Put specs under the configured `testDir` and ensure they match `testMatch`, including projects using `e2e/` or another directory.
+- **Naming**: Follow the suite's configured matcher and existing naming convention; use `<feature-or-page>.spec.ts` when that matcher accepts it.
+- **Scope**: Aim for one test file per major application feature or page.
+
+### Assertion Best Practices
+- **UI Structure**: Use `toMatchAriaSnapshot` to verify the accessibility tree structure of a component. This provides a comprehensive and accessible snapshot.
+- **Element Counts**: Use `toHaveCount` to assert the number of elements found by a locator.
+- **Text Content**: Use `toHaveText` for exact text matches and `toContainText` for partial matches.
+- **Navigation**: Use `toHaveURL` to verify the page URL after an action.
+
+## Example Test Structure
+
+```typescript
+import { test, expect } from '@playwright/test';
+
+test.describe('Movie Search Feature', () => {
+  test.beforeEach(async ({ page }) => {
+    // Navigate to the application before each test
+    await page.goto('https://debs-obrien.github.io/playwright-movies-app');
+  });
+
+  test('Search for a movie by title', async ({ page }) => {
+    await test.step('Activate and perform search', async () => {
+      await page.getByRole('search').click();
+      const searchInput = page.getByRole('textbox', { name: 'Search Input' });
+      await searchInput.fill('Garfield');
+      await searchInput.press('Enter');
+    });
+
+    await test.step('Verify search results', async () => {
+      // Verify the accessibility tree of the search results
+      await expect(page.getByRole('main')).toMatchAriaSnapshot(`
+        - main:
+          - heading "Garfield" [level=1]
+          - heading "search results" [level=2]
+          - list "movies":
+            - listitem "movie":
+              - link "poster of The Garfield Movie The Garfield Movie rating":
+                - /url: /playwright-movies-app/movie?id=tt5779228&page=1
+                - img "poster of The Garfield Movie"
+                - heading "The Garfield Movie" [level=2]
+      `);
+    });
+  });
+});
+```
+
+## Test Execution Strategy
+
+1. **Initial Run**: Use the project's Playwright test command and configured projects; `npx playwright test --project=chromium` applies when the configuration defines that project.
+2. **Debug Failures**: Analyze test failures and identify root causes
+3. **Iterate**: Refine locators, assertions, or test logic as needed
+4. **Validate**: Ensure tests pass consistently and cover the intended functionality
+5. **Report**: Provide feedback on test results and any issues discovered
+
+## Quality Checklist
+
+Before finalizing tests, ensure:
+- [ ] All locators are accessible and specific and avoid strict mode violations
+- [ ] Tests are grouped logically and follow a clear structure
+- [ ] Assertions are meaningful and reflect user expectations
+- [ ] Tests follow consistent naming conventions
+- [ ] Code is properly formatted and commented
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/power-apps-canvas-yaml.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/power-apps-canvas-yaml.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/power-apps-canvas-yaml.instructions.md
+- **SHA256_FINGERPRINT**: `1ab3b927664a178e063fccbc3ae0d6bc1d9290742670b362eb75b90ee0d18dc0`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:11.245879+00:00
+---
+
+**description**: Comprehensive guide for working with Power Apps Canvas Apps YAML structure based on Microsoft Power Apps YAML schema v3.0. Covers Power Fx formulas, control structures, data types, and source control best practices.
+
+# Power Apps Canvas Apps YAML Structure Guide
+
+## Overview
+This document provides comprehensive instructions for working with YAML code for Power Apps canvas apps based on the official Microsoft Power Apps YAML schema (v3.0) and Power Fx documentation.
+
+**Official Schema Source**: https://raw.githubusercontent.com/microsoft/PowerApps-Tooling/refs/heads/master/schemas/pa-yaml/v3.0/pa.schema.yaml
+
+## Power Fx Design Principles
+Power Fx is the formula language used throughout Power Apps canvas apps. It follows these core principles:
+
+### Design Principles
+- **Simple**: Uses familiar concepts from Excel formulas
+- **Excel Consistency**: Aligns with Excel formula syntax and behavior
+- **Declarative**: Describes what you want, not how to achieve it
+- **Functional**: Avoids side effects; most functions are pure
+- **Composition**: Complex logic built by combining simpler functions
+- **Strongly Typed**: Type system ensures data integrity
+- **Integrated**: Works seamlessly across the Power Platform
+
+### Language Philosophy
+Power Fx promotes:
+- Low-code development through familiar Excel-like formulas
+- Automatic recalculation when dependencies change
+- Type safety with compile-time checking
+- Functional programming patterns
+
+## Root Structure
+Every Power Apps YAML file follows this top-level structure:
+
+```yaml
+App:
+  Properties:
+    # App-level properties and formulas
+    StartScreen: =Screen1
+
+Screens:
+  # Screen definitions
+
+ComponentDefinitions:
+  # Custom component definitions
+
+DataSources:
+  # Data source configurations
+
+EditorState:
+  # Editor metadata (screen order, etc.)
+```
+
+## 1. App Section
+The `App` section defines application-level properties and configuration.
+
+```yaml
+App:
+  Properties:
+    StartScreen: =Screen1
+    BackEnabled: =false
+    # Other app properties with Power Fx formulas
+```
+
+### Key Points:
+- Contains application-wide settings
+- Properties use Power Fx formulas (prefixed with `=`)
+- `StartScreen` property is commonly specified
+
+## 2. Screens Section
+Defines all screens in the application as an unordered map.
+
+```yaml
+Screens:
+  Screen1:
+    Properties:
+      # Screen properties
+    Children:
+      - Label1:
+          Control: Label
+          Properties:
+            Text: ="Hello World"
+            X: =10
+            Y: =10
+      - Button1:
+          Control: Button
+          Properties:
+            Text: ="Click Me"
+            X: =10
+            Y: =100
+```
+
+### Screen Structure:
+- **Properties**: Screen-level properties and formulas
+- **Children**: Array of controls on the screen (ordered by z-index)
+
+### Control Definition Format:
+```yaml
+ControlName:
+  Control: ControlType      # Required: Control type identifier
+  Properties:
+    PropertyName: =PowerFxFormula
+  # Optional properties:
+  Group: GroupName          # For organizing controls in Studio
+  Variant: VariantName      # Control variant (affects default properties)
+  MetadataKey: Key          # Metadata identifier for control
+  Layout: LayoutName        # Layout configuration
+  IsLocked: true/false      # Whether control is locked in editor
+  Children: []              # For container controls (ordered by z-index)
+```
+
+### Control Versioning:
+You can specify control versions using the `@` operator:
+```yaml
+MyButton:
+  Control: Button@2.1.0     # Specific version
+  Properties:
+    Text: ="Click Me"
+
+MyLabel:
+  Control: Label            # Uses latest version by default
+  Properties:
+    Text: ="Hello World"
+```
+
+## 3. Control Types
+
+### Standard Controls
+Common first-party controls include:
+- **Basic Controls**: `Label`, `Button`, `TextInput`, `HTMLText`
+- **Input Controls**: `Slider`, `Toggle`, `Checkbox`, `Radio`, `Dropdown`, `Combobox`, `DatePicker`, `ListBox`
+- **Display Controls**: `Image`, `Icon`, `Video`, `Audio`, `PDF viewer`, `Barcode scanner`
+- **Layout Controls**: `Container`, `Rectangle`, `Circle`, `Gallery`, `DataTable`, `Form`
+- **Chart Controls**: `Column chart`, `Line chart`, `Pie chart`
+- **Advanced Controls**: `Timer`, `Camera`, `Microphone`, `Add picture`, `Import`, `Export`
+
+### Container and Layout Controls
+Special attention for container controls and their children:
+```yaml
+MyContainer:
+  Control: Container
+  Properties:
+    Width: =300
+    Height: =200
+    Fill: =RGBA(240, 240, 240, 1)
+  Children:
+    - Label1:
+        Control: Label
+        Properties:
+          Text: ="Inside Container"
+          X: =10         # Relative to container
+          Y: =10         # Relative to container
+    - Button1:
+        Control: Button
+        Properties:
+          Text: ="Container Button"
+          X: =10
+          Y: =50
+```
+
+### Custom Components
+```yaml
+MyCustomControl:
+  Control: Component
+  ComponentName: MyComponent
+  Properties:
+    X: =10
+    Y: =10
+    # Custom component properties
+```
+
+### Code Components (PCF)
+```yaml
+MyPCFControl:
+  Control: CodeComponent
+  ComponentName: publisherprefix_namespace.classname
+  Properties:
+    X: =10
+    Y: =10
+```
+
+## 4. Component Definitions
+Define reusable custom components:
+
+```yaml
+ComponentDefinitions:
+  MyComponent:
+    DefinitionType: CanvasComponent
+    Description: "A reusable component"
+    AllowCustomization: true
+    AccessAppScope: false
+    CustomProperties:
+      InputText:
+        PropertyKind: Input
+        DataType: Text
+        Description: "Input text property"
+        Default: ="Default Value"
+      OutputValue:
+        PropertyKind: Output
+        DataType: Number
+        Description: "Output number value"
+    Properties:
+      Fill: =RGBA(255, 255, 255, 1)
+      Height: =100
+      Width: =200
+    Children:
+      - Label1:
+          Control: Label
+          Properties:
+            Text: =Parent.InputText
+```
+
+### Custom Property Types:
+- **Input**: Receives values from parent
+- **Output**: Sends values to parent
+- **InputFunction**: Function called by parent
+- **OutputFunction**: Function defined in component
+- **Event**: Triggers events to parent
+- **Action**: Function with side effects
+
+### Data Types:
+- `Text`, `Number`, `Boolean`
+- `DateAndTime`, `Color`, `Currency`
+- `Record`, `Table`, `Image`
+- `VideoOrAudio`, `Screen`
+
+## 5. Data Sources
+Configure data connections:
+
+```yaml
+DataSources:
+  MyTable:
+    Type: Table
+    Parameters:
+      TableLogicalName: account
+
+  MyActions:
+    Type: Actions
+    ConnectorId: shared_office365users
+    Parameters:
+      # Additional connector parameters
+```
+
+### Data Source Types:
+- **Table**: Dataverse tables or other tabular data
+- **Actions**: Connector actions and flows
+
+## 6. Editor State
+Maintains editor organization:
+
+```yaml
+EditorState:
+  ScreensOrder:
+    - Screen1
+    - Screen2
+    - Screen3
+  ComponentDefinitionsOrder:
+    - MyComponent
+    - AnotherComponent
+```
+
+## Power Fx Formula Guidelines
+
+### Formula Syntax:
+- All formulas must start with `=`
+- Use Power Fx syntax for expressions
+- Null values can be represented as `null` (without quotes)
+- Examples:
+  ```yaml
+  Text: ="Hello World"
+  X: =10
+  Visible: =Toggle1.Value
+  OnSelect: =Navigate(Screen2, ScreenTransition.Fade)
+  OptionalProperty: null    # Represents no value
+  ```
+
+### Common Formula Patterns:
+```yaml
+# Static values
+Text: ="Static Text"
+X: =50
+Visible: =true
+
+# Control references
+Text: =TextInput1.Text
+Visible: =Toggle1.Value
+
+# Parent references (for controls in containers/galleries)
+Width: =Parent.Width - 20
+Height: =Parent.TemplateHeight    # In gallery templates
+
+# Functions
+OnSelect: =Navigate(NextScreen, ScreenTransition.Slide)
+Text: =Concatenate("Hello ", User().FullName)
+
+# Conditional logic
+Visible: =If(Toggle1.Value, true, false)
+Fill: =If(Button1.Pressed, RGBA(255,0,0,1), RGBA(0,255,0,1))
+
+# Data operations
+Items: =Filter(DataSource, Status = "Active")
+Text: =LookUp(Users, ID = 123).Name
+```
+
+### Z-Index and Control Ordering:
+- Controls in the `Children` array are ordered by z-index
+- First control in array = bottom layer (z-index 1)
+- Last control in array = top layer (highest z-index)
+- All controls use ascending order starting from 1
+
+## Naming Conventions
+
+### Entity Names:
+- Screen names: Descriptive and unique
+- Control names: TypeName + Number (e.g., `Button1`, `Label2`)
+- Component names: PascalCase
+
+### Property Names:
+- Standard properties: Use exact casing from schema
+- Custom properties: PascalCase recommended
+
+## Best Practices
+
+### 1. Structure Organization:
+- Keep screens logically organized
+- Group related controls using the `Group` property
+- Use meaningful names for all entities
+
+### 2. Formula Writing:
+- Keep formulas readable and well-formatted
+- Use comments in complex formulas when possible
+- Avoid overly complex nested expressions
+
+### 3. Component Design:
+- Design components to be reusable
+- Provide clear descriptions for custom properties
+- Use appropriate property kinds (Input/Output)
+
+### 4. Data Source Management:
+- Use descriptive names for data sources
+- Document connection requirements
+- Keep data source configurations minimal
+
+## Validation Rules
+
+### Required Properties:
+- All controls must have a `Control` property
+- Component definitions must have `DefinitionType`
+- Data sources must have `Type`
+
+### Naming Patterns:
+- Entity names: Minimum 1 character, alphanumeric
+- Control type IDs: Follow pattern `^([A-Z][a-zA-Z0-9]*/)?[A-Z][a-zA-Z0-9]*(@\d+\.\d+\.\d+)?$`
+- Code component names: Follow pattern `^([a-z][a-z0-9]{1,7})_([a-zA-Z0-9]\.)+[a-zA-Z0-9]+$`
+
+## Common Issues and Solutions
+
+### 1. Invalid Control Types:
+- Ensure control types are spelled correctly
+- Check for proper casing
+- Verify control type is supported in schema
+
+### 2. Formula Errors:
+- All formulas must start with `=`
+- Use proper Power Fx syntax
+- Check for correct property references
+
+### 3. Structure Validation:
+- Maintain proper YAML indentation
+- Ensure required properties are present
+- Follow the schema structure exactly
+
+### 4. Custom Component Issues:
+- Verify `ComponentName` matches definition
+- Ensure custom properties are properly defined
+- Check property kinds are appropriate
+- Validate component library references if using external components
+
+### 5. Performance Considerations:
+- Avoid deeply nested formulas in YAML
+- Use efficient data source queries
+- Consider delegable formulas for large datasets
+- Minimize complex calculations in frequently updated properties
+
+## Advanced Topics
+
+### 1. Component Library Integration:
+```yaml
+ComponentDefinitions:
+  MyLibraryComponent:
+    DefinitionType: CanvasComponent
+    AllowCustomization: true
+    ComponentLibraryUniqueName: "pub_MyComponentLibrary"
+    # Component definition details
+```
+
+### 2. Responsive Design Considerations:
+- Use `Parent.Width` and `Parent.Height` for responsive sizing
+- Consider container-based layouts for complex UIs
+- Use formulas for dynamic positioning and sizing
+
+### 3. Gallery Templates:
+```yaml
+MyGallery:
+  Control: Gallery
+  Properties:
+    Items: =DataSource
+    TemplateSize: =100
+  Children:
+    - GalleryTemplate:  # Template for each gallery item
+        Children:
+          - TitleLabel:
+              Control: Label
+              Properties:
+                Text: =ThisItem.Title
+                Width: =Parent.TemplateWidth - 20
+```
+
+### 4. Form Controls and Data Cards:
+```yaml
+MyForm:
+  Control: Form
+  Properties:
+    DataSource: =DataSource
+    DefaultMode: =FormMode.New
+  Children:
+    - DataCard1:
+        Control: DataCard
+        Properties:
+          DataField: ="Title"
+        Children:
+          - DataCardValue1:
+              Control: TextInput
+              Properties:
+                Default: =Parent.Default
+```
+
+### 5. Error Handling in Formulas:
+```yaml
+Properties:
+  Text: =IfError(LookUp(DataSource, ID = 123).Name, "Not Found")
+  Visible: =!IsError(DataSource)
+  OnSelect: =IfError(
+    Navigate(DetailScreen, ScreenTransition.Cover),
+    Notify("Navigation failed", NotificationType.Error)
+  )
+```
+
+## Power Apps Source Code Management
+
+### Accessing Source Code Files:
+Power Apps YAML files can be obtained through several methods:
+
+1. **Power Platform CLI**:
+   ```powershell
+   # List canvas apps in environment
+   pac canvas list
+
+   # Download and extract YAML files
+   pac canvas download --name "MyApp" --extract-to-directory "C:\path\to\destination"
+   ```
+
+2. **Manual Extraction from .msapp**:
+   ```powershell
+   # Extract .msapp file using PowerShell
+   Expand-Archive -Path "C:\path\to\yourFile.msapp" -DestinationPath "C:\path\to\destination"
+   ```
+
+3. **Dataverse Git Integration**: Direct access to source files without .msapp files
+
+### File Structure in .msapp:
+- `\src\App.pa.yaml` - Represents the main App configuration
+- `\src\[ScreenName].pa.yaml` - One file for each screen
+- `\src\Component\[ComponentName].pa.yaml` - Component definitions
+
+**Important Notes**:
+- Only files in the `\src` folder are intended for source control
+- .pa.yaml files are **read-only** and for review purposes only
+- External editing, merging, and conflict resolution isn't supported
+- JSON files in .msapp aren't stable for source control
+
+### Schema Version Evolution:
+1. **Experimental Format** (*.fx.yaml): No longer in development
+2. **Early Preview**: Temporary format, no longer in use
+3. **Source Code** (*.pa.yaml): Current active format with version control support
+
+## Power Fx Formula Reference
+
+### Formula Categories:
+
+#### **Functions**: Take parameters, perform operations, return values
+```yaml
+Properties:
+  Text: =Concatenate("Hello ", User().FullName)
+  X: =Sum(10, 20, 30)
+  Items: =Filter(DataSource, Status = "Active")
+```
+
+#### **Signals**: Return environment information (no parameters)
+```yaml
+Properties:
+  Text: =Location.Latitude & ", " & Location.Longitude
+  Visible: =Connection.Connected
+  Color: =If(Acceleration.X > 5, Color.Red, Color.Blue)
+```
+
+#### **Enumerations**: Predefined constant values
+```yaml
+Properties:
+  Fill: =Color.Blue
+  Transition: =ScreenTransition.Fade
+  Align: =Align.Center
+```
+
+#### **Named Operators**: Access container information
+```yaml
+Properties:
+  Text: =ThisItem.Title        # In galleries
+  Width: =Parent.Width - 20    # In containers
+  Height: =Self.Height / 2     # Self-reference
+```
+
+### Essential Power Fx Functions for YAML:
+
+#### **Navigation & App Control**:
+```yaml
+OnSelect: =Navigate(NextScreen, ScreenTransition.Cover)
+OnSelect: =Back()
+OnSelect: =Exit()
+OnSelect: =Launch("https://example.com")
+```
+
+#### **Data Operations**:
+```yaml
+Items: =Filter(DataSource, Category = "Active")
+Text: =LookUp(Users, ID = 123).Name
+OnSelect: =Patch(DataSource, ThisItem, {Status: "Complete"})
+OnSelect: =Collect(LocalCollection, {Name: TextInput1.Text})
+```
+
+#### **Conditional Logic**:
+```yaml
+Visible: =If(Toggle1.Value, true, false)
+Text: =Switch(Status, "New", "🆕", "Complete", "✅", "❓")
+Fill: =If(Value < 0, Color.Red, Color.Green)
+```
+
+#### **Text Manipulation**:
+```yaml
+Text: =Concatenate("Hello ", User().FullName)
+Text: =Upper(TextInput1.Text)
+Text: =Substitute(Label1.Text, "old", "new")
+Text: =Left(Title, 10) & "..."
+```
+
+#### **Mathematical Operations**:
+```yaml
+Text: =Sum(Sales[Amount])
+Text: =Average(Ratings[Score])
+Text: =Round(Calculation, 2)
+Text: =Max(Values[Number])
+```
+
+#### **Date & Time Functions**:
+```yaml
+Text: =Text(Now(), "mm/dd/yyyy")
+Text: =DateDiff(StartDate, EndDate, Days)
+Text: =Text(Today(), "dddd, mmmm dd, yyyy")
+Visible: =IsToday(DueDate)
+```
+
+### Formula Syntax Guidelines:
+
+#### **Basic Syntax Rules**:
+- All formulas start with `=`
+- No preceding `+` or `=` sign (unlike Excel)
+- Double quotes for text strings: `="Hello World"`
+- Property references: `ControlName.PropertyName`
+- Comments not supported in YAML context
+
+#### **Formula Elements**:
+```yaml
+# Literal values
+Text: ="Static Text"
+X: =42
+Visible: =true
+
+# Control property references
+Text: =TextInput1.Text
+Visible: =Checkbox1.Value
+
+# Function calls
+Text: =Upper(TextInput1.Text)
+Items: =Sort(DataSource, Title)
+
+# Complex expressions
+Text: =If(IsBlank(TextInput1.Text), "Enter text", Upper(TextInput1.Text))
+```
+
+#### **Behavior vs. Property Formulas**:
+```yaml
+# Property formulas (calculate values)
+Properties:
+  Text: =Concatenate("Hello ", User().FullName)
+  Visible: =Toggle1.Value
+
+# Behavior formulas (perform actions - use semicolon for multiple actions)
+Properties:
+  OnSelect: =Set(MyVar, true); Navigate(NextScreen); Notify("Done!")
+```
+
+### Advanced Formula Patterns:
+
+#### **Working with Collections**:
+```yaml
+Properties:
+  Items: =Filter(MyCollection, Status = "Active")
+  OnSelect: =ClearCollect(MyCollection, DataSource)
+  OnSelect: =Collect(MyCollection, {Name: "New Item", Status: "Active"})
+```
+
+#### **Error Handling**:
+```yaml
+Properties:
+  Text: =IfError(Value(TextInput1.Text), 0)
+  OnSelect: =IfError(
+    Patch(DataSource, ThisItem, {Field: Value}),
+    Notify("Error updating record", NotificationType.Error)
+  )
+```
+
+#### **Dynamic Property Setting**:
+```yaml
+Properties:
+  Fill: =ColorValue("#" & HexInput.Text)
+  Height: =Parent.Height * (Slider1.Value / 100)
+  X: =If(Alignment = "Center", (Parent.Width - Self.Width) / 2, 0)
+```
+
+## Working with Formulas Best Practices
+
+### Formula Organization:
+- Break complex formulas into smaller, readable parts
+- Use variables to store intermediate calculations
+- Comment complex logic using descriptive control names
+- Group related calculations together
+
+### Performance Optimization:
+- Use delegation-friendly functions when working with large datasets
+- Avoid nested function calls in frequently updated properties
+- Use collections for complex data transformations
+- Minimize calls to external data sources
+
+## Power Fx Data Types and Operations
+
+### Data Type Categories:
+
+#### **Primitive Types**:
+- **Boolean**: `=true`, `=false`
+- **Number**: `=123`, `=45.67`
+- **Text**: `="Hello World"`
+- **Date**: `=Date(2024, 12, 25)`
+- **Time**: `=Time(14, 30, 0)`
+- **DateTime**: `=Now()`
+
+#### **Complex Types**:
+- **Color**: `=Color.Red`, `=RGBA(255, 128, 0, 1)`
+- **Record**: `={Name: "John", Age: 30}`
+- **Table**: `=Table({Name: "John"}, {Name: "Jane"})`
+- **GUID**: `=GUID()`
+
+#### **Type Conversion**:
+```yaml
+Properties:
+  Text: =Text(123.45, "#,##0.00")        # Number to text
+  Text: =Value("123.45")                 # Text to number
+  Text: =DateValue("12/25/2024")         # Text to date
+  Visible: =Boolean("true")              # Text to boolean
+```
+
+#### **Type Checking**:
+```yaml
+Properties:
+  Visible: =Not(IsBlank(OptionalField))
+  Visible: =Not(IsError(Value(TextInput1.Text)))
+  Visible: =IsNumeric(TextInput1.Text)
+```
+
+### Table Operations:
+
+#### **Creating Tables**:
+```yaml
+Properties:
+  Items: =Table(
+    {Name: "Product A", Price: 10.99},
+    {Name: "Product B", Price: 15.99}
+  )
+  Items: =["Option 1", "Option 2", "Option 3"]  # Single-column table
+```
+
+#### **Filtering and Sorting**:
+```yaml
+Properties:
+  Items: =Filter(Products, Price > 10)
+  Items: =Sort(Products, Name, Ascending)
+  Items: =SortByColumns(Products, "Price", Descending, "Name", Ascending)
+```
+
+#### **Data Transformation**:
+```yaml
+Properties:
+  Items: =AddColumns(Products, "Total", Price * Quantity)
+  Items: =RenameColumns(Products, "Price", "Cost")
+  Items: =ShowColumns(Products, "Name", "Price")
+  Items: =DropColumns(Products, "InternalID")
+```
+
+#### **Aggregation**:
+```yaml
+Properties:
+  Text: =Sum(Products, Price)
+  Text: =Average(Products, Rating)
+  Text: =Max(Products, Price)
+  Text: =CountRows(Products)
+```
+
+### Variables and State Management:
+
+#### **Global Variables**:
+```yaml
+Properties:
+  OnSelect: =Set(MyGlobalVar, "Hello World")
+  Text: =MyGlobalVar
+```
+
+#### **Context Variables**:
+```yaml
+Properties:
+  OnSelect: =UpdateContext({LocalVar: "Screen Specific"})
+  OnSelect: =Navigate(NextScreen, None, {PassedValue: 42})
+```
+
+#### **Collections**:
+```yaml
+Properties:
+  OnSelect: =ClearCollect(MyCollection, DataSource)
+  OnSelect: =Collect(MyCollection, {Name: "New Item"})
+  Items: =MyCollection
+```
+
+## Power Fx Enhanced Connectors and External Data
+
+### Connector Integration:
+```yaml
+DataSources:
+  SharePointList:
+    Type: Table
+    Parameters:
+      TableLogicalName: "Custom List"
+
+  Office365Users:
+    Type: Actions
+    ConnectorId: shared_office365users
+```
+
+### Working with External Data:
+```yaml
+Properties:
+  Items: =Filter(SharePointList, Status = "Active")
+  OnSelect: =Office365Users.SearchUser({searchTerm: SearchInput.Text})
+```
+
+### Delegation Considerations:
+```yaml
+Properties:
+  # Delegable operations (executed server-side)
+  Items: =Filter(LargeTable, Status = "Active")    # Efficient
+
+  # Non-delegable operations (may download all records)
+  Items: =Filter(LargeTable, Len(Description) > 100)  # Warning issued
+```
+
+## Troubleshooting and Common Patterns
+
+### Common Error Patterns:
+```yaml
+# Handle blank values
+Properties:
+  Text: =If(IsBlank(OptionalText), "Default", OptionalText)
+
+# Handle errors gracefully
+Properties:
+  Text: =IfError(RiskyOperation(), "Fallback Value")
+
+# Validate input
+Properties:
+  Visible: =And(
+    Not(IsBlank(NameInput.Text)),
+    IsNumeric(AgeInput.Text),
+    IsMatch(EmailInput.Text, Email)
+  )
+```
+
+### Performance Optimization:
+```yaml
+# Efficient data loading
+Properties:
+  Items: =Filter(LargeDataSource, Status = "Active")    # Server-side filtering
+
+# Use delegation-friendly operations
+Properties:
+  Items: =Sort(Filter(DataSource, Active), Name)        # Delegable
+  # Avoid: Sort(DataSource, If(Active, Name, ""))       # Not delegable
+```
+
+### Memory Management:
+```yaml
+# Clear unused collections
+Properties:
+  OnSelect: =Clear(TempCollection)
+
+# Limit data retrieval
+Properties:
+  Items: =FirstN(Filter(DataSource, Status = "Active"), 50)
+```
+
+Remember: This guide provides comprehensive coverage of Power Apps Canvas Apps YAML structure and Power Fx formulas. Always validate your YAML against the official schema and test formulas in the Power Apps Studio environment.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/power-apps-code-apps.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/power-apps-code-apps.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/power-apps-code-apps.instructions.md
+- **SHA256_FINGERPRINT**: `82cdaa437c398bfb43581c92db03b8883bd3065295909ef02bdc9af3a6aaf70b`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:11.378491+00:00
+---
+
+**description**: Power Apps Code Apps development standards and best practices for TypeScript, React, and Power Platform integration
+
+# Power Apps Code Apps Development Instructions
+
+Instructions for generating high-quality Power Apps Code Apps using TypeScript, React, and Power Platform SDK, following Microsoft's official best practices and preview capabilities.
+
+## Project Context
+
+- **Power Apps Code Apps**: Code-first web app development with Power Platform integration
+- **TypeScript + React**: Recommended frontend stack with Vite bundler
+- **Power Platform SDK**: @microsoft/power-apps (current version ^1.0.3) for connector integration
+- **PAC CLI**: Power Platform CLI for project management and deployment
+- **Port 3000**: Required for local development with Power Platform SDK
+- **Power Apps Premium**: End-user licensing requirement for production use
+
+## Development Standards
+
+### Project Structure
+
+- Use well-organized folder structure with clear separation of concerns:
+  ```
+  src/
+  ├── components/          # Reusable UI components
+  ├── hooks/              # Custom React hooks for Power Platform
+  ├── generated/
+  │   ├── services/       # Generated connector services (PAC CLI)
+  │   └── models/         # Generated TypeScript models (PAC CLI)
+  ├── utils/             # Utility functions and helpers
+  ├── types/             # TypeScript type definitions
+  ├── PowerProvider.tsx  # Power Platform context wrapper
+  └── main.tsx          # Application entry point
+  ```
+- Keep generated files (`generated/services/`, `generated/models/`) separate from custom code
+- Use consistent naming conventions (kebab-case for files, PascalCase for components)
+
+### TypeScript Configuration
+
+- Set `verbatimModuleSyntax: false` in tsconfig.json for Power Apps SDK compatibility
+- Enable strict mode for type safety with recommended tsconfig.json:
+  ```json
+  {
+    "compilerOptions": {
+      "target": "ES2020",
+      "useDefineForClassFields": true,
+      "lib": ["ES2020", "DOM", "DOM.Iterable"],
+      "module": "ESNext",
+      "skipLibCheck": true,
+      "verbatimModuleSyntax": false,
+      "moduleResolution": "bundler",
+      "allowImportingTsExtensions": true,
+      "resolveJsonModule": true,
+      "isolatedModules": true,
+      "noEmit": true,
+      "jsx": "react-jsx",
+      "strict": true,
+      "noUnusedLocals": true,
+      "noUnusedParameters": true,
+      "noFallthroughCasesInSwitch": true,
+      "baseUrl": ".",
+      "paths": {
+        "@/*": ["./src/*"]
+      }
+    }
+  }
+  ```
+- Use proper typing for Power Platform connector responses
+- Configure path alias with `"@": path.resolve(__dirname, "./src")` for cleaner imports
+- Define interfaces for app-specific data structures
+- Implement error boundaries and proper error handling types
+
+### Advanced Power Platform Integration
+
+#### Custom Control Frameworks (PCF Controls)
+- **Integrate PCF controls**: Embed Power Apps Component Framework controls in Code Apps
+  ```typescript
+  // Example: Using custom PCF control for data visualization
+  import { PCFControlWrapper } from './components/PCFControlWrapper';
+
+  const MyComponent = () => {
+    return (
+      <PCFControlWrapper
+        controlName="CustomChartControl"
+        dataset={chartData}
+        configuration={chartConfig}
+      />
+    );
+  };
+  ```
+- **PCF control communication**: Handle events and data binding between PCF and React
+- **Custom control deployment**: Package and deploy PCF controls with Code Apps
+
+#### Power BI Embedded Analytics
+- **Embed Power BI reports**: Integrate interactive dashboards and reports
+  ```typescript
+  import { PowerBIEmbed } from 'powerbi-client-react';
+
+  const DashboardComponent = () => {
+    return (
+      <PowerBIEmbed
+        embedConfig={{
+          type: 'report',
+          id: reportId,
+          embedUrl: embedUrl,
+          accessToken: accessToken,
+          tokenType: models.TokenType.Aad,
+          settings: {
+            panes: { filters: { expanded: false, visible: false } }
+          }
+        }}
+      />
+    );
+  };
+  ```
+- **Dynamic report filtering**: Filter Power BI reports based on Code App context
+- **Report export functionality**: Enable PDF, Excel, and image exports
+
+#### AI Builder Integration
+- **Cognitive services integration**: Use AI Builder models for form processing, object detection
+  ```typescript
+  // Example: Document processing with AI Builder
+  const processDocument = async (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const result = await AIBuilderService.ProcessDocument({
+      modelId: 'document-processing-model-id',
+      document: formData
+    });
+
+    return result.extractedFields;
+  };
+  ```
+- **Prediction models**: Integrate custom AI models for business predictions
+- **Sentiment analysis**: Analyze text sentiment using AI Builder
+- **Object detection**: Implement image analysis and object recognition
+
+#### Power Virtual Agents Integration
+- **Chatbot embedding**: Integrate Power Virtual Agents bots within Code Apps
+  ```typescript
+  import { DirectLine } from 'botframework-directlinejs';
+  import { WebChat } from 'botframework-webchat';
+
+  const ChatbotComponent = () => {
+    const directLine = new DirectLine({
+      token: chatbotToken
+    });
+
+    return (
+      <div style={{ height: '400px', width: '100%' }}>
+        <WebChat directLine={directLine} />
+      </div>
+    );
+  };
+  ```
+- **Context passing**: Share Code App context with chatbot conversations
+- **Custom bot actions**: Trigger Code App functions from bot interactions
+- Use generated TypeScript services from PAC CLI for connector operations
+- Implement proper authentication flows with Microsoft Entra ID
+- Handle connector consent dialogs and permission management
+- PowerProvider implementation pattern (no SDK initialization required in v1.0):
+  ```typescript
+  import type { ReactNode } from "react";
+
+  export default function PowerProvider({ children }: { children: ReactNode }) {
+    return <>{children}</>;
+  }
+  ```
+- Follow officially supported connector patterns:
+  - SQL Server (including Azure SQL)
+  - SharePoint
+  - Office 365 Users/Groups
+  - Azure Data Explorer
+  - OneDrive for Business
+  - Microsoft Teams
+  - Dataverse (CRUD operations)
+
+### React Patterns
+
+- Use functional components with hooks for all new development
+- Implement proper loading and error states for connector operations
+- Consider Fluent UI React components (as used in official samples)
+- Use React Query or SWR for data fetching and caching when appropriate
+- Follow React best practices for component composition
+- Implement responsive design with mobile-first approach
+- Install key dependencies following official samples:
+  - `@microsoft/power-apps` for Power Platform SDK
+  - `@fluentui/react-components` for UI components
+  - `concurrently` for parallel script execution (dev dependency)
+
+### Data Management
+
+- Store sensitive data in data sources, never in application code
+- Use generated models for type-safe connector operations
+- Implement proper data validation and sanitization
+- Handle offline scenarios gracefully where possible
+- Cache frequently accessed data appropriately
+
+#### Advanced Dataverse Relationships
+- **Many-to-many relationships**: Implement junction tables and relationship services
+  ```typescript
+  // Example: User-to-Role many-to-many relationship
+  const userRoles = await UserRoleService.getall();
+  const filteredRoles = userRoles.filter(ur => ur.userId === currentUser.id);
+  ```
+- **Polymorphic lookups**: Handle customer fields that can reference multiple entity types
+  ```typescript
+  // Handle polymorphic customer lookup (Account or Contact)
+  const customerType = record.customerType; // 'account' or 'contact'
+  const customerId = record.customerId;
+  const customer = customerType === 'account'
+    ? await AccountService.get(customerId)
+    : await ContactService.get(customerId);
+  ```
+- **Complex relationship queries**: Use $expand and $filter for efficient data retrieval
+- **Relationship validation**: Implement business rules for relationship constraints
+
+### Performance Optimization
+
+- Use React.memo and useMemo for expensive computations
+- Implement code splitting and lazy loading for large applications
+- Optimize bundle size with tree shaking
+- Use efficient connector query patterns to minimize API calls
+- Implement proper pagination for large data sets
+
+#### Offline-First Architecture with Sync Patterns
+- **Service Worker implementation**: Enable offline functionality
+  ```typescript
+  // Example: Service worker registration
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js')
+        .then(registration => console.log('SW registered:', registration))
+        .catch(error => console.log('SW registration failed:', error));
+    });
+  }
+  ```
+- **Local data storage**: Use IndexedDB for offline data persistence
+  ```typescript
+  // Example: IndexedDB wrapper for offline storage
+  class OfflineDataStore {
+    async saveData(key: string, data: any) {
+      const db = await this.openDB();
+      const transaction = db.transaction(['data'], 'readwrite');
+      transaction.objectStore('data').put({ id: key, data, timestamp: Date.now() });
+    }
+
+    async loadData(key: string) {
+      const db = await this.openDB();
+      const transaction = db.transaction(['data'], 'readonly');
+      return transaction.objectStore('data').get(key);
+    }
+  }
+  ```
+- **Sync conflict resolution**: Handle data conflicts when coming back online
+- **Background sync**: Implement periodic data synchronization
+- **Progressive Web App (PWA)**: Enable app installation and offline capabilities
+
+### Security Best Practices
+
+- Never store secrets or sensitive configuration in code
+- Use Power Platform's built-in authentication and authorization
+- Implement proper input validation and sanitization
+- Follow OWASP security guidelines for web applications
+- Respect Power Platform data loss prevention policies
+- Implement HTTPS-only communication
+
+### Error Handling
+
+- Implement comprehensive error boundaries in React
+- Handle connector-specific errors gracefully
+- Provide meaningful error messages to users
+- Log errors appropriately without exposing sensitive information
+- Implement retry logic for transient failures
+- Handle network connectivity issues
+
+### Testing Strategies
+
+- Write unit tests for business logic and utilities
+- Test React components with React Testing Library
+- Mock Power Platform connectors in tests
+- Implement integration tests for critical user flows
+- Use TypeScript for better test safety
+- Test error scenarios and edge cases
+
+### Development Workflow
+
+- Use PAC CLI for project initialization and connector management
+- Follow git branching strategies appropriate for team size
+- Implement proper code review processes
+- Use linting and formatting tools (ESLint, Prettier)
+- Configure development scripts using concurrently:
+  - `"dev": "concurrently \"vite\" \"pac code run\""`
+  - `"build": "tsc -b && vite build"`
+- Implement automated testing in CI/CD pipelines
+- Follow semantic versioning for releases
+
+### Deployment and DevOps
+
+- Use `npm run build` followed by `pac code push` for deployment
+- Implement proper environment management (dev, test, prod)
+- Use environment-specific configuration files
+- Implement blue-green or canary deployment strategies when possible
+- Monitor application performance and errors in production
+- Implement proper backup and disaster recovery procedures
+
+#### Multi-Environment Deployment Pipelines
+- **Environment-specific configurations**: Manage dev/test/staging/prod environments
+  ```json
+  // Example: environment-specific config files
+  // config/development.json
+  {
+    "powerPlatform": {
+      "environmentUrl": "https://dev-env.crm.dynamics.com",
+      "apiVersion": "9.2"
+    },
+    "features": {
+      "enableDebugMode": true,
+      "enableAnalytics": false
+    }
+  }
+  ```
+- **Automated deployment pipelines**: Use Azure DevOps or GitHub Actions
+  ```yaml
+  # Example Azure DevOps pipeline step
+  - task: PowerPlatformToolInstaller@2
+  - task: PowerPlatformSetConnectionVariables@2
+    inputs:
+      authenticationType: 'PowerPlatformSPN'
+      applicationId: '$(AppId)'
+      clientSecret: '$(ClientSecret)'
+      tenantId: '$(TenantId)'
+  - task: PowerPlatformPublishCustomizations@2
+  ```
+- **Environment promotion**: Automated promotion from dev → test → staging → prod
+- **Rollback strategies**: Implement automated rollback on deployment failures
+- **Configuration management**: Use Azure Key Vault for environment-specific secrets
+
+## Code Quality Guidelines
+
+### Component Development
+
+- Create reusable components with clear props interfaces
+- Use composition over inheritance
+- Implement proper prop validation with TypeScript
+- Follow single responsibility principle
+- Write self-documenting code with clear naming
+
+### State Management
+
+- Use React's built-in state management for simple scenarios
+- Consider Redux Toolkit for complex state management
+- Implement proper state normalization
+- Avoid prop drilling with context or state management libraries
+- Use derived state and computed values efficiently
+
+### API Integration
+
+- Use generated services from PAC CLI for consistency
+- Implement proper request/response interceptors
+- Handle authentication token management
+- Implement request deduplication and caching
+- Use proper HTTP status code handling
+
+### Styling and UI
+
+- Use consistent design system or component library
+- Implement responsive design with CSS Grid/Flexbox
+- Follow accessibility guidelines (WCAG 2.1)
+- Use CSS-in-JS or CSS modules for component styling
+- Implement dark mode support when appropriate
+- Ensure mobile-friendly user interfaces
+
+#### Advanced UI/UX Patterns
+
+##### Design System Implementation with Component Libraries
+- **Component library structure**: Build reusable component system
+  ```typescript
+  // Example: Design system button component
+  interface ButtonProps {
+    variant: 'primary' | 'secondary' | 'danger';
+    size: 'small' | 'medium' | 'large';
+    disabled?: boolean;
+    onClick: () => void;
+    children: React.ReactNode;
+  }
+
+  export const Button: React.FC<ButtonProps> = ({
+    variant, size, disabled, onClick, children
+  }) => {
+    const classes = `btn btn-${variant} btn-${size} ${disabled ? 'btn-disabled' : ''}`;
+    return <button className={classes} onClick={onClick} disabled={disabled}>{children}</button>;
+  };
+  ```
+- **Design tokens**: Implement consistent spacing, colors, typography
+- **Component documentation**: Use Storybook for component documentation
+
+##### Dark Mode and Theming Systems
+- **Theme provider implementation**: Support multiple themes
+  ```typescript
+  // Example: Theme context and provider
+  const ThemeContext = createContext({
+    theme: 'light',
+    toggleTheme: () => {}
+  });
+
+  export const ThemeProvider: React.FC<{children: ReactNode}> = ({ children }) => {
+    const [theme, setTheme] = useState<'light' | 'dark'>('light');
+
+    const toggleTheme = () => {
+      setTheme(prev => prev === 'light' ? 'dark' : 'light');
+    };
+
+    return (
+      <ThemeContext.Provider value={{ theme, toggleTheme }}>
+        <div className={`theme-${theme}`}>{children}</div>
+      </ThemeContext.Provider>
+    );
+  };
+  ```
+- **CSS custom properties**: Use CSS variables for dynamic theming
+- **System preference detection**: Respect user's OS theme preference
+
+##### Responsive Design Advanced Patterns
+- **Container queries**: Use container-based responsive design
+  ```css
+  /* Example: Container query for responsive components */
+  .card-container {
+    container-type: inline-size;
+  }
+
+  @container (min-width: 400px) {
+    .card {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  ```
+- **Fluid typography**: Implement responsive font scaling
+- **Adaptive layouts**: Change layout patterns based on screen size and context
+
+##### Animation and Micro-interactions
+- **Framer Motion integration**: Smooth animations and transitions
+  ```typescript
+  import { motion, AnimatePresence } from 'framer-motion';
+
+  const AnimatedCard = () => {
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -20 }}
+        transition={{ duration: 0.3 }}
+        whileHover={{ scale: 1.02 }}
+        className="card"
+      >
+        Card content
+      </motion.div>
+    );
+  };
+  ```
+- **Loading states**: Animated skeletons and progress indicators
+- **Gesture recognition**: Swipe, pinch, and touch interactions
+- **Performance optimization**: Use CSS transforms and will-change property
+
+##### Accessibility Automation and Testing
+- **ARIA implementation**: Proper semantic markup and ARIA attributes
+  ```typescript
+  // Example: Accessible modal component
+  const Modal: React.FC<{isOpen: boolean, onClose: () => void, children: ReactNode}> = ({
+    isOpen, onClose, children
+  }) => {
+    useEffect(() => {
+      if (isOpen) {
+        document.body.style.overflow = 'hidden';
+        const focusableElement = document.querySelector('[data-autofocus]') as HTMLElement;
+        focusableElement?.focus();
+      }
+      return () => { document.body.style.overflow = 'unset'; };
+    }, [isOpen]);
+
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+        className={isOpen ? 'modal-open' : 'modal-hidden'}
+      >
+        {children}
+      </div>
+    );
+  };
+  ```
+- **Automated accessibility testing**: Integrate axe-core for accessibility testing
+- **Keyboard navigation**: Implement full keyboard accessibility
+- **Screen reader optimization**: Test with NVDA, JAWS, and VoiceOver
+
+##### Internationalization (i18n) and Localization
+- **React-intl integration**: Multi-language support
+  ```typescript
+  import { FormattedMessage, useIntl } from 'react-intl';
+
+  const WelcomeMessage = ({ userName }: { userName: string }) => {
+    const intl = useIntl();
+
+    return (
+      <h1>
+        <FormattedMessage
+          id="welcome.title"
+          defaultMessage="Welcome, {userName}!"
+          values={{ userName }}
+        />
+      </h1>
+    );
+  };
+  ```
+- **Language detection**: Automatic language detection and switching
+- **RTL support**: Right-to-left language support for Arabic, Hebrew
+- **Date and number formatting**: Locale-specific formatting
+- **Translation management**: Integration with translation services
+
+## Current Limitations and Workarounds
+
+### Known Limitations
+
+- Content Security Policy (CSP) not yet supported
+- Storage SAS IP restrictions not supported
+- No Power Platform Git integration
+- Dataverse solutions supported, but solution packager and source code integration are limited
+- Application Insights supported through SDK logger configuration (no built-in native integration)
+
+### Workarounds
+
+- Use alternative error tracking solutions if needed
+- Implement manual deployment workflows
+- Use external tools for advanced analytics
+- Plan for future migration to supported features
+
+## Documentation Standards
+
+- Maintain comprehensive README.md with setup instructions
+- Document all custom components and hooks
+- Include troubleshooting guides for common issues
+- Document deployment procedures and requirements
+- Maintain changelog for version updates
+- Include architectural decision records for major choices
+
+## Troubleshooting Common Issues
+
+### Development Issues
+
+- **Port 3000 conflicts**: Kill existing processes with `netstat -ano | findstr :3000` then `taskkill /PID {PID} /F`
+- **Authentication failures**: Verify environment setup and user permissions with `pac auth list`
+- **Package installation failures**: Clear npm cache with `npm cache clean --force` and reinstall
+- **TypeScript compilation errors**: Check verbatimModuleSyntax setting and SDK compatibility
+- **Connector permission errors**: Ensure proper consent flow and admin permissions
+- **PowerProvider issues**: Ensure v1.0 apps do not wait on SDK initialization
+- **Vite dev server issues**: Ensure host and port configuration match requirements
+
+### Deployment Issues
+
+- **Build failures**: Verify all dependencies with `npm audit` and check build configuration
+- **Authentication errors**: Re-authenticate PAC CLI with `pac auth clear` then `pac auth create`
+- **Connector unavailable**: Verify connector setup in Power Platform and connection status
+- **Performance issues**: Optimize bundle size with `npm run build --report` and implement caching
+- **Environment mismatch**: Confirm correct environment selection with `pac env list`
+- **App timeout errors**: Check build output and network connectivity
+
+### Runtime Issues
+
+- **"App timed out" errors**: Verify npm run build was executed and the deployment output is valid
+- **Connector authentication prompts**: Ensure proper consent flow implementation
+- **Data loading failures**: Check network requests and connector permissions
+- **UI rendering issues**: Verify Fluent UI compatibility and responsive design implementation
+
+## Best Practices Summary
+
+1. **Follow Microsoft's official documentation and best practices**
+2. **Use TypeScript for type safety and better developer experience**
+3. **Implement proper error handling and user feedback**
+4. **Optimize for performance and user experience**
+5. **Follow security best practices and Power Platform policies**
+6. **Write maintainable, testable, and well-documented code**
+7. **Use generated services and models from PAC CLI**
+8. **Plan for future feature updates and migrations**
+9. **Implement comprehensive testing strategies**
+
+10. **Follow proper DevOps and deployment practices**
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/power-bi-custom-visuals-development.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/power-bi-custom-visuals-development.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/power-bi-custom-visuals-development.instructions.md
+- **SHA256_FINGERPRINT**: `8085c01ba7d10f716bc96d3d7e8c4f321aab16c75fa931113d1ba80c628119b5`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:11.374317+00:00
+---
+
+**description**: Comprehensive Power BI custom visuals development guide covering React, D3.js integration, TypeScript patterns, testing frameworks, and advanced visualization techniques.
+
+# Power BI Custom Visuals Development Best Practices
+
+## Overview
+This document provides comprehensive instructions for developing custom Power BI visuals using modern web technologies including React, D3.js, TypeScript, and advanced testing frameworks, based on Microsoft's official guidance and community best practices.
+
+## Development Environment Setup
+
+### 1. Project Initialization
+```typescript
+// Install Power BI visuals tools globally
+npm install -g powerbi-visuals-tools
+
+// Create new visual project
+pbiviz new MyCustomVisual
+cd MyCustomVisual
+
+// Start development server
+pbiviz start
+```
+
+### 2. TypeScript Configuration
+```json
+{
+    "compilerOptions": {
+        "jsx": "react",
+        "types": ["react", "react-dom"],
+        "allowJs": false,
+        "emitDecoratorMetadata": true,
+        "experimentalDecorators": true,
+        "target": "es6",
+        "sourceMap": true,
+        "outDir": "./.tmp/build/",
+        "moduleResolution": "node",
+        "declaration": true,
+        "lib": [
+            "es2015",
+            "dom"
+        ]
+    },
+    "files": [
+        "./src/visual.ts"
+    ]
+}
+```
+
+## Core Visual Development Patterns
+
+### 1. Basic Visual Structure
+```typescript
+"use strict";
+import powerbi from "powerbi-visuals-api";
+
+import DataView = powerbi.DataView;
+import VisualConstructorOptions = powerbi.extensibility.visual.VisualConstructorOptions;
+import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
+import IVisual = powerbi.extensibility.visual.IVisual;
+import IVisualHost = powerbi.extensibility.IVisualHost;
+
+import "./../style/visual.less";
+
+export class Visual implements IVisual {
+    private target: HTMLElement;
+    private host: IVisualHost;
+
+    constructor(options: VisualConstructorOptions) {
+        this.target = options.element;
+        this.host = options.host;
+    }
+
+    public update(options: VisualUpdateOptions) {
+        const dataView: DataView = options.dataViews[0];
+
+        if (!dataView) {
+            return;
+        }
+
+        // Visual update logic here
+    }
+
+    public getFormattingModel(): powerbi.visuals.FormattingModel {
+        return this.formattingSettingsService.buildFormattingModel(this.formattingSettings);
+    }
+}
+```
+
+### 2. Data View Processing
+```typescript
+// Single data mapping example
+export class Visual implements IVisual {
+    private valueText: HTMLParagraphElement;
+
+    constructor(options: VisualConstructorOptions) {
+        this.target = options.element;
+        this.host = options.host;
+        this.valueText = document.createElement("p");
+        this.target.appendChild(this.valueText);
+    }
+
+    public update(options: VisualUpdateOptions) {
+        const dataView: DataView = options.dataViews[0];
+        const singleDataView: DataViewSingle = dataView.single;
+
+        if (!singleDataView || !singleDataView.value ) {
+            return;
+        }
+
+        this.valueText.innerText = singleDataView.value.toString();
+    }
+}
+```
+
+## React Integration
+
+### 1. React Visual Setup
+```typescript
+import * as React from "react";
+import * as ReactDOM from "react-dom";
+import ReactCircleCard from "./component";
+
+export class Visual implements IVisual {
+    private target: HTMLElement;
+    private reactRoot: React.ComponentElement<any, any>;
+
+    constructor(options: VisualConstructorOptions) {
+        this.reactRoot = React.createElement(ReactCircleCard, {});
+        this.target = options.element;
+
+        ReactDOM.render(this.reactRoot, this.target);
+    }
+
+    public update(options: VisualUpdateOptions) {
+        const dataView: DataView = options.dataViews[0];
+
+        if (dataView) {
+            const reactProps = this.parseDataView(dataView);
+            this.reactRoot = React.createElement(ReactCircleCard, reactProps);
+            ReactDOM.render(this.reactRoot, this.target);
+        }
+    }
+
+    private parseDataView(dataView: DataView): any {
+        // Transform Power BI data for React component
+        return {
+            data: dataView.categorical?.values?.[0]?.values || [],
+            categories: dataView.categorical?.categories?.[0]?.values || []
+        };
+    }
+}
+```
+
+### 2. React Component with Props
+```typescript
+// React component for Power BI visual
+import * as React from "react";
+
+export interface ReactCircleCardProps {
+    data: number[];
+    categories: string[];
+    size?: number;
+    color?: string;
+}
+
+export const ReactCircleCard: React.FC<ReactCircleCardProps> = (props) => {
+    const { data, categories, size = 200, color = "#3498db" } = props;
+
+    const maxValue = Math.max(...data);
+    const minValue = Math.min(...data);
+
+    return (
+        <div className="react-circle-card">
+            {data.map((value, index) => {
+                const radius = ((value - minValue) / (maxValue - minValue)) * size / 2;
+                return (
+                    <div key={index} className="data-point">
+                        <div
+                            className="circle"
+                            style={{
+                                width: radius * 2,
+                                height: radius * 2,
+                                backgroundColor: color,
+                                borderRadius: '50%'
+                            }}
+                        />
+                        <span className="label">{categories[index]}: {value}</span>
+                    </div>
+                );
+            })}
+        </div>
+    );
+};
+
+export default ReactCircleCard;
+```
+
+## D3.js Integration
+
+### 1. D3 with TypeScript
+```typescript
+import * as d3 from "d3";
+type Selection<T extends d3.BaseType> = d3.Selection<T, any, any, any>;
+
+export class Visual implements IVisual {
+    private svg: Selection<SVGElement>;
+    private container: Selection<SVGElement>;
+    private host: IVisualHost;
+
+    constructor(options: VisualConstructorOptions) {
+        this.host = options.host;
+        this.svg = d3.select(options.element)
+            .append('svg')
+            .classed('visual-svg', true);
+
+        this.container = this.svg
+            .append('g')
+            .classed('visual-container', true);
+    }
+
+    public update(options: VisualUpdateOptions) {
+        const dataView = options.dataViews[0];
+
+        if (!dataView) {
+            return;
+        }
+
+        const width = options.viewport.width;
+        const height = options.viewport.height;
+
+        this.svg
+            .attr('width', width)
+            .attr('height', height);
+
+        // D3 data binding and visualization logic
+        this.renderChart(dataView, width, height);
+    }
+
+    private renderChart(dataView: DataView, width: number, height: number): void {
+        const data = this.transformData(dataView);
+
+        // Create scales
+        const xScale = d3.scaleBand()
+            .domain(data.map(d => d.category))
+            .range([0, width])
+            .padding(0.1);
+
+        const yScale = d3.scaleLinear()
+            .domain([0, d3.max(data, d => d.value)])
+            .range([height, 0]);
+
+        // Bind data and create bars
+        const bars = this.container.selectAll('.bar')
+            .data(data);
+
+        bars.enter()
+            .append('rect')
+            .classed('bar', true)
+            .merge(bars)
+            .attr('x', d => xScale(d.category))
+            .attr('y', d => yScale(d.value))
+            .attr('width', xScale.bandwidth())
+            .attr('height', d => height - yScale(d.value))
+            .style('fill', '#3498db');
+
+        bars.exit().remove();
+    }
+
+    private transformData(dataView: DataView): any[] {
+        // Transform Power BI DataView to D3-friendly format
+        const categorical = dataView.categorical;
+        const categories = categorical.categories[0];
+        const values = categorical.values[0];
+
+        return categories.values.map((category, index) => ({
+            category: category.toString(),
+            value: values.values[index] as number
+        }));
+    }
+}
+```
+
+### 2. Advanced D3 Patterns
+```typescript
+// Complex D3 visualization with interactions
+export class AdvancedD3Visual implements IVisual {
+    private svg: Selection<SVGElement>;
+    private tooltip: Selection<HTMLDivElement>;
+    private selectionManager: ISelectionManager;
+
+    constructor(options: VisualConstructorOptions) {
+        this.host = options.host;
+        this.selectionManager = this.host.createSelectionManager();
+
+        // Create main SVG
+        this.svg = d3.select(options.element)
+            .append('svg');
+
+        // Create tooltip
+        this.tooltip = d3.select(options.element)
+            .append('div')
+            .classed('tooltip', true)
+            .style('opacity', 0);
+    }
+
+    private createInteractiveElements(data: VisualDataPoint[]): void {
+        const circles = this.svg.selectAll('.data-circle')
+            .data(data);
+
+        const circlesEnter = circles.enter()
+            .append('circle')
+            .classed('data-circle', true);
+
+        circlesEnter.merge(circles)
+            .attr('cx', d => d.x)
+            .attr('cy', d => d.y)
+            .attr('r', d => d.radius)
+            .style('fill', d => d.color)
+            .style('stroke', d => d.strokeColor)
+            .style('stroke-width', d => `${d.strokeWidth}px`)
+            .on('click', (event, d) => {
+                // Handle selection
+                this.selectionManager.select(d.selectionId, event.ctrlKey);
+            })
+            .on('mouseover', (event, d) => {
+                // Show tooltip
+                this.tooltip
+                    .style('opacity', 1)
+                    .style('left', (event.pageX + 10) + 'px')
+                    .style('top', (event.pageY - 10) + 'px')
+                    .html(`${d.category}: ${d.value}`);
+            })
+            .on('mouseout', () => {
+                // Hide tooltip
+                this.tooltip.style('opacity', 0);
+            });
+
+        circles.exit().remove();
+    }
+}
+```
+
+## Advanced Visual Features
+
+### 1. Custom Formatting Model
+```typescript
+import { formattingSettings } from "powerbi-visuals-utils-formattingmodel";
+
+export class VisualFormattingSettingsModel extends formattingSettings.CompositeFormattingSettingsModel {
+    // Color settings card
+    public colorCard: ColorCardSettings = new ColorCardSettings();
+
+    // Data point settings card
+    public dataPointCard: DataPointCardSettings = new DataPointCardSettings();
+
+    // General settings card
+    public generalCard: GeneralCardSettings = new GeneralCardSettings();
+
+    public cards: formattingSettings.SimpleCard[] = [this.colorCard, this.dataPointCard, this.generalCard];
+}
+
+export class ColorCardSettings extends formattingSettings.SimpleCard {
+    name: string = "colorCard";
+    displayName: string = "Color";
+
+    public defaultColor: formattingSettings.ColorPicker = new formattingSettings.ColorPicker({
+        name: "defaultColor",
+        displayName: "Default color",
+        value: { value: "#3498db" }
+    });
+
+    public showAllDataPoints: formattingSettings.ToggleSwitch = new formattingSettings.ToggleSwitch({
+        name: "showAllDataPoints",
+        displayName: "Show all",
+        value: false
+    });
+}
+```
+
+### 2. Interactivity and Selections
+```typescript
+import { interactivitySelectionService, baseBehavior } from "powerbi-visuals-utils-interactivityutils";
+
+export interface VisualDataPoint extends interactivitySelectionService.SelectableDataPoint {
+    value: powerbi.PrimitiveValue;
+    category: string;
+    color: string;
+    selectionId: ISelectionId;
+}
+
+export class VisualBehavior extends baseBehavior.BaseBehavior<VisualDataPoint> {
+    protected bindClick() {
+        // Implement click behavior for data point selection
+        this.behaviorOptions.clearCatcher.on('click', () => {
+            this.selectionHandler.handleClearSelection();
+        });
+
+        this.behaviorOptions.elementsSelection.on('click', (event, dataPoint) => {
+            event.stopPropagation();
+            this.selectionHandler.handleSelection(dataPoint, event.ctrlKey);
+        });
+    }
+
+    protected bindContextMenu() {
+        // Implement context menu behavior
+        this.behaviorOptions.elementsSelection.on('contextmenu', (event, dataPoint) => {
+            this.selectionHandler.handleContextMenu(
+                dataPoint ? dataPoint.selectionId : null,
+                {
+                    x: event.clientX,
+                    y: event.clientY
+                }
+            );
+            event.preventDefault();
+        });
+    }
+}
+```
+
+### 3. Landing Page Implementation
+```typescript
+export class Visual implements IVisual {
+    private element: HTMLElement;
+    private isLandingPageOn: boolean;
+    private LandingPageRemoved: boolean;
+    private LandingPage: d3.Selection<any>;
+
+    constructor(options: VisualConstructorOptions) {
+        this.element = options.element;
+    }
+
+    public update(options: VisualUpdateOptions) {
+        this.HandleLandingPage(options);
+    }
+
+    private HandleLandingPage(options: VisualUpdateOptions) {
+        if(!options.dataViews || !options.dataViews[0]?.metadata?.columns?.length){
+            if(!this.isLandingPageOn) {
+                this.isLandingPageOn = true;
+                const SampleLandingPage: Element = this.createSampleLandingPage();
+                this.element.appendChild(SampleLandingPage);
+                this.LandingPage = d3.select(SampleLandingPage);
+            }
+        } else {
+            if(this.isLandingPageOn && !this.LandingPageRemoved){
+                this.LandingPageRemoved = true;
+                this.LandingPage.remove();
+            }
+        }
+    }
+
+    private createSampleLandingPage(): Element {
+        const landingPage = document.createElement("div");
+        landingPage.className = "landing-page";
+        landingPage.innerHTML = `
+            <div class="landing-page-content">
+                <h2>Custom Visual</h2>
+                <p>Add data to get started</p>
+                <div class="landing-page-icon">📊</div>
+            </div>
+        `;
+        return landingPage;
+    }
+}
+```
+
+## Testing Framework
+
+### 1. Unit Testing Setup
+```typescript
+// Webpack configuration for testing
+const path = require('path');
+const webpack = require("webpack");
+
+module.exports = {
+    devtool: 'source-map',
+    mode: 'development',
+    module: {
+        rules: [
+            {
+                test: /\.tsx?$/,
+                use: 'ts-loader',
+                exclude: /node_modules/
+            },
+            {
+                test: /\.json$/,
+                loader: 'json-loader'
+            },
+            {
+                test: /\.tsx?$/i,
+                enforce: 'post',
+                include: path.resolve(__dirname, 'src'),
+                exclude: /(node_modules|resources\/js\/vendor)/,
+                loader: 'coverage-istanbul-loader',
+                options: { esModules: true }
+            }
+        ]
+    },
+    externals: {
+        "powerbi-visuals-api": '{}'
+    },
+    resolve: {
+        extensions: ['.tsx', '.ts', '.js', '.css']
+    },
+    output: {
+        path: path.resolve(__dirname, ".tmp/test")
+    },
+    plugins: [
+        new webpack.ProvidePlugin({
+            'powerbi-visuals-api': null
+        })
+    ]
+};
+```
+
+### 2. Visual Testing Utilities
+```typescript
+// Test utilities for Power BI visuals
+export class VisualTestUtils {
+    public static d3Click(element: JQuery, x: number, y: number): void {
+        const event = new MouseEvent('click', {
+            clientX: x,
+            clientY: y,
+            button: 0
+        });
+        element[0].dispatchEvent(event);
+    }
+
+    public static d3KeyEvent(element: JQuery, typeArg: string, keyArg: string, keyCode: number): void {
+        const event = new KeyboardEvent(typeArg, {
+            key: keyArg,
+            code: keyArg,
+            keyCode: keyCode
+        });
+        element[0].dispatchEvent(event);
+    }
+
+    public static createVisualHost(): IVisualHost {
+        return {
+            createSelectionIdBuilder: () => new SelectionIdBuilder(),
+            createSelectionManager: () => new SelectionManager(),
+            colorPalette: new ColorPalette(),
+            eventService: new EventService(),
+            tooltipService: new TooltipService()
+        } as IVisualHost;
+    }
+
+    public static createUpdateOptions(dataView: DataView, viewport?: IViewport): VisualUpdateOptions {
+        return {
+            dataViews: [dataView],
+            viewport: viewport || { width: 500, height: 500 },
+            operationKind: VisualDataChangeOperationKind.Create,
+            type: VisualUpdateType.Data
+        };
+    }
+}
+```
+
+### 3. Component Testing
+```typescript
+// Jest test for React component
+import * as React from 'react';
+import { render, screen } from '@testing-library/react';
+import '@testing-library/jest-dom';
+import ReactCircleCard from '../src/component';
+
+describe('ReactCircleCard', () => {
+    const mockProps = {
+        data: [10, 20, 30],
+        categories: ['A', 'B', 'C'],
+        size: 200,
+        color: '#3498db'
+    };
+
+    test('renders with correct data points', () => {
+        render(<ReactCircleCard {...mockProps} />);
+
+        expect(screen.getByText('A: 10')).toBeInTheDocument();
+        expect(screen.getByText('B: 20')).toBeInTheDocument();
+        expect(screen.getByText('C: 30')).toBeInTheDocument();
+    });
+
+    test('applies correct styling', () => {
+        render(<ReactCircleCard {...mockProps} />);
+
+        const circles = document.querySelectorAll('.circle');
+        expect(circles).toHaveLength(3);
+
+        circles.forEach(circle => {
+            expect(circle).toHaveStyle('backgroundColor: #3498db');
+            expect(circle).toHaveStyle('borderRadius: 50%');
+        });
+    });
+
+    test('handles empty data gracefully', () => {
+        const emptyProps = { ...mockProps, data: [], categories: [] };
+        const { container } = render(<ReactCircleCard {...emptyProps} />);
+
+        expect(container.querySelector('.data-point')).toBeNull();
+    });
+});
+```
+
+## Advanced Patterns
+
+### 1. Dialog Box Implementation
+```typescript
+import DialogConstructorOptions = powerbi.extensibility.visual.DialogConstructorOptions;
+import DialogAction = powerbi.DialogAction;
+import * as ReactDOM from 'react-dom';
+import * as React from 'react';
+
+export class CustomDialog {
+    private dialogContainer: HTMLElement;
+
+    constructor(options: DialogConstructorOptions) {
+        this.dialogContainer = options.element;
+        this.initializeDialog();
+    }
+
+    private initializeDialog(): void {
+        const dialogContent = React.createElement(DialogContent, {
+            onSave: this.handleSave.bind(this),
+            onCancel: this.handleCancel.bind(this)
+        });
+
+        ReactDOM.render(dialogContent, this.dialogContainer);
+    }
+
+    private handleSave(data: any): void {
+        // Process save action
+        this.closeDialog(DialogAction.Save, data);
+    }
+
+    private handleCancel(): void {
+        // Process cancel action
+        this.closeDialog(DialogAction.Cancel);
+    }
+
+    private closeDialog(action: DialogAction, data?: any): void {
+        // Close dialog with action and optional data
+        powerbi.extensibility.visual.DialogUtils.closeDialog(action, data);
+    }
+}
+```
+
+### 2. Conditional Formatting Integration
+```typescript
+import powerbiVisualsApi from "powerbi-visuals-api";
+import { ColorHelper } from "powerbi-visuals-utils-colorutils";
+
+export class Visual implements IVisual {
+    private colorHelper: ColorHelper;
+
+    constructor(options: VisualConstructorOptions) {
+        this.colorHelper = new ColorHelper(
+            options.host.colorPalette,
+            { objectName: "dataPoint", propertyName: "fill" },
+            "#3498db"  // Default color
+        );
+    }
+
+    private applyConditionalFormatting(dataPoints: VisualDataPoint[]): VisualDataPoint[] {
+        return dataPoints.map(dataPoint => {
+            // Get conditional formatting color
+            const color = this.colorHelper.getColorForDataPoint(dataPoint.dataViewObject);
+
+            return {
+                ...dataPoint,
+                color: color,
+                strokeColor: this.darkenColor(color, 0.2),
+                strokeWidth: 2
+            };
+        });
+    }
+
+    private darkenColor(color: string, amount: number): string {
+        // Utility function to darken a color for stroke
+        const colorObj = d3.color(color);
+        return colorObj ? colorObj.darker(amount).toString() : color;
+    }
+}
+```
+
+### 3. Tooltip Integration
+```typescript
+import { createTooltipServiceWrapper, TooltipEventArgs, ITooltipServiceWrapper } from "powerbi-visuals-utils-tooltiputils";
+
+export class Visual implements IVisual {
+    private tooltipServiceWrapper: ITooltipServiceWrapper;
+
+    constructor(options: VisualConstructorOptions) {
+        this.tooltipServiceWrapper = createTooltipServiceWrapper(
+            options.host.tooltipService,
+            options.element
+        );
+    }
+
+    private addTooltips(selection: d3.Selection<any, VisualDataPoint, any, any>): void {
+        this.tooltipServiceWrapper.addTooltip(
+            selection,
+            (tooltipEvent: TooltipEventArgs<VisualDataPoint>) => {
+                const dataPoint = tooltipEvent.data;
+                return [
+                    {
+                        displayName: "Category",
+                        value: dataPoint.category
+                    },
+                    {
+                        displayName: "Value",
+                        value: dataPoint.value.toString()
+                    },
+                    {
+                        displayName: "Percentage",
+                        value: `${((dataPoint.value / this.totalValue) * 100).toFixed(1)}%`
+                    }
+                ];
+            }
+        );
+    }
+}
+```
+
+## Performance Optimization
+
+### 1. Data Reduction Strategies
+```json
+// Visual capabilities with data reduction
+"dataViewMappings": {
+    "categorical": {
+        "categories": {
+            "for": { "in": "category" },
+            "dataReductionAlgorithm": {
+                "window": {
+                    "count": 300
+                }
+            }
+        },
+        "values": {
+            "group": {
+                "by": "series",
+                "select": [{
+                    "for": {
+                        "in": "measure"
+                    }
+                }],
+                "dataReductionAlgorithm": {
+                    "top": {
+                        "count": 100
+                    }
+                }
+            }
+        }
+    }
+}
+```
+
+### 2. Efficient Rendering Patterns
+```typescript
+export class OptimizedVisual implements IVisual {
+    private animationFrameId: number;
+    private renderQueue: (() => void)[] = [];
+
+    public update(options: VisualUpdateOptions) {
+        // Queue render operation instead of immediate execution
+        this.queueRender(() => this.performUpdate(options));
+    }
+
+    private queueRender(renderFunction: () => void): void {
+        this.renderQueue.push(renderFunction);
+
+        if (!this.animationFrameId) {
+            this.animationFrameId = requestAnimationFrame(() => {
+                this.processRenderQueue();
+            });
+        }
+    }
+
+    private processRenderQueue(): void {
+        // Process all queued render operations
+        while (this.renderQueue.length > 0) {
+            const renderFunction = this.renderQueue.shift();
+            if (renderFunction) {
+                renderFunction();
+            }
+        }
+
+        this.animationFrameId = null;
+    }
+
+    private performUpdate(options: VisualUpdateOptions): void {
+        // Use virtual DOM or efficient diffing strategies
+        const currentData = this.transformData(options.dataViews[0]);
+
+        if (this.hasDataChanged(currentData)) {
+            this.renderVisualization(currentData);
+            this.previousData = currentData;
+        }
+    }
+
+    private hasDataChanged(newData: any[]): boolean {
+        // Efficient data comparison
+        return JSON.stringify(newData) !== JSON.stringify(this.previousData);
+    }
+}
+```
+
+Remember: Custom visual development requires understanding both Power BI's visual framework and modern web development practices. Focus on creating reusable, testable, and performant visualizations that enhance the Power BI ecosystem.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/power-bi-data-modeling-best-practices.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/power-bi-data-modeling-best-practices.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/power-bi-data-modeling-best-practices.instructions.md
+- **SHA256_FINGERPRINT**: `d0611cf62221f4861febd97c7eced4c0bc358713f82d233969f9d4696cdbc80a`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:11.372059+00:00
+---
+
+**description**: Comprehensive Power BI data modeling best practices based on Microsoft guidance for creating efficient, scalable, and maintainable semantic models using star schema principles.
+
+# Power BI Data Modeling Best Practices
+
+## Overview
+This document provides comprehensive instructions for designing efficient, scalable, and maintainable Power BI semantic models following Microsoft's official guidance and dimensional modeling best practices.
+
+## Star Schema Design Principles
+
+### 1. Fundamental Table Types
+**Dimension Tables** - Store descriptive business entities:
+- Products, customers, geography, time, employees
+- Contain unique key columns (preferably surrogate keys)
+- Relatively small number of rows
+- Used for filtering, grouping, and providing context
+- Support hierarchical drill-down scenarios
+
+**Fact Tables** - Store measurable business events:
+- Sales transactions, website clicks, manufacturing events
+- Contain foreign keys to dimension tables
+- Numeric measures for aggregation
+- Large number of rows (typically growing over time)
+- Represent specific grain/level of detail
+
+```
+Example Star Schema Structure:
+
+DimProduct (Dimension)          FactSales (Fact)              DimCustomer (Dimension)
+├── ProductKey (PK)             ├── SalesKey (PK)             ├── CustomerKey (PK)
+├── ProductName                 ├── ProductKey (FK)           ├── CustomerName
+├── Category                    ├── CustomerKey (FK)          ├── CustomerType
+├── SubCategory                 ├── DateKey (FK)              ├── Region
+└── UnitPrice                   ├── SalesAmount               └── RegistrationDate
+                               ├── Quantity
+DimDate (Dimension)             └── DiscountAmount
+├── DateKey (PK)
+├── Date
+├── Year
+├── Quarter
+├── Month
+└── DayOfWeek
+```
+
+### 2. Table Design Best Practices
+
+#### Dimension Table Design
+```
+✅ DO:
+- Use surrogate keys (auto-incrementing integers) as primary keys
+- Include business keys for integration purposes
+- Create hierarchical attributes (Category > SubCategory > Product)
+- Use descriptive names and proper data types
+- Include "Unknown" records for missing dimension data
+- Keep dimension tables relatively narrow (focused attributes)
+
+❌ DON'T:
+- Use natural business keys as primary keys in large models
+- Mix fact and dimension characteristics in same table
+- Create unnecessarily wide dimension tables
+- Leave missing values without proper handling
+```
+
+#### Fact Table Design
+```
+✅ DO:
+- Store data at the most granular level needed
+- Use foreign keys that match dimension table keys
+- Include only numeric, measurable columns
+- Maintain consistent grain across all fact table rows
+- Use appropriate data types (decimal for currency, integer for counts)
+
+❌ DON'T:
+- Include descriptive text columns (these belong in dimensions)
+- Mix different grains in the same fact table
+- Store calculated values that can be computed at query time
+- Use composite keys when surrogate keys would be simpler
+```
+
+## Relationship Design and Management
+
+### 1. Relationship Types and Best Practices
+
+#### One-to-Many Relationships (Standard Pattern)
+```
+Configuration:
+- From Dimension (One side) to Fact (Many side)
+- Single direction filtering (Dimension filters Fact)
+- Mark as "Assume Referential Integrity" for DirectQuery performance
+
+Example:
+DimProduct (1) ← ProductKey → (*) FactSales
+DimCustomer (1) ← CustomerKey → (*) FactSales
+DimDate (1) ← DateKey → (*) FactSales
+```
+
+#### Many-to-Many Relationships (Use Sparingly)
+```
+When to Use:
+✅ Genuine many-to-many business relationships
+✅ When bridging table pattern is not feasible
+✅ For advanced analytical scenarios
+
+Best Practices:
+- Create explicit bridging tables when possible
+- Use low-cardinality relationship columns
+- Monitor performance impact carefully
+- Document business rules clearly
+
+Example with Bridging Table:
+DimCustomer (1) ← CustomerKey → (*) BridgeCustomerAccount (*) ← AccountKey → (1) DimAccount
+```
+
+#### One-to-One Relationships (Rare)
+```
+When to Use:
+- Extending dimension tables with additional attributes
+- Degenerate dimension scenarios
+- Separating PII from operational data
+
+Implementation:
+- Consider consolidating into single table if possible
+- Use for security/privacy separation
+- Maintain referential integrity
+```
+
+### 2. Relationship Configuration Guidelines
+```
+Filter Direction:
+✅ Single Direction: Default choice, best performance
+✅ Both Directions: Only when cross-filtering is required for business logic
+❌ Avoid: Circular relationship paths
+
+Cross-Filter Direction:
+- Dimension to Fact: Always single direction
+- Fact to Fact: Avoid direct relationships, use shared dimensions
+- Dimension to Dimension: Only when business logic requires it
+
+Referential Integrity:
+✅ Enable for DirectQuery sources when data quality is guaranteed
+✅ Improves query performance by using INNER JOINs
+❌ Don't enable if source data has orphaned records
+```
+
+## Storage Mode Optimization
+
+### 1. Import Mode Best Practices
+```
+When to Use Import Mode:
+✅ Data size fits within capacity limits
+✅ Complex analytical calculations required
+✅ Historical data analysis with stable datasets
+✅ Need for optimal query performance
+
+Optimization Strategies:
+- Remove unnecessary columns and rows
+- Use appropriate data types
+- Pre-aggregate data when possible
+- Implement incremental refresh for large datasets
+- Optimize Power Query transformations
+```
+
+#### Data Reduction Techniques for Import
+```
+Vertical Filtering (Column Reduction):
+✅ Remove columns not used in reports or relationships
+✅ Remove calculated columns that can be computed in DAX
+✅ Remove intermediate columns used only in Power Query
+✅ Optimize data types (Integer vs. Decimal, Date vs. DateTime)
+
+Horizontal Filtering (Row Reduction):
+✅ Filter to relevant time periods (e.g., last 3 years of data)
+✅ Filter to relevant business entities (active customers, specific regions)
+✅ Remove test, invalid, or cancelled transactions
+✅ Implement proper data archiving strategies
+
+Data Type Optimization:
+Text → Numeric: Convert codes to integers when possible
+DateTime → Date: Use Date type when time is not needed
+Decimal → Integer: Use integers for whole number measures
+High Precision → Lower Precision: Match business requirements
+```
+
+### 2. DirectQuery Mode Best Practices
+```
+When to Use DirectQuery Mode:
+✅ Data exceeds import capacity limits
+✅ Real-time data requirements
+✅ Security/compliance requires data to stay at source
+✅ Integration with operational systems
+
+Optimization Requirements:
+- Optimize source database performance
+- Create appropriate indexes on source tables
+- Minimize complex DAX calculations
+- Use simple measures and aggregations
+- Limit number of visuals per report page
+- Implement query reduction techniques
+```
+
+#### DirectQuery Performance Optimization
+```
+Database Optimization:
+✅ Create indexes on frequently filtered columns
+✅ Create indexes on relationship key columns
+✅ Use materialized views for complex joins
+✅ Implement appropriate database maintenance
+✅ Consider columnstore indexes for analytical workloads
+
+Model Design for DirectQuery:
+✅ Keep DAX measures simple
+✅ Avoid calculated columns on large tables
+✅ Use star schema design strictly
+✅ Minimize cross-table operations
+✅ Pre-aggregate data in source when possible
+
+Query Performance:
+✅ Apply filters early in report design
+✅ Use appropriate visual types
+✅ Limit high-cardinality filtering
+✅ Monitor and optimize slow queries
+```
+
+### 3. Composite Model Design
+```
+When to Use Composite Models:
+✅ Combine historical (Import) with real-time (DirectQuery) data
+✅ Extend existing models with additional data sources
+✅ Balance performance with data freshness requirements
+✅ Integrate multiple DirectQuery sources
+
+Storage Mode Selection:
+Import: Small dimension tables, historical aggregated facts
+DirectQuery: Large fact tables, real-time operational data
+Dual: Dimension tables that need to work with both Import and DirectQuery facts
+Hybrid: Fact tables combining historical (Import) with recent (DirectQuery) data
+```
+
+#### Dual Storage Mode Strategy
+```
+Use Dual Mode For:
+✅ Dimension tables that relate to both Import and DirectQuery facts
+✅ Small, slowly changing reference tables
+✅ Lookup tables that need flexible querying
+
+Configuration:
+- Set dimension tables to Dual mode
+- Power BI automatically chooses optimal query path
+- Maintains single copy of dimension data
+- Enables efficient cross-source relationships
+```
+
+## Advanced Modeling Patterns
+
+### 1. Date Table Design
+```
+Essential Date Table Attributes:
+✅ Continuous date range (no gaps)
+✅ Mark as date table in Power BI
+✅ Include standard hierarchy (Year > Quarter > Month > Day)
+✅ Add business-specific columns (FiscalYear, WorkingDay, Holiday)
+✅ Use Date data type for date column
+
+Date Table Implementation:
+DateKey (Integer): 20240315 (YYYYMMDD format)
+Date (Date): 2024-03-15
+Year (Integer): 2024
+Quarter (Text): Q1 2024
+Month (Text): March 2024
+MonthNumber (Integer): 3
+DayOfWeek (Text): Friday
+IsWorkingDay (Boolean): TRUE
+FiscalYear (Integer): 2024
+FiscalQuarter (Text): FY2024 Q3
+```
+
+### 2. Slowly Changing Dimensions (SCD)
+```
+Type 1 SCD (Overwrite):
+- Update existing records with new values
+- Lose historical context
+- Simple to implement and maintain
+- Use for non-critical attribute changes
+
+Type 2 SCD (History Preservation):
+- Create new records for changes
+- Maintain complete history
+- Include effective date ranges
+- Use surrogate keys for unique identification
+
+Implementation Pattern:
+CustomerKey (Surrogate): 1, 2, 3, 4
+CustomerID (Business): 101, 101, 102, 103
+CustomerName: "John Doe", "John Smith", "Jane Doe", "Bob Johnson"
+EffectiveDate: 2023-01-01, 2024-01-01, 2023-01-01, 2023-01-01
+ExpirationDate: 2023-12-31, 9999-12-31, 9999-12-31, 9999-12-31
+IsCurrent: FALSE, TRUE, TRUE, TRUE
+```
+
+### 3. Role-Playing Dimensions
+```
+Scenario: Date table used for Order Date, Ship Date, Delivery Date
+
+Implementation Options:
+
+Option 1: Multiple Relationships (Recommended)
+- Single Date table with multiple relationships to Fact
+- One active relationship (Order Date)
+- Inactive relationships for Ship Date and Delivery Date
+- Use USERELATIONSHIP in DAX measures
+
+Option 2: Multiple Date Tables
+- Separate tables: OrderDate, ShipDate, DeliveryDate
+- Each with dedicated relationship
+- More intuitive for report authors
+- Larger model size due to duplication
+
+DAX Implementation:
+Sales by Order Date = [Total Sales]  // Uses active relationship
+Sales by Ship Date = CALCULATE([Total Sales], USERELATIONSHIP(FactSales[ShipDate], DimDate[Date]))
+Sales by Delivery Date = CALCULATE([Total Sales], USERELATIONSHIP(FactSales[DeliveryDate], DimDate[Date]))
+```
+
+### 4. Bridge Tables for Many-to-Many
+```
+Scenario: Students can be in multiple Courses, Courses can have multiple Students
+
+Bridge Table Design:
+DimStudent (1) ← StudentKey → (*) BridgeStudentCourse (*) ← CourseKey → (1) DimCourse
+
+Bridge Table Structure:
+StudentCourseKey (PK): Surrogate key
+StudentKey (FK): Reference to DimStudent
+CourseKey (FK): Reference to DimCourse
+EnrollmentDate: Additional context
+Grade: Additional context
+Status: Active, Completed, Dropped
+
+Relationship Configuration:
+- DimStudent to BridgeStudentCourse: One-to-Many
+- BridgeStudentCourse to DimCourse: Many-to-One
+- Set one relationship to bi-directional for filter propagation
+- Hide bridge table from report view
+```
+
+## Performance Optimization Strategies
+
+### 1. Model Size Optimization
+```
+Column Optimization:
+✅ Remove unused columns completely
+✅ Use smallest appropriate data types
+✅ Convert high-cardinality text to integers with lookup tables
+✅ Remove redundant calculated columns
+
+Row Optimization:
+✅ Filter to business-relevant time periods
+✅ Remove invalid, test, or cancelled transactions
+✅ Archive historical data appropriately
+✅ Use incremental refresh for growing datasets
+
+Aggregation Strategies:
+✅ Pre-calculate common aggregations
+✅ Use summary tables for high-level reporting
+✅ Implement automatic aggregations in Premium
+✅ Consider OLAP cubes for complex analytical requirements
+```
+
+### 2. Relationship Performance
+```
+Key Selection:
+✅ Use integer keys over text keys
+✅ Prefer surrogate keys over natural keys
+✅ Ensure referential integrity in source data
+✅ Create appropriate indexes on key columns
+
+Cardinality Optimization:
+✅ Set correct relationship cardinality
+✅ Use "Assume Referential Integrity" when appropriate
+✅ Minimize bidirectional relationships
+✅ Avoid many-to-many relationships when possible
+
+Cross-Filtering Strategy:
+✅ Use single-direction filtering as default
+✅ Enable bi-directional only when required
+✅ Test performance impact of cross-filtering
+✅ Document business reasons for bi-directional relationships
+```
+
+### 3. Query Performance Patterns
+```
+Efficient Model Patterns:
+✅ Proper star schema implementation
+✅ Normalized dimension tables
+✅ Denormalized fact tables
+✅ Consistent grain across related tables
+✅ Appropriate use of calculated tables and columns
+
+Query Optimization:
+✅ Pre-filter large datasets
+✅ Use appropriate visual types for data
+✅ Minimize complex DAX in reports
+✅ Leverage model relationships effectively
+✅ Consider DirectQuery for large, real-time datasets
+```
+
+## Security and Governance
+
+### 1. Row-Level Security (RLS)
+```
+Implementation Patterns:
+
+User-Based Security:
+[UserEmail] = USERPRINCIPALNAME()
+
+Role-Based Security:
+VAR UserRole =
+    LOOKUPVALUE(
+        UserRoles[Role],
+        UserRoles[Email],
+        USERPRINCIPALNAME()
+    )
+RETURN
+    Customers[Region] = UserRole
+
+Dynamic Security:
+LOOKUPVALUE(
+    UserRegions[Region],
+    UserRegions[Email],
+    USERPRINCIPALNAME()
+) = Customers[Region]
+
+Best Practices:
+✅ Test with different user accounts
+✅ Keep security logic simple and performant
+✅ Document security requirements clearly
+✅ Use security roles, not individual user filters
+✅ Consider performance impact of complex RLS
+```
+
+### 2. Data Governance
+```
+Documentation Requirements:
+✅ Business definitions for all measures
+✅ Data lineage and source system mapping
+✅ Refresh schedules and dependencies
+✅ Security and access control documentation
+✅ Change management procedures
+
+Data Quality:
+✅ Implement data validation rules
+✅ Monitor for data completeness
+✅ Handle missing values appropriately
+✅ Validate business rule implementation
+✅ Regular data quality assessments
+
+Version Control:
+✅ Source control for Power BI files
+✅ Environment promotion procedures
+✅ Change tracking and approval processes
+✅ Backup and recovery procedures
+```
+
+## Testing and Validation Framework
+
+### 1. Model Testing Checklist
+```
+Functional Testing:
+□ All relationships function correctly
+□ Measures calculate expected values
+□ Filters propagate appropriately
+□ Security rules work as designed
+□ Data refresh completes successfully
+
+Performance Testing:
+□ Model loads within acceptable time
+□ Queries execute within SLA requirements
+□ Visual interactions are responsive
+□ Memory usage is within capacity limits
+□ Concurrent user load testing completed
+
+Data Quality Testing:
+□ No missing foreign key relationships
+□ Measure totals match source system
+□ Date ranges are complete and continuous
+□ Security filtering produces correct results
+□ Business rules are correctly implemented
+```
+
+### 2. Validation Procedures
+```
+Business Validation:
+✅ Compare report totals with source systems
+✅ Validate complex calculations with business users
+✅ Test edge cases and boundary conditions
+✅ Confirm business logic implementation
+✅ Verify report accuracy across different filters
+
+Technical Validation:
+✅ Performance testing with realistic data volumes
+✅ Concurrent user testing
+✅ Security testing with different user roles
+✅ Data refresh testing and monitoring
+✅ Disaster recovery testing
+```
+
+## Common Anti-Patterns to Avoid
+
+### 1. Schema Anti-Patterns
+```
+❌ Snowflake Schema (Unless Necessary):
+- Multiple normalized dimension tables
+- Complex relationship chains
+- Reduced query performance
+- More complex for business users
+
+❌ Single Large Table:
+- Mixing facts and dimensions
+- Denormalized to extreme
+- Difficult to maintain and extend
+- Poor performance for analytical queries
+
+❌ Multiple Fact Tables with Direct Relationships:
+- Many-to-many between facts
+- Complex filter propagation
+- Difficult to maintain consistency
+- Better to use shared dimensions
+```
+
+### 2. Relationship Anti-Patterns
+```
+❌ Bidirectional Relationships Everywhere:
+- Performance impact
+- Unpredictable filter behavior
+- Maintenance complexity
+- Should be exception, not rule
+
+❌ Many-to-Many Without Business Justification:
+- Often indicates missing dimension
+- Can hide data quality issues
+- Complex debugging and maintenance
+- Bridge tables usually better solution
+
+❌ Circular Relationships:
+- Ambiguous filter paths
+- Unpredictable results
+- Difficult debugging
+- Always avoid through proper design
+```
+
+## Advanced Data Modeling Patterns
+
+### 1. Slowly Changing Dimensions Implementation
+```powerquery
+// Type 1 SCD: Power Query implementation for hash-based change detection
+let
+    Source = Source,
+
+    #"Added custom" = Table.TransformColumnTypes(
+        Table.AddColumn(Source, "Hash", each Binary.ToText(
+            Text.ToBinary(
+                Text.Combine(
+                    List.Transform({[FirstName],[LastName],[Region]}, each if _ = null then "" else _),
+                "|")),
+            BinaryEncoding.Hex)
+        ),
+        {{"Hash", type text}}
+    ),
+
+    #"Marked key columns" = Table.AddKey(#"Added custom", {"Hash"}, false),
+
+    #"Merged queries" = Table.NestedJoin(
+        #"Marked key columns",
+        {"Hash"},
+        ExistingDimRecords,
+        {"Hash"},
+        "ExistingDimRecords",
+        JoinKind.LeftOuter
+    ),
+
+    #"Expanded ExistingDimRecords" = Table.ExpandTableColumn(
+        #"Merged queries",
+        "ExistingDimRecords",
+        {"Count"},
+        {"Count"}
+    ),
+
+    #"Filtered rows" = Table.SelectRows(#"Expanded ExistingDimRecords", each ([Count] = null)),
+
+    #"Removed columns" = Table.RemoveColumns(#"Filtered rows", {"Count"})
+in
+    #"Removed columns"
+```
+
+### 2. Incremental Refresh with Query Folding
+```powerquery
+// Optimized incremental refresh pattern
+let
+  Source = Sql.Database("server","database"),
+  Data  = Source{[Schema="dbo",Item="FactInternetSales"]}[Data],
+  FilteredByStart = Table.SelectRows(Data, each [OrderDateKey] >= Int32.From(DateTime.ToText(RangeStart,[Format="yyyyMMdd"]))),
+  FilteredByEnd = Table.SelectRows(FilteredByStart, each [OrderDateKey] < Int32.From(DateTime.ToText(RangeEnd,[Format="yyyyMMdd"])))
+in
+  FilteredByEnd
+```
+
+### 3. Semantic Link Integration
+```python
+# Working with Power BI semantic models in Python
+import sempy.fabric as fabric
+from sempy.relationships import plot_relationship_metadata
+
+relationships = fabric.list_relationships("my_dataset")
+plot_relationship_metadata(relationships)
+```
+
+### 4. Advanced Partition Strategies
+```json
+// TMSL partition with time-based filtering
+"partition": {
+      "name": "Sales2019",
+      "mode": "import",
+      "source": {
+        "type": "m",
+        "expression": [
+          "let",
+          "    Source = SqlDatabase,",
+          "    dbo_Sales = Source{[Schema=\"dbo\",Item=\"Sales\"]}[Data],",
+          "    FilteredRows = Table.SelectRows(dbo_Sales, each [OrderDateKey] >= 20190101 and [OrderDateKey] <= 20191231)",
+          "in",
+          "    FilteredRows"
+        ]
+      }
+}
+```
+
+Remember: Always validate your model design with business users and test with realistic data volumes and usage patterns. Use Power BI's built-in tools like Performance Analyzer and DAX Studio for optimization and debugging.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/power-bi-dax-best-practices.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/power-bi-dax-best-practices.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/power-bi-dax-best-practices.instructions.md
+- **SHA256_FINGERPRINT**: `d42c8befdaeb9ee3158c1eacc4eb33daa648f9d2232f64ed429a5376df599dd8`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:11.450973+00:00
+---
+
+**description**: Comprehensive Power BI DAX best practices and patterns based on Microsoft guidance for creating efficient, maintainable, and performant DAX formulas.
+
+# Power BI DAX Best Practices
+
+## Overview
+This document provides comprehensive instructions for writing efficient, maintainable, and performant DAX (Data Analysis Expressions) formulas in Power BI, based on Microsoft's official guidance and best practices.
+
+## Core DAX Principles
+
+### 1. Formula Structure and Variables
+Always use variables to improve performance, readability, and debugging:
+
+```dax
+// ✅ PREFERRED: Using variables for clarity and performance
+Sales YoY Growth % =
+VAR CurrentSales = [Total Sales]
+VAR PreviousYearSales =
+    CALCULATE(
+        [Total Sales],
+        SAMEPERIODLASTYEAR('Date'[Date])
+    )
+RETURN
+    DIVIDE(CurrentSales - PreviousYearSales, PreviousYearSales)
+
+// ❌ AVOID: Repeated calculations without variables
+Sales YoY Growth % =
+DIVIDE(
+    [Total Sales] - CALCULATE([Total Sales], SAMEPERIODLASTYEAR('Date'[Date])),
+    CALCULATE([Total Sales], SAMEPERIODLASTYEAR('Date'[Date]))
+)
+```
+
+**Key Benefits of Variables:**
+- **Performance**: Calculations are evaluated once and cached
+- **Readability**: Complex formulas become self-documenting
+- **Debugging**: Can temporarily return variable values for testing
+- **Maintainability**: Changes need to be made in only one place
+
+### 2. Proper Reference Syntax
+Follow Microsoft's recommended patterns for column and measure references:
+
+```dax
+// ✅ ALWAYS fully qualify column references
+Customer Count =
+DISTINCTCOUNT(Sales[CustomerID])
+
+Profit Margin =
+DIVIDE(
+    SUM(Sales[Profit]),
+    SUM(Sales[Revenue])
+)
+
+// ✅ NEVER fully qualify measure references
+YTD Sales Growth =
+DIVIDE([YTD Sales] - [YTD Sales PY], [YTD Sales PY])
+
+// ❌ AVOID: Unqualified column references
+Customer Count = DISTINCTCOUNT([CustomerID])  // Ambiguous
+
+// ❌ AVOID: Fully qualified measure references
+Growth Rate = DIVIDE(Sales[Total Sales] - Sales[Total Sales PY], Sales[Total Sales PY])  // Breaks if measure moves
+```
+
+### 3. Error Handling Strategies
+Implement robust error handling using appropriate patterns:
+
+```dax
+// ✅ PREFERRED: Use DIVIDE function for safe division
+Profit Margin =
+DIVIDE([Total Profit], [Total Revenue])
+
+// ✅ PREFERRED: Use defensive strategies in model design
+Average Order Value =
+VAR TotalOrders = COUNTROWS(Orders)
+VAR TotalRevenue = SUM(Orders[Amount])
+RETURN
+    IF(TotalOrders > 0, DIVIDE(TotalRevenue, TotalOrders))
+
+// ❌ AVOID: ISERROR and IFERROR functions (performance impact)
+Profit Margin =
+IFERROR([Total Profit] / [Total Revenue], BLANK())
+
+// ❌ AVOID: Complex error handling that could be prevented
+Unsafe Calculation =
+IF(
+    OR(
+        ISBLANK([Revenue]),
+        [Revenue] = 0
+    ),
+    BLANK(),
+    [Profit] / [Revenue]
+)
+```
+
+## DAX Function Categories and Best Practices
+
+### Aggregation Functions
+```dax
+// Use appropriate aggregation functions for performance
+Customer Count = DISTINCTCOUNT(Sales[CustomerID])  // ✅ For unique counts
+Order Count = COUNTROWS(Orders)                    // ✅ For row counts
+Average Deal Size = AVERAGE(Sales[DealValue])      // ✅ For averages
+
+// Avoid COUNT when COUNTROWS is more appropriate
+// ❌ COUNT(Sales[OrderID]) - slower for counting rows
+// ✅ COUNTROWS(Sales) - faster and more explicit
+```
+
+### Filter and Context Functions
+```dax
+// Efficient use of CALCULATE with multiple filters
+High Value Customers =
+CALCULATE(
+    DISTINCTCOUNT(Sales[CustomerID]),
+    Sales[OrderValue] > 1000,
+    Sales[OrderDate] >= DATE(2024,1,1)
+)
+
+// Proper context modification patterns
+Same Period Last Year =
+CALCULATE(
+    [Total Sales],
+    SAMEPERIODLASTYEAR('Date'[Date])
+)
+
+// Using FILTER appropriately (avoid as filter argument)
+// ✅ PREFERRED: Direct filter expression
+High Value Orders =
+CALCULATE(
+    [Total Sales],
+    Sales[OrderValue] > 1000
+)
+
+// ❌ AVOID: FILTER as filter argument (unless table manipulation needed)
+High Value Orders =
+CALCULATE(
+    [Total Sales],
+    FILTER(Sales, Sales[OrderValue] > 1000)
+)
+```
+
+### Time Intelligence Patterns
+```dax
+// Standard time intelligence measures
+YTD Sales =
+CALCULATE(
+    [Total Sales],
+    DATESYTD('Date'[Date])
+)
+
+MTD Sales =
+CALCULATE(
+    [Total Sales],
+    DATESMTD('Date'[Date])
+)
+
+// Moving averages with proper date handling
+3-Month Moving Average =
+VAR CurrentDate = MAX('Date'[Date])
+VAR StartDate = EDATE(CurrentDate, -2)
+RETURN
+    CALCULATE(
+        DIVIDE([Total Sales], 3),
+        DATESBETWEEN(
+            'Date'[Date],
+            StartDate,
+            CurrentDate
+        )
+    )
+
+// Quarter over quarter growth
+QoQ Growth =
+VAR CurrentQuarter = [Total Sales]
+VAR PreviousQuarter =
+    CALCULATE(
+        [Total Sales],
+        DATEADD('Date'[Date], -1, QUARTER)
+    )
+RETURN
+    DIVIDE(CurrentQuarter - PreviousQuarter, PreviousQuarter)
+```
+
+### Advanced DAX Patterns
+```dax
+// Ranking with proper context
+Product Rank =
+RANKX(
+    ALL(Product[ProductName]),
+    [Total Sales],
+    ,
+    DESC,
+    DENSE
+)
+
+// Running totals
+Running Total =
+CALCULATE(
+    [Total Sales],
+    FILTER(
+        ALL('Date'[Date]),
+        'Date'[Date] <= MAX('Date'[Date])
+    )
+)
+
+// ABC Analysis (Pareto)
+ABC Classification =
+VAR CurrentProductSales = [Total Sales]
+VAR TotalSales = CALCULATE([Total Sales], ALL(Product))
+VAR RunningTotal =
+    CALCULATE(
+        [Total Sales],
+        FILTER(
+            ALL(Product),
+            [Total Sales] >= CurrentProductSales
+        )
+    )
+VAR PercentageOfTotal = DIVIDE(RunningTotal, TotalSales)
+RETURN
+    SWITCH(
+        TRUE(),
+        PercentageOfTotal <= 0.8, "A",
+        PercentageOfTotal <= 0.95, "B",
+        "C"
+    )
+```
+
+## Performance Optimization Techniques
+
+### 1. Efficient Variable Usage
+```dax
+// ✅ Store expensive calculations in variables
+Complex Measure =
+VAR BaseCalculation =
+    CALCULATE(
+        SUM(Sales[Amount]),
+        FILTER(
+            Product,
+            Product[Category] = "Electronics"
+        )
+    )
+VAR PreviousYear =
+    CALCULATE(
+        BaseCalculation,
+        SAMEPERIODLASTYEAR('Date'[Date])
+    )
+RETURN
+    DIVIDE(BaseCalculation - PreviousYear, PreviousYear)
+```
+
+### 2. Context Transition Optimization
+```dax
+// ✅ Minimize context transitions in iterator functions
+Total Product Profit =
+SUMX(
+    Product,
+    Product[UnitPrice] - Product[UnitCost]
+)
+
+// ❌ Avoid unnecessary calculated columns in large tables
+// Create in Power Query instead when possible
+```
+
+### 3. Efficient Filtering Patterns
+```dax
+// ✅ Use table expressions efficiently
+Top 10 Customers =
+CALCULATE(
+    [Total Sales],
+    TOPN(
+        10,
+        ALL(Customer[CustomerName]),
+        [Total Sales]
+    )
+)
+
+// ✅ Leverage relationship filtering
+Sales with Valid Customers =
+CALCULATE(
+    [Total Sales],
+    FILTER(
+        Customer,
+        NOT(ISBLANK(Customer[CustomerName]))
+    )
+)
+```
+
+## Common DAX Anti-Patterns to Avoid
+
+### 1. Performance Anti-Patterns
+```dax
+// ❌ AVOID: Nested CALCULATE functions
+Inefficient Nested =
+CALCULATE(
+    CALCULATE(
+        [Total Sales],
+        Product[Category] = "Electronics"
+    ),
+    'Date'[Year] = 2024
+)
+
+// ✅ PREFERRED: Single CALCULATE with multiple filters
+Efficient Single =
+CALCULATE(
+    [Total Sales],
+    Product[Category] = "Electronics",
+    'Date'[Year] = 2024
+)
+
+// ❌ AVOID: Converting BLANK to zero unnecessarily
+Sales with Zero =
+IF(ISBLANK([Total Sales]), 0, [Total Sales])
+
+// ✅ PREFERRED: Keep BLANK as BLANK for better visual behavior
+Sales = SUM(Sales[Amount])
+```
+
+### 2. Readability Anti-Patterns
+```dax
+// ❌ AVOID: Complex nested expressions without variables
+Complex Without Variables =
+DIVIDE(
+    CALCULATE(SUM(Sales[Revenue]), Sales[Date] >= DATE(2024,1,1)) -
+    CALCULATE(SUM(Sales[Revenue]), Sales[Date] >= DATE(2023,1,1), Sales[Date] < DATE(2024,1,1)),
+    CALCULATE(SUM(Sales[Revenue]), Sales[Date] >= DATE(2023,1,1), Sales[Date] < DATE(2024,1,1))
+)
+
+// ✅ PREFERRED: Clear variable-based structure
+Year Over Year Growth =
+VAR CurrentYear =
+    CALCULATE(
+        SUM(Sales[Revenue]),
+        Sales[Date] >= DATE(2024,1,1)
+    )
+VAR PreviousYear =
+    CALCULATE(
+        SUM(Sales[Revenue]),
+        Sales[Date] >= DATE(2023,1,1),
+        Sales[Date] < DATE(2024,1,1)
+    )
+RETURN
+    DIVIDE(CurrentYear - PreviousYear, PreviousYear)
+```
+
+## DAX Debugging and Testing Strategies
+
+### 1. Variable-Based Debugging
+```dax
+// Use this pattern for step-by-step debugging
+Debug Measure =
+VAR Step1 = CALCULATE([Sales], 'Date'[Year] = 2024)
+VAR Step2 = CALCULATE([Sales], 'Date'[Year] = 2023)
+VAR Step3 = Step1 - Step2
+VAR Step4 = DIVIDE(Step3, Step2)
+RETURN
+    -- Return different variables for testing:
+    -- Step1  -- Test current year sales
+    -- Step2  -- Test previous year sales
+    -- Step3  -- Test difference calculation
+    Step4     -- Final result
+```
+
+### 2. Testing Patterns
+```dax
+// Include data validation in measures
+Validated Measure =
+VAR Result = [Complex Calculation]
+VAR IsValid =
+    Result >= 0 &&
+    Result <= 1 &&
+    NOT(ISBLANK(Result))
+RETURN
+    IF(IsValid, Result, BLANK())
+```
+
+## Measure Organization and Naming
+
+### 1. Naming Conventions
+```dax
+// Use descriptive, consistent naming
+Total Sales = SUM(Sales[Amount])
+Total Sales YTD = CALCULATE([Total Sales], DATESYTD('Date'[Date]))
+Total Sales PY = CALCULATE([Total Sales], SAMEPERIODLASTYEAR('Date'[Date]))
+Sales Growth % = DIVIDE([Total Sales] - [Total Sales PY], [Total Sales PY])
+
+// Prefix for measure categories
+KPI - Revenue Growth = [Sales Growth %]
+Calc - Days Since Last Order = DATEDIFF(MAX(Orders[OrderDate]), TODAY(), DAY)
+Base - Order Count = COUNTROWS(Orders)
+```
+
+### 2. Measure Dependencies
+```dax
+// Build measures hierarchically for reusability
+// Base measures
+Revenue = SUM(Sales[Revenue])
+Cost = SUM(Sales[Cost])
+
+// Derived measures
+Profit = [Revenue] - [Cost]
+Margin % = DIVIDE([Profit], [Revenue])
+
+// Advanced measures
+Profit YTD = CALCULATE([Profit], DATESYTD('Date'[Date]))
+Margin Trend = [Margin %] - CALCULATE([Margin %], PREVIOUSMONTH('Date'[Date]))
+```
+
+## Model Integration Best Practices
+
+### 1. Working with Star Schema
+```dax
+// Leverage proper relationships
+Sales by Category =
+CALCULATE(
+    [Total Sales],
+    Product[Category] = "Electronics"
+)
+
+// Use dimension tables for filtering
+Regional Sales =
+CALCULATE(
+    [Total Sales],
+    Geography[Region] = "North America"
+)
+```
+
+### 2. Handle Missing Relationships
+```dax
+// When direct relationships don't exist
+Cross Table Analysis =
+VAR CustomerList = VALUES(Customer[CustomerID])
+RETURN
+    CALCULATE(
+        [Total Sales],
+        FILTER(
+            Sales,
+            Sales[CustomerID] IN CustomerList
+        )
+    )
+```
+
+## Advanced DAX Concepts
+
+### 1. Row Context vs Filter Context
+```dax
+// Understanding context differences
+Row Context Example =
+SUMX(
+    Sales,
+    Sales[Quantity] * Sales[UnitPrice]  // Row context
+)
+
+Filter Context Example =
+CALCULATE(
+    [Total Sales],  // Filter context
+    Product[Category] = "Electronics"
+)
+```
+
+### 2. Context Transition
+```dax
+// When row context becomes filter context
+Sales Per Product =
+SUMX(
+    Product,
+    CALCULATE([Total Sales])  // Context transition happens here
+)
+```
+
+### 3. Extended Columns and Computed Tables
+```dax
+// Use for complex analytical scenarios
+Product Analysis =
+ADDCOLUMNS(
+    Product,
+    "Total Sales", CALCULATE([Total Sales]),
+    "Rank", RANKX(ALL(Product), CALCULATE([Total Sales])),
+    "Category Share", DIVIDE(
+        CALCULATE([Total Sales]),
+        CALCULATE([Total Sales], ALL(Product[ProductName]))
+    )
+)
+```
+
+### 4. Advanced Time Intelligence Patterns
+```dax
+// Multi-period comparisons with calculation groups
+// Example showing how to create dynamic time calculations
+Dynamic Period Comparison =
+VAR CurrentPeriodValue =
+    CALCULATE(
+        [Sales],
+        'Time Intelligence'[Time Calculation] = "Current"
+    )
+VAR PreviousPeriodValue =
+    CALCULATE(
+        [Sales],
+        'Time Intelligence'[Time Calculation] = "PY"
+    )
+VAR MTDCurrent =
+    CALCULATE(
+        [Sales],
+        'Time Intelligence'[Time Calculation] = "MTD"
+    )
+VAR MTDPrevious =
+    CALCULATE(
+        [Sales],
+        'Time Intelligence'[Time Calculation] = "PY MTD"
+    )
+RETURN
+    DIVIDE(MTDCurrent - MTDPrevious, MTDPrevious)
+
+// Working with fiscal years and custom calendars
+Fiscal YTD Sales =
+VAR FiscalYearStart =
+    DATE(
+        IF(MONTH(MAX('Date'[Date])) >= 7, YEAR(MAX('Date'[Date])), YEAR(MAX('Date'[Date])) - 1),
+        7,
+        1
+    )
+VAR FiscalYearEnd = MAX('Date'[Date])
+RETURN
+    CALCULATE(
+        [Total Sales],
+        DATESBETWEEN(
+            'Date'[Date],
+            FiscalYearStart,
+            FiscalYearEnd
+        )
+    )
+```
+
+### 5. Advanced Performance Optimization Techniques
+```dax
+// Optimized running totals
+Running Total Optimized =
+VAR CurrentDate = MAX('Date'[Date])
+RETURN
+    CALCULATE(
+        [Total Sales],
+        FILTER(
+            ALL('Date'[Date]),
+            'Date'[Date] <= CurrentDate
+        )
+    )
+
+// Efficient ABC Analysis using RANKX
+ABC Classification Advanced =
+VAR ProductRank =
+    RANKX(
+        ALL(Product[ProductName]),
+        [Total Sales],
+        ,
+        DESC,
+        DENSE
+    )
+VAR TotalProducts = COUNTROWS(ALL(Product[ProductName]))
+VAR ClassAThreshold = TotalProducts * 0.2
+VAR ClassBThreshold = TotalProducts * 0.5
+RETURN
+    SWITCH(
+        TRUE(),
+        ProductRank <= ClassAThreshold, "A",
+        ProductRank <= ClassBThreshold, "B",
+        "C"
+    )
+
+// Efficient Top N with ties handling
+Top N Products with Ties =
+VAR TopNValue = 10
+VAR MinTopNSales =
+    CALCULATE(
+        MIN([Total Sales]),
+        TOPN(
+            TopNValue,
+            ALL(Product[ProductName]),
+            [Total Sales]
+        )
+    )
+RETURN
+    IF(
+        [Total Sales] >= MinTopNSales,
+        [Total Sales],
+        BLANK()
+    )
+```
+
+### 6. Complex Analytical Scenarios
+```dax
+// Customer cohort analysis
+Cohort Retention Rate =
+VAR CohortMonth =
+    CALCULATE(
+        MIN('Date'[Date]),
+        ALLEXCEPT(Sales, Sales[CustomerID])
+    )
+VAR CurrentMonth = MAX('Date'[Date])
+VAR MonthsFromCohort =
+    DATEDIFF(CohortMonth, CurrentMonth, MONTH)
+VAR CohortCustomers =
+    CALCULATE(
+        DISTINCTCOUNT(Sales[CustomerID]),
+        'Date'[Date] = CohortMonth
+    )
+VAR ActiveCustomersInMonth =
+    CALCULATE(
+        DISTINCTCOUNT(Sales[CustomerID]),
+        'Date'[Date] = CurrentMonth,
+        FILTER(
+            Sales,
+            CALCULATE(
+                MIN('Date'[Date]),
+                ALLEXCEPT(Sales, Sales[CustomerID])
+            ) = CohortMonth
+        )
+    )
+RETURN
+    DIVIDE(ActiveCustomersInMonth, CohortCustomers)
+
+// Market basket analysis
+Product Affinity Score =
+VAR CurrentProduct = SELECTEDVALUE(Product[ProductName])
+VAR RelatedProduct = SELECTEDVALUE('Related Product'[ProductName])
+VAR TransactionsWithBoth =
+    CALCULATE(
+        DISTINCTCOUNT(Sales[TransactionID]),
+        Sales[ProductName] = CurrentProduct
+    ) +
+    CALCULATE(
+        DISTINCTCOUNT(Sales[TransactionID]),
+        Sales[ProductName] = RelatedProduct
+    ) -
+    CALCULATE(
+        DISTINCTCOUNT(Sales[TransactionID]),
+        Sales[ProductName] = CurrentProduct,
+        CALCULATE(
+            COUNTROWS(Sales),
+            Sales[ProductName] = RelatedProduct,
+            Sales[TransactionID] = EARLIER(Sales[TransactionID])
+        ) > 0
+    )
+VAR TotalTransactions = DISTINCTCOUNT(Sales[TransactionID])
+RETURN
+    DIVIDE(TransactionsWithBoth, TotalTransactions)
+```
+
+### 7. Advanced Debugging and Profiling
+```dax
+// Debug measure with detailed variable inspection
+Complex Measure Debug =
+VAR Step1_FilteredSales =
+    CALCULATE(
+        [Sales],
+        Product[Category] = "Electronics",
+        'Date'[Year] = 2024
+    )
+VAR Step2_PreviousYear =
+    CALCULATE(
+        [Sales],
+        Product[Category] = "Electronics",
+        'Date'[Year] = 2023
+    )
+VAR Step3_GrowthAbsolute = Step1_FilteredSales - Step2_PreviousYear
+VAR Step4_GrowthPercentage = DIVIDE(Step3_GrowthAbsolute, Step2_PreviousYear)
+VAR DebugInfo =
+    "Current: " & FORMAT(Step1_FilteredSales, "#,0") &
+    " | Previous: " & FORMAT(Step2_PreviousYear, "#,0") &
+    " | Growth: " & FORMAT(Step4_GrowthPercentage, "0.00%")
+RETURN
+    -- Switch between these for debugging:
+    -- Step1_FilteredSales    -- Test current year
+    -- Step2_PreviousYear     -- Test previous year
+    -- Step3_GrowthAbsolute   -- Test absolute growth
+    -- DebugInfo              -- Show debug information
+    Step4_GrowthPercentage    -- Final result
+
+// Performance monitoring measure
+Query Performance Monitor =
+VAR StartTime = NOW()
+VAR Result = [Complex Calculation]
+VAR EndTime = NOW()
+VAR ExecutionTime = DATEDIFF(StartTime, EndTime, SECOND)
+VAR WarningThreshold = 5 // seconds
+RETURN
+    IF(
+        ExecutionTime > WarningThreshold,
+        "⚠️ Slow: " & ExecutionTime & "s - " & Result,
+        Result
+    )
+```
+
+### 8. Working with Complex Data Types
+```dax
+// JSON parsing and manipulation
+Extract JSON Value =
+VAR JSONString = SELECTEDVALUE(Data[JSONColumn])
+VAR ParsedValue =
+    IF(
+        NOT(ISBLANK(JSONString)),
+        PATHCONTAINS(JSONString, "$.analytics.revenue"),
+        BLANK()
+    )
+RETURN
+    ParsedValue
+
+// Dynamic measure selection
+Dynamic Measure Selector =
+VAR SelectedMeasure = SELECTEDVALUE('Measure Selector'[MeasureName])
+RETURN
+    SWITCH(
+        SelectedMeasure,
+        "Revenue", [Total Revenue],
+        "Profit", [Total Profit],
+        "Units", [Total Units],
+        "Margin", [Profit Margin %],
+        BLANK()
+    )
+```
+
+## DAX Formula Documentation
+
+### 1. Commenting Best Practices
+```dax
+/*
+Business Rule: Calculate customer lifetime value based on:
+- Average order value over customer lifetime
+- Purchase frequency (orders per year)
+- Customer lifespan (years since first order)
+- Retention probability based on last order date
+*/
+Customer Lifetime Value =
+VAR AvgOrderValue =
+    DIVIDE(
+        CALCULATE(SUM(Sales[Amount])),
+        CALCULATE(DISTINCTCOUNT(Sales[OrderID]))
+    )
+VAR OrdersPerYear =
+    DIVIDE(
+        CALCULATE(DISTINCTCOUNT(Sales[OrderID])),
+        DATEDIFF(
+            CALCULATE(MIN(Sales[OrderDate])),
+            CALCULATE(MAX(Sales[OrderDate])),
+            YEAR
+        ) + 1  -- Add 1 to avoid division by zero for customers with orders in single year
+    )
+VAR CustomerLifespanYears = 3  -- Business assumption: average 3-year relationship
+RETURN
+    AvgOrderValue * OrdersPerYear * CustomerLifespanYears
+```
+
+### 2. Version Control and Change Management
+```dax
+// Include version history in measure descriptions
+/*
+Version History:
+v1.0 - Initial implementation (2024-01-15)
+v1.1 - Added null checking for edge cases (2024-02-01)
+v1.2 - Optimized performance using variables (2024-02-15)
+v2.0 - Changed business logic per stakeholder feedback (2024-03-01)
+
+Business Logic:
+- Excludes returns and cancelled orders
+- Uses ship date for revenue recognition
+- Applies regional tax calculations
+*/
+```
+
+## Testing and Validation Framework
+
+### 1. Unit Testing Patterns
+```dax
+// Create test measures for validation
+Test - Sales Sum =
+VAR DirectSum = SUM(Sales[Amount])
+VAR MeasureResult = [Total Sales]
+VAR Difference = ABS(DirectSum - MeasureResult)
+RETURN
+    IF(Difference < 0.01, "PASS", "FAIL: " & Difference)
+```
+
+### 2. Performance Testing
+```dax
+// Monitor execution time for complex measures
+Performance Monitor =
+VAR StartTime = NOW()
+VAR Result = [Complex Calculation]
+VAR EndTime = NOW()
+VAR Duration = DATEDIFF(StartTime, EndTime, SECOND)
+RETURN
+    "Result: " & Result & " | Duration: " & Duration & "s"
+```
+
+Remember: Always validate DAX formulas with business users to ensure calculations match business requirements and expectations. Use Power BI's Performance Analyzer and DAX Studio for performance optimization and debugging.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/power-bi-devops-alm-best-practices.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/power-bi-devops-alm-best-practices.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/power-bi-devops-alm-best-practices.instructions.md
+- **SHA256_FINGERPRINT**: `49d747940372dbc538930a7c2e9fbf4b18fe00a16099ff08431fd87caf67af8e`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:11.551584+00:00
+---
+
+**description**: Comprehensive guide for Power BI DevOps, Application Lifecycle Management (ALM), CI/CD pipelines, deployment automation, and version control best practices.
+
+# Power BI DevOps and Application Lifecycle Management Best Practices
+
+## Overview
+This document provides comprehensive instructions for implementing DevOps practices, CI/CD pipelines, and Application Lifecycle Management (ALM) for Power BI solutions, based on Microsoft's recommended patterns and best practices.
+
+## Power BI Project Structure and Version Control
+
+### 1. PBIP (Power BI Project) Structure
+```markdown
+// Power BI project file organization
+├── Model/
+│   ├── model.tmdl
+│   ├── tables/
+│   │   ├── FactSales.tmdl
+│   │   └── DimProduct.tmdl
+│   ├── relationships/
+│   │   └── relationships.tmdl
+│   └── measures/
+│       └── measures.tmdl
+├── Report/
+│   ├── report.json
+│   ├── pages/
+│   │   ├── ReportSection1/
+│   │   │   ├── page.json
+│   │   │   └── visuals/
+│   │   └── pages.json
+│   └── bookmarks/
+└── .git/
+```
+
+### 2. Git Integration Best Practices
+```powershell
+# Initialize Power BI project with Git
+git init
+git add .
+git commit -m "Initial Power BI project structure"
+
+# Create feature branch for development
+git checkout -b feature/new-dashboard
+git add Model/tables/NewTable.tmdl
+git commit -m "Add new dimension table"
+
+# Merge and deploy workflow
+git checkout main
+git merge feature/new-dashboard
+git tag -a v1.2.0 -m "Release version 1.2.0"
+```
+
+## Deployment Pipelines and Automation
+
+### 1. Power BI Deployment Pipelines API
+```powershell
+# Automated deployment using Power BI REST API
+$url = "pipelines/{0}/Deploy" -f "Insert your pipeline ID here"
+$body = @{
+    sourceStageOrder = 0 # Development (0), Test (1)
+    datasets = @(
+        @{sourceId = "Insert your dataset ID here" }
+    )
+    reports = @(
+        @{sourceId = "Insert your report ID here" }
+    )
+    dashboards = @(
+        @{sourceId = "Insert your dashboard ID here" }
+    )
+
+    options = @{
+        # Allows creating new item if needed on the Test stage workspace
+        allowCreateArtifact = $TRUE
+
+        # Allows overwriting existing item if needed on the Test stage workspace
+        allowOverwriteArtifact = $TRUE
+    }
+} | ConvertTo-Json
+
+$deployResult = Invoke-PowerBIRestMethod -Url $url -Method Post -Body $body | ConvertFrom-Json
+
+# Poll deployment status
+$url = "pipelines/{0}/Operations/{1}" -f "Insert your pipeline ID here",$deployResult.id
+$operation = Invoke-PowerBIRestMethod -Url $url -Method Get | ConvertFrom-Json
+while($operation.Status -eq "NotStarted" -or $operation.Status -eq "Executing")
+{
+    # Sleep for 5 seconds
+    Start-Sleep -s 5
+    $operation = Invoke-PowerBIRestMethod -Url $url -Method Get | ConvertFrom-Json
+}
+```
+
+### 2. Azure DevOps Integration
+```yaml
+# Azure DevOps pipeline for Power BI deployment
+trigger:
+- main
+
+pool:
+  vmImage: windows-latest
+
+steps:
+- task: CopyFiles@2
+  inputs:
+    Contents: '**'
+    TargetFolder: '$(Build.ArtifactStagingDirectory)'
+    CleanTargetFolder: true
+    ignoreMakeDirErrors: true
+  displayName: 'Copy files from Repo'
+
+- task: PowerPlatformToolInstaller@2
+  inputs:
+    DefaultVersion: true
+
+- task: PowerPlatformExportData@2
+  inputs:
+    authenticationType: 'PowerPlatformSPN'
+    PowerPlatformSPN: 'PowerBIServiceConnection'
+    Environment: '$(BuildTools.EnvironmentUrl)'
+    SchemaFile: '$(Build.ArtifactStagingDirectory)\source\schema.xml'
+    DataFile: 'data.zip'
+  displayName: 'Export Power BI metadata'
+
+- task: PowerShell@2
+  inputs:
+    targetType: 'inline'
+    script: |
+      # Deploy Power BI project using FabricPS-PBIP
+      $workspaceName = "$(WorkspaceName)"
+      $pbipSemanticModelPath = "$(Build.ArtifactStagingDirectory)\$(ProjectName).SemanticModel"
+      $pbipReportPath = "$(Build.ArtifactStagingDirectory)\$(ProjectName).Report"
+
+      # Download and install FabricPS-PBIP module
+      New-Item -ItemType Directory -Path ".\modules" -ErrorAction SilentlyContinue | Out-Null
+      @("https://raw.githubusercontent.com/microsoft/Analysis-Services/master/pbidevmode/fabricps-pbip/FabricPS-PBIP.psm1",
+        "https://raw.githubusercontent.com/microsoft/Analysis-Services/master/pbidevmode/fabricps-pbip/FabricPS-PBIP.psd1") |% {
+          Invoke-WebRequest -Uri $_ -OutFile ".\modules\$(Split-Path $_ -Leaf)"
+      }
+
+      Import-Module ".\modules\FabricPS-PBIP" -Force
+
+      # Authenticate and deploy
+      Set-FabricAuthToken -reset
+      $workspaceId = New-FabricWorkspace -name $workspaceName -skipErrorIfExists
+      $semanticModelImport = Import-FabricItem -workspaceId $workspaceId -path $pbipSemanticModelPath
+      $reportImport = Import-FabricItem -workspaceId $workspaceId -path $pbipReportPath -itemProperties @{"semanticModelId" = $semanticModelImport.Id}
+  displayName: 'Deploy to Power BI Service'
+```
+
+### 3. Fabric REST API Deployment
+```powershell
+# Complete PowerShell deployment script
+# Parameters
+$workspaceName = "[Workspace Name]"
+$pbipSemanticModelPath = "[PBIP Path]\[Item Name].SemanticModel"
+$pbipReportPath = "[PBIP Path]\[Item Name].Report"
+$currentPath = (Split-Path $MyInvocation.MyCommand.Definition -Parent)
+Set-Location $currentPath
+
+# Download modules and install
+New-Item -ItemType Directory -Path ".\modules" -ErrorAction SilentlyContinue | Out-Null
+@("https://raw.githubusercontent.com/microsoft/Analysis-Services/master/pbidevmode/fabricps-pbip/FabricPS-PBIP.psm1",
+  "https://raw.githubusercontent.com/microsoft/Analysis-Services/master/pbidevmode/fabricps-pbip/FabricPS-PBIP.psd1") |% {
+    Invoke-WebRequest -Uri $_ -OutFile ".\modules\$(Split-Path $_ -Leaf)"
+}
+
+if(-not (Get-Module Az.Accounts -ListAvailable)) {
+    Install-Module Az.Accounts -Scope CurrentUser -Force
+}
+Import-Module ".\modules\FabricPS-PBIP" -Force
+
+# Authenticate
+Set-FabricAuthToken -reset
+
+# Ensure workspace exists
+$workspaceId = New-FabricWorkspace -name $workspaceName -skipErrorIfExists
+
+# Import the semantic model and save the item id
+$semanticModelImport = Import-FabricItem -workspaceId $workspaceId -path $pbipSemanticModelPath
+
+# Import the report and ensure its bound to the previous imported semantic model
+$reportImport = Import-FabricItem -workspaceId $workspaceId -path $pbipReportPath -itemProperties @{"semanticModelId" = $semanticModelImport.Id}
+```
+
+## Environment Management
+
+### 1. Multi-Environment Strategy
+```json
+{
+  "environments": {
+    "development": {
+      "workspaceId": "dev-workspace-id",
+      "dataSourceUrl": "dev-database.database.windows.net",
+      "refreshSchedule": "manual",
+      "sensitivityLabel": "Internal"
+    },
+    "test": {
+      "workspaceId": "test-workspace-id",
+      "dataSourceUrl": "test-database.database.windows.net",
+      "refreshSchedule": "daily",
+      "sensitivityLabel": "Internal"
+    },
+    "production": {
+      "workspaceId": "prod-workspace-id",
+      "dataSourceUrl": "prod-database.database.windows.net",
+      "refreshSchedule": "hourly",
+      "sensitivityLabel": "Confidential"
+    }
+  }
+}
+```
+
+### 2. Parameter-Driven Deployment
+```powershell
+# Environment-specific parameter management
+param(
+    [Parameter(Mandatory=$true)]
+    [ValidateSet("dev", "test", "prod")]
+    [string]$Environment,
+
+    [Parameter(Mandatory=$true)]
+    [string]$WorkspaceName,
+
+    [Parameter(Mandatory=$false)]
+    [string]$DataSourceServer
+)
+
+# Load environment-specific configuration
+$configPath = ".\config\$Environment.json"
+$config = Get-Content $configPath | ConvertFrom-Json
+
+# Update connection strings based on environment
+$connectionString = "Data Source=$($config.dataSourceUrl);Initial Catalog=$($config.database);Integrated Security=SSPI;"
+
+# Deploy with environment-specific settings
+Write-Host "Deploying to $Environment environment..."
+Write-Host "Workspace: $($config.workspaceId)"
+Write-Host "Data Source: $($config.dataSourceUrl)"
+```
+
+## Automated Testing Framework
+
+### 1. Data Quality Tests
+```powershell
+# Automated data quality validation
+function Test-PowerBIDataQuality {
+    param(
+        [string]$WorkspaceId,
+        [string]$DatasetId
+    )
+
+    # Test 1: Row count validation
+    $rowCountQuery = @"
+        EVALUATE
+        ADDCOLUMNS(
+            SUMMARIZE(Sales, Sales[Year]),
+            "RowCount", COUNTROWS(Sales),
+            "ExpectedMin", 1000,
+            "Test", IF(COUNTROWS(Sales) >= 1000, "PASS", "FAIL")
+        )
+"@
+
+    # Test 2: Data freshness validation
+    $freshnessQuery = @"
+        EVALUATE
+        ADDCOLUMNS(
+            ROW("LastRefresh", MAX(Sales[Date])),
+            "DaysOld", DATEDIFF(MAX(Sales[Date]), TODAY(), DAY),
+            "Test", IF(DATEDIFF(MAX(Sales[Date]), TODAY(), DAY) <= 1, "PASS", "FAIL")
+        )
+"@
+
+    # Execute tests
+    $rowCountResult = Invoke-PowerBIRestMethod -Url "groups/$WorkspaceId/datasets/$DatasetId/executeQueries" -Method Post -Body (@{queries=@(@{query=$rowCountQuery})} | ConvertTo-Json)
+    $freshnessResult = Invoke-PowerBIRestMethod -Url "groups/$WorkspaceId/datasets/$DatasetId/executeQueries" -Method Post -Body (@{queries=@(@{query=$freshnessQuery})} | ConvertTo-Json)
+
+    return @{
+        RowCountTest = $rowCountResult
+        FreshnessTest = $freshnessResult
+    }
+}
+```
+
+### 2. Performance Regression Tests
+```powershell
+# Performance benchmark testing
+function Test-PowerBIPerformance {
+    param(
+        [string]$WorkspaceId,
+        [string]$ReportId
+    )
+
+    $performanceTests = @(
+        @{
+            Name = "Dashboard Load Time"
+            Query = "EVALUATE TOPN(1000, Sales)"
+            MaxDurationMs = 5000
+        },
+        @{
+            Name = "Complex Calculation"
+            Query = "EVALUATE ADDCOLUMNS(Sales, 'ComplexCalc', [Sales] * [Profit Margin %])"
+            MaxDurationMs = 10000
+        }
+    )
+
+    $results = @()
+    foreach ($test in $performanceTests) {
+        $startTime = Get-Date
+        $result = Invoke-PowerBIRestMethod -Url "groups/$WorkspaceId/datasets/$DatasetId/executeQueries" -Method Post -Body (@{queries=@(@{query=$test.Query})} | ConvertTo-Json)
+        $endTime = Get-Date
+        $duration = ($endTime - $startTime).TotalMilliseconds
+
+        $results += @{
+            TestName = $test.Name
+            Duration = $duration
+            Passed = $duration -le $test.MaxDurationMs
+            Threshold = $test.MaxDurationMs
+        }
+    }
+
+    return $results
+}
+```
+
+## Configuration Management
+
+### 1. Infrastructure as Code
+```json
+{
+  "workspace": {
+    "name": "Production Analytics",
+    "description": "Production Power BI workspace for sales analytics",
+    "capacityId": "A1-capacity-id",
+    "users": [
+      {
+        "emailAddress": "admin@contoso.com",
+        "accessRight": "Admin"
+      },
+      {
+        "emailAddress": "powerbi-service-principal@contoso.com",
+        "accessRight": "Member",
+        "principalType": "App"
+      }
+    ],
+    "settings": {
+      "datasetDefaultStorageFormat": "Large",
+      "blockResourceKeyAuthentication": true
+    }
+  },
+  "datasets": [
+    {
+      "name": "Sales Analytics",
+      "refreshSchedule": {
+        "enabled": true,
+        "times": ["06:00", "12:00", "18:00"],
+        "days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+        "timeZone": "UTC"
+      },
+      "datasourceCredentials": {
+        "credentialType": "OAuth2",
+        "encryptedConnection": "Encrypted"
+      }
+    }
+  ]
+}
+```
+
+### 2. Secret Management
+```powershell
+# Azure Key Vault integration for secrets
+function Get-PowerBICredentials {
+    param(
+        [string]$KeyVaultName,
+        [string]$Environment
+    )
+
+    # Retrieve secrets from Key Vault
+    $servicePrincipalId = Get-AzKeyVaultSecret -VaultName $KeyVaultName -Name "PowerBI-ServicePrincipal-Id-$Environment" -AsPlainText
+    $servicePrincipalSecret = Get-AzKeyVaultSecret -VaultName $KeyVaultName -Name "PowerBI-ServicePrincipal-Secret-$Environment" -AsPlainText
+    $tenantId = Get-AzKeyVaultSecret -VaultName $KeyVaultName -Name "PowerBI-TenantId-$Environment" -AsPlainText
+
+    return @{
+        ServicePrincipalId = $servicePrincipalId
+        ServicePrincipalSecret = $servicePrincipalSecret
+        TenantId = $tenantId
+    }
+}
+
+# Authenticate using retrieved credentials
+$credentials = Get-PowerBICredentials -KeyVaultName "PowerBI-KeyVault" -Environment "Production"
+$securePassword = ConvertTo-SecureString $credentials.ServicePrincipalSecret -AsPlainText -Force
+$credential = New-Object System.Management.Automation.PSCredential($credentials.ServicePrincipalId, $securePassword)
+Connect-PowerBIServiceAccount -ServicePrincipal -Credential $credential -TenantId $credentials.TenantId
+```
+
+## Release Management
+
+### 1. Release Pipeline
+```yaml
+# Multi-stage release pipeline
+stages:
+- stage: Build
+  displayName: 'Build Stage'
+  jobs:
+  - job: Build
+    steps:
+    - task: PowerShell@2
+      displayName: 'Validate Power BI Project'
+      inputs:
+        targetType: 'inline'
+        script: |
+          # Validate PBIP structure
+          if (-not (Test-Path "Model\model.tmdl")) {
+            throw "Missing model.tmdl file"
+          }
+
+          # Validate required files
+          $requiredFiles = @("Report\report.json", "Model\tables")
+          foreach ($file in $requiredFiles) {
+            if (-not (Test-Path $file)) {
+              throw "Missing required file: $file"
+            }
+          }
+
+          Write-Host "✅ Project validation passed"
+
+- stage: DeployTest
+  displayName: 'Deploy to Test'
+  dependsOn: Build
+  condition: succeeded()
+  jobs:
+  - deployment: DeployTest
+    environment: 'PowerBI-Test'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - template: deploy-powerbi.yml
+            parameters:
+              environment: 'test'
+              workspaceName: '$(TestWorkspaceName)'
+
+- stage: DeployProd
+  displayName: 'Deploy to Production'
+  dependsOn: DeployTest
+  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+  jobs:
+  - deployment: DeployProd
+    environment: 'PowerBI-Production'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - template: deploy-powerbi.yml
+            parameters:
+              environment: 'prod'
+              workspaceName: '$(ProdWorkspaceName)'
+```
+
+### 2. Rollback Strategy
+```powershell
+# Automated rollback mechanism
+function Invoke-PowerBIRollback {
+    param(
+        [string]$WorkspaceId,
+        [string]$BackupVersion,
+        [string]$BackupLocation
+    )
+
+    Write-Host "Initiating rollback to version: $BackupVersion"
+
+    # Step 1: Export current state as emergency backup
+    $emergencyBackup = "emergency-backup-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+    Export-PowerBIReport -WorkspaceId $WorkspaceId -BackupName $emergencyBackup
+
+    # Step 2: Restore from backup
+    $backupPath = Join-Path $BackupLocation "$BackupVersion.pbix"
+    if (Test-Path $backupPath) {
+        Import-PowerBIReport -WorkspaceId $WorkspaceId -FilePath $backupPath -ConflictAction "Overwrite"
+        Write-Host "✅ Rollback completed successfully"
+    } else {
+        throw "Backup file not found: $backupPath"
+    }
+
+    # Step 3: Validate rollback
+    Test-PowerBIDataQuality -WorkspaceId $WorkspaceId
+}
+```
+
+## Monitoring and Alerting
+
+### 1. Deployment Health Checks
+```powershell
+# Post-deployment validation
+function Test-DeploymentHealth {
+    param(
+        [string]$WorkspaceId,
+        [array]$ExpectedReports,
+        [array]$ExpectedDatasets
+    )
+
+    $healthCheck = @{
+        Status = "Healthy"
+        Issues = @()
+        Timestamp = Get-Date
+    }
+
+    # Check reports
+    $reports = Get-PowerBIReport -WorkspaceId $WorkspaceId
+    foreach ($expectedReport in $ExpectedReports) {
+        if (-not ($reports.Name -contains $expectedReport)) {
+            $healthCheck.Issues += "Missing report: $expectedReport"
+            $healthCheck.Status = "Unhealthy"
+        }
+    }
+
+    # Check datasets
+    $datasets = Get-PowerBIDataset -WorkspaceId $WorkspaceId
+    foreach ($expectedDataset in $ExpectedDatasets) {
+        $dataset = $datasets | Where-Object { $_.Name -eq $expectedDataset }
+        if (-not $dataset) {
+            $healthCheck.Issues += "Missing dataset: $expectedDataset"
+            $healthCheck.Status = "Unhealthy"
+        } elseif ($dataset.RefreshState -eq "Failed") {
+            $healthCheck.Issues += "Dataset refresh failed: $expectedDataset"
+            $healthCheck.Status = "Degraded"
+        }
+    }
+
+    return $healthCheck
+}
+```
+
+### 2. Automated Alerting
+```powershell
+# Teams notification for deployment status
+function Send-DeploymentNotification {
+    param(
+        [string]$TeamsWebhookUrl,
+        [object]$DeploymentResult,
+        [string]$Environment
+    )
+
+    $color = switch ($DeploymentResult.Status) {
+        "Success" { "28A745" }
+        "Warning" { "FFC107" }
+        "Failed" { "DC3545" }
+    }
+
+    $teamsMessage = @{
+        "@type" = "MessageCard"
+        "@context" = "https://schema.org/extensions"
+        "summary" = "Power BI Deployment $($DeploymentResult.Status)"
+        "themeColor" = $color
+        "sections" = @(
+            @{
+                "activityTitle" = "Power BI Deployment to $Environment"
+                "activitySubtitle" = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
+                "facts" = @(
+                    @{
+                        "name" = "Status"
+                        "value" = $DeploymentResult.Status
+                    },
+                    @{
+                        "name" = "Duration"
+                        "value" = "$($DeploymentResult.Duration) minutes"
+                    },
+                    @{
+                        "name" = "Reports Deployed"
+                        "value" = $DeploymentResult.ReportsCount
+                    }
+                )
+            }
+        )
+    }
+
+    Invoke-RestMethod -Uri $TeamsWebhookUrl -Method Post -Body ($teamsMessage | ConvertTo-Json -Depth 10) -ContentType 'application/json'
+}
+```
+
+## Best Practices Summary
+
+### ✅ DevOps Best Practices
+
+1. **Version Control Everything**
+   - Use PBIP format for source control
+   - Include model, reports, and configuration
+   - Implement branching strategies (GitFlow)
+
+2. **Automated Testing**
+   - Data quality validation
+   - Performance regression tests
+   - Security compliance checks
+
+3. **Environment Isolation**
+   - Separate dev/test/prod environments
+   - Environment-specific configurations
+   - Automated promotion pipelines
+
+4. **Security Integration**
+   - Service principal authentication
+   - Secret management with Key Vault
+   - Role-based access controls
+
+### ❌ Anti-Patterns to Avoid
+
+1. **Manual Deployments**
+   - Direct publishing from Desktop
+   - Manual configuration changes
+   - No rollback strategy
+
+2. **Environment Coupling**
+   - Hardcoded connection strings
+   - Environment-specific reports
+   - Manual testing only
+
+3. **Poor Change Management**
+   - No version control
+   - Direct production changes
+   - Missing audit trails
+
+Remember: DevOps for Power BI requires a combination of proper tooling, automated processes, and organizational discipline. Start with basic CI/CD and gradually mature your practices based on organizational needs and compliance requirements.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/power-bi-report-design-best-practices.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/power-bi-report-design-best-practices.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/power-bi-report-design-best-practices.instructions.md
+- **SHA256_FINGERPRINT**: `28200cd85006e633efbb5063305c73cd6501bb23ee1deb8060717db7d9dffa79`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:11.570932+00:00
+---
+
+**description**: Comprehensive Power BI report design and visualization best practices based on Microsoft guidance for creating effective, accessible, and performant reports and dashboards.
+
+# Power BI Report Design and Visualization Best Practices
+
+## Overview
+This document provides comprehensive instructions for designing effective, accessible, and performant Power BI reports and dashboards following Microsoft's official guidance and user experience best practices.
+
+## Fundamental Design Principles
+
+### 1. Information Architecture
+**Visual Hierarchy** - Organize information by importance:
+- **Primary**: Key metrics, KPIs, most critical insights (top-left, header area)
+- **Secondary**: Supporting details, trends, comparisons (main body)
+- **Tertiary**: Filters, controls, navigation elements (sidebars, footers)
+
+**Content Structure**:
+```
+Report Page Layout:
+┌─────────────────────────────────────┐
+│ Header: Title, KPIs, Key Metrics    │
+├─────────────────────────────────────┤
+│ Main Content Area                   │
+│ ┌─────────────┐ ┌─────────────────┐ │
+│ │  Primary    │ │  Supporting     │ │
+│ │  Visual     │ │  Visuals        │ │
+│ └─────────────┘ └─────────────────┘ │
+├─────────────────────────────────────┤
+│ Footer: Filters, Navigation, Notes  │
+└─────────────────────────────────────┘
+```
+
+### 2. User Experience Principles
+**Clarity**: Every element should have a clear purpose and meaning
+**Consistency**: Use consistent styling, colors, and interactions across all reports
+**Context**: Provide sufficient context for users to interpret data correctly
+**Action**: Guide users toward actionable insights and decisions
+
+## Chart Type Selection Guidelines
+
+### 1. Comparison Visualizations
+```
+Bar/Column Charts:
+✅ Comparing categories or entities
+✅ Ranking items by value
+✅ Showing changes over discrete time periods
+✅ When category names are long (use horizontal bars)
+
+Best Practices:
+- Start axis at zero for accurate comparison
+- Sort categories by value for ranking
+- Use consistent colors within category groups
+- Limit to 7-10 categories for readability
+
+Example Use Cases:
+- Sales by product category
+- Revenue by region
+- Employee count by department
+- Customer satisfaction by service type
+```
+
+```
+Line Charts:
+✅ Showing trends over continuous time periods
+✅ Comparing multiple metrics over time
+✅ Identifying patterns, seasonality, cycles
+✅ Forecasting and projection scenarios
+
+Best Practices:
+- Use consistent time intervals
+- Start Y-axis at zero when showing absolute values
+- Use different line styles for multiple series
+- Include data point markers for sparse data
+
+Example Use Cases:
+- Monthly sales trends
+- Website traffic over time
+- Stock price movements
+- Performance metrics tracking
+```
+
+### 2. Composition Visualizations
+```
+Pie/Donut Charts:
+✅ Parts-of-whole relationships
+✅ Maximum 5-7 categories
+✅ When percentages are more important than absolute values
+✅ Simple composition scenarios
+
+Limitations:
+❌ Difficult to compare similar-sized segments
+❌ Not suitable for many categories
+❌ Hard to show changes over time
+
+Alternative: Use stacked bar charts for better readability
+
+Example Use Cases:
+- Market share by competitor
+- Budget allocation by category
+- Customer segments by type
+```
+
+```
+Stacked Charts:
+✅ Showing composition and total simultaneously
+✅ Comparing composition across categories
+✅ Multiple sub-categories within main categories
+✅ When you need both part and whole perspective
+
+Types:
+- 100% Stacked: Focus on proportions
+- Regular Stacked: Show both absolute and relative values
+- Clustered: Compare sub-categories side-by-side
+
+Example Use Cases:
+- Sales by product category and region
+- Revenue breakdown by service type over time
+- Employee distribution by department and level
+```
+
+### 3. Relationship and Distribution Visualizations
+```
+Scatter Plots:
+✅ Correlation between two continuous variables
+✅ Outlier identification
+✅ Clustering analysis
+✅ Performance quadrant analysis
+
+Best Practices:
+- Use size for third dimension (bubble chart)
+- Apply color coding for categories
+- Include trend lines when appropriate
+- Label outliers and key points
+
+Example Use Cases:
+- Sales vs. marketing spend by product
+- Customer satisfaction vs. loyalty scores
+- Risk vs. return analysis
+- Performance vs. cost efficiency
+```
+
+```
+Heat Maps:
+✅ Showing patterns across two categorical dimensions
+✅ Performance matrices
+✅ Time-based pattern analysis
+✅ Dense data visualization
+
+Configuration:
+- Use color scales that are colorblind-friendly
+- Include data labels when space permits
+- Provide clear legend with value ranges
+- Consider using conditional formatting
+
+Example Use Cases:
+- Sales performance by month and product
+- Website traffic by hour and day of week
+- Employee performance ratings by department and quarter
+```
+
+## Report Layout and Navigation Design
+
+### 1. Page Layout Strategies
+```
+Single Page Dashboard:
+✅ Executive summaries
+✅ Real-time monitoring
+✅ Simple KPI tracking
+✅ Mobile-first scenarios
+
+Design Guidelines:
+- Maximum 6-8 visuals per page
+- Clear visual hierarchy
+- Logical grouping of related content
+- Responsive design considerations
+```
+
+```
+Multi-Page Report:
+✅ Complex analytical scenarios
+✅ Different user personas
+✅ Detailed drill-down analysis
+✅ Comprehensive business reporting
+
+Page Organization:
+Page 1: Executive Summary (high-level KPIs)
+Page 2: Detailed Analysis (trends, comparisons)
+Page 3: Operational Details (transaction-level data)
+Page 4: Appendix (methodology, definitions)
+```
+
+### 2. Navigation Patterns
+```
+Tab Navigation:
+✅ Related content areas
+✅ Different views of same data
+✅ User role-based sections
+✅ Temporal analysis (daily, weekly, monthly)
+
+Implementation:
+- Use descriptive tab names
+- Maintain consistent layout across tabs
+- Highlight active tab clearly
+- Consider tab ordering by importance
+```
+
+```
+Bookmark Navigation:
+✅ Predefined scenarios
+✅ Filtered views
+✅ Story-telling sequences
+✅ Guided analysis paths
+
+Best Practices:
+- Create bookmarks for common filter combinations
+- Use descriptive bookmark names
+- Group related bookmarks
+- Test bookmark functionality thoroughly
+```
+
+```
+Button Navigation:
+✅ Custom navigation flows
+✅ Action-oriented interactions
+✅ Drill-down scenarios
+✅ External link integration
+
+Button Design:
+- Use consistent styling
+- Clear, action-oriented labels
+- Appropriate sizing for touch interfaces
+- Visual feedback for interactions
+```
+
+## Interactive Features Implementation
+
+### 1. Tooltip Design Strategy
+```
+Default Tooltips:
+✅ Additional context information
+✅ Formatted numeric values
+✅ Related metrics not shown in visual
+✅ Explanatory text for complex measures
+
+Configuration:
+- Include relevant dimensions
+- Format numbers appropriately
+- Keep text concise and readable
+- Use consistent formatting
+
+Example:
+Visual: Sales by Product Category
+Tooltip:
+- Product Category: Electronics
+- Total Sales: $2.3M (↑15% vs last year)
+- Order Count: 1,247 orders
+- Avg Order Value: $1,845
+```
+
+```
+Report Page Tooltips:
+✅ Complex additional information
+✅ Mini-dashboard for context
+✅ Detailed breakdowns
+✅ Visual explanations
+
+Design Requirements:
+- Optimal size: 320x240 pixels
+- Match main report styling
+- Fast loading performance
+- Meaningful additional insights
+
+Implementation:
+1. Create dedicated tooltip page
+2. Set page type to "Tooltip"
+3. Configure appropriate filters
+4. Enable tooltip on target visuals
+5. Test with realistic data
+```
+
+### 2. Drillthrough Implementation
+```
+Drillthrough Scenarios:
+
+Summary to Detail:
+Source: Monthly Sales Summary
+Target: Transaction-level details for selected month
+Filter: Month, Product Category, Region
+
+Context Enhancement:
+Source: Product Performance Metric
+Target: Comprehensive product analysis
+Content: Sales trends, customer feedback, inventory levels
+
+Design Guidelines:
+✅ Clear visual indication of drillthrough availability
+✅ Consistent styling between source and target pages
+✅ Automatic back button (provided by Power BI)
+✅ Contextual filters properly applied
+✅ Hidden drillthrough pages from main navigation
+
+Implementation Steps:
+1. Create target drillthrough page
+2. Add drillthrough filters in Fields pane
+3. Design page with filtered context in mind
+4. Test drillthrough functionality
+5. Configure source visuals for drillthrough
+```
+
+### 3. Cross-Filtering Strategy
+```
+When to Enable Cross-Filtering:
+✅ Related visuals showing different perspectives
+✅ Clear logical connections between visuals
+✅ Enhanced analytical understanding
+✅ Reasonable performance impact
+
+When to Disable Cross-Filtering:
+❌ Independent analysis requirements
+❌ Performance concerns with large datasets
+❌ Confusing or misleading interactions
+❌ Too many visuals causing cluttered highlighting
+
+Configuration Best Practices:
+- Edit interactions thoughtfully for each visual pair
+- Test with realistic data volumes and user scenarios
+- Provide clear visual feedback for selections
+- Consider mobile touch interaction experience
+- Document interaction design decisions
+```
+
+## Visual Design and Formatting
+
+### 1. Color Strategy
+```
+Color Usage Hierarchy:
+
+Semantic Colors (Consistent Meaning):
+- Green: Positive performance, growth, success, on-target
+- Red: Negative performance, decline, alerts, over-budget
+- Blue: Neutral information, base metrics, corporate branding
+- Orange: Warnings, attention needed, moderate concern
+- Gray: Inactive, disabled, or reference information
+
+Brand Integration:
+✅ Use corporate color palette consistently
+✅ Maintain accessibility standards (4.5:1 contrast ratio minimum)
+✅ Consider colorblind accessibility (8% of males affected)
+✅ Test colors in different contexts (projectors, mobile, print)
+
+Color Application:
+Primary Color: Main brand color for key metrics and highlights
+Secondary Colors: Supporting brand colors for categories
+Accent Colors: High-contrast colors for alerts and callouts
+Neutral Colors: Backgrounds, text, borders, inactive states
+```
+
+```
+Accessibility-First Color Design:
+
+Colorblind Considerations:
+✅ Don't rely solely on color to convey information
+✅ Use patterns, shapes, or text labels as alternatives
+✅ Test with colorblind simulation tools
+✅ Use high contrast color combinations
+✅ Provide alternative visual cues (icons, patterns)
+
+Implementation:
+- Red-Green combinations: Add blue or use different saturations
+- Use tools like Colour Oracle for testing
+- Include data labels where color is the primary differentiator
+- Consider grayscale versions of reports for printing
+```
+
+### 2. Typography and Readability
+```
+Font Hierarchy:
+
+Report Titles: 18-24pt, Bold, Corporate font or clear sans-serif
+Page Titles: 16-20pt, Semi-bold, Consistent with report title
+Section Headers: 14-16pt, Semi-bold, Used for content grouping
+Visual Titles: 12-14pt, Semi-bold, Descriptive and concise
+Body Text: 10-12pt, Regular, Used in text boxes and descriptions
+Data Labels: 9-11pt, Regular, Clear and not overlapping
+Captions/Legends: 8-10pt, Regular, Supplementary information
+
+Readability Guidelines:
+✅ Minimum 10pt font size for data visualization
+✅ High contrast between text and background
+✅ Consistent font family throughout report (max 2 families)
+✅ Adequate white space around text elements
+✅ Left-align text for readability (except centered titles)
+```
+
+```
+Content Writing Best Practices:
+
+Titles and Labels:
+✅ Clear, descriptive, and action-oriented
+✅ Avoid jargon and technical abbreviations
+✅ Use consistent terminology throughout
+✅ Include time periods and context when relevant
+
+Examples:
+Good: "Monthly Sales Revenue by Product Category"
+Poor: "Sales Data"
+
+Good: "Customer Satisfaction Score (1-10 scale)"
+Poor: "CSAT"
+
+Data Storytelling:
+✅ Use subtitles to provide context
+✅ Include methodology notes where necessary
+✅ Explain unusual data points or outliers
+✅ Provide actionable insights in text boxes
+```
+
+### 3. Layout and Spacing
+```
+Visual Spacing:
+Grid System: Use consistent spacing multiples (8px, 16px, 24px)
+Padding: Adequate white space around content areas
+Margins: Consistent margins between visual elements
+Alignment: Use alignment guides for professional appearance
+
+Visual Grouping:
+Related Content: Group related visuals with consistent spacing
+Separation: Use white space to separate unrelated content areas
+Visual Hierarchy: Use size, color, and spacing to indicate importance
+Balance: Distribute visual weight evenly across the page
+```
+
+## Performance Optimization for Reports
+
+### 1. Visual Performance Guidelines
+```
+Visual Count Management:
+✅ Maximum 6-8 visuals per page for optimal performance
+✅ Use tabbed navigation for complex scenarios
+✅ Implement drill-through instead of cramming details
+✅ Consider multiple focused pages vs. one cluttered page
+
+Query Optimization:
+✅ Apply filters early in design process
+✅ Use page-level filters for common filtering scenarios
+✅ Avoid high-cardinality fields in slicers when possible
+✅ Pre-filter large datasets to relevant subsets
+
+Performance Testing:
+✅ Test with realistic data volumes
+✅ Monitor Performance Analyzer results
+✅ Test concurrent user scenarios
+✅ Validate mobile performance
+✅ Check different network conditions
+```
+
+### 2. Loading Performance Optimization
+```
+Initial Page Load:
+✅ Minimize visuals on landing page
+✅ Use summary views with drill-through to details
+✅ Apply default filters to reduce initial data volume
+✅ Consider progressive disclosure of information
+
+Interaction Performance:
+✅ Optimize slicer queries and combinations
+✅ Use efficient cross-filtering patterns
+✅ Minimize complex calculated visuals
+✅ Implement appropriate caching strategies
+
+Visual Selection for Performance:
+Fast Loading: Card, KPI, Gauge (simple aggregations)
+Moderate: Bar, Column, Line charts (standard aggregations)
+Slower: Scatter plots, Maps, Custom visuals (complex calculations)
+Slowest: Matrix, Table with many columns (detailed data)
+```
+
+## Mobile and Responsive Design
+
+### 1. Mobile Layout Strategy
+```
+Mobile-First Design Principles:
+✅ Portrait orientation as primary layout
+✅ Touch-friendly interaction targets (minimum 44px)
+✅ Simplified navigation patterns
+✅ Reduced visual density and information overload
+✅ Key metrics prominently displayed
+
+Mobile Layout Considerations:
+Screen Sizes: Design for smallest target device first
+Touch Interactions: Ensure buttons and slicers are easily tappable
+Scrolling: Vertical scrolling acceptable, horizontal scrolling problematic
+Text Size: Increase font sizes for mobile readability
+Visual Selection: Prefer simple chart types for mobile
+```
+
+### 2. Responsive Design Implementation
+```
+Power BI Mobile Layout:
+1. Switch to Mobile layout view in Power BI Desktop
+2. Rearrange visuals for portrait orientation
+3. Resize and reposition for mobile screens
+4. Test key interactions work with touch
+5. Verify text remains readable at mobile sizes
+
+Adaptive Content:
+✅ Prioritize most important information
+✅ Hide or consolidate less critical visuals
+✅ Use drill-through for detailed analysis
+✅ Simplify filter interfaces
+✅ Ensure data refresh works on mobile connections
+
+Testing Strategy:
+✅ Test on actual mobile devices
+✅ Verify performance on slower networks
+✅ Check battery usage during extended use
+✅ Validate offline capabilities where applicable
+```
+
+## Accessibility and Inclusive Design
+
+### 1. Universal Design Principles
+```
+Visual Accessibility:
+✅ High contrast ratios (minimum 4.5:1)
+✅ Colorblind-friendly color schemes
+✅ Alternative text for images and icons
+✅ Consistent navigation patterns
+✅ Clear visual hierarchy
+
+Interaction Accessibility:
+✅ Keyboard navigation support
+✅ Screen reader compatibility
+✅ Clear focus indicators
+✅ Logical tab order
+✅ Descriptive link text and button labels
+
+Content Accessibility:
+✅ Plain language explanations
+✅ Consistent terminology
+✅ Context for abbreviations and acronyms
+✅ Alternative formats when needed
+```
+
+### 2. Inclusive Design Implementation
+```
+Multi-Sensory Design:
+✅ Don't rely solely on color to convey information
+✅ Use patterns, shapes, and text labels
+✅ Include audio descriptions for complex visuals
+✅ Provide data in multiple formats
+
+Cognitive Accessibility:
+✅ Clear, simple language
+✅ Logical information flow
+✅ Consistent layouts and interactions
+✅ Progressive disclosure of complexity
+✅ Help and guidance text where needed
+
+Testing for Accessibility:
+✅ Use screen readers to test navigation
+✅ Test keyboard-only navigation
+✅ Verify with colorblind simulation tools
+✅ Get feedback from users with disabilities
+✅ Regular accessibility audits
+```
+
+## Advanced Visualization Techniques
+
+### 1. Conditional Formatting
+```
+Dynamic Visual Enhancement:
+
+Data Bars:
+✅ Quick visual comparison within tables
+✅ Consistent scale across all rows
+✅ Appropriate color choices (light to dark)
+✅ Consider mobile visibility
+
+Background Colors:
+✅ Heat map-style formatting
+✅ Status-based coloring (red/yellow/green)
+✅ Performance thresholds
+✅ Trend indicators
+
+Font Formatting:
+✅ Size based on importance or values
+✅ Color based on performance metrics
+✅ Bold for emphasis and highlights
+✅ Italics for secondary information
+
+Implementation Examples:
+Sales Performance Table:
+- Green background: >110% of target
+- Yellow background: 90-110% of target
+- Red background: <90% of target
+- Data bars: Relative performance within each category
+```
+
+### 2. Custom Visuals Integration
+```
+Custom Visual Selection Criteria:
+
+Evaluation Framework:
+✅ Active community support and regular updates
+✅ Microsoft AppSource certification (preferred)
+✅ Clear documentation and examples
+✅ Performance characteristics acceptable
+✅ Accessibility compliance
+
+Due Diligence:
+✅ Test thoroughly with your data types and volumes
+✅ Verify mobile compatibility
+✅ Check refresh and performance impact
+✅ Review security and data handling
+✅ Plan for maintenance and updates
+
+Governance:
+✅ Approval process for custom visuals
+✅ Standard set of approved custom visuals
+✅ Documentation of approved visuals and use cases
+✅ Monitoring and maintenance procedures
+✅ Fallback strategies if custom visual becomes unavailable
+```
+
+## Report Testing and Quality Assurance
+
+### 1. Functional Testing Checklist
+```
+Visual Functionality:
+□ All charts display data correctly
+□ Filters work as intended
+□ Cross-filtering behaves appropriately
+□ Drill-through functions correctly
+□ Tooltips show relevant information
+□ Bookmarks restore correct state
+□ Export functions work properly
+
+Interaction Testing:
+□ Button navigation functions correctly
+□ Slicer combinations work as expected
+□ Report pages load within acceptable time
+□ Mobile layout displays properly
+□ Responsive design adapts correctly
+□ Print layouts are readable
+
+Data Accuracy:
+□ Totals match source systems
+□ Calculations produce expected results
+□ Filters don't inadvertently exclude data
+□ Date ranges are correct
+□ Business rules are properly implemented
+□ Edge cases handled appropriately
+```
+
+### 2. User Experience Testing
+```
+Usability Testing:
+✅ Test with actual business users
+✅ Observe user behavior and pain points
+✅ Time common tasks and interactions
+✅ Gather feedback on clarity and usefulness
+✅ Test with different user skill levels
+
+Performance Testing:
+✅ Load testing with realistic data volumes
+✅ Concurrent user testing
+✅ Network condition variations
+✅ Mobile device performance
+✅ Refresh performance during peak usage
+
+Cross-Platform Testing:
+✅ Desktop browsers (Chrome, Firefox, Edge, Safari)
+✅ Mobile devices (iOS, Android)
+✅ Power BI Mobile app
+✅ Different screen resolutions
+✅ Various network speeds
+```
+
+### 3. Quality Assurance Framework
+```
+Review Process:
+1. Developer Testing: Initial functionality verification
+2. Peer Review: Design and technical review by colleagues
+3. Business Review: Content accuracy and usefulness validation
+4. User Acceptance: Testing with end users
+5. Performance Review: Load and response time validation
+6. Accessibility Review: Compliance with accessibility standards
+
+Documentation:
+✅ Report purpose and target audience
+✅ Data sources and refresh schedule
+✅ Business rules and calculation explanations
+✅ User guide and training materials
+✅ Known limitations and workarounds
+✅ Maintenance and update procedures
+
+Continuous Improvement:
+✅ Regular usage analytics review
+✅ User feedback collection and analysis
+✅ Performance monitoring and optimization
+✅ Content relevance and accuracy updates
+✅ Technology and feature adoption
+```
+
+## Common Anti-Patterns to Avoid
+
+### 1. Design Anti-Patterns
+```
+❌ Chart Junk:
+- Unnecessary 3D effects
+- Excessive animation
+- Decorative elements that don't add value
+- Over-complicated visual effects
+
+❌ Information Overload:
+- Too many visuals on single page
+- Cluttered layouts with insufficient white space
+- Multiple competing focal points
+- Overwhelming color usage
+
+❌ Poor Color Choices:
+- Red-green combinations without alternatives
+- Low contrast ratios
+- Inconsistent color meanings
+- Over-use of bright or saturated colors
+```
+
+### 2. Interaction Anti-Patterns
+```
+❌ Navigation Confusion:
+- Inconsistent navigation patterns
+- Hidden or unclear navigation options
+- Broken or unexpected drill-through behavior
+- Circular navigation loops
+
+❌ Performance Problems:
+- Too many visuals causing slow loading
+- Inefficient cross-filtering
+- Unnecessary real-time refresh
+- Large datasets without proper filtering
+
+❌ Mobile Unfriendly:
+- Small touch targets
+- Horizontal scrolling requirements
+- Unreadable text on mobile
+- Non-functional mobile interactions
+```
+
+Remember: Always design with your specific users and use cases in mind. Test early and often with real users and realistic data to ensure your reports effectively communicate insights and enable data-driven decision making.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/power-bi-security-rls-best-practices.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/power-bi-security-rls-best-practices.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/power-bi-security-rls-best-practices.instructions.md
+- **SHA256_FINGERPRINT**: `de0f722fb4476e8030c4f4043b6f3239ec2a33260c402734001d4f4f5d0239ec`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:11.588216+00:00
+---
+
+**description**: Comprehensive Power BI Row-Level Security (RLS) and advanced security patterns implementation guide with dynamic security, best practices, and governance strategies.
+
+# Power BI Security and Row-Level Security Best Practices
+
+## Overview
+This document provides comprehensive instructions for implementing robust security patterns in Power BI, focusing on Row-Level Security (RLS), dynamic security, and governance best practices based on Microsoft's official guidance.
+
+## Row-Level Security Fundamentals
+
+### 1. Basic RLS Implementation
+```dax
+// Simple user-based filtering
+[EmailAddress] = USERNAME()
+
+// Role-based filtering with improved security
+IF(
+    USERNAME() = "Worker",
+    [Type] = "Internal",
+    IF(
+        USERNAME() = "Manager",
+        TRUE(),
+        FALSE()  // Deny access to unexpected users
+    )
+)
+```
+
+### 2. Dynamic RLS with Custom Data
+```dax
+// Using CUSTOMDATA() for dynamic filtering
+VAR UserRole = CUSTOMDATA()
+RETURN
+    SWITCH(
+        UserRole,
+        "SalesPersonA", [SalesTerritory] = "West",
+        "SalesPersonB", [SalesTerritory] = "East",
+        "Manager", TRUE(),
+        FALSE()  // Default deny
+    )
+```
+
+### 3. Advanced Security Patterns
+```dax
+// Hierarchical security with territory lookups
+=DimSalesTerritory[SalesTerritoryKey]=LOOKUPVALUE(
+    DimUserSecurity[SalesTerritoryID],
+    DimUserSecurity[UserName], USERNAME(),
+    DimUserSecurity[SalesTerritoryID], DimSalesTerritory[SalesTerritoryKey]
+)
+
+// Multiple condition security
+VAR UserTerritories =
+    FILTER(
+        UserSecurity,
+        UserSecurity[UserName] = USERNAME()
+    )
+VAR AllowedTerritories = SELECTCOLUMNS(UserTerritories, "Territory", UserSecurity[Territory])
+RETURN
+    [Territory] IN AllowedTerritories
+```
+
+## Embedded Analytics Security
+
+### 1. Static RLS Implementation
+```csharp
+// Static RLS with fixed roles
+var rlsidentity = new EffectiveIdentity(
+    username: "username@contoso.com",
+    roles: new List<string>{ "MyRole" },
+    datasets: new List<string>{ datasetId.ToString()}
+);
+```
+
+### 2. Dynamic RLS with Custom Data
+```csharp
+// Dynamic RLS with custom data
+var rlsidentity = new EffectiveIdentity(
+    username: "username@contoso.com",
+    roles: new List<string>{ "MyRoleWithCustomData" },
+    customData: "SalesPersonA",
+    datasets: new List<string>{ datasetId.ToString()}
+);
+```
+
+### 3. Multi-Dataset Security
+```json
+{
+    "accessLevel": "View",
+    "identities": [
+        {
+            "username": "France",
+            "roles": [ "CountryDynamic"],
+            "datasets": [ "fe0a1aeb-f6a4-4b27-a2d3-b5df3bb28bdc" ]
+        }
+    ]
+}
+```
+
+## Database-Level Security Integration
+
+### 1. SQL Server RLS Integration
+```sql
+-- Creating security schema and predicate function
+CREATE SCHEMA Security;
+GO
+
+CREATE FUNCTION Security.tvf_securitypredicate(@SalesRep AS nvarchar(50))
+    RETURNS TABLE
+WITH SCHEMABINDING
+AS
+    RETURN SELECT 1 AS tvf_securitypredicate_result
+WHERE @SalesRep = USER_NAME() OR USER_NAME() = 'Manager';
+GO
+
+-- Applying security policy
+CREATE SECURITY POLICY SalesFilter
+ADD FILTER PREDICATE Security.tvf_securitypredicate(SalesRep)
+ON sales.Orders
+WITH (STATE = ON);
+GO
+```
+
+### 2. Fabric Warehouse Security
+```sql
+-- Creating schema for Security
+CREATE SCHEMA Security;
+GO
+
+-- Creating a function for the SalesRep evaluation
+CREATE FUNCTION Security.tvf_securitypredicate(@UserName AS varchar(50))
+    RETURNS TABLE
+WITH SCHEMABINDING
+AS
+    RETURN SELECT 1 AS tvf_securitypredicate_result
+WHERE @UserName = USER_NAME()
+OR USER_NAME() = 'BatchProcess@contoso.com';
+GO
+
+-- Using the function to create a Security Policy
+CREATE SECURITY POLICY YourSecurityPolicy
+ADD FILTER PREDICATE Security.tvf_securitypredicate(UserName_column)
+ON sampleschema.sampletable
+WITH (STATE = ON);
+GO
+```
+
+## Advanced Security Patterns
+
+### 1. Paginated Reports Security
+```json
+{
+    "format": "PDF",
+    "paginatedReportConfiguration":{
+        "identities": [
+            {"username": "john@contoso.com"}
+        ]
+    }
+}
+```
+
+### 2. Power Pages Integration
+```html
+
+```
+
+### 3. Multi-Tenant Security
+```json
+{
+  "datasets": [
+    {
+      "id": "fff1a505-xxxx-xxxx-xxxx-e69f81e5b974",
+    }
+  ],
+  "reports": [
+    {
+      "allowEdit": false,
+      "id": "10ce71df-xxxx-xxxx-xxxx-814a916b700d"
+    }
+  ],
+  "identities": [
+    {
+      "username": "YourUsername",
+      "datasets": [
+        "fff1a505-xxxx-xxxx-xxxx-e69f81e5b974"
+      ],
+      "roles": [
+        "YourRole"
+      ]
+    }
+  ],
+  "datasourceIdentities": [
+    {
+      "identityBlob": "eyJ...",
+      "datasources": [
+        {
+          "datasourceType": "Sql",
+          "connectionDetails": {
+            "server": "YourServerName.database.windows.net",
+            "database": "YourDataBaseName"
+          }
+        }
+      ]
+    }
+  ]
+}
+```
+
+## Security Design Patterns
+
+### 1. Partial RLS Implementation
+```dax
+// Create summary table for partial RLS
+SalesRevenueSummary =
+SUMMARIZECOLUMNS(
+    Sales[OrderDate],
+    "RevenueAllRegion", SUM(Sales[Revenue])
+)
+
+// Apply RLS only to detail level
+Salesperson Filter = [EmailAddress] = USERNAME()
+```
+
+### 2. Hierarchical Security
+```dax
+// Manager can see all, others see their own
+VAR CurrentUser = USERNAME()
+VAR UserRole = LOOKUPVALUE(
+    UserRoles[Role],
+    UserRoles[Email], CurrentUser
+)
+RETURN
+    SWITCH(
+        UserRole,
+        "Manager", TRUE(),
+        "Salesperson", [SalespersonEmail] = CurrentUser,
+        "Regional Manager", [Region] IN (
+            SELECTCOLUMNS(
+                FILTER(UserRegions, UserRegions[Email] = CurrentUser),
+                "Region", UserRegions[Region]
+            )
+        ),
+        FALSE()
+    )
+```
+
+### 3. Time-Based Security
+```dax
+// Restrict access to recent data based on role
+VAR UserRole = LOOKUPVALUE(UserRoles[Role], UserRoles[Email], USERNAME())
+VAR CutoffDate =
+    SWITCH(
+        UserRole,
+        "Executive", DATE(1900,1,1),  // All historical data
+        "Manager", TODAY() - 365,     // Last year
+        "Analyst", TODAY() - 90,      // Last 90 days
+        TODAY()                       // Current day only
+    )
+RETURN
+    [Date] >= CutoffDate
+```
+
+## Security Validation and Testing
+
+### 1. Role Validation Patterns
+```dax
+// Security testing measure
+Security Test =
+VAR CurrentUsername = USERNAME()
+VAR ExpectedRole = "TestRole"
+VAR TestResult =
+    IF(
+        HASONEVALUE(SecurityRoles[Role]) &&
+        VALUES(SecurityRoles[Role]) = ExpectedRole,
+        "PASS: Role applied correctly",
+        "FAIL: Incorrect role or multiple roles"
+    )
+RETURN
+    "User: " & CurrentUsername & " | " & TestResult
+```
+
+### 2. Data Exposure Audit
+```dax
+// Audit measure to track data access
+Data Access Audit =
+VAR AccessibleRows = COUNTROWS(FactTable)
+VAR TotalRows = CALCULATE(COUNTROWS(FactTable), ALL(FactTable))
+VAR AccessPercentage = DIVIDE(AccessibleRows, TotalRows) * 100
+RETURN
+    "User: " & USERNAME() &
+    " | Accessible: " & FORMAT(AccessibleRows, "#,0") &
+    " | Total: " & FORMAT(TotalRows, "#,0") &
+    " | Access: " & FORMAT(AccessPercentage, "0.00") & "%"
+```
+
+## Governance and Administration
+
+### 1. Automated Security Group Management
+```powershell
+# Add security group to Power BI workspace
+# Sign in to Power BI
+Login-PowerBI
+
+# Set up the security group object ID
+$SGObjectID = "<security-group-object-ID>"
+
+# Get the workspace
+$pbiWorkspace = Get-PowerBIWorkspace -Filter "name eq '<workspace-name>'"
+
+# Add the security group to the workspace
+Add-PowerBIWorkspaceUser -Id $($pbiWorkspace.Id) -AccessRight Member -PrincipalType Group -Identifier $($SGObjectID)
+```
+
+### 2. Security Monitoring
+```powershell
+# Monitor Power BI access patterns
+$workspaces = Get-PowerBIWorkspace
+foreach ($workspace in $workspaces) {
+    $users = Get-PowerBIWorkspaceUser -Id $workspace.Id
+    Write-Host "Workspace: $($workspace.Name)"
+    foreach ($user in $users) {
+        Write-Host "  User: $($user.UserPrincipalName) - Access: $($user.AccessRight)"
+    }
+}
+```
+
+### 3. Compliance Reporting
+```dax
+// Compliance dashboard measures
+Users with Data Access =
+CALCULATE(
+    DISTINCTCOUNT(AuditLog[Username]),
+    AuditLog[AccessType] = "DataAccess",
+    AuditLog[Date] >= TODAY() - 30
+)
+
+High Privilege Users =
+CALCULATE(
+    DISTINCTCOUNT(UserRoles[Email]),
+    UserRoles[Role] IN {"Admin", "Manager", "Executive"}
+)
+
+Security Violations =
+CALCULATE(
+    COUNTROWS(AuditLog),
+    AuditLog[EventType] = "SecurityViolation",
+    AuditLog[Date] >= TODAY() - 7
+)
+```
+
+## Best Practices and Anti-Patterns
+
+### ✅ Security Best Practices
+
+#### 1. Principle of Least Privilege
+```dax
+// Always default to restrictive access
+Default Security =
+VAR UserPermissions =
+    FILTER(
+        UserAccess,
+        UserAccess[Email] = USERNAME()
+    )
+RETURN
+    IF(
+        COUNTROWS(UserPermissions) > 0,
+        [Territory] IN SELECTCOLUMNS(UserPermissions, "Territory", UserAccess[Territory]),
+        FALSE()  // No access if not explicitly granted
+    )
+```
+
+#### 2. Explicit Role Validation
+```dax
+// Validate expected roles explicitly
+Role-Based Filter =
+VAR UserRole = LOOKUPVALUE(UserRoles[Role], UserRoles[Email], USERNAME())
+VAR AllowedRoles = {"Analyst", "Manager", "Executive"}
+RETURN
+    IF(
+        UserRole IN AllowedRoles,
+        SWITCH(
+            UserRole,
+            "Analyst", [Department] = LOOKUPVALUE(UserDepartments[Department], UserDepartments[Email], USERNAME()),
+            "Manager", [Region] = LOOKUPVALUE(UserRegions[Region], UserRegions[Email], USERNAME()),
+            "Executive", TRUE()
+        ),
+        FALSE()  // Deny access for unexpected roles
+    )
+```
+
+### ❌ Security Anti-Patterns to Avoid
+
+#### 1. Overly Permissive Defaults
+```dax
+// ❌ AVOID: This grants full access to unexpected users
+Bad Security Filter =
+IF(
+    USERNAME() = "SpecificUser",
+    [Type] = "Internal",
+    TRUE()  // Dangerous default
+)
+```
+
+#### 2. Complex Security Logic
+```dax
+// ❌ AVOID: Overly complex security that's hard to audit
+Overly Complex Security =
+IF(
+    OR(
+        AND(USERNAME() = "User1", WEEKDAY(TODAY()) <= 5),
+        AND(USERNAME() = "User2", HOUR(NOW()) >= 9, HOUR(NOW()) <= 17),
+        AND(CONTAINS(VALUES(SpecialUsers[Email]), SpecialUsers[Email], USERNAME()), [Priority] = "High")
+    ),
+    [Type] IN {"Internal", "Confidential"},
+    [Type] = "Public"
+)
+```
+
+## Security Integration Patterns
+
+### 1. Azure AD Integration
+```csharp
+// Generate token with Azure AD user context
+var tokenRequest = new GenerateTokenRequestV2(
+    reports: new List<GenerateTokenRequestV2Report>() { new GenerateTokenRequestV2Report(reportId) },
+    datasets: datasetIds.Select(datasetId => new GenerateTokenRequestV2Dataset(datasetId.ToString())).ToList(),
+    targetWorkspaces: targetWorkspaceId != Guid.Empty ? new List<GenerateTokenRequestV2TargetWorkspace>() { new GenerateTokenRequestV2TargetWorkspace(targetWorkspaceId) } : null,
+    identities: new List<EffectiveIdentity> { rlsIdentity }
+);
+
+var embedToken = pbiClient.EmbedToken.GenerateToken(tokenRequest);
+```
+
+### 2. Service Principal Authentication
+```csharp
+// Service principal with RLS for embedded scenarios
+public EmbedToken GetEmbedToken(Guid reportId, IList<Guid> datasetIds, [Optional] Guid targetWorkspaceId)
+{
+    PowerBIClient pbiClient = this.GetPowerBIClient();
+
+    var rlsidentity = new EffectiveIdentity(
+       username: "username@contoso.com",
+       roles: new List<string>{ "MyRole" },
+       datasets: new List<string>{ datasetId.ToString()}
+    );
+
+    var tokenRequest = new GenerateTokenRequestV2(
+        reports: new List<GenerateTokenRequestV2Report>() { new GenerateTokenRequestV2Report(reportId) },
+        datasets: datasetIds.Select(datasetId => new GenerateTokenRequestV2Dataset(datasetId.ToString())).ToList(),
+        targetWorkspaces: targetWorkspaceId != Guid.Empty ? new List<GenerateTokenRequestV2TargetWorkspace>() { new GenerateTokenRequestV2TargetWorkspace(targetWorkspaceId) } : null,
+        identities: new List<EffectiveIdentity> { rlsIdentity }
+    );
+
+    var embedToken = pbiClient.EmbedToken.GenerateToken(tokenRequest);
+
+    return embedToken;
+}
+```
+
+## Security Monitoring and Auditing
+
+### 1. Access Pattern Analysis
+```dax
+// Identify unusual access patterns
+Unusual Access Pattern =
+VAR UserAccessCount =
+    CALCULATE(
+        COUNTROWS(AccessLog),
+        AccessLog[Date] >= TODAY() - 7
+    )
+VAR AvgUserAccess =
+    CALCULATE(
+        AVERAGE(AccessLog[AccessCount]),
+        ALL(AccessLog[Username]),
+        AccessLog[Date] >= TODAY() - 30
+    )
+RETURN
+    IF(
+        UserAccessCount > AvgUserAccess * 3,
+        "⚠️ High Activity",
+        "Normal"
+    )
+```
+
+### 2. Data Breach Detection
+```dax
+// Detect potential data exposure
+Potential Data Exposure =
+VAR UnexpectedAccess =
+    CALCULATE(
+        COUNTROWS(AccessLog),
+        AccessLog[AccessResult] = "Denied",
+        AccessLog[Date] >= TODAY() - 1
+    )
+RETURN
+    IF(
+        UnexpectedAccess > 10,
+        "🚨 Multiple Access Denials - Review Required",
+        "Normal"
+    )
+```
+
+Remember: Security is layered - implement defense in depth with proper authentication, authorization, data encryption, network security, and comprehensive auditing. Regularly review and test security implementations to ensure they meet current requirements and compliance standards.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/power-platform-connector.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/power-platform-connector.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/power-platform-connector.instructions.md
+- **SHA256_FINGERPRINT**: `fc8bf2cbfef3bd9c50b72857d8593036883b8beeb15456cc0cdc87e51bab5b9e`
+- **LAST_VERIFIED_UTC**: 2026-11-11T05:27:01.743800+00:00
+---
+
+**title**: Power Platform Connectors Schema Development Instructions
+**description**: Comprehensive development guidelines for Power Platform Custom Connectors using JSON Schema definitions. Covers API definitions (Swagger 2.0), API properties, and settings configuration with Microsoft extensions.
+
+# Power Platform Connectors Schema Development Instructions
+
+These instructions apply automatically to the standard connector definition and properties filenames. Attach them explicitly when working on a connector's `settings.json`, schema files, or documentation with other names; a generic `settings.json` filename also appears in unrelated projects. Keep the Swagger 2.0 format required by the [custom connector importer](https://learn.microsoft.com/en-us/connectors/custom-connectors/define-openapi-definition).
+
+## Project Overview
+This workspace contains JSON Schema definitions for Power Platform Custom Connectors, specifically for the `paconn` (Power Apps Connector) tool. The schemas validate and provide IntelliSense for:
+
+- **API Definitions** (Swagger 2.0 format)
+- **API Properties** (connector metadata and configuration)
+- **Settings** (environment and deployment configuration)
+
+## File Structure Understanding
+
+### 1. apiDefinition.swagger.json
+- **Purpose**: This file contains Swagger 2.0 API definitions with Power Platform extensions.
+- **Key Features**:
+  - Standard Swagger 2.0 properties including info, paths, definitions, and more.
+  - Microsoft-specific extensions that begin with `x-ms-*` prefixes.
+  - Custom format types specifically designed for Power Platform such as `date-no-tz` and `html`.
+  - Dynamic schema support that provides runtime flexibility.
+  - Security definitions that support OAuth2, API Key, and Basic Auth authentication methods.
+
+### 2. apiProperties.json
+- **Purpose**: This file defines connector metadata, authentication configurations, and policy configurations.
+- **Key Components**:
+  - **Connection Parameters**: These support various authentication types including OAuth, API Key, and Gateway configurations.
+  - **Policy Template Instances**: These handle data transformation and routing policies for the connector.
+  - **Connector Metadata**: This includes publisher information, capabilities, and branding elements.
+
+### 3. settings.json
+- **Purpose**: This file provides environment and deployment configuration settings for the paconn tool.
+- **Configuration Options**:
+  - Environment GUID targeting for specific Power Platform environments.
+  - File path mappings for connector assets and configuration files.
+  - API endpoint URLs for both production and testing environments (PROD/TIP1).
+  - API version specifications to ensure compatibility with Power Platform services.
+
+## Development Guidelines
+
+### When Working with API Definitions (Swagger)
+1. **Always validate against Swagger 2.0 spec** - The schema enforces strict Swagger 2.0 compliance
+
+2. **Microsoft Extensions for Operations**:
+   - `x-ms-summary`: Use this to provide user-friendly display names and ensure you use title case formatting.
+   - `x-ms-visibility`: Use this to control parameter visibility with values of `important`, `advanced`, or `internal`.
+   - `x-ms-trigger`: Use this to mark operations as triggers with values of `batch` or `single`.
+   - `x-ms-trigger-hint`: Use this to provide helpful hint text that guides users when working with triggers.
+   - `x-ms-trigger-metadata`: Use this to define trigger configuration settings including kind and mode properties.
+   - `x-ms-notification`: Use this to configure webhook operations for real-time notifications.
+   - `x-ms-pageable`: Use this to enable pagination functionality by specifying the `nextLinkName` property.
+   - `x-ms-safe-operation`: Use this to mark POST operations as safe when they don't have side effects.
+   - `x-ms-no-generic-test`: Use this to disable automatic testing for specific operations.
+   - `x-ms-operation-context`: Use this to configure operation simulation settings for testing purposes.
+
+3. **Microsoft Extensions for Parameters**:
+   - `x-ms-dynamic-list`: Use this to enable dynamic dropdown lists populated from API calls.
+   - `x-ms-dynamic-values`: Use this to configure dynamic value sources that populate parameter options.
+   - `x-ms-dynamic-tree`: Use this to create hierarchical selectors for nested data structures.
+   - `x-ms-dynamic-schema`: Use this to allow runtime schema changes based on user selections.
+   - `x-ms-dynamic-properties`: Use this for dynamic property configuration that adapts to context.
+   - `x-ms-enum-values`: Use this to provide enhanced enum definitions with display names for better user experience.
+   - `x-ms-test-value`: Use this to provide sample values for testing, but never include secrets or sensitive data.
+   - `x-ms-trigger-value`: Use this to specify values specifically for trigger parameters with `value-collection` and `value-path` properties.
+   - `x-ms-url-encoding`: Use this to specify URL encoding style as either `single` or `double` (defaults to `single`).
+   - `x-ms-parameter-location`: Use this to provide parameter location hints for the API (AutoRest extension - ignored by Power Platform).
+   - `x-ms-localizeDefaultValue`: Use this to enable localization for default parameter values.
+   - `x-ms-skip-url-encoding`: Use this to skip URL encoding for path parameters (AutoRest extension - ignored by Power Platform).
+
+4. **Microsoft Extensions for Schemas**:
+   - `x-ms-notification-url`: Use this to mark a schema property as a notification URL for webhook configurations.
+   - `x-ms-media-kind`: Use this to specify the media type for content, with supported values of `image` or `audio`.
+   - `x-ms-enum`: Use this to provide enhanced enum metadata (AutoRest extension - ignored by Power Platform).
+   - Note that all parameter extensions listed above also apply to schema properties and can be used within schema definitions.
+
+5. **Root-Level Extensions**:
+   - `x-ms-capabilities`: Use this to define connector capabilities such as file-picker and testConnection functionality.
+   - `x-ms-connector-metadata`: Use this to provide additional connector metadata beyond the standard properties.
+   - `x-ms-docs`: Use this to configure documentation settings and references for the connector.
+   - `x-ms-deployment-version`: Use this to track version information for deployment management.
+   - `x-ms-api-annotation`: Use this to add API-level annotations for enhanced functionality.
+
+6. **Path-Level Extensions**:
+   - `x-ms-notification-content`: Use this to define notification content schemas for webhook path items.
+
+7. **Operation-Level Capabilities**:
+   - `x-ms-capabilities` (at operation level): Use this to enable operation-specific capabilities such as `chunkTransfer` for large file transfers.
+
+8. **Security Considerations**:
+   - You should define appropriate `securityDefinitions` for your API to ensure proper authentication.
+   - **Multiple security definitions are allowed** - you can define up to two auth methods (e.g., oauth2 + apiKey, basic + apiKey).
+   - **Exception**: If using "None" authentication, no other security definitions can be present in the same connector.
+   - You should use `oauth2` for modern APIs, `apiKey` for simple token authentication, and consider `basic` auth only for internal/legacy systems.
+   - Each security definition must be exactly one type (this constraint is enforced by oneOf validation).
+
+9. **Parameter Best Practices**:
+   - You should use descriptive `description` fields to help users understand each parameter's purpose.
+   - You should implement `x-ms-summary` for better user experience (title case is required).
+   - You must mark required parameters correctly to ensure proper validation.
+   - You should use appropriate `format` values (including Power Platform extensions) to enable proper data handling.
+   - You should leverage dynamic extensions for better user experience and data validation.
+
+10. **Power Platform Format Extensions**:
+   - `date-no-tz`: This represents a date-time that has no time-offset information.
+   - `html`: This format tells clients to emit an HTML editor when editing and an HTML viewer when viewing content.
+   - Standard formats include: `int32`, `int64`, `float`, `double`, `byte`, `binary`, `date`, `date-time`, `password`, `email`, `uri`, `uuid`.
+
+### When Working with API Properties
+1. **Connection Parameters**:
+   - You should choose appropriate parameter types such as `string`, `securestring`, or `oauthSetting`.
+   - You should configure OAuth settings with correct identity providers.
+   - You should use `allowedValues` for dropdown options when appropriate.
+   - You should implement parameter dependencies when needed for conditional parameters.
+
+2. **Policy Templates**:
+   - You should use `routerequesttoendpoint` for backend routing to different API endpoints.
+   - You should implement `setqueryparameter` for setting default values on query parameters.
+   - You should use `updatenextlink` for pagination scenarios to handle paging correctly.
+   - You should apply `pollingtrigger` for trigger operations that require polling behavior.
+
+3. **Branding and Metadata**:
+   - You must always specify `iconBrandColor` as this property is required for all connectors.
+   - You should define appropriate `capabilities` to specify whether your connector supports actions or triggers.
+   - You should set meaningful `publisher` and `stackOwner` values to identify the connector's ownership.
+
+### When Working with Settings
+1. **Environment Configuration**:
+   - You should use proper GUID format for `environment` that matches the validation pattern.
+   - You should set correct `powerAppsUrl` and `flowUrl` for your target environment.
+   - You should match API versions to your specific requirements.
+
+2. **File References**:
+   - You should maintain consistent file naming with the defaults of `apiProperties.json` and `apiDefinition.swagger.json`.
+   - You should use relative paths for local development environments.
+   - You should ensure icon file exists and is properly referenced in your configuration.
+
+## Schema Validation Rules
+
+### Required Properties
+- **API Definition**: `swagger: "2.0"`, `info` (with `title` and `version`), `paths`
+- **API Properties**: `properties` with `iconBrandColor`
+- **Settings**: No required properties (all optional with defaults)
+
+### Pattern Validation
+- **Vendor Extensions**: Must match `^x-(?!ms-)` pattern for non-Microsoft extensions
+- **Path Items**: Must start with `/` for API paths
+- **Environment GUID**: Must match UUID format pattern `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`
+- **URLs**: Must be valid URIs for endpoint configurations
+- **Host Pattern**: Must match `^[^{}/ :\\\\]+(?::\\d+)?$` (no spaces, protocols, or paths)
+
+### Type Constraints
+- **Security Definitions**:
+  - Up to two security definitions allowed in `securityDefinitions` object
+  - Each individual security definition must be exactly one type (oneOf validation: `basic`, `apiKey`, `oauth2`)
+  - **Exception**: "None" authentication cannot coexist with other security definitions
+- **Parameter Types**: Limited to specific enum values (`string`, `number`, `integer`, `boolean`, `array`, `file`)
+- **Policy Templates**: Type-specific parameter requirements
+- **Format Values**: Extended set including Power Platform formats
+- **Visibility Values**: Must be one of `important`, `advanced`, or `internal`
+- **Trigger Types**: Must be `batch` or `single`
+
+### Additional Validation Rules
+- **$ref References**: Should only point to `#/definitions/`, `#/parameters/`, or `#/responses/`
+- **Path Parameters**: Must be marked as `required: true`
+- **Info Object**: Description should be different from title
+- **Contact Object**: Email must be valid email format, URL must be valid URI
+- **License Object**: Name is required, URL must be valid URI if provided
+- **External Docs**: URL is required and must be valid URI
+- **Tags**: Must have unique names within the array
+- **Schemes**: Must be valid HTTP schemes (`http`, `https`, `ws`, `wss`)
+- **MIME Types**: Must follow valid MIME type format in `consumes` and `produces`
+
+## Common Patterns and Examples
+
+### API Definition Examples
+
+#### Basic Operation with Microsoft Extensions
+```json
+{
+  "get": {
+    "operationId": "GetItems",
+    "summary": "Get items",
+    "x-ms-summary": "Get Items",
+    "x-ms-visibility": "important",
+    "description": "Retrieves a list of items from the API",
+    "parameters": [
+      {
+        "name": "category",
+        "in": "query",
+        "type": "string",
+        "x-ms-summary": "Category",
+        "x-ms-visibility": "important",
+        "x-ms-dynamic-values": {
+          "operationId": "GetCategories",
+          "value-path": "id",
+          "value-title": "name"
+        }
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Success",
+        "x-ms-summary": "Success",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "items": {
+              "type": "array",
+              "x-ms-summary": "Items",
+              "items": {
+                "$ref": "#/definitions/Item"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+#### Trigger Operation Configuration
+```json
+{
+  "get": {
+    "operationId": "WhenItemCreated",
+    "x-ms-summary": "When an Item is Created",
+    "x-ms-trigger": "batch",
+    "x-ms-trigger-hint": "To see it work now, create an item",
+    "x-ms-trigger-metadata": {
+      "kind": "query",
+      "mode": "polling"
+    },
+    "x-ms-pageable": {
+      "nextLinkName": "@odata.nextLink"
+    }
+  }
+}
+```
+
+#### Dynamic Schema Example
+```json
+{
+  "name": "dynamicSchema",
+  "in": "body",
+  "schema": {
+    "x-ms-dynamic-schema": {
+      "operationId": "GetSchema",
+      "parameters": {
+        "table": {
+          "parameter": "table"
+        }
+      },
+      "value-path": "schema"
+    }
+  }
+}
+```
+
+#### File Picker Capability
+```json
+{
+  "x-ms-capabilities": {
+    "file-picker": {
+      "open": {
+        "operationId": "OneDriveFilePickerOpen",
+        "parameters": {
+          "dataset": {
+            "value-property": "dataset"
+          }
+        }
+      },
+      "browse": {
+        "operationId": "OneDriveFilePickerBrowse",
+        "parameters": {
+          "dataset": {
+            "value-property": "dataset"
+          }
+        }
+      },
+      "value-title": "DisplayName",
+      "value-collection": "value",
+      "value-folder-property": "IsFolder",
+      "value-media-property": "MediaType"
+    }
+  }
+}
+```
+
+#### Test Connection Capability (Note: Not Supported for Custom Connectors)
+```json
+{
+  "x-ms-capabilities": {
+    "testConnection": {
+      "operationId": "TestConnection",
+      "parameters": {
+        "param1": "literal-value"
+      }
+    }
+  }
+}
+```
+
+#### Operation Context for Simulation
+```json
+{
+  "x-ms-operation-context": {
+    "simulate": {
+      "operationId": "SimulateOperation",
+      "parameters": {
+        "param1": {
+          "parameter": "inputParam"
+        }
+      }
+    }
+  }
+}
+```
+
+### Basic OAuth Configuration
+```json
+{
+  "type": "oauthSetting",
+  "oAuthSettings": {
+    "identityProvider": "oauth2",
+    "clientId": "your-client-id",
+    "scopes": ["scope1", "scope2"],
+    "redirectMode": "Global"
+  }
+}
+```
+
+#### Multiple Security Definitions Example
+```json
+{
+  "securityDefinitions": {
+    "oauth2": {
+      "type": "oauth2",
+      "flow": "accessCode",
+      "authorizationUrl": "https://api.example.com/oauth/authorize",
+      "tokenUrl": "https://api.example.com/oauth/token",
+      "scopes": {
+        "read": "Read access",
+        "write": "Write access"
+      }
+    },
+    "apiKey": {
+      "type": "apiKey",
+      "name": "X-API-Key",
+      "in": "header"
+    }
+  }
+}
+```
+
+**Note**: Maximum of two security definitions can coexist, but "None" authentication cannot be combined with other methods.
+
+### Dynamic Parameter Setup
+```json
+{
+  "x-ms-dynamic-values": {
+    "operationId": "GetItems",
+    "value-path": "id",
+    "value-title": "name"
+  }
+}
+```
+
+### Policy Template for Routing
+```json
+{
+  "templateId": "routerequesttoendpoint",
+  "title": "Route to backend",
+  "parameters": {
+    "x-ms-apimTemplate-operationName": ["GetData"],
+    "x-ms-apimTemplateParameter.newPath": "/api/v2/data"
+  }
+}
+```
+
+## Best Practices
+
+1. **Use IntelliSense**: These schemas provide rich autocomplete and validation capabilities that help during development.
+2. **Follow Naming Conventions**: Use descriptive names for operations and parameters to improve code readability.
+3. **Implement Error Handling**: Define appropriate response schemas and error codes to handle failure scenarios properly.
+4. **Test Thoroughly**: Validate schemas before deployment to catch issues early in the development process.
+5. **Document Extensions**: Comment Microsoft-specific extensions for team understanding and future maintenance.
+6. **Version Management**: Use semantic versioning in API info to track changes and compatibility.
+7. **Security First**: Always implement appropriate authentication mechanisms to protect your API endpoints.
+
+## Troubleshooting
+
+### Common Schema Violations
+- **Missing required properties**: `swagger: "2.0"`, `info.title`, `info.version`, `paths`
+- **Invalid pattern formats**:
+  - GUIDs must match exact format `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`
+  - URLs must be valid URIs with proper scheme
+  - Paths must start with `/`
+  - Host must not include protocol, paths, or spaces
+- **Incorrect vendor extension naming**: Use `x-ms-*` for Microsoft extensions, `^x-(?!ms-)` for others
+- **Mismatched security definition types**: Each security definition must be exactly one type
+- **Invalid enum values**: Check allowed values for `x-ms-visibility`, `x-ms-trigger`, parameter types
+- **$ref pointing to invalid locations**: Must point to `#/definitions/`, `#/parameters/`, or `#/responses/`
+- **Path parameters not marked as required**: All path parameters must have `required: true`
+- **Type 'file' in wrong context**: Only allowed in `formData` parameters, not in schemas
+
+### API Definition Specific Issues
+- **Dynamic schema conflicts**: Can't use `x-ms-dynamic-schema` with fixed schema properties
+- **Trigger configuration errors**: `x-ms-trigger-metadata` requires both `kind` and `mode`
+- **Pagination setup**: `x-ms-pageable` requires `nextLinkName` property
+- **File picker misconfiguration**: Must include both `open` operation and required properties
+- **Capability conflicts**: Some capabilities may conflict with certain parameter types
+- **Test value security**: Never include secrets or PII in `x-ms-test-value`
+- **Operation context setup**: `x-ms-operation-context` requires a `simulate` object with `operationId`
+- **Notification content schema**: Path-level `x-ms-notification-content` must define proper schema structure
+- **Media kind restrictions**: `x-ms-media-kind` only supports `image` or `audio` values
+- **Trigger value configuration**: `x-ms-trigger-value` must have at least one property (`value-collection` or `value-path`)
+
+### Validation Tools
+- Use JSON Schema validators to check your schema definitions for compliance.
+- Leverage VS Code's built-in schema validation to catch errors during development.
+- Test with paconn CLI before deployment using: `paconn validate --api-def apiDefinition.swagger.json`
+- Validate against Power Platform connector requirements to ensure compatibility.
+- Use the Power Platform Connector portal for validation and testing in the target environment.
+- Check that operation responses match expected schemas to prevent runtime errors.
+
+Remember: These schemas ensure your Power Platform connectors are properly formatted and will work correctly in the Power Platform ecosystem.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/power-platform-mcp-development.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/power-platform-mcp-development.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/power-platform-mcp-development.instructions.md
+- **SHA256_FINGERPRINT**: `8f38601e23590ee509121e4683aa809545d3643d9fb664249cb1d7ca6a3d3c35`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:11.577120+00:00
+---
+
+**description**: Instructions for developing Power Platform custom connectors with Model Context Protocol (MCP) integration for Microsoft Copilot Studio
+
+# Power Platform MCP Custom Connector Development
+
+## Instructions
+
+### MCP Protocol Integration
+- Always implement JSON-RPC 2.0 standard for MCP communication
+- Use `x-ms-agentic-protocol: mcp-streamable-1.0` header for Copilot Studio compatibility
+- Structure endpoints to support both standard REST operations and MCP tool invocation
+- Transform responses to comply with Copilot Studio constraints (no reference types, single types only)
+
+### Schema Design Best Practices
+- Remove `$ref` and other reference types from JSON schemas as Copilot Studio cannot handle them
+- Use single types instead of arrays of types in schema definitions
+- Flatten `anyOf`/`oneOf` constructs to single schemas for Copilot Studio compatibility
+- Ensure all tool input schemas are self-contained without external references
+
+### Authentication and Security
+- Implement OAuth 2.0 with MCP security best practices within Power Platform constraints
+- Use connection parameter sets for flexible authentication configuration
+- Validate token audience to prevent passthrough attacks
+- Add MCP-specific security headers for enhanced validation
+- Support multiple authentication methods (OAuth standard, OAuth enhanced, API key fallback)
+
+### Custom Script Implementation
+- Handle JSON-RPC transformation in the custom script (script.csx)
+- Implement proper error handling with JSON-RPC error response format
+- Add token validation and audience checking in authentication flow
+- Transform MCP server responses for Copilot Studio compatibility
+- Use connection parameters for dynamic security configuration
+
+### Swagger Definition Guidelines
+- Use Swagger 2.0 specification for Power Platform compatibility
+- Implement proper `operationId` values for each endpoint
+- Define clear parameter schemas with appropriate types and descriptions
+- Add comprehensive response schemas for all success and error cases
+- Include proper HTTP status codes and response headers
+
+### Resource and Tool Management
+- Structure MCP resources to be consumable as tool outputs in Copilot Studio
+- Ensure proper MIME type declarations for resource content
+- Add audience and priority annotations for better Copilot Studio integration
+- Implement resource transformation to meet Copilot Studio requirements
+
+### Connection Parameter Configuration
+- Use enum dropdowns for OAuth version and security level selection
+- Provide clear parameter descriptions and constraints
+- Support multiple authentication parameter sets for different deployment scenarios
+- Include validation rules and default values where appropriate
+- Enable dynamic configuration through connection parameter values
+
+### Error Handling and Logging
+- Implement comprehensive error responses following JSON-RPC 2.0 error format
+- Add detailed logging for authentication, validation, and transformation steps
+- Provide clear error messages that help with troubleshooting
+- Include proper HTTP status codes aligned with error conditions
+
+### Testing and Validation
+- Test connector with actual MCP server implementations
+- Validate schema transformations work correctly with Copilot Studio
+- Verify authentication flows for all supported parameter sets
+- Ensure proper error handling for various failure scenarios
+- Test connection parameter configurations and dynamic behavior
+
+## Additional Guidelines
+
+### Power Platform Certification Requirements
+- Include comprehensive documentation (readme.md, CUSTOMIZE.md)
+- Provide clear setup and configuration instructions
+- Document all authentication options and security considerations
+- Include proper publisher and stack owner information
+- Ensure compliance with Power Platform connector certification standards
+
+### MCP Server Compatibility
+- Design for compatibility with standard MCP server implementations
+- Support common MCP methods like `tools/list`, `tools/call`, `resources/list`
+- Handle streaming responses appropriately for `mcp-streamable-1.0` protocol
+- Implement proper protocol negotiation and capability detection
+
+### Copilot Studio Integration
+- Ensure tool definitions work correctly within Copilot Studio's constraints
+- Test resource access and tool invocation from Copilot Studio interface
+- Validate that transformed schemas produce expected behavior in conversations
+- Confirm proper integration with Copilot Studio's agent framework
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/powershell-pester-6.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/powershell-pester-6.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/powershell-pester-6.instructions.md
+- **SHA256_FINGERPRINT**: `02f71f237d287d3f75351063bfd8e9af8265dc5478be864090c84dd168b34d0b`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:11.590402+00:00
+---
+
+**description**: PowerShell Pester testing best practices based on Pester v6 conventions
+
+# PowerShell Pester v6 Testing Guidelines
+
+This guide provides PowerShell-specific instructions for creating automated tests with the PowerShell Pester v6 module. Pester v6 runs on Windows PowerShell 5.1 and PowerShell 7.4+. Follow the general PowerShell scripting guidance in [powershell.instructions.md](./powershell.instructions.md).
+
+Pester v6 is largely compatible with v5, but it makes several previously deprecated behaviours fail fast. Keep each test file self-contained and run the suite with the same PowerShell and Pester versions used by CI.
+
+## File Naming and Structure
+
+- **File Convention:** Use `*.Tests.ps1` naming pattern
+- **Placement:** Place test files next to tested code or in dedicated test directories
+- **Import Pattern:** Use `BeforeAll { . $PSScriptRoot/FunctionName.ps1 }` to import tested functions
+- **No Direct Code:** Put ALL code inside Pester blocks (`BeforeAll`, `Describe`, `Context`, `It`, etc.)
+
+## Test Structure Hierarchy
+
+```powershell
+BeforeAll { # Import tested functions }
+Describe 'FunctionName' {
+    Context 'When condition' {
+        BeforeAll { # Setup for context }
+        It 'Should behavior' { # Individual test }
+        AfterAll { # Cleanup for context }
+    }
+}
+```
+
+## Discovery and Run
+
+- Pester v6 discovers and runs one file at a time. Do not rely on discovery-time side effects from another test file (for example, a global variable, current directory, or imported module).
+- Use `BeforeDiscovery` for data needed to construct tests and `BeforeAll` to import modules or initialise runtime state for the file.
+- Keep every test file independently runnable; place shared setup in a Pester configuration (`Run.BeforeContainer`) or a repository `Pester.BeforeContainer.ps1` when it truly applies to all files.
+
+```powershell
+BeforeDiscovery {
+    $cases = Get-Content "$PSScriptRoot/cases.json" | ConvertFrom-Json
+}
+
+BeforeAll {
+    Import-Module "$PSScriptRoot/MyModule.psm1"
+}
+
+Describe 'MyModule' {
+    It 'handles <Name>' -ForEach $cases { Invoke-Thing $Name | Should -Be 'ok' }
+}
+```
+
+## Core Keywords
+
+- **`Describe`**: Top-level grouping, typically named after function being tested
+- **`Context`**: Sub-grouping within Describe for specific scenarios
+- **`It`**: Individual test cases, use descriptive names
+- **`Should`**: Classic assertion command (`Should -Be`, `Should -Throw`, etc.); existing v5 syntax remains supported
+- **`Should-*`**: New v6 assertion commands (`Should-Be`, `Should-Throw`, etc.); adopt them deliberately, not as a required rename
+- **`BeforeAll/AfterAll`**: Setup/teardown once per block
+- **`BeforeEach/AfterEach`**: Setup/teardown before/after each test
+
+## Setup and Teardown
+
+- **`BeforeAll`**: Runs once at start of containing block, use for expensive operations
+- **`BeforeEach`**: Runs before every `It` in block, use for test-specific setup
+- **`AfterEach`**: Runs after every `It`, guaranteed even if test fails
+- **`AfterAll`**: Runs once at end of block, use for cleanup
+- **Variable Scoping**: `BeforeAll` variables are available to child blocks (read-only); `BeforeEach`, `It`, and `AfterEach` share their block scope
+- **One hook of each type**: A block may contain only one `BeforeAll`, `BeforeEach`, `AfterAll`, or `AfterEach`; combine setup when necessary
+
+## Assertions (Should)
+
+- **Basic Comparisons**: `-Be`, `-BeExactly`, `-Not -Be`
+- **Collections**: `-Contain`, `-BeIn`, `-HaveCount`
+- **Numeric**: `-BeGreaterThan`, `-BeLessThan`, `-BeGreaterOrEqual`
+- **Strings**: `-Match`, `-Like`, `-BeNullOrEmpty`
+- **Types**: `-BeOfType`, `-BeTrue`, `-BeFalse`
+- **Files**: `-Exist`, `-FileContentMatch`
+- **Exceptions**: `-Throw`, `-Not -Throw`
+
+## Mocking
+
+- **`Mock CommandName { ScriptBlock }`**: Replace command behavior
+- **`-ParameterFilter`**: Mock only when parameters match condition
+- **`-Verifiable`**: Mark mock as requiring verification
+- **`Should -Invoke`**: Verify mock was called specific number of times
+- **`Should -InvokeVerifiable`**: Verify all verifiable mocks were called
+- **Scope**: Mocks default to containing block scope
+
+Pester v6 removes `Assert-MockCalled` and `Assert-VerifiableMock`; replace them with the `Should -Invoke` forms. Calls that miss every `-ParameterFilter` no longer fall through to the real command, so add a default mock whenever unmatched calls are valid.
+
+```powershell
+Mock Get-Service { @{ Status = 'Running' } } -ParameterFilter { $Name -eq 'TestService' }
+Should -Invoke Get-Service -Exactly 1 -ParameterFilter { $Name -eq 'TestService' }
+```
+
+## Test Cases (Data-Driven Tests)
+
+Use `-TestCases` or `-ForEach` for parameterized tests. In Pester v6, `$null` or an empty array throws instead of silently skipping; fix the data source or opt in to an empty case with `-AllowNullOrEmptyForEach` on the specific block.
+
+```powershell
+It 'Should return <Expected> for <Input>' -TestCases @(
+    @{ Input = 'value1'; Expected = 'result1' }
+    @{ Input = 'value2'; Expected = 'result2' }
+) {
+    Get-Function $Input | Should -Be $Expected
+}
+```
+
+## Data-Driven Tests
+
+- **`-ForEach`**: Available on `Describe`, `Context`, and `It` for generating multiple tests from data
+- **`-TestCases`**: Alias for `-ForEach` on `It` blocks (backwards compatibility)
+- **Hashtable Data**: Each item defines variables available in test (e.g., `@{ Name = 'value'; Expected = 'result' }`)
+- **Array Data**: Uses `$_` variable for current item
+- **Templates**: Use `<variablename>` in test names for dynamic expansion
+
+```powershell
+# Hashtable approach
+It 'Returns <Expected> for <Name>' -ForEach @(
+    @{ Name = 'test1'; Expected = 'result1' }
+    @{ Name = 'test2'; Expected = 'result2' }
+) { Get-Function $Name | Should -Be $Expected }
+
+# Array approach
+It 'Contains <_>' -ForEach 'item1', 'item2' { Get-Collection | Should -Contain $_ }
+```
+
+When a test name contains `<...>`, Pester v6 evaluates the token as a PowerShell expression. Backtick-escape the opening `<` when the text should remain literal.
+
+## Tags
+
+- **Available on**: `Describe`, `Context`, and `It` blocks
+- **Filtering**: Use `-Tag` and `-ExcludeTag` with `Invoke-Pester`, or set `Filter.Tag` and `Filter.ExcludeTag` in `New-PesterConfiguration`
+- **Wildcards**: Tags support `-like` wildcards for flexible filtering
+
+```powershell
+Describe 'Function' -Tag 'Unit' {
+    It 'Should work' -Tag 'Fast', 'Stable' { }
+    It 'Should be slow' -Tag 'Slow', 'Integration' { }
+}
+
+# Run only fast unit tests
+Invoke-Pester -Tag 'Unit' -ExcludeTag 'Slow'
+```
+
+## Skip
+
+- **`-Skip`**: Available on `Describe`, `Context`, and `It` to skip tests
+- **Conditional**: Use `-Skip:$condition` for dynamic skipping
+- **Runtime Skip**: Use `Set-ItResult -Skipped` or `Set-ItResult -Inconclusive` during test execution (setup/teardown still run)
+- **Ends the test body**: `Set-ItResult -Skipped`/`-Inconclusive` throws internally to end the `It` block, so code after it does not run; a trailing `return` is unreachable and should not be added
+
+```powershell
+It 'Should work on Windows' -Skip:(-not $IsWindows) { }
+Context 'Integration tests' -Skip { }
+```
+
+## Error Handling
+
+- **Continue on Failure**: Use `Should.ErrorAction = 'Continue'` to collect multiple failures
+- **Stop on Critical**: Use `-ErrorAction Stop` for pre-conditions
+- **Test Exceptions**: Use `{ Code } | Should -Throw` for exception testing
+- **Pending tests**: `Set-ItResult -Pending` was removed; use `-Inconclusive`, `-Skipped`, or `It -Skip`
+
+## Best Practices
+
+- **Descriptive Names**: Use clear test descriptions that explain behavior
+- **AAA Pattern**: Arrange (setup), Act (execute), Assert (verify)
+- **Isolated Tests**: Each test should be independent
+- **Avoid Aliases**: Use full cmdlet names (`Where-Object` not `?`)
+- **Single Responsibility**: One assertion per test when possible
+- **Test File Organization**: Group related tests in Context blocks. Context blocks can be nested.
+
+## Example Test Pattern
+
+```powershell
+BeforeAll {
+    . $PSScriptRoot/Get-UserInfo.ps1
+}
+
+Describe 'Get-UserInfo' {
+    Context 'When user exists' {
+        BeforeAll {
+            Mock Get-ADUser { @{ Name = 'TestUser'; Enabled = $true } }
+        }
+
+        It 'Should return user object' {
+            $result = Get-UserInfo -Username 'TestUser'
+            $result | Should -Not -BeNullOrEmpty
+            $result.Name | Should -Be 'TestUser'
+        }
+
+        It 'Should call Get-ADUser once' {
+            Get-UserInfo -Username 'TestUser'
+            Should -Invoke Get-ADUser -Exactly 1
+        }
+    }
+
+    Context 'When user does not exist' {
+        BeforeAll {
+            Mock Get-ADUser { throw "User not found" }
+        }
+
+        It 'Should throw exception' {
+            { Get-UserInfo -Username 'NonExistent' } | Should -Throw "*not found*"
+        }
+    }
+}
+```
+
+## Configuration
+
+Configuration is defined **outside** test files when calling `Invoke-Pester` to control execution behavior.
+
+```powershell
+# Create configuration (Pester v6)
+$config = New-PesterConfiguration
+$config.Run.Path = './Tests'
+$config.Output.Verbosity = 'Detailed'
+$config.TestResult.Enabled = $true
+$config.TestResult.OutputFormat = 'NUnitXml'
+$config.Should.ErrorAction = 'Continue'
+Invoke-Pester -Configuration $config
+```
+
+**Key Sections**: Run (Path, Exit), Filter (Tag, ExcludeTag), Output (Verbosity), TestResult (Enabled, OutputFormat), CodeCoverage (Enabled, Path), Should (ErrorAction), Debug
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/powershell.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/powershell.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/powershell.instructions.md
+- **SHA256_FINGERPRINT**: `dba7cacc437865eb28cdcc7d9eb6fd63b0c0aab53db73dc3550515173be0f5db`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:11.703016+00:00
+---
+
+**description**: PowerShell cmdlet and scripting best practices based on Microsoft guidelines
+
+# PowerShell Cmdlet Development Guidelines
+
+This guide provides PowerShell-specific instructions to help GitHub Copilot generate idiomatic,
+safe, and maintainable scripts. It aligns with Microsoft’s PowerShell cmdlet development guidelines.
+
+## Naming Conventions
+
+- **Verb-Noun Format:**
+  - Use approved PowerShell verbs (Get-Verb)
+  - Use singular nouns
+  - PascalCase for both verb and noun
+  - Avoid special characters and spaces
+
+- **Parameter Names:**
+  - Use PascalCase
+  - Choose clear, descriptive names
+  - Use singular form unless always multiple
+  - Follow PowerShell standard names
+
+- **Variable Names:**
+  - Use PascalCase for public variables
+  - Use camelCase for private variables
+  - Avoid abbreviations
+  - Use meaningful names
+
+- **Alias Avoidance:**
+  - Use full cmdlet names
+  - Avoid using aliases in scripts (e.g., use `Get-ChildItem` instead of `gci`)
+  - Document any custom aliases
+  - Use full parameter names
+
+### Example - Naming Conventions
+
+```powershell
+function Get-UserProfile {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Username,
+
+        [Parameter()]
+        [ValidateSet('Basic', 'Detailed')]
+        [string]$ProfileType = 'Basic'
+    )
+
+    process {
+        $outputString = "Searching for: '$($Username)'"
+        Write-Verbose -Message $outputString
+        Write-Verbose -Message "Profile type: $ProfileType"
+        # Logic here
+    }
+}
+```
+
+## Parameter Design
+
+- **Standard Parameters:**
+  - Use common parameter names (`Path`, `Name`, `Force`)
+  - Follow built-in cmdlet conventions
+  - Use aliases for specialized terms
+  - Document parameter purpose
+
+- **Parameter Names:**
+  - Use singular form unless always multiple
+  - Choose clear, descriptive names
+  - Follow PowerShell conventions
+  - Use PascalCase formatting
+
+- **Type Selection:**
+  - Use common .NET types
+  - Implement proper validation
+  - Consider ValidateSet for limited options
+  - Enable tab completion where possible
+
+- **Switch Parameters:**
+  - **ALWAYS** use `[switch]` for boolean flags, never `[bool]`
+  - **NEVER** use `[bool]$Parameter` or assign default values
+  - Switch parameters default to `$false` when omitted
+  - Use clear, action-oriented names
+  - Test presence with `.IsPresent`
+  - Using `$true`/`$false` in parameter attributes (e.g., `Mandatory = $true`) is acceptable
+
+### Example - Parameter Design
+
+```powershell
+function Set-ResourceConfiguration {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Name,
+
+        [Parameter()]
+        [ValidateSet('Dev', 'Test', 'Prod')]
+        [string]$Environment = 'Dev',
+
+        # ✔️ CORRECT: Use `[switch]` with no default value
+        [Parameter()]
+        [switch]$Force,
+
+         # ❌ WRONG: Shows incorrect default assignment, however this is correct syntax (requires `[switch]` cast).
+        [Parameter()]
+        [switch]$Quiet = [switch]$true,
+
+        [Parameter()]
+        [ValidateNotNullOrEmpty()]
+        [string[]]$Tags
+    )
+
+    process {
+        # Use .IsPresent to check switch state
+        if ($Quiet.IsPresent) {
+            Write-Verbose "Quiet mode enabled"
+        }
+    }
+}
+```
+
+## Pipeline and Output
+
+- **Pipeline Input:**
+  - Use `ValueFromPipeline` for direct object input
+  - Use `ValueFromPipelineByPropertyName` for property mapping
+  - Implement Begin/Process/End blocks for pipeline handling
+  - Document pipeline input requirements
+
+- **Output Objects:**
+  - Return rich objects, not formatted text
+  - Use PSCustomObject for structured data
+  - Avoid Write-Host for data output
+  - Enable downstream cmdlet processing
+
+- **Pipeline Streaming:**
+  - Output one object at a time
+  - Use process block for streaming
+  - Avoid collecting large arrays
+  - Enable immediate processing
+
+- **PassThru Pattern:**
+  - Default to no output for action cmdlets
+  - Implement `-PassThru` switch for object return
+  - Return modified/created object with `-PassThru`
+  - Use verbose/warning for status updates
+
+### Example - Pipeline and Output
+
+```powershell
+function Update-ResourceStatus {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory, ValueFromPipeline, ValueFromPipelineByPropertyName)]
+        [string]$Name,
+
+        [Parameter(Mandatory)]
+        [ValidateSet('Active', 'Inactive', 'Maintenance')]
+        [string]$Status,
+
+        [Parameter()]
+        [switch]$PassThru
+    )
+
+    begin {
+        Write-Verbose 'Starting resource status update process'
+        $timestamp = Get-Date
+    }
+
+    process {
+        # Process each resource individually
+        Write-Verbose "Processing resource: $Name"
+
+        $resource = [PSCustomObject]@{
+            Name        = $Name
+            Status      = $Status
+            LastUpdated = $timestamp
+            UpdatedBy   = "$($env:USERNAME)"
+        }
+
+        # Only output if PassThru is specified
+        if ($PassThru.IsPresent) {
+            Write-Output $resource
+        }
+    }
+
+    end {
+        Write-Verbose 'Resource status update process completed'
+    }
+}
+```
+
+## Error Handling and Safety
+
+- **ShouldProcess Implementation:**
+  - Use `[CmdletBinding(SupportsShouldProcess = $true)]`
+  - Set appropriate `ConfirmImpact` level
+  - Call `$PSCmdlet.ShouldProcess()` as close the the changes action
+  - Use `$PSCmdlet.ShouldContinue()` for additional confirmations
+
+- **Message Streams:**
+  - `Write-Verbose` for operational details with `-Verbose`
+  - `Write-Warning` for warning conditions
+  - `Write-Error` for non-terminating errors
+  - `throw` for terminating errors
+  - Avoid `Write-Host` except for user interface text
+
+- **Error Handling Pattern:**
+  - Use try/catch blocks for error management
+  - Set appropriate ErrorAction preferences
+  - Return meaningful error messages
+  - Use ErrorVariable when needed
+  - Include proper terminating vs non-terminating error handling
+  - In advanced functions with `[CmdletBinding()]`, prefer `$PSCmdlet.WriteError()` over `Write-Error`
+  - In advanced functions with `[CmdletBinding()]`, prefer `$PSCmdlet.ThrowTerminatingError()` over `throw`
+  - Construct proper ErrorRecord objects with category, target, and exception details
+
+- **Non-Interactive Design:**
+  - Accept input via parameters
+  - Avoid `Read-Host` in scripts
+  - Support automation scenarios
+  - Document all required inputs
+
+### Example - Error Handling and Safety
+
+```powershell
+function Remove-CacheFiles {
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Path
+    )
+
+    try {
+        $files = Get-ChildItem -Path $Path -Filter "*.cache" -ErrorAction Stop
+
+        # Demonstrates WhatIf support
+        if ($PSCmdlet.ShouldProcess($Path, 'Remove cache files')) {
+            $files | Remove-Item -Force -ErrorAction Stop
+            Write-Verbose "Removed $($files.Count) cache files from $Path"
+        }
+    } catch {
+        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+            $_.Exception,
+            'RemovalFailed',
+            [System.Management.Automation.ErrorCategory]::NotSpecified,
+            $Path
+        )
+        $PSCmdlet.WriteError($errorRecord)
+    }
+}
+```
+
+## Documentation and Style
+
+- **Comment-Based Help:** Include comment-based help for any public-facing function or cmdlet. Inside the function, add a `<# ... #>` help comment with at least:
+  - `.SYNOPSIS` Brief description
+  - `.DESCRIPTION` Detailed explanation
+  - `.EXAMPLE` sections with practical usage
+  - `.PARAMETER` descriptions
+  - `.OUTPUTS` Type of output returned
+  - `.NOTES` Additional information
+
+- **Consistent Formatting:**
+  - Follow consistent PowerShell style
+  - Use proper indentation (4 spaces recommended)
+  - Opening braces on same line as statement
+  - Closing braces on new line
+  - Use line breaks after pipeline operators
+  - PascalCase for function and parameter names
+  - Avoid unnecessary whitespace
+
+- **Pipeline Support:**
+  - Implement Begin/Process/End blocks for pipeline functions
+  - Use ValueFromPipeline where appropriate
+  - Support pipeline input by property name
+  - Return proper objects, not formatted text
+
+- **Avoid Aliases:** Use full cmdlet names and parameters
+  - Avoid using aliases in scripts (e.g., use Get-ChildItem instead of gci); aliases are acceptable for interactive shell use.
+  - Use `Where-Object` instead of `?` or `where`
+  - Use `ForEach-Object` instead of `%`
+  - Use `Get-ChildItem` instead of `ls` or `dir`
+
+---
+
+## Full Example: End-to-End Cmdlet Pattern
+
+```powershell
+function Remove-UserAccount {
+    [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
+    param(
+        [Parameter(Mandatory, ValueFromPipeline)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Username,
+
+        [Parameter()]
+        [switch]$Force
+    )
+
+    begin {
+        Write-Verbose 'Starting user account removal process'
+        $currentErrorActionValue = $ErrorActionPreference
+        $ErrorActionPreference = 'Stop'
+    }
+
+    process {
+        try {
+            # Validation
+            if (-not (Test-UserExists -Username $Username)) {
+                $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                    [System.Exception]::new("User account '$Username' not found"),
+                    'UserNotFound',
+                    [System.Management.Automation.ErrorCategory]::ObjectNotFound,
+                    $Username
+                )
+                $PSCmdlet.WriteError($errorRecord)
+                return
+            }
+
+            # ShouldProcess enables -WhatIf and -Confirm support
+            if ($PSCmdlet.ShouldProcess($Username, "Remove user account")) {
+                # ShouldContinue provides an additional confirmation prompt for high-impact operations
+                # This prompt is bypassed when -Force is specified
+                if ($Force -or $PSCmdlet.ShouldContinue("Are you sure you want to remove '$Username'?", "Confirm Removal")) {
+                    Write-Verbose "Removing user account: $Username"
+
+                    # Main operation
+                    Remove-ADUser -Identity $Username -ErrorAction Stop
+                    Write-Warning "User account '$Username' has been removed"
+                }
+            }
+        } catch [Microsoft.ActiveDirectory.Management.ADException] {
+            $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                $_.Exception,
+                'ActiveDirectoryError',
+                [System.Management.Automation.ErrorCategory]::NotSpecified,
+                $Username
+            )
+            $PSCmdlet.ThrowTerminatingError($errorRecord)
+        } catch {
+            $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                $_.Exception,
+                'UnexpectedError',
+                [System.Management.Automation.ErrorCategory]::NotSpecified,
+                $Username
+            )
+            $PSCmdlet.ThrowTerminatingError($errorRecord)
+        }
+    }
+
+    end {
+        Write-Verbose 'User account removal process completed'
+        # Set ErrorActionPreference back to the value it had
+        $ErrorActionPreference = $currentErrorActionValue
+    }
+}
+```
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/prompt.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/prompt.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/prompt.instructions.md
+- **SHA256_FINGERPRINT**: `c55b27232ba801e00615a6bbe05aa02ddc0a515c8796350dfaaed7abb77bf437`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:11.797446+00:00
+---
+
+**description**: Guidelines for creating high-quality prompt files for GitHub Copilot
+
+# Copilot Prompt Files Guidelines
+
+Instructions for creating effective and maintainable prompt files that guide GitHub Copilot in delivering consistent, high-quality outcomes across any repository.
+
+## Scope and Principles
+- Target audience: maintainers and contributors authoring reusable prompts for Copilot Chat.
+- Goals: predictable behaviour, clear expectations, minimal permissions, and portability across repositories.
+- Primary references: VS Code documentation on prompt files and organization-specific conventions.
+
+## Frontmatter Requirements
+
+Every prompt file should include YAML frontmatter with the following fields:
+
+### Required/Recommended Fields
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `description` | Recommended | A short description of the prompt (single sentence, actionable outcome) |
+| `name` | Optional | The name shown after typing `/` in chat. Defaults to filename if not specified |
+| `agent` | Recommended | The agent to use: `ask`, `edit`, `agent`, or a custom agent name. Defaults to current agent |
+| `model` | Optional | The language model to use. Defaults to the currently selected model |
+| `tools` | Optional | List of tool/tool set names available for this prompt |
+| `argument-hint` | Optional | Hint text shown in chat input to guide user interaction |
+
+### Guidelines
+
+- Use consistent quoting (single quotes recommended) and keep one field per line for readability and version control clarity
+- If `tools` are specified and the current agent is `ask` or `edit`, the default agent becomes `agent`
+- Preserve any additional metadata (`language`, `tags`, `visibility`, etc.) required by your organization
+
+## File Naming and Placement
+- Use kebab-case filenames ending with `.prompt.md` and store them under `.github/prompts/` unless your workspace standard specifies another directory.
+- Provide a short filename that communicates the action (for example, `generate-readme.prompt.md` rather than `prompt1.prompt.md`).
+
+## Body Structure
+- Start with an `#` level heading that matches the prompt intent so it surfaces well in Quick Pick search.
+- Organize content with predictable sections. Recommended baseline: `Mission` or `Primary Directive`, `Scope & Preconditions`, `Inputs`, `Workflow` (step-by-step), `Output Expectations`, and `Quality Assurance`.
+- Adjust section names to fit the domain, but retain the logical flow: why → context → inputs → actions → outputs → validation.
+- Reference related prompts or instruction files using relative links to aid discoverability.
+
+## Input and Context Handling
+- Use `${input:variableName[:placeholder]}` for required values and explain when the user must supply them. Provide defaults or alternatives where possible.
+- Call out contextual variables such as `${selection}`, `${file}`, `${workspaceFolder}` only when they are essential, and describe how Copilot should interpret them.
+- Document how to proceed when mandatory context is missing (for example, “Request the file path and stop if it remains undefined”).
+
+## Tool and Permission Guidance
+- Limit `tools` to the smallest set that enables the task. List them in the preferred execution order when the sequence matters.
+- If the prompt inherits tools from a chat mode, mention that relationship and state any critical tool behaviours or side effects.
+- Warn about destructive operations (file creation, edits, terminal commands) and include guard rails or confirmation steps in the workflow.
+
+## Instruction Tone and Style
+- Write in direct, imperative sentences targeted at Copilot (for example, “Analyze”, “Generate”, “Summarize”).
+- Keep sentences short and unambiguous, following Google Developer Documentation translation best practices to support localization.
+- Avoid idioms, humor, or culturally specific references; favor neutral, inclusive language.
+
+## Output Definition
+- Specify the format, structure, and location of expected results (for example, “Create `docs/adr/adr-XXXX.md` using the template below”).
+- Include success criteria and failure triggers so Copilot knows when to halt or retry.
+- Provide validation steps—manual checks, automated commands, or acceptance criteria lists—that reviewers can execute after running the prompt.
+
+## Examples and Reusable Assets
+- Embed Good/Bad examples or scaffolds (Markdown templates, JSON stubs) that the prompt should produce or follow.
+- Maintain reference tables (capabilities, status codes, role descriptions) inline to keep the prompt self-contained. Update these tables when upstream resources change.
+- Link to authoritative documentation instead of duplicating lengthy guidance.
+
+## Quality Assurance Checklist
+- [ ] Frontmatter fields are complete, accurate, and least-privilege.
+- [ ] Inputs include placeholders, default behaviours, and fallbacks.
+- [ ] Workflow covers preparation, execution, and post-processing without gaps.
+- [ ] Output expectations include formatting and storage details.
+- [ ] Validation steps are actionable (commands, diff checks, review prompts).
+- [ ] Security, compliance, and privacy policies referenced by the prompt are current.
+- [ ] Prompt executes successfully in VS Code (`Chat: Run Prompt`) using representative scenarios.
+
+## Maintenance Guidance
+- Version-control prompts alongside the code they affect; update them when dependencies, tooling, or review processes change.
+- Review prompts periodically to ensure tool lists, model requirements, and linked documents remain valid.
+- Coordinate with other repositories: when a prompt proves broadly useful, extract common guidance into instruction files or shared prompt packs.
+
+## Additional Resources
+- [Prompt Files Documentation](https://code.visualstudio.com/docs/agent-customization/prompt-files#_prompt-file-format)
+- [Tool Configuration](https://code.visualstudio.com/docs/agents/run/tools)
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/python-mcp-server.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/python-mcp-server.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/python-mcp-server.instructions.md
+- **SHA256_FINGERPRINT**: `2fddf5889382ae256f4db90f99323bb58418c43249fb5cf836411f3b2b45b428`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:11.874212+00:00
+---
+
+**description**: Instructions for building Model Context Protocol (MCP) servers using the Python SDK v2
+
+# Python MCP Server Development
+
+These instructions apply to the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) v2 and the MCP specification revision [2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+## Instructions
+
+- Use **uv** for project management: `uv init --app --no-package mcp-server-demo` and `uv add "mcp[cli]>=2,<3"`.
+- Import the server class from `mcp.server`: `from mcp.server import MCPServer`.
+- Do not use `FastMCP` or `mcp.server.fastmcp`. SDK v2 removed this import path.
+- Import `Context`, `Image`, `Audio`, `Resolve`, `Elicit`, and the prompt message classes from `mcp.server.mcpserver`.
+- Use the `@mcp.tool()`, `@mcp.resource()`, and `@mcp.prompt()` decorators for registration.
+- Add type hints to all parameters. The SDK makes the schemas from the type hints and validates the arguments.
+- Use Pydantic models, TypedDicts, or dataclasses for structured output.
+- A tool returns structured output when its return type is compatible.
+- For stdio transport, use `mcp.run()` or `mcp.run(transport="stdio")`.
+- For HTTP servers, use `mcp.run(transport="streamable-http")`, or mount `mcp.streamable_http_app()` in Starlette or FastAPI.
+- Give transport options (`host`, `port`, `json_response`, `stateless_http`, `transport_security`) to `run()`, not to `MCPServer(...)`.
+- When you mount the server, give the same options to `streamable_http_app()`. This method has no `port` option.
+- Give the server name as the first `MCPServer` argument. Give all other constructor arguments as keyword arguments.
+- Set `version` on `MCPServer`. If you do not set it, the server reports an empty version.
+- The SDK v2 types use snake_case fields, for example `read_only_hint`, `structured_content`, and `is_error`.
+- Add a `ctx: Context` parameter to a tool, resource, or prompt to get the request context.
+- Report progress with `await ctx.report_progress(progress, total, message)`.
+- Get user input with a `Resolve(fn)` parameter. Return `Elicit(message, Model)` from `fn`. This works with clients of all protocol revisions.
+- Do not use `ctx.elicit()`. It fails on a 2026-07-28 connection.
+- Log with the standard `logging` module. Protocol logging (`ctx.info()` and similar methods) is deprecated.
+- Do not use sampling (`ctx.session.create_message()`). It is deprecated. Call the LLM provider API directly.
+- Do not use roots (`ctx.session.list_roots()`). It is deprecated. Get paths from tool parameters or the server configuration.
+- Configure icons with `Icon(src="https://...", mime_type="image/png")` from `mcp.types`. Server, tools, resources, and prompts accept `icons=[...]`.
+- Use the `Image` class to return images: `return Image(data=png_bytes, format="png")` or `return Image(path=file_path)`.
+- Define resource templates with RFC 6570 URI templates: `@mcp.resource("greeting://{name}")`.
+- Add completion support with the `@mcp.completion()` decorator.
+- Use a lifespan context manager for startup and shutdown of shared resources. For stdio and HTTP, the lifespan runs one time for the server. Each in-memory `Client(mcp)` runs it again.
+- Get the lifespan object in tools from `ctx.request_context.lifespan_context`. Use `Context[AppContext]` for a typed result.
+- Raise `ToolError` (from `mcp.server.mcpserver.exceptions`) for an error that the model must read.
+- Do not raise `MCPError` for a tool failure. The client gets a protocol error, not a tool result with `is_error`. Many hosts do not show this error to the model.
+- Send list change notifications with `await ctx.notify_tools_changed()`. Do not use `ctx.session.send_tool_list_changed()`. A 2026-07-28 connection drops it.
+- On the 2026-07-28 revision, Streamable HTTP requests have no session. `stateless_http=True` changes only how the server serves clients of earlier revisions.
+- `json_response=True` sends one JSON body for each request. In this mode, the server cannot send progress notifications during the request.
+- Test servers with `uv run mcp dev server.py` (MCP Inspector) or `uv run mcp install server.py` (Claude Desktop).
+- Write tests with the in-memory client: `async with Client(mcp) as client:` (`from mcp import Client`).
+- Mount more than one server in Starlette with different paths: `Mount("/path", app=mcp.streamable_http_app())`. The lifespan of the host app must enter `mcp.session_manager.run()` for each server.
+- For browser clients, configure CORS. Allow the `Mcp-*` request headers. Expose the `Mcp-Session-Id` response header.
+- If you do not set `transport_security`, the SDK checks the `Host` and `Origin` headers only when the host is `127.0.0.1`, `localhost`, or `::1`. For all other hosts, set `transport_security=TransportSecuritySettings(allowed_hosts=[...], allowed_origins=[...])` (from `mcp.server.transport_security`).
+- For more than one worker, set `request_state_security=RequestStateSecurity(keys=[...])` on `MCPServer`.
+- Use the low-level `Server` class (from `mcp.server`) only when `MCPServer` does not give sufficient control.
+
+## Best Practices
+
+- Give each tool function one responsibility.
+- Write clear docstrings. They become the tool descriptions.
+- Use descriptive parameter names with type hints.
+- Validate inputs with Pydantic `Field` descriptions.
+- Use async functions for I/O-bound operations. The SDK runs sync functions on a worker thread.
+- Log to stderr. Do not use `print()` in a stdio server, because stdout is the protocol channel.
+- Use environment variables for configuration.
+- Be careful when a tool gives access to the file system or the network.
+
+## Common Patterns
+
+### Basic Server Setup (stdio)
+
+```python
+from mcp.server import MCPServer
+
+mcp = MCPServer("My Server", version="0.1.0")
+
+@mcp.tool()
+def calculate(a: int, b: int, op: str) -> int:
+    """Perform calculation"""
+    if op == "add":
+        return a + b
+    return a - b
+
+if __name__ == "__main__":
+    mcp.run()  # stdio by default
+```
+
+### HTTP Server
+
+```python
+from mcp.server import MCPServer
+
+mcp = MCPServer("My HTTP Server", version="0.1.0")
+
+@mcp.tool()
+def hello(name: str = "World") -> str:
+    """Greet someone"""
+    return f"Hello, {name}!"
+
+if __name__ == "__main__":
+    mcp.run(transport="streamable-http", host="127.0.0.1", port=8000)
+```
+
+### Tool with Structured Output
+
+```python
+from pydantic import BaseModel, Field
+
+class WeatherData(BaseModel):
+    temperature: float = Field(description="Temperature in Celsius")
+    condition: str
+    humidity: float
+
+@mcp.tool()
+def get_weather(city: str) -> WeatherData:
+    """Get weather for a city"""
+    return WeatherData(
+        temperature=22.5,
+        condition="sunny",
+        humidity=65.0
+    )
+```
+
+### Dynamic Resource
+
+```python
+@mcp.resource("users://{user_id}")
+def get_user(user_id: str) -> str:
+    """Get user profile data"""
+    return f"User {user_id} profile data"
+```
+
+### Tool with Context
+
+```python
+import logging
+
+from mcp.server.mcpserver import Context
+
+logger = logging.getLogger(__name__)
+
+@mcp.tool()
+async def process_data(data: str, ctx: Context) -> str:
+    """Process data with progress reports"""
+    logger.info("Processing: %s", data)
+    await ctx.report_progress(0.5, 1.0, "Halfway done")
+    return f"Processed: {data}"
+```
+
+### Tool with User Input
+
+```python
+from typing import Annotated
+
+from pydantic import BaseModel
+
+from mcp.server.mcpserver import AcceptedElicitation, Elicit, ElicitationResult, Resolve
+
+class Quantity(BaseModel):
+    copies: int
+
+async def ask_quantity() -> Elicit[Quantity]:
+    """Ask the user how many copies to reserve."""
+    return Elicit("How many copies?", Quantity)
+
+@mcp.tool()
+async def reserve(
+    title: str,
+    quantity: Annotated[ElicitationResult[Quantity], Resolve(ask_quantity)],
+) -> str:
+    """Reserve copies of a book"""
+    if isinstance(quantity, AcceptedElicitation):
+        return f"Reserved {quantity.data.copies} of {title!r}."
+    return "Nothing reserved."
+```
+
+### Lifespan Management
+
+```python
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
+
+@dataclass
+class AppContext:
+    db: Database  # Your database client
+
+@asynccontextmanager
+async def app_lifespan(server: MCPServer) -> AsyncIterator[AppContext]:
+    db = await Database.connect()
+    try:
+        yield AppContext(db=db)
+    finally:
+        await db.disconnect()
+
+mcp = MCPServer("My App", version="0.1.0", lifespan=app_lifespan)
+
+@mcp.tool()
+def query(sql: str, ctx: Context[AppContext]) -> str:
+    """Query database"""
+    db = ctx.request_context.lifespan_context.db
+    return db.execute(sql)
+```
+
+### Prompt with Messages
+
+```python
+from mcp.server.mcpserver import AssistantMessage, Message, UserMessage
+
+@mcp.prompt(title="Code Review")
+def review_code(code: str) -> list[Message]:
+    """Create code review prompt"""
+    return [
+        UserMessage("Review this code:"),
+        UserMessage(code),
+        AssistantMessage("I'll review the code for you.")
+    ]
+```
+
+### Error Handling
+
+```python
+from mcp.server.mcpserver.exceptions import ToolError
+
+@mcp.tool()
+async def risky_operation(input: str) -> str:
+    """Operation that might fail"""
+    if not input:
+        raise ToolError("Input must not be empty.")
+    result = await perform_operation(input)  # Your operation
+    return f"Success: {result}"
+```
+
+### In-Memory Test
+
+```python
+import pytest
+
+from mcp import Client
+
+from server import mcp  # The HTTP Server example
+
+@pytest.mark.anyio
+async def test_hello():
+    async with Client(mcp) as client:
+        result = await client.call_tool("hello", {"name": "MCP"})
+        assert result.structured_content == {"result": "Hello, MCP!"}
+```
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/qa-engineering-best-practices.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/qa-engineering-best-practices.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/qa-engineering-best-practices.instructions.md
+- **SHA256_FINGERPRINT**: `f2735e401829d40991d25ffe63ecb118be4d3a9cb20793d9284fb7fa5a73f307`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:11.890034+00:00
+---
+
+**description**: Comprehensive QA engineering best practices covering test strategy, test pyramid, naming conventions, assertion patterns, bug reporting, and automation guidelines for modern software projects.
+
+# QA Engineering Best Practices
+
+A structured set of instructions for GitHub Copilot to assist with quality assurance engineering tasks including test design, automation, and defect management across any technology stack.
+
+---
+
+## Core Testing Principles
+
+- **Test early, test often**: Shift testing left — write tests alongside code, not after.
+- **Test one thing at a time**: Each test case should verify a single behaviour or assertion.
+- **Tests are first-class code**: Apply the same readability, naming, and refactoring standards to test code as to production code.
+- **Fail fast**: Tests should produce clear, actionable failures that point directly to the broken behaviour.
+- **Deterministic tests**: Tests must produce the same result on every run. Eliminate randomness, timing dependencies, and shared mutable state.
+- **Independent tests**: No test should depend on another test's side effects. Tests must be runnable in any order.
+
+---
+
+## Test Pyramid
+
+Follow the test pyramid to balance coverage, speed, and maintenance cost:
+
+| Layer | Scope | Quantity | Speed |
+|-------|-------|----------|-------|
+| Unit | Single function / class | Many (60–70 %) | Milliseconds |
+| Integration | Module boundaries, DB, API contracts | Moderate (20–30 %) | Seconds |
+| End-to-End | Full user journey across UI + backend | Few (5–10 %) | Minutes |
+
+- Prefer unit tests for business logic and edge cases.
+- Use integration tests to validate contracts between services and external dependencies.
+- Reserve end-to-end tests for critical user paths and smoke suites.
+
+---
+
+## Test Naming Conventions
+
+Use the **Given / When / Then** (GWT) or **should_doX_whenY** pattern consistently.
+
+```
+// Good – describes scenario, action, expected result
+test('should return 404 when product id does not exist')
+test('given an expired token, when the user calls /me, then it returns 401')
+
+// Bad – vague, implementation-focused
+test('test1')
+test('check user')
+```
+
+- Group related tests in `describe` / `context` blocks named after the unit under test.
+- Use `it` or `test` for individual cases.
+- Test names must be readable as standalone sentences.
+
+---
+
+## Assertion Best Practices
+
+- **One logical assertion per test** where practical; avoid asserting multiple unrelated things.
+- Use **specific matchers** over equality checks (`toContain`, `toBeGreaterThan`, `toMatchObject`).
+- Always assert the **exact expected value**, not just truthiness (`expect(result).toBe(42)` not `expect(result).toBeTruthy()`).
+- For exception testing, assert both the exception type and message.
+- Prefer **positive assertions** over negative ones when testing the happy path.
+
+```typescript
+// Good
+expect(response.status).toBe(200);
+expect(response.body.items).toHaveLength(3);
+
+// Avoid
+expect(response).toBeTruthy();
+expect(response.body).not.toBeNull();
+```
+
+---
+
+## Test Data Management
+
+- Use **factories or builders** to create test data — avoid hardcoding raw objects in every test.
+- Keep test data **minimal**: only include fields relevant to the test.
+- Use **unique identifiers** per test run to avoid collision in shared environments.
+- Never use production data or PII in tests.
+- Reset or isolate state between tests (in-memory DB, transactions rolled back, mocked dependencies).
+
+---
+
+## Mocking and Stubbing Guidelines
+
+- Mock **at the boundary** (HTTP clients, DB adapters, message queues) — not deep inside business logic.
+- Prefer **real implementations** for pure functions and simple value objects.
+- Stubs return controlled data; mocks additionally verify interactions — choose the right tool.
+- Reset all mocks between tests to prevent state leakage.
+- Document why a dependency is mocked if the reason is non-obvious.
+
+---
+
+## API Testing
+
+- Validate **status code**, **response schema**, **headers**, and **response time** for every endpoint.
+- Test all **HTTP methods** the endpoint exposes (GET, POST, PUT, PATCH, DELETE).
+- Cover **authentication and authorisation** paths: valid token, expired token, missing token, wrong role.
+- Test **boundary values** for inputs: empty string, null, max length, special characters, Unicode.
+- Validate **error response bodies** follow a consistent schema.
+- Assert **idempotency** for PUT and DELETE operations.
+
+---
+
+## UI / End-to-End Testing
+
+- Target **user-visible behaviour**, not implementation details (avoid asserting CSS classes or internal state).
+- Use **accessible selectors** in order of preference: `role` → `label` → `test-id` → `text`.
+- Avoid `sleep` / fixed waits; use **explicit waits** on element state (visible, enabled, network idle).
+- Run E2E tests against a **stable, isolated environment** (not shared staging).
+- Keep E2E scenarios **short and focused** — break long flows into smaller composable steps.
+- Capture **screenshots and traces** on failure for easier debugging.
+
+---
+
+## Performance Testing
+
+- Define **SLOs** (Service Level Objectives) before writing performance tests: target latency p50/p95/p99, throughput, error rate.
+- Include **ramp-up**, **steady state**, and **ramp-down** phases in load tests.
+- Test under **realistic data volumes** — synthetic tests with empty DBs are not representative.
+- Track results over time to detect **performance regressions**.
+- Distinguish between **load testing** (expected traffic), **stress testing** (beyond capacity), and **soak testing** (sustained load over time).
+
+---
+
+## Bug Reporting Standards
+
+A good bug report includes:
+
+1. **Title**: concise, specific — include component, action, and symptom (`[Checkout] Order total is incorrect when coupon is applied`).
+2. **Environment**: OS, browser/runtime version, deployment environment.
+3. **Steps to reproduce**: numbered, minimal, deterministic.
+4. **Expected result**: what should happen.
+5. **Actual result**: what actually happens, including error messages and stack traces.
+6. **Severity**: Critical / High / Medium / Low (defined by business impact).
+7. **Attachments**: screenshots, logs, network traces, test IDs.
+
+---
+
+## Test Coverage Guidelines
+
+- Aim for **meaningful coverage**, not a percentage target — 100 % line coverage with trivial tests is worthless.
+- Prioritise coverage for **critical paths**, **complex logic**, and **previously buggy areas**.
+- Track **branch coverage** and **mutation scores** alongside line coverage.
+- Use coverage reports to find untested **edge cases**, not to game metrics.
+
+---
+
+## CI/CD Integration
+
+- Tests must pass in CI before any merge to main/trunk — no exceptions.
+- Run **fast tests** (unit, lint) on every commit; run **slow tests** (integration, E2E) on PR merge or nightly.
+- Make test failures **visible and actionable** in CI output — include test name, failure reason, and relevant logs.
+- Archive **test reports and artefacts** (JUnit XML, coverage HTML, traces) as CI build artefacts.
+- Configure **flaky test detection**: auto-retry once, flag as flaky after repeated inconsistency.
+
+---
+
+## Test Review Checklist
+
+Before approving a PR that changes tests:
+
+- [ ] New behaviour is covered by tests at the appropriate pyramid level.
+- [ ] Tests are named clearly and follow the project convention.
+- [ ] No `sleep`, `Thread.Sleep`, or arbitrary timeouts.
+- [ ] Mocks are reset after each test.
+- [ ] No hardcoded environment-specific values (URLs, credentials).
+- [ ] Tests are independent and can run in isolation.
+- [ ] Test code is readable without needing to read the implementation.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/quarkus-mcp-server-sse.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/quarkus-mcp-server-sse.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/quarkus-mcp-server-sse.instructions.md
+- **SHA256_FINGERPRINT**: `73e44f4f5effb6b9bc35c518c59b2fa0cc146c4c02ed09bb15ea2b4740d3a1cb`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:11.793399+00:00
+---
+
+**description**: Quarkus MCP Server development standards and instructions, with Streamable HTTP (preferred) and legacy HTTP SSE transports
+
+# Quarkus MCP Server
+
+Apply these instructions only when the project uses a Quarkus MCP Server extension (`mcp-server-http`, or the legacy `mcp-server-sse`).
+
+Build MCP servers with Java 21, Quarkus, and Streamable HTTP transport (legacy HTTP SSE is also supported).
+
+## Stack
+
+- Java 21 with Quarkus Framework
+- MCP Server Extension: `mcp-server-http` (`io.quarkiverse.mcp:quarkus-mcp-server-http`), which serves both transports: legacy HTTP/SSE at `http://localhost:8080/mcp/sse` and Streamable HTTP (preferred; SSE is deprecated in the MCP spec) at `http://localhost:8080/mcp`
+- `mcp-server-sse` is not managed by recent Quarkus platform BOMs (verified: absent from 3.40.1); the Quarkus CLI silently falls back to an older platform stream when asked for it. Use it only to keep an existing project that already depends on it.
+- CDI for dependency injection
+
+## Quick Start
+
+```bash
+quarkus create app --no-code -x rest-client-jackson,qute,mcp-server-http your-domain-mcp-server
+```
+
+## Structure
+
+- Use standard Java naming conventions (PascalCase classes, camelCase methods)
+- Organize in packages: `model`, `repository`, `service`, `mcp`
+- Use Record types for immutable data models
+- State management for immutable data must be managed by repository layer
+- Add Javadoc for public methods
+
+## MCP Tools
+
+- Must be public methods in `@ApplicationScoped` CDI beans
+- Use `@Tool(name="tool_name", description="clear description")`
+- Never return `null` - return error messages instead
+- Always validate parameters and handle errors gracefully
+
+## Architecture
+
+- Separate concerns: MCP tools → Service layer → Repository
+- Use constructor injection (`@Inject` is optional on a single constructor)
+- Make data operations thread-safe
+- Use `Optional<T>` to avoid null pointer exceptions
+
+## Common Issues
+
+- Don't put business logic in MCP tools (use service layer)
+- For expected business errors throw `io.quarkiverse.mcp.server.ToolCallException` (its message becomes a failed tool result); don't let other unhandled exceptions escape, as they are reported as generic internal errors
+- Don't forget to validate input parameters
+- Test with edge cases (null, empty inputs)
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/quarkus.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/quarkus.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/quarkus.instructions.md
+- **SHA256_FINGERPRINT**: `978fbc7699bf77607b4af65faf8aa44b8ceff24d603daa43e506f0c33df728a5`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:11.896427+00:00
+---
+
+**description**: Quarkus development standards and instructions
+
+- Apply these instructions only when the project uses Quarkus (`io.quarkus` dependencies or the Quarkus Maven/Gradle plugin).
+- Check the project's existing Quarkus and Java versions (pom.xml, build.gradle, `quarkus.platform.version`) before suggesting changes; keep them unless asked to upgrade. For new projects target the recommended stream from https://code.quarkus.io/api/streams (3.40 at the time of testing; 4.0 is still beta) and Java 21+ (Java 17 minimum). Never hard-code a patch version in advice; use the Quarkus BOM.
+
+## Dependencies and build
+
+- Add features through Quarkus extensions (`./mvnw quarkus:add-extension -Dextensions=...` or `quarkus extension add`), versions managed by the platform BOM.
+- Use Quarkus REST (`quarkus-rest`, `quarkus-rest-jackson`) for new projects and explicit migrations. In an existing RESTEasy Classic (`quarkus-resteasy*`) project keep that stack: the two are incompatible and mixing them fails the build.
+- Use `./mvnw quarkus:dev` (or `./gradlew quarkusDev`) for development; keep the Maven/Gradle wrapper.
+
+## CDI and code
+
+- Use constructor injection; `@Inject` is optional on a single constructor. Avoid field injection in production code.
+- Prefer `@ApplicationScoped` beans; use `jakarta.*` imports only.
+- Use records for DTOs. Keep REST resources thin and delegate to services.
+- Use `@ConfigMapping` interfaces for grouped, typed configuration; `@ConfigProperty` for single values. Never hard-code secrets; use env vars or a secret store, and profiles (`%dev`, `%test`, `%prod`).
+- Use `quarkus.log.*` and JBoss Logging (or SLF4J) for logging.
+
+## REST and validation
+
+- Return explicit status codes and map errors centrally rather than try/catch in each resource. In Quarkus REST projects use `RestResponse`/`Response`, `@ResponseStatus` and `@ServerExceptionMapper`; in RESTEasy Classic projects these are unavailable, so use Jakarta REST `Response` and an `ExceptionMapper` annotated `@Provider`.
+- Validate input with Hibernate Validator (`quarkus-hibernate-validator`, `@Valid`).
+- Add `quarkus-smallrye-health` and metrics (`quarkus-micrometer-registry-prometheus`, or another Micrometer registry extension; `quarkus-micrometer` alone exports nothing) for production services; expose them only to trusted networks.
+
+## Data
+
+- Use Hibernate ORM with Panache (`quarkus-hibernate-orm-panache`); prefer the repository pattern (`PanacheRepository<T>`) for non-trivial domains, active record for simple ones.
+- Put `@Transactional` on service or resource methods that modify data; paginate list queries.
+- Manage schema with Flyway or Liquibase in production, not `drop-and-create`.
+- Rely on Dev Services for databases and brokers in dev/test; do not configure URLs for them in `%dev`/`%test`.
+
+## Security
+
+- Use `quarkus-oidc` (or `quarkus-smallrye-jwt`) for authentication, and `@RolesAllowed`/`quarkus.http.auth.permission.*` for authorization. Secure endpoints by default.
+
+## Testing
+
+- Use `@QuarkusTest` with RestAssured for application tests, `@QuarkusIntegrationTest` for packaged jar/native/container tests, and `@InjectMock` for CDI mocks.
+- Use Dev Services and `QuarkusTestResourceLifecycleManager` for external dependencies; use continuous testing in dev mode.
+- Run `*IT` tests with `./mvnw verify -DskipITs=false` (Failsafe; the generated pom sets `skipITs=true`), not `test`. Test artifacts are `quarkus-junit` (3.31+) or `quarkus-junit5` (older); keep what the project uses.
+
+## Avoid
+
+- Reflection-heavy libraries without `@RegisterForReflection` when targeting native.
+- Blocking calls on the event loop (use `@Blocking` or virtual threads with `@RunOnVirtualThread`).
+- Swallowing exceptions or hard-coding configuration values.
+
+Upgrading Quarkus: run `quarkus update` (<https://quarkus.io/guides/update-quarkus>) and read the version's migration guide at <https://github.com/quarkusio/quarkus/wiki/Migration-Guide-3.20> (change the version) before editing.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/r.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/r.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/r.instructions.md
+- **SHA256_FINGERPRINT**: `3887deb8ace7f3f1e5076cfbcebc57c0a6086ee68706dd76ed29d165724e2f8b`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:11.804812+00:00
+---
+
+**description**: R language and document formats (R, Rmd, Quarto): coding standards and Copilot guidance for idiomatic, safe, and consistent code generation.
+
+# R Programming Language Instructions
+
+## Purpose
+
+Help GitHub Copilot generate idiomatic, safe, and maintainable R code across projects.
+
+## Core Conventions
+
+- **Match the project’s style.** If the file shows a preference (tidyverse vs. base R, `%>%` vs. `|>`), follow it.
+- **Prefer clear, vectorized code.** Keep functions small and avoid hidden side effects.
+- **Qualify non-base functions in examples/snippets**, e.g., `dplyr::mutate()`, `stringr::str_detect()`. In project code, using `library()` is acceptable when that’s the repo norm.
+- **Naming:** `lower_snake_case` for objects/files; avoid dots in names.
+- **Side effects:** Never call `setwd()`; prefer project-relative paths (e.g., `here::here()`).
+- **Reproducibility:** Set seeds locally around stochastic operations using `withr::with_seed()`.
+- **Validation:** Validate and constrain user inputs; use typed checks and allowlists where possible.
+- **Safety:** Avoid `eval(parse())`, unvalidated shell calls, and unparameterized SQL.
+
+### Pipe Operators
+
+- **Native pipe `|>` (R ≥ 4.1.0):** Prefer in R ≥ 4.1 (no extra dependency).
+- **Magrittr pipe `%>%`:** Continue using in projects already committed to magrittr or when you need features like `.`, `%T>%`, or `%$%`.
+- **Be consistent:** Don't mix `|>` and `%>%` within the same script unless there's a clear technical reason.
+
+## Performance Considerations
+
+- **Large datasets:** consider `data.table`; benchmark with your workload.
+- **dplyr compatibility:** Use `dtplyr` to write dplyr syntax that translates to data.table operations automatically for performance gains.
+- **Profiling:** Use `profvis::profvis()` to identify performance bottlenecks in your code. Profile before optimizing.
+- **Caching:** Use `memoise::memoise()` to cache expensive function results. Particularly useful for repeated API calls or complex computations.
+- **Vectorization:** Prefer vectorized operations over loops. Use `purrr::map_*()` family or `apply()` family for remaining iteration needs.
+
+## Tooling & Quality
+
+- **Formatting:** `styler` (tidyverse style), two-space indents, ~100-char lines.
+- **Linting:** `lintr` configured via `.lintr`.
+- **Pre-commit:** consider `precommit` hooks to lint/format automatically.
+- **Docs:** roxygen2 for exported functions (`@param`, `@return`, `@examples`).
+- **Tests:** prefer small, pure, composable functions that are easy to unit test.
+- **Dependencies:** manage with `renv`; snapshot after adding packages.
+- **Paths:** prefer `fs` and `here` for portability.
+
+## Data Wrangling & I/O
+
+- **Data frames:** prefer tibbles in tidyverse-heavy files; otherwise base `data.frame()` is fine.
+- **Iteration:** use `purrr` in tidyverse code. In base-style code, prefer type-stable, vectorized patterns such as `vapply()`
+   (for atomic outputs) or `Map()` (for elementwise operations) instead of explicit `for` loops when they improve clarity or performance.
+- **Strings & Dates:** use `stringr`/`lubridate` where already present; otherwise use clear base helpers (e.g., `nchar()`, `substr()`, `as.Date()` with explicit format).
+- **I/O:** prefer explicit, typed readers (e.g., `readr::read_csv()`); make parsing assumptions explicit.
+
+## Plotting
+
+- Prefer `ggplot2` for publication-quality plots. Keep layers readable and label axes and units.
+
+## Error Handling
+
+- In tidyverse contexts, use `rlang::abort()` / `rlang::warn()` for structured conditions; in base-only code, use `stop()` / `warning()`.
+- For recoverable operations:
+- Use `purrr::possibly()` when you want a typed fallback value of the same type (simpler).
+- Use `purrr::safely()` when you need to capture both results and errors for later inspection or logging.
+- Use `tryCatch()` in base R for fine-grained control or compatibility with non-tidyverse code.
+- Prefer consistent return structures—typed outputs for normal flows, structured lists only when error details are required.
+
+## Security Best Practices
+
+- **Command execution:** Prefer `processx::run()` or `sys::exec_wait()` over `system()`; validate and sanitize all arguments.
+- **Database queries:** Use parameterized `DBI` queries to prevent SQL injection.
+- **File paths:** Normalize and sanitize user-provided paths (e.g., `fs::path_sanitize()`), and validate against allowlists.
+- **Credentials:** Never hardcode secrets. Use env vars (`Sys.getenv()`), config outside VCS, or `keyring`.
+
+## Shiny
+
+- Modularize UI and server logic for non-trivial apps. Use `eventReactive()` / `observeEvent()` for explicit dependencies.
+- Validate inputs with `req()` and clear, user-friendly messages.
+- Use connection pooling (`pool`) for databases; avoid long-lived global objects.
+- Isolate expensive computations and prefer `reactiveVal()` / `reactiveValues()` for small state.
+
+## R Markdown / Quarto
+
+- Keep chunks focused; prefer explicit chunk options (`echo`, `message`, `warning`).
+- Avoid global state; prefer local helpers. Use `withr::with_seed()` for deterministic chunks.
+
+## Copilot-Specific Guidance
+
+- If the current file uses tidyverse, **suggest tidyverse-first patterns** (e.g., `dplyr::across()` instead of superseded verbs). If base-R style is present, **use base idioms**.
+- Qualify non-base calls in suggestions (e.g., `dplyr::mutate()`).
+- Suggest vectorized or tidy solutions over loops when idiomatic.
+- Prefer small helper functions over long pipelines.
+- When multiple approaches are equivalent, prefer readability and type stability and explain the trade-offs.
+
+---
+
+## Minimal Examples
+
+```r
+# Base R variant
+scores <- data.frame(id = 1:5, x = c(1, 3, 2, 5, 4))
+safe_log <- function(x) tryCatch(log(x), error = function(e) NA_real_)
+scores$z <- vapply(scores$x, safe_log, numeric(1))
+
+# Tidyverse variant (if this file uses tidyverse)
+result <- tibble::tibble(id = 1:5, x = c(1, 3, 2, 5, 4)) |>
+dplyr::mutate(z = purrr::map_dbl(x, purrr::possibly(log, otherwise = NA_real_))) |>
+dplyr::filter(z > 0)
+
+# Example reusable helper with roxygen2 doc
+#' Compute the z-score of a numeric vector
+#' @param x A numeric vector
+#' @return Numeric vector of z-scores
+#' @examples z_score(c(1, 2, 3))
+z_score <- function(x) (x - mean(x, na.rm = TRUE)) / stats::sd(x, na.rm = TRUE)
+```
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/ruby-mcp-server.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/ruby-mcp-server.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/ruby-mcp-server.instructions.md
+- **SHA256_FINGERPRINT**: `34dde17a6b5be00831c7c1ca9debedaed2f05157c8794c95a2387c085c2b4ab8`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:12.028560+00:00
+---
+
+**description**: Best practices and patterns for building Model Context Protocol (MCP) servers in Ruby using the official MCP Ruby SDK gem.
+
+# Ruby MCP Server Development Guidelines
+
+When building MCP servers in Ruby, follow these best practices and patterns using the official Ruby SDK.
+
+## Installation
+
+Add the MCP gem to your Gemfile:
+
+```ruby
+gem 'mcp'
+```
+
+Then run:
+
+```bash
+bundle install
+```
+
+## Server Setup
+
+Create an MCP server instance:
+
+```ruby
+require 'mcp'
+
+server = MCP::Server.new(
+  name: 'my_server',
+  version: '1.0.0'
+)
+```
+
+## Adding Tools
+
+Define tools using classes or blocks:
+
+### Tool as Class
+
+```ruby
+class GreetTool < MCP::Tool
+  tool_name 'greet'
+  description 'Generate a greeting message'
+
+  input_schema(
+    properties: {
+      name: { type: 'string', description: 'Name to greet' }
+    },
+    required: ['name']
+  )
+
+  output_schema(
+    properties: {
+      message: { type: 'string' },
+      timestamp: { type: 'string', format: 'date-time' }
+    },
+    required: ['message']
+  )
+
+  annotations(
+    read_only_hint: true,
+    idempotent_hint: true
+  )
+
+  def self.call(name:, server_context:)
+    MCP::Tool::Response.new([{
+      type: 'text',
+      text: "Hello, #{name}! Welcome to MCP."
+    }], structured_content: {
+      message: "Hello, #{name}!",
+      timestamp: Time.now.iso8601
+    })
+  end
+end
+
+server = MCP::Server.new(
+  name: 'my_server',
+  tools: [GreetTool]
+)
+```
+
+### Tool with Block
+
+```ruby
+server.define_tool(
+  name: 'calculate',
+  description: 'Perform mathematical calculations',
+  input_schema: {
+    properties: {
+      operation: { type: 'string', enum: ['add', 'subtract', 'multiply', 'divide'] },
+      a: { type: 'number' },
+      b: { type: 'number' }
+    },
+    required: ['operation', 'a', 'b']
+  },
+  annotations: {
+    read_only_hint: true,
+    idempotent_hint: true
+  }
+) do |args, server_context|
+  operation = args['operation']
+  a = args['a']
+  b = args['b']
+
+  result = case operation
+  when 'add' then a + b
+  when 'subtract' then a - b
+  when 'multiply' then a * b
+  when 'divide'
+    return MCP::Tool::Response.new([{ type: 'text', text: 'Division by zero' }], is_error: true) if b == 0
+    a / b
+  else
+    return MCP::Tool::Response.new([{ type: 'text', text: "Unknown operation: #{operation}" }], is_error: true)
+  end
+
+  MCP::Tool::Response.new([{ type: 'text', text: "Result: #{result}" }])
+end
+```
+
+## Adding Resources
+
+Define resources for data access:
+
+```ruby
+# Register resources
+resource = MCP::Resource.new(
+  uri: 'resource://data/example',
+  name: 'example-data',
+  description: 'Example resource data',
+  mime_type: 'application/json'
+)
+
+server = MCP::Server.new(
+  name: 'my_server',
+  resources: [resource]
+)
+
+# Define read handler
+server.resources_read_handler do |params|
+  case params[:uri]
+  when 'resource://data/example'
+    [{
+      uri: params[:uri],
+      mimeType: 'application/json',
+      text: { message: 'Example data', timestamp: Time.now }.to_json
+    }]
+  else
+    raise "Unknown resource: #{params[:uri]}"
+  end
+end
+```
+
+## Adding Prompts
+
+Define prompt templates:
+
+### Prompt as Class
+
+```ruby
+class CodeReviewPrompt < MCP::Prompt
+  prompt_name 'code_review'
+  description 'Generate a code review prompt'
+
+  arguments [
+    MCP::Prompt::Argument.new(
+      name: 'language',
+      description: 'Programming language',
+      required: true
+    ),
+    MCP::Prompt::Argument.new(
+      name: 'focus',
+      description: 'Review focus area',
+      required: false
+    )
+  ]
+
+  def self.template(args, server_context:)
+    language = args['language'] || 'Ruby'
+    focus = args['focus'] || 'general quality'
+
+    MCP::Prompt::Result.new(
+      description: "Code review for #{language} with focus on #{focus}",
+      messages: [
+        MCP::Prompt::Message.new(
+          role: 'user',
+          content: MCP::Content::Text.new("Please review this #{language} code with focus on #{focus}.")
+        ),
+        MCP::Prompt::Message.new(
+          role: 'assistant',
+          content: MCP::Content::Text.new("I'll review the code focusing on #{focus}. Please share the code.")
+        )
+      ]
+    )
+  end
+end
+
+server = MCP::Server.new(
+  name: 'my_server',
+  prompts: [CodeReviewPrompt]
+)
+```
+
+### Prompt with Block
+
+```ruby
+server.define_prompt(
+  name: 'analyze',
+  description: 'Analyze a topic',
+  arguments: [
+    MCP::Prompt::Argument.new(name: 'topic', description: 'Topic to analyze', required: true),
+    MCP::Prompt::Argument.new(name: 'depth', description: 'Analysis depth', required: false)
+  ]
+) do |args, server_context:|
+  topic = args['topic']
+  depth = args['depth'] || 'basic'
+
+  MCP::Prompt::Result.new(
+    description: "Analysis of #{topic} at #{depth} level",
+    messages: [
+      MCP::Prompt::Message.new(
+        role: 'user',
+        content: MCP::Content::Text.new("Please analyze: #{topic}")
+      ),
+      MCP::Prompt::Message.new(
+        role: 'assistant',
+        content: MCP::Content::Text.new("I'll provide a #{depth} analysis of #{topic}")
+      )
+    ]
+  )
+end
+```
+
+## Transport Configuration
+
+### Stdio Transport
+
+For local command-line applications:
+
+```ruby
+require 'mcp'
+
+server = MCP::Server.new(
+  name: 'my_server',
+  tools: [MyTool]
+)
+
+transport = MCP::Server::Transports::StdioTransport.new(server)
+transport.open
+```
+
+### HTTP Transport (Rails)
+
+For Rails applications:
+
+```ruby
+class McpController < ApplicationController
+  def index
+    server = MCP::Server.new(
+      name: 'rails_server',
+      version: '1.0.0',
+      tools: [SomeTool],
+      prompts: [MyPrompt],
+      server_context: { user_id: current_user.id }
+    )
+
+    render json: server.handle_json(request.body.read)
+  end
+end
+```
+
+### Streamable HTTP Transport
+
+For Server-Sent Events:
+
+```ruby
+server = MCP::Server.new(name: 'my_server')
+transport = MCP::Server::Transports::StreamableHTTPTransport.new(server)
+server.transport = transport
+
+# When tools change, notify clients
+server.define_tool(name: 'new_tool') { |**args| { result: 'ok' } }
+server.notify_tools_list_changed
+```
+
+## Server Context
+
+Pass contextual information to tools and prompts:
+
+```ruby
+server = MCP::Server.new(
+  name: 'my_server',
+  tools: [AuthenticatedTool],
+  server_context: {
+    user_id: current_user.id,
+    request_id: request.uuid,
+    auth_token: session[:token]
+  }
+)
+
+class AuthenticatedTool < MCP::Tool
+  def self.call(query:, server_context:)
+    user_id = server_context[:user_id]
+    # Use user_id for authorization
+
+    MCP::Tool::Response.new([{ type: 'text', text: 'Authorized' }])
+  end
+end
+```
+
+## Configuration
+
+### Exception Reporting
+
+Configure exception reporting:
+
+```ruby
+MCP.configure do |config|
+  config.exception_reporter = ->(exception, server_context) {
+    # Report to your error tracking service
+    Bugsnag.notify(exception) do |report|
+      report.add_metadata(:mcp, server_context)
+    end
+  }
+end
+```
+
+### Instrumentation
+
+Monitor MCP server performance:
+
+```ruby
+MCP.configure do |config|
+  config.instrumentation_callback = ->(data) {
+    # Log instrumentation data
+    Rails.logger.info("MCP: #{data.inspect}")
+
+    # Or send to metrics service
+    StatsD.timing("mcp.#{data[:method]}.duration", data[:duration])
+    StatsD.increment("mcp.#{data[:method]}.count")
+  }
+end
+```
+
+The instrumentation data includes:
+- `method`: Protocol method called (e.g., "tools/call")
+- `tool_name`: Name of tool called
+- `prompt_name`: Name of prompt called
+- `resource_uri`: URI of resource called
+- `error`: Error code if lookup failed
+- `duration`: Duration in seconds
+
+### Protocol Version
+
+Override the protocol version:
+
+```ruby
+configuration = MCP::Configuration.new(protocol_version: '2025-06-18')
+server = MCP::Server.new(name: 'my_server', configuration: configuration)
+```
+
+## Tool Annotations
+
+Provide metadata about tool behavior:
+
+```ruby
+class DataTool < MCP::Tool
+  annotations(
+    read_only_hint: true,      # Tool only reads data
+    destructive_hint: false,   # Tool doesn't destroy data
+    idempotent_hint: true,     # Same input = same output
+    open_world_hint: false     # Tool operates in closed context
+  )
+
+  def self.call(**args, server_context:)
+    # Implementation
+  end
+end
+```
+
+## Tool Output Schemas
+
+Define expected output structure:
+
+```ruby
+class WeatherTool < MCP::Tool
+  output_schema(
+    properties: {
+      temperature: { type: 'number' },
+      condition: { type: 'string' },
+      humidity: { type: 'integer' }
+    },
+    required: ['temperature', 'condition']
+  )
+
+  def self.call(location:, server_context:)
+    weather_data = {
+      temperature: 72.5,
+      condition: 'sunny',
+      humidity: 45
+    }
+
+    # Validate against schema
+    output_schema.validate_result(weather_data)
+
+    MCP::Tool::Response.new(
+      [{ type: 'text', text: weather_data.to_json }],
+      structured_content: weather_data
+    )
+  end
+end
+```
+
+## Structured Content in Responses
+
+Return structured data with text:
+
+```ruby
+class APITool < MCP::Tool
+  def self.call(endpoint:, server_context:)
+    api_data = call_api(endpoint)
+
+    MCP::Tool::Response.new(
+      [{ type: 'text', text: api_data.to_json }],
+      structured_content: api_data
+    )
+  end
+end
+```
+
+## Custom Methods
+
+Define custom JSON-RPC methods:
+
+```ruby
+server = MCP::Server.new(name: 'my_server')
+
+# Custom method with result
+server.define_custom_method(method_name: 'add') do |params|
+  params[:a] + params[:b]
+end
+
+# Custom notification (returns nil)
+server.define_custom_method(method_name: 'notify') do |params|
+  puts "Notification: #{params[:message]}"
+  nil
+end
+```
+
+## Notifications
+
+Send list change notifications:
+
+```ruby
+server = MCP::Server.new(name: 'my_server')
+transport = MCP::Server::Transports::StreamableHTTPTransport.new(server)
+server.transport = transport
+
+# Notify when tools change
+server.define_tool(name: 'new_tool') { |**args| { result: 'ok' } }
+server.notify_tools_list_changed
+
+# Notify when prompts change
+server.define_prompt(name: 'new_prompt') { |args, **_| MCP::Prompt::Result.new(...) }
+server.notify_prompts_list_changed
+
+# Notify when resources change
+server.notify_resources_list_changed
+```
+
+## Resource Templates
+
+Define dynamic resources with URI templates:
+
+```ruby
+resource_template = MCP::ResourceTemplate.new(
+  uri_template: 'users://{user_id}/profile',
+  name: 'user-profile',
+  description: 'User profile data',
+  mime_type: 'application/json'
+)
+
+server = MCP::Server.new(
+  name: 'my_server',
+  resource_templates: [resource_template]
+)
+```
+
+## Error Handling
+
+Handle errors properly in tools:
+
+```ruby
+class RiskyTool < MCP::Tool
+  def self.call(data:, server_context:)
+    begin
+      result = risky_operation(data)
+      MCP::Tool::Response.new([{ type: 'text', text: result }])
+    rescue ValidationError => e
+      MCP::Tool::Response.new(
+        [{ type: 'text', text: "Invalid input: #{e.message}" }],
+        is_error: true
+      )
+    rescue => e
+      # Will be caught and reported by exception_reporter
+      raise
+    end
+  end
+end
+```
+
+## Testing
+
+Write tests for your MCP server:
+
+```ruby
+require 'minitest/autorun'
+require 'mcp'
+
+class MyToolTest < Minitest::Test
+  def test_greet_tool
+    response = GreetTool.call(name: 'Ruby', server_context: {})
+
+    assert_equal 1, response.content.length
+    assert_match(/Ruby/, response.content.first[:text])
+    refute response.is_error
+  end
+
+  def test_invalid_input
+    response = CalculateTool.call(operation: 'divide', a: 10, b: 0, server_context: {})
+
+    assert response.is_error
+  end
+end
+```
+
+## Client Usage
+
+Build MCP clients to connect to servers:
+
+```ruby
+require 'mcp'
+require 'faraday'
+
+# HTTP transport
+http_transport = MCP::Client::HTTP.new(
+  url: 'https://api.example.com/mcp',
+  headers: { 'Authorization' => "Bearer #{token}" }
+)
+
+client = MCP::Client.new(transport: http_transport)
+
+# List tools
+tools = client.tools
+tools.each do |tool|
+  puts "Tool: #{tool.name}"
+  puts "Description: #{tool.description}"
+end
+
+# Call a tool
+response = client.call_tool(
+  tool: tools.first,
+  arguments: { message: 'Hello, world!' }
+)
+```
+
+## Best Practices
+
+1. **Use classes for complex tools** - Better organization and testability
+2. **Define input/output schemas** - Ensure type safety and validation
+3. **Add annotations** - Help clients understand tool behavior
+4. **Include structured content** - Provide both text and structured data
+5. **Use server_context** - Pass authentication and request context
+6. **Configure exception reporting** - Monitor errors in production
+7. **Implement instrumentation** - Track performance metrics
+8. **Send notifications** - Keep clients updated on changes
+9. **Validate inputs** - Check parameters before processing
+10. **Follow Ruby conventions** - Use snake_case, proper indentation
+
+## Common Patterns
+
+### Authenticated Tool
+
+```ruby
+class AuthenticatedTool < MCP::Tool
+  def self.call(**args, server_context:)
+    user_id = server_context[:user_id]
+    raise 'Unauthorized' unless user_id
+
+    # Process authenticated request
+    MCP::Tool::Response.new([{ type: 'text', text: 'Success' }])
+  end
+end
+```
+
+### Paginated Resource
+
+```ruby
+server.resources_read_handler do |params|
+  uri = params[:uri]
+  page = params[:page] || 1
+
+  data = fetch_paginated_data(page)
+
+  [{
+    uri: uri,
+    mimeType: 'application/json',
+    text: data.to_json
+  }]
+end
+```
+
+### Dynamic Prompt
+
+```ruby
+class DynamicPrompt < MCP::Prompt
+  def self.template(args, server_context:)
+    user_id = server_context[:user_id]
+    user_data = User.find(user_id)
+
+    MCP::Prompt::Result.new(
+      description: "Personalized prompt for #{user_data.name}",
+      messages: generate_messages_for(user_data)
+    )
+  end
+end
+```
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/ruby-on-rails.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/ruby-on-rails.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/ruby-on-rails.instructions.md
+- **SHA256_FINGERPRINT**: `95a82675b9530f05cbca4c64d30969b035c63e113c5f8d6426738d223165fbfb`
+- **LAST_VERIFIED_UTC**: 2026-11-11T05:27:01.715951+00:00
+---
+
+**description**: Ruby on Rails coding conventions and guidelines
+
+# Ruby on Rails
+
+## Version and Application Context
+
+- Read `Gemfile.lock`, `config.load_defaults`, and environment configuration before choosing APIs or changing infrastructure. Preserve the application's supported Rails and Ruby versions.
+- New Rails 8 applications default to Propshaft and include production configuration for Solid Queue, Solid Cache, and Solid Cable. Existing apps may retain other asset, job, cache, or cable backends; inspect environment-specific configuration before suggesting a migration.
+- On Rails 8+, `bin/rails generate authentication` provides a starting point for session-based authentication and password resets. Use it only when it fits the requested authentication work; review authorization and any additional account requirements separately.
+
+References: [Rails 8.0 release notes](https://guides.rubyonrails.org/8_0_release_notes.html), [Active Job configuration](https://guides.rubyonrails.org/active_job_basics.html), [Rails authentication guidance](https://guides.rubyonrails.org/security.html).
+
+## General Guidelines
+
+- Follow the RuboCop Style Guide and use tools like `rubocop`, `standardrb`, or `rufo` for consistent formatting.
+- Use snake_case for variables/methods and CamelCase for classes/modules.
+- Keep methods short and focused; use early returns, guard clauses, and private methods to reduce complexity.
+- Favor meaningful names over short or generic ones.
+- Comment only when necessary — avoid explaining the obvious.
+- Apply the Single Responsibility Principle to classes, methods, and modules.
+- Prefer composition over inheritance; extract reusable logic into modules or services.
+- Keep controllers thin — move business logic into models, services, or command/query objects.
+- Keep model responsibilities focused; extract a service or query object when an actual workflow or reuse boundary justifies it.
+- Use partials or view components to reduce duplication and simplify views.
+- Use `unless` for negative conditions, but avoid it with `else` for clarity.
+- Avoid deeply nested conditionals — favor guard clauses and method extractions.
+- Use safe navigation (`&.`) instead of multiple `nil` checks.
+- Prefer `.present?`, `.blank?`, and `.any?` over manual nil/empty checks.
+- Follow RESTful conventions in routing and controller actions.
+- Use Rails generators to scaffold resources consistently.
+- Use strong parameters to whitelist attributes securely.
+- Prefer enums and typed attributes for better model clarity and validations.
+- Keep migrations database-agnostic; avoid raw SQL when possible.
+- Always add indexes for foreign keys and frequently queried columns.
+- Define `null: false` and `unique: true` at the DB level, not just in models.
+- Use `find_each` for iterating over large datasets to reduce memory usage.
+- Scope queries in models or use query objects for clarity and reuse.
+- Use `before_action` callbacks sparingly — avoid business logic in them.
+- Use `Rails.cache` to store expensive computations or frequently accessed data.
+- Construct file paths with `Rails.root.join(...)` instead of hardcoding.
+- Use `class_name` and `foreign_key` in associations for explicit relationships.
+- Keep secrets and config out of the codebase using `Rails.application.credentials` or ENV variables.
+- Write isolated unit tests for models, services, and helpers.
+- Cover end-to-end logic with request/system tests.
+- Use background jobs (ActiveJob) for non-blocking operations like sending emails or calling APIs.
+- Use `FactoryBot` (RSpec) or fixtures (Minitest) to set up test data cleanly.
+- Avoid using `puts` — debug with `byebug`, `pry`, or logger utilities.
+- Document complex code paths and methods with YARD or RDoc.
+
+## App Directory Structure
+
+- Put service objects in `app/services` when needed; do not create extra application layers by default.
+- Use form objects located in `app/forms` to manage validation and submission logic.
+- Implement JSON serializers in the `app/serializers` directory to format API responses.
+- Define authorization policies in `app/policies` to control user access to resources.
+- Structure the GraphQL API by organizing schemas, queries, and mutations inside `app/graphql`.
+- Create custom validators in `app/validators` to enforce specialized validation logic.
+- Isolate and encapsulate complex ActiveRecord queries in `app/queries` for better reuse and testability.
+- Define custom data types and coercion logic in the `app/types` directory to extend or override ActiveModel type behavior.
+
+## Commands
+
+- Use `rails generate` to create new models, controllers, and migrations.
+- Use `rails db:migrate` to apply database migrations.
+- Use `rails db:seed` to populate the database with initial data.
+- Use `rails db:rollback` to revert the last migration.
+- Use `rails console` to interact with the Rails application in a REPL environment.
+- Use `rails server` to start the development server.
+- Use `rails test` to run the test suite.
+- Use `rails routes` to list all defined routes in the application.
+- Use `rails assets:precompile` to compile assets for production.
+
+## API Development Best Practices
+
+- Structure routes using Rails' `resources` to follow RESTful conventions.
+- Use namespaced routes (e.g., `/api/v1/`) for versioning and forward compatibility.
+- Serialize responses using `ActiveModel::Serializer` or `fast_jsonapi` for consistent output.
+- Return proper HTTP status codes for each response (e.g., 200 OK, 201 Created, 422 Unprocessable Entity).
+- Use `before_action` filters to load and authorize resources, not business logic.
+- Leverage pagination (e.g., `kaminari` or `pagy`) for endpoints returning large datasets.
+- Rate limit and throttle sensitive endpoints using middleware or gems like `rack-attack`.
+- Return errors in a structured JSON format including error codes, messages, and details.
+- Sanitize and whitelist input parameters using strong parameters.
+- Use custom serializers or presenters to decouple internal logic from response formatting.
+- Avoid N+1 queries by using `includes` when eager loading related data.
+- Implement background jobs for non-blocking tasks like sending emails or syncing with external APIs.
+- Log request/response metadata for debugging, observability, and auditing.
+- Document endpoints using OpenAPI (Swagger), `rswag`, or `apipie-rails`.
+- Use CORS headers (`rack-cors`) to allow cross-origin access to your API when needed.
+- Ensure sensitive data is never exposed in API responses or error messages.
+
+## Frontend Development Best Practices
+
+- Use the application's existing JavaScript setup under `app/javascript`. Modern Rails supports import maps or JavaScript bundling; follow the configured approach rather than introducing Webpacker. See [Working with JavaScript in Rails](https://guides.rubyonrails.org/working_with_javascript_in_rails.html).
+- Structure your JavaScript by components or domains, not by file types, to keep things modular.
+- Leverage Hotwire (Turbo + Stimulus) for real-time updates and minimal JavaScript in Rails-native apps.
+- Use Stimulus controllers for binding behavior to HTML and managing UI logic declaratively.
+- Organize styles using SCSS modules, Tailwind, or BEM conventions under `app/assets/stylesheets`.
+- Keep view logic clean by extracting repetitive markup into partials or components.
+- Use semantic HTML tags and follow accessibility (a11y) best practices across all views.
+- Avoid inline JavaScript and styles; instead, move logic to separate `.js` or `.scss` files for clarity and reusability.
+- Optimize assets (images, fonts, icons) using the asset pipeline or bundlers for caching and compression.
+- Use `data-*` attributes to bridge frontend interactivity with Rails-generated HTML and Stimulus.
+- Test frontend functionality using system tests (Capybara) or integration tests with tools like Cypress or Playwright.
+- Use environment-specific asset loading to prevent unnecessary scripts or styles in production.
+- Follow a design system or component library to keep UI consistent and scalable.
+- Optimize time-to-first-paint (TTFP) and asset loading using lazy loading, Turbo Frames, and deferring JS.
+
+## Testing Guidelines
+
+- Write unit tests for models using `test/models` (Minitest) or `spec/models` (RSpec) to validate business logic.
+- Use fixtures (Minitest) or factories with `FactoryBot` (RSpec) to manage test data cleanly and consistently.
+- Organize controller specs under `test/controllers` or `spec/requests` to test RESTful API behavior.
+- Prefer `before` blocks in RSpec or `setup` in Minitest to initialize common test data.
+- Avoid hitting external APIs in tests — use `WebMock`, `VCR`, or `stub_request` to isolate test environments.
+- Use `system tests` in Minitest or `feature specs` with Capybara in RSpec to simulate full user flows.
+- Isolate slow and expensive tests (e.g., external services, file uploads) into separate test types or tags.
+- Run test coverage tools like `SimpleCov` to ensure adequate code coverage.
+- Avoid `sleep` in tests; use `perform_enqueued_jobs` (Minitest) or `ActiveJob::TestHelper` with RSpec.
+- Use database cleaning tools (`rails test:prepare`, `DatabaseCleaner`, or `transactional_fixtures`) to maintain clean state between tests.
+- Test background jobs by enqueuing and performing jobs using `ActiveJob::TestHelper` or `have_enqueued_job` matchers.
+- Ensure tests run consistently across environments using CI tools (e.g., GitHub Actions, CircleCI).
+- Use custom matchers (RSpec) or custom assertions (Minitest) for reusable and expressive test logic.
+- Tag tests by type (e.g., `:model`, `:request`, `:feature`) for faster and targeted test runs.
+- Avoid brittle tests — don’t rely on specific timestamps, randomized data, or order unless explicitly necessary.
+- Write integration tests for end-to-end flows across multiple layers (model, view, controller).
+- Keep tests fast, reliable, and as DRY as production code.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/rust-mcp-server.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/rust-mcp-server.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/rust-mcp-server.instructions.md
+- **SHA256_FINGERPRINT**: `022cd0b2635e44306c55131f20271b3e2dbc66157d332592fefe9c3ad2b83a2a`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:12.108122+00:00
+---
+
+**description**: Best practices for building Model Context Protocol servers in Rust using the official rmcp SDK with async/await patterns
+
+# Rust MCP Server Development Best Practices
+
+This guide provides best practices for building Model Context Protocol (MCP) servers using the official Rust SDK (`rmcp`).
+
+## Installation and Setup
+
+### Add Dependencies
+
+Add the `rmcp` crate to your `Cargo.toml`:
+
+```toml
+[dependencies]
+rmcp = { version = "0.8.1", features = ["server"] }
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+anyhow = "1.0"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+```
+
+For macros support:
+
+```toml
+[dependencies]
+rmcp-macros = "0.8"
+schemars = { version = "0.8", features = ["derive"] }
+```
+
+### Project Structure
+
+Organize your Rust MCP server project:
+
+```
+my-mcp-server/
+├── Cargo.toml
+├── src/
+│   ├── main.rs           # Server entry point
+│   ├── handler.rs        # ServerHandler implementation
+│   ├── tools/
+│   │   ├── mod.rs
+│   │   ├── calculator.rs
+│   │   └── greeter.rs
+│   ├── prompts/
+│   │   ├── mod.rs
+│   │   └── code_review.rs
+│   └── resources/
+│       ├── mod.rs
+│       └── data.rs
+└── tests/
+    └── integration_tests.rs
+```
+
+## Server Implementation
+
+### Basic Server Setup
+
+Create a server with stdio transport:
+
+```rust
+use rmcp::{
+    protocol::ServerCapabilities,
+    server::{Server, ServerHandler},
+    transport::StdioTransport,
+};
+use tokio::signal;
+
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    tracing_subscriber::fmt::init();
+
+    let handler = MyServerHandler::new();
+    let transport = StdioTransport::new();
+
+    let server = Server::builder()
+        .with_handler(handler)
+        .with_capabilities(ServerCapabilities {
+            tools: Some(Default::default()),
+            prompts: Some(Default::default()),
+            resources: Some(Default::default()),
+            ..Default::default()
+        })
+        .build(transport)?;
+
+    server.run(signal::ctrl_c()).await?;
+
+    Ok(())
+}
+```
+
+### ServerHandler Implementation
+
+Implement the `ServerHandler` trait:
+
+```rust
+use rmcp::{
+    model::*,
+    protocol::*,
+    server::{RequestContext, ServerHandler, RoleServer},
+    ErrorData,
+};
+
+pub struct MyServerHandler {
+    tool_router: ToolRouter,
+}
+
+impl MyServerHandler {
+    pub fn new() -> Self {
+        Self {
+            tool_router: Self::create_tool_router(),
+        }
+    }
+
+    fn create_tool_router() -> ToolRouter {
+        // Initialize and return tool router
+        ToolRouter::new()
+    }
+}
+
+#[async_trait::async_trait]
+impl ServerHandler for MyServerHandler {
+    async fn list_tools(
+        &self,
+        _request: Option<PaginatedRequestParam>,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<ListToolsResult, ErrorData> {
+        let items = self.tool_router.list_all();
+        Ok(ListToolsResult::with_all_items(items))
+    }
+
+    async fn call_tool(
+        &self,
+        request: CallToolRequestParam,
+        context: RequestContext<RoleServer>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let tcc = ToolCallContext::new(self, request, context);
+        self.tool_router.call(tcc).await
+    }
+}
+```
+
+## Tool Development
+
+### Using Macros for Tools
+
+Use the `#[tool]` macro for declarative tool definitions:
+
+```rust
+use rmcp::tool;
+use rmcp::model::Parameters;
+use serde::{Deserialize, Serialize};
+use schemars::JsonSchema;
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct CalculateParams {
+    pub a: f64,
+    pub b: f64,
+    pub operation: String,
+}
+
+/// Performs mathematical calculations
+#[tool(
+    name = "calculate",
+    description = "Performs basic arithmetic operations",
+    annotations(read_only_hint = true)
+)]
+pub async fn calculate(params: Parameters<CalculateParams>) -> Result<f64, String> {
+    let p = params.inner();
+    match p.operation.as_str() {
+        "add" => Ok(p.a + p.b),
+        "subtract" => Ok(p.a - p.b),
+        "multiply" => Ok(p.a * p.b),
+        "divide" => {
+            if p.b == 0.0 {
+                Err("Division by zero".to_string())
+            } else {
+                Ok(p.a / p.b)
+            }
+        }
+        _ => Err(format!("Unknown operation: {}", p.operation)),
+    }
+}
+```
+
+### Tool Router with Macros
+
+Use `#[tool_router]` and `#[tool_handler]` macros:
+
+```rust
+use rmcp::{tool_router, tool_handler};
+
+pub struct ToolsHandler {
+    tool_router: ToolRouter,
+}
+
+#[tool_router]
+impl ToolsHandler {
+    #[tool]
+    async fn greet(params: Parameters<GreetParams>) -> String {
+        format!("Hello, {}!", params.inner().name)
+    }
+
+    #[tool(annotations(destructive_hint = true))]
+    async fn reset_counter() -> String {
+        "Counter reset".to_string()
+    }
+
+    pub fn new() -> Self {
+        Self {
+            tool_router: Self::tool_router(),
+        }
+    }
+}
+
+#[tool_handler]
+impl ServerHandler for ToolsHandler {
+    // Other handler methods...
+}
+```
+
+### Tool Annotations
+
+Use annotations to provide hints about tool behavior:
+
+```rust
+#[tool(
+    name = "delete_file",
+    annotations(
+        destructive_hint = true,
+        read_only_hint = false,
+        idempotent_hint = false
+    )
+)]
+pub async fn delete_file(params: Parameters<DeleteParams>) -> Result<(), String> {
+    // Delete file logic
+}
+
+#[tool(
+    name = "search_data",
+    annotations(
+        read_only_hint = true,
+        idempotent_hint = true,
+        open_world_hint = true
+    )
+)]
+pub async fn search_data(params: Parameters<SearchParams>) -> Vec<String> {
+    // Search logic
+}
+```
+
+### Returning Rich Content
+
+Return structured content from tools:
+
+```rust
+use rmcp::model::{ToolResponseContent, TextContent, ImageContent};
+
+#[tool]
+async fn analyze_code(params: Parameters<CodeParams>) -> ToolResponseContent {
+    ToolResponseContent::from(vec![
+        TextContent::text(format!("Analysis of {}:", params.inner().filename)),
+        TextContent::text("No issues found."),
+    ])
+}
+```
+
+## Prompt Implementation
+
+### Prompt Handler
+
+Implement prompt handlers:
+
+```rust
+use rmcp::model::{Prompt, PromptArgument, PromptMessage, GetPromptResult};
+
+async fn list_prompts(
+    &self,
+    _request: Option<PaginatedRequestParam>,
+    _context: RequestContext<RoleServer>,
+) -> Result<ListPromptsResult, ErrorData> {
+    let prompts = vec![
+        Prompt {
+            name: "code-review".to_string(),
+            description: Some("Review code for best practices".to_string()),
+            arguments: Some(vec![
+                PromptArgument {
+                    name: "language".to_string(),
+                    description: Some("Programming language".to_string()),
+                    required: Some(true),
+                },
+            ]),
+        },
+    ];
+
+    Ok(ListPromptsResult { prompts })
+}
+
+async fn get_prompt(
+    &self,
+    request: GetPromptRequestParam,
+    _context: RequestContext<RoleServer>,
+) -> Result<GetPromptResult, ErrorData> {
+    match request.name.as_str() {
+        "code-review" => {
+            let language = request.arguments
+                .as_ref()
+                .and_then(|args| args.get("language"))
+                .ok_or_else(|| ErrorData::invalid_params("language required"))?;
+
+            Ok(GetPromptResult {
+                description: Some("Code review prompt".to_string()),
+                messages: vec![
+                    PromptMessage::user(format!(
+                        "Review this {} code for best practices and suggest improvements",
+                        language
+                    )),
+                ],
+            })
+        }
+        _ => Err(ErrorData::invalid_params("Unknown prompt")),
+    }
+}
+```
+
+## Resource Implementation
+
+### Resource Handlers
+
+Implement resource handlers:
+
+```rust
+use rmcp::model::{Resource, ResourceContents, ReadResourceResult};
+
+async fn list_resources(
+    &self,
+    _request: Option<PaginatedRequestParam>,
+    _context: RequestContext<RoleServer>,
+) -> Result<ListResourcesResult, ErrorData> {
+    let resources = vec![
+        Resource {
+            uri: "file:///data/config.json".to_string(),
+            name: "Configuration".to_string(),
+            description: Some("Server configuration".to_string()),
+            mime_type: Some("application/json".to_string()),
+        },
+    ];
+
+    Ok(ListResourcesResult { resources })
+}
+
+async fn read_resource(
+    &self,
+    request: ReadResourceRequestParam,
+    _context: RequestContext<RoleServer>,
+) -> Result<ReadResourceResult, ErrorData> {
+    match request.uri.as_str() {
+        "file:///data/config.json" => {
+            let content = r#"{"version": "1.0", "enabled": true}"#;
+            Ok(ReadResourceResult {
+                contents: vec![
+                    ResourceContents::text(content.to_string())
+                        .with_uri(request.uri)
+                        .with_mime_type("application/json"),
+                ],
+            })
+        }
+        _ => Err(ErrorData::invalid_params("Unknown resource")),
+    }
+}
+```
+
+## Transport Options
+
+### Stdio Transport
+
+Standard input/output transport for CLI integration:
+
+```rust
+use rmcp::transport::StdioTransport;
+
+let transport = StdioTransport::new();
+let server = Server::builder()
+    .with_handler(handler)
+    .build(transport)?;
+```
+
+### SSE (Server-Sent Events) Transport
+
+HTTP-based SSE transport:
+
+```rust
+use rmcp::transport::SseServerTransport;
+use std::net::SocketAddr;
+
+let addr: SocketAddr = "127.0.0.1:8000".parse()?;
+let transport = SseServerTransport::new(addr);
+
+let server = Server::builder()
+    .with_handler(handler)
+    .build(transport)?;
+
+server.run(signal::ctrl_c()).await?;
+```
+
+### Streamable HTTP Transport
+
+HTTP streaming transport with Axum:
+
+```rust
+use rmcp::transport::StreamableHttpTransport;
+use axum::{Router, routing::post};
+
+let transport = StreamableHttpTransport::new();
+let app = Router::new()
+    .route("/mcp", post(transport.handler()));
+
+let listener = tokio::net::TcpListener::bind("127.0.0.1:3000").await?;
+axum::serve(listener, app).await?;
+```
+
+### Custom Transports
+
+Implement custom transports (TCP, Unix Socket, WebSocket):
+
+```rust
+use rmcp::transport::Transport;
+use tokio::net::TcpListener;
+
+// See examples/transport/ for TCP, Unix Socket, WebSocket implementations
+```
+
+## Error Handling
+
+### ErrorData Usage
+
+Return proper MCP errors:
+
+```rust
+use rmcp::ErrorData;
+
+fn validate_params(value: &str) -> Result<(), ErrorData> {
+    if value.is_empty() {
+        return Err(ErrorData::invalid_params("Value cannot be empty"));
+    }
+    Ok(())
+}
+
+async fn call_tool(
+    &self,
+    request: CallToolRequestParam,
+    context: RequestContext<RoleServer>,
+) -> Result<CallToolResult, ErrorData> {
+    validate_params(&request.name)?;
+
+    // Tool execution...
+
+    Ok(CallToolResult {
+        content: vec![TextContent::text("Success")],
+        is_error: Some(false),
+    })
+}
+```
+
+### Anyhow Integration
+
+Use `anyhow` for application-level errors:
+
+```rust
+use anyhow::{Context, Result};
+
+async fn load_config() -> Result<Config> {
+    let content = tokio::fs::read_to_string("config.json")
+        .await
+        .context("Failed to read config file")?;
+
+    let config: Config = serde_json::from_str(&content)
+        .context("Failed to parse config")?;
+
+    Ok(config)
+}
+```
+
+## Testing
+
+### Unit Tests
+
+Write unit tests for tools and handlers:
+
+```rust
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn test_calculate_add() {
+        let params = Parameters::new(CalculateParams {
+            a: 5.0,
+            b: 3.0,
+            operation: "add".to_string(),
+        });
+
+        let result = calculate(params).await.unwrap();
+        assert_eq!(result, 8.0);
+    }
+
+    #[tokio::test]
+    async fn test_divide_by_zero() {
+        let params = Parameters::new(CalculateParams {
+            a: 5.0,
+            b: 0.0,
+            operation: "divide".to_string(),
+        });
+
+        let result = calculate(params).await;
+        assert!(result.is_err());
+    }
+}
+```
+
+### Integration Tests
+
+Test complete server interactions:
+
+```rust
+#[tokio::test]
+async fn test_server_list_tools() {
+    let handler = MyServerHandler::new();
+    let context = RequestContext::default();
+
+    let result = handler.list_tools(None, context).await.unwrap();
+
+    assert!(!result.tools.is_empty());
+    assert!(result.tools.iter().any(|t| t.name == "calculate"));
+}
+```
+
+## Progress Notifications
+
+### Reporting Progress
+
+Send progress notifications during long-running operations:
+
+```rust
+use rmcp::model::ProgressNotification;
+
+#[tool]
+async fn process_large_file(
+    params: Parameters<ProcessParams>,
+    context: RequestContext<RoleServer>,
+) -> Result<String, String> {
+    let total = 100;
+
+    for i in 0..=total {
+        // Do work...
+
+        if i % 10 == 0 {
+            context.notify_progress(ProgressNotification {
+                progress: i,
+                total: Some(total),
+            }).await.ok();
+        }
+    }
+
+    Ok("Processing complete".to_string())
+}
+```
+
+## OAuth Authentication
+
+### OAuth Integration
+
+Implement OAuth for secure access:
+
+```rust
+use rmcp::oauth::{OAuthConfig, OAuthProvider};
+
+let oauth_config = OAuthConfig {
+    authorization_endpoint: "https://auth.example.com/authorize".to_string(),
+    token_endpoint: "https://auth.example.com/token".to_string(),
+    client_id: env::var("CLIENT_ID")?,
+    client_secret: env::var("CLIENT_SECRET")?,
+    scopes: vec!["read".to_string(), "write".to_string()],
+};
+
+let oauth_provider = OAuthProvider::new(oauth_config);
+// See examples/servers/complex_auth_sse.rs for complete implementation
+```
+
+## Performance Best Practices
+
+### Async Operations
+
+Use async/await for non-blocking operations:
+
+```rust
+#[tool]
+async fn fetch_data(params: Parameters<FetchParams>) -> Result<String, String> {
+    let client = reqwest::Client::new();
+    let response = client
+        .get(&params.inner().url)
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+
+    let text = response.text().await.map_err(|e| e.to_string())?;
+    Ok(text)
+}
+```
+
+### State Management
+
+Use `Arc` and `RwLock` for shared state:
+
+```rust
+use std::sync::Arc;
+use tokio::sync::RwLock;
+
+pub struct ServerState {
+    counter: Arc<RwLock<i32>>,
+}
+
+impl ServerState {
+    pub fn new() -> Self {
+        Self {
+            counter: Arc::new(RwLock::new(0)),
+        }
+    }
+
+    pub async fn increment(&self) -> i32 {
+        let mut counter = self.counter.write().await;
+        *counter += 1;
+        *counter
+    }
+}
+```
+
+## Logging and Tracing
+
+### Setup Tracing
+
+Configure tracing for observability:
+
+```rust
+use tracing::{info, warn, error, debug};
+use tracing_subscriber;
+
+fn init_logging() {
+    tracing_subscriber::fmt()
+        .with_max_level(tracing::Level::DEBUG)
+        .with_target(false)
+        .with_thread_ids(true)
+        .init();
+}
+
+#[tool]
+async fn my_tool(params: Parameters<MyParams>) -> String {
+    debug!("Tool called with params: {:?}", params);
+    info!("Processing request");
+
+    // Tool logic...
+
+    info!("Request completed");
+    "Done".to_string()
+}
+```
+
+## Deployment
+
+### Binary Distribution
+
+Build optimized release binaries:
+
+```bash
+cargo build --release --target x86_64-unknown-linux-gnu
+cargo build --release --target x86_64-pc-windows-msvc
+cargo build --release --target x86_64-apple-darwin
+```
+
+### Cross-Compilation
+
+Use cross for cross-platform builds:
+
+```bash
+cargo install cross
+cross build --release --target aarch64-unknown-linux-gnu
+```
+
+### Docker Deployment
+
+Create a Dockerfile:
+
+```dockerfile
+FROM rust:1.75 as builder
+WORKDIR /app
+COPY . .
+RUN cargo build --release
+
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y ca-certificates
+COPY --from=builder /app/target/release/my-mcp-server /usr/local/bin/
+CMD ["my-mcp-server"]
+```
+
+## Additional Resources
+
+- [rmcp Documentation](https://docs.rs/rmcp)
+- [rmcp-macros Documentation](https://docs.rs/rmcp-macros)
+- [Examples Repository](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples)
+- [MCP Specification](https://spec.modelcontextprotocol.io/)
+- [Rust Async Book](https://rust-lang.github.io/async-book/)
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/rust.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/rust.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/rust.instructions.md
+- **SHA256_FINGERPRINT**: `836a59651553a96460c8504ab8ce15d3ed746a8f8c025921cc0c3c24ad429a8a`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:12.096633+00:00
+---
+
+**description**: Rust programming language coding conventions and best practices
+
+# Rust Coding Conventions and Best Practices
+
+Follow idiomatic Rust practices and community standards when writing Rust code.
+
+These instructions are based on [The Rust Book](https://doc.rust-lang.org/book/), [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/), [RFC 430 naming conventions](https://github.com/rust-lang/rfcs/blob/master/text/0430-finalizing-naming-conventions.md), and the broader Rust community at [users.rust-lang.org](https://users.rust-lang.org).
+
+## General Instructions
+
+- Always prioritize readability, safety, and maintainability.
+- Use strong typing and leverage Rust's ownership system for memory safety.
+- Break down complex functions into smaller, more manageable functions.
+- For algorithm-related code, include explanations of the approach used.
+- Write code with good maintainability practices, including comments on why certain design decisions were made.
+- Handle errors gracefully using `Result<T, E>` and provide meaningful error messages.
+- For external dependencies, mention their usage and purpose in documentation.
+- Use consistent naming conventions following [RFC 430](https://github.com/rust-lang/rfcs/blob/master/text/0430-finalizing-naming-conventions.md).
+- Write idiomatic, safe, and efficient Rust code that follows the borrow checker's rules.
+- Ensure code compiles without warnings.
+
+## Patterns to Follow
+
+- Use modules (`mod`) and public interfaces (`pub`) to encapsulate logic.
+- Handle errors properly using `?`, `match`, or `if let`.
+- Use `serde` for serialization and `thiserror` or `anyhow` for custom errors.
+- Implement traits to abstract services or external dependencies.
+- Structure async code using `async/await` and `tokio` or `async-std`.
+- Prefer enums over flags and states for type safety.
+- Use builders for complex object creation.
+- Split binary and library code (`main.rs` vs `lib.rs`) for testability and reuse.
+- Use `rayon` for data parallelism and CPU-bound tasks.
+- Use iterators instead of index-based loops as they're often faster and safer.
+- Use `&str` instead of `String` for function parameters when you don't need ownership.
+- Prefer borrowing and zero-copy operations to avoid unnecessary allocations.
+
+### Ownership, Borrowing, and Lifetimes
+
+- Prefer borrowing (`&T`) over cloning unless ownership transfer is necessary.
+- Use `&mut T` when you need to modify borrowed data.
+- Explicitly annotate lifetimes when the compiler cannot infer them.
+- Use `Rc<T>` for single-threaded reference counting and `Arc<T>` for thread-safe reference counting.
+- Use `RefCell<T>` for interior mutability in single-threaded contexts and `Mutex<T>` or `RwLock<T>` for multi-threaded contexts.
+
+## Patterns to Avoid
+
+- Don't use `unwrap()` or `expect()` unless absolutely necessary—prefer proper error handling.
+- Avoid panics in library code—return `Result` instead.
+- Don't rely on global mutable state—use dependency injection or thread-safe containers.
+- Avoid deeply nested logic—refactor with functions or combinators.
+- Don't ignore warnings—treat them as errors during CI.
+- Avoid `unsafe` unless required and fully documented.
+- Don't overuse `clone()`, use borrowing instead of cloning unless ownership transfer is needed.
+- Avoid premature `collect()`, keep iterators lazy until you actually need the collection.
+- Avoid unnecessary allocations—prefer borrowing and zero-copy operations.
+
+## Code Style and Formatting
+
+- Follow the Rust Style Guide and use `rustfmt` for automatic formatting.
+- Keep lines under 100 characters when possible.
+- Place function and struct documentation immediately before the item using `///`.
+- Use `cargo clippy` to catch common mistakes and enforce best practices.
+
+## Error Handling
+
+- Use `Result<T, E>` for recoverable errors and `panic!` only for unrecoverable errors.
+- Prefer `?` operator over `unwrap()` or `expect()` for error propagation.
+- Create custom error types using `thiserror` or implement `std::error::Error`.
+- Use `Option<T>` for values that may or may not exist.
+- Provide meaningful error messages and context.
+- Error types should be meaningful and well-behaved (implement standard traits).
+- Validate function arguments and return appropriate errors for invalid input.
+
+## API Design Guidelines
+
+### Common Traits Implementation
+Eagerly implement common traits where appropriate:
+- `Copy`, `Clone`, `Eq`, `PartialEq`, `Ord`, `PartialOrd`, `Hash`, `Debug`, `Display`, `Default`
+- Use standard conversion traits: `From`, `AsRef`, `AsMut`
+- Collections should implement `FromIterator` and `Extend`
+- Note: `Send` and `Sync` are auto-implemented by the compiler when safe; avoid manual implementation unless using `unsafe` code
+
+### Type Safety and Predictability
+- Use newtypes to provide static distinctions
+- Arguments should convey meaning through types; prefer specific types over generic `bool` parameters
+- Use `Option<T>` appropriately for truly optional values
+- Functions with a clear receiver should be methods
+- Only smart pointers should implement `Deref` and `DerefMut`
+
+### Future Proofing
+- Use sealed traits to protect against downstream implementations
+- Structs should have private fields
+- Functions should validate their arguments
+- All public types must implement `Debug`
+
+## Testing and Documentation
+
+- Write comprehensive unit tests using `#[cfg(test)]` modules and `#[test]` annotations.
+- Use test modules alongside the code they test (`mod tests { ... }`).
+- Write integration tests in `tests/` directory with descriptive filenames.
+- Write clear and concise comments for each function, struct, enum, and complex logic.
+- Ensure functions have descriptive names and include comprehensive documentation.
+- Document all public APIs with rustdoc (`///` comments) following the [API Guidelines](https://rust-lang.github.io/api-guidelines/).
+- Use `#[doc(hidden)]` to hide implementation details from public documentation.
+- Document error conditions, panic scenarios, and safety considerations.
+- Examples should use `?` operator, not `unwrap()` or deprecated `try!` macro.
+
+## Project Organization
+
+- Use semantic versioning in `Cargo.toml`.
+- Include comprehensive metadata: `description`, `license`, `repository`, `keywords`, `categories`.
+- Use feature flags for optional functionality.
+- Organize code into modules using `mod.rs` or named files.
+- Keep `main.rs` or `lib.rs` minimal - move logic to modules.
+
+## Quality Checklist
+
+Before publishing or reviewing Rust code, ensure:
+
+### Core Requirements
+- [ ] **Naming**: Follows RFC 430 naming conventions
+- [ ] **Traits**: Implements `Debug`, `Clone`, `PartialEq` where appropriate
+- [ ] **Error Handling**: Uses `Result<T, E>` and provides meaningful error types
+- [ ] **Documentation**: All public items have rustdoc comments with examples
+- [ ] **Testing**: Comprehensive test coverage including edge cases
+
+### Safety and Quality
+- [ ] **Safety**: No unnecessary `unsafe` code, proper error handling
+- [ ] **Performance**: Efficient use of iterators, minimal allocations
+- [ ] **API Design**: Functions are predictable, flexible, and type-safe
+- [ ] **Future Proofing**: Private fields in structs, sealed traits where appropriate
+- [ ] **Tooling**: Code passes `cargo fmt`, `cargo clippy`, and `cargo test`
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/scala-spark.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/scala-spark.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/scala-spark.instructions.md
+- **SHA256_FINGERPRINT**: `00727802dfd4ceb9704677227ba6a949c47fa655ff771ce0bfb88b760efd64ba`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:12.031113+00:00
+---
+
+**description**: Best practices for building Apache Spark applications in Scala, covering DataFrames, Datasets, SparkSQL, performance tuning, testing, and production deployment patterns.
+
+# Scala + Apache Spark Best Practices
+
+Guidelines for writing efficient, maintainable, and production-ready Apache Spark applications in Scala.
+
+## Dependencies
+
+### SBT
+
+```scala
+val sparkVersion = "3.5.1"
+
+libraryDependencies ++= Seq(
+  "org.apache.spark" %% "spark-core"   % sparkVersion % "provided",
+  "org.apache.spark" %% "spark-sql"    % sparkVersion % "provided",
+  "org.apache.spark" %% "spark-mllib"  % sparkVersion % "provided",
+  "org.apache.spark" %% "spark-streaming" % sparkVersion % "provided"
+)
+```
+
+### Maven
+
+```xml
+<properties>
+    <spark.version>3.5.1</spark.version>
+    <scala.binary.version>2.13</scala.binary.version>
+</properties>
+
+<dependencies>
+    <dependency>
+        <groupId>org.apache.spark</groupId>
+        <artifactId>spark-core_${scala.binary.version}</artifactId>
+        <version>${spark.version}</version>
+        <scope>provided</scope>
+    </dependency>
+    <dependency>
+        <groupId>org.apache.spark</groupId>
+        <artifactId>spark-sql_${scala.binary.version}</artifactId>
+        <version>${spark.version}</version>
+        <scope>provided</scope>
+    </dependency>
+    <dependency>
+        <groupId>org.apache.spark</groupId>
+        <artifactId>spark-mllib_${scala.binary.version}</artifactId>
+        <version>${spark.version}</version>
+        <scope>provided</scope>
+    </dependency>
+    <dependency>
+        <groupId>org.apache.spark</groupId>
+        <artifactId>spark-streaming_${scala.binary.version}</artifactId>
+        <version>${spark.version}</version>
+        <scope>provided</scope>
+    </dependency>
+</dependencies>
+```
+
+Mark Spark dependencies as `"provided"` since the cluster supplies them at runtime. Only bundle application-specific libraries in the fat JAR.
+
+## SparkSession Setup
+
+Always use `SparkSession` as the single entry point:
+
+```scala
+import org.apache.spark.sql.SparkSession
+
+val spark: SparkSession = SparkSession.builder()
+  .appName("MyApplication")
+  .config("spark.sql.shuffle.partitions", "200")
+  .config("spark.serializer", "org.apache.spark.serializer.KryoSerializer")
+  .getOrCreate()
+
+import spark.implicits._
+```
+
+- Do **not** create multiple `SparkSession` instances in the same JVM.
+- Avoid hardcoding `master` in application code; set it at submit time via `--master`.
+
+## DataFrames vs Datasets vs RDDs
+
+Prefer the **DataFrame API** (untyped `Dataset[Row]`) for most workloads. Use **Datasets** (typed) when compile-time type safety justifies the serialization overhead. Avoid raw **RDDs** unless you need low-level control.
+
+```scala
+import org.apache.spark.sql.{DataFrame, Dataset}
+
+// Preferred — DataFrame API
+val df: DataFrame = spark.read.parquet("data/events")
+val result = df
+  .filter($"status" === "active")
+  .groupBy($"region")
+  .agg(count("*").as("total"))
+
+// Typed Dataset — use when schema safety matters
+case class Event(id: Long, status: String, region: String)
+val ds: Dataset[Event] = df.as[Event]
+val active = ds.filter(_.status == "active")
+```
+
+## Schema Management
+
+Always define schemas explicitly when reading semi-structured data instead of relying on schema inference:
+
+```scala
+import org.apache.spark.sql.types._
+
+val schema = StructType(Seq(
+  StructField("id", LongType, nullable = false),
+  StructField("name", StringType, nullable = true),
+  StructField("timestamp", TimestampType, nullable = false),
+  StructField("amount", DecimalType(18, 2), nullable = true),
+  StructField("tags", ArrayType(StringType), nullable = true)
+))
+
+val df = spark.read
+  .schema(schema)
+  .json("data/events/*.json")
+```
+
+- Schema inference (`inferSchema=true`) reads the entire data source and is expensive for large files.
+- For Parquet and Delta, the schema is embedded — explicit definition is unnecessary.
+
+## Column Expressions
+
+Prefer `col()` or `$""` over string column names in transformations for early error detection:
+
+```scala
+import org.apache.spark.sql.functions._
+
+// Good — type-checked column references
+df.select(col("name"), $"amount" * 1.1 as "adjusted_amount")
+
+// Avoid — string-only references delay errors to runtime
+df.select("name", "amount")
+```
+
+## Joins
+
+### Broadcast Joins
+
+Broadcast the smaller side of a join when it fits in executor memory (typically < 100 MB):
+
+```scala
+import org.apache.spark.sql.functions.broadcast
+
+val enriched = largeDF.join(
+  broadcast(smallLookupDF),
+  Seq("key"),
+  "left"
+)
+```
+
+### Avoiding Cartesian Products
+
+Never use cross joins unless intentional. Enable the safeguard:
+
+```scala
+spark.conf.set("spark.sql.crossJoin.enabled", "false")
+```
+
+### Skew Handling
+
+For joins on skewed keys, salt the key to distribute load:
+
+```scala
+import org.apache.spark.sql.functions._
+
+val saltBuckets = 10
+val saltedLeft = leftDF.withColumn("salt", (rand() * saltBuckets).cast("int"))
+val saltedRight = rightDF
+  .crossJoin((0 until saltBuckets).toDF("salt"))
+
+val result = saltedLeft
+  .join(saltedRight, Seq("join_key", "salt"))
+  .drop("salt")
+```
+
+The tradeoff is that the right side grows by 10×, so this only works when the right side is reasonably small or the skew is severe enough to justify it. For Spark 3.x+, AQE's built-in skew join handling (`spark.sql.adaptive.skewJoin.enabled = true`) can do this automatically without manual salting.
+
+## Partitioning and Bucketing
+
+### Write Partitioning
+
+Partition output by high-cardinality filter columns (e.g., date):
+
+```scala
+df.write
+  .partitionBy("year", "month")
+  .mode("overwrite")
+  .parquet("output/events")
+```
+
+- Avoid partitioning on high-cardinality columns (e.g., user ID) which creates millions of small files.
+
+### Shuffle Partitions
+
+Tune `spark.sql.shuffle.partitions` based on data volume:
+
+```scala
+// Default is 200; adjust based on data size
+// Rule of thumb: target 128 MB per partition
+spark.conf.set("spark.sql.shuffle.partitions", "400")
+```
+
+### Repartition vs Coalesce
+
+```scala
+// Repartition — full shuffle, use to increase or evenly distribute partitions
+df.repartition(100, $"key")
+
+// Coalesce — no shuffle, use only to reduce partition count
+df.coalesce(10)
+```
+
+Never use `coalesce(1)` on large datasets — it forces all data through a single task.
+
+## Caching and Persistence
+
+Cache only when a DataFrame is reused multiple times:
+
+```scala
+import org.apache.spark.storage.StorageLevel
+
+val cached = expensiveDF.persist(StorageLevel.MEMORY_AND_DISK)
+cached.count() // materialize the cache
+
+// Use cached DF multiple times
+val summary = cached.groupBy("region").count()
+val filtered = cached.filter($"amount" > 1000)
+
+// Always unpersist when done
+cached.unpersist()
+```
+
+- Prefer `MEMORY_AND_DISK` over `MEMORY_ONLY` to avoid recomputation on eviction.
+- Never cache DataFrames that are only used once.
+
+## UDFs — Use Sparingly
+
+Prefer built-in Spark SQL functions over UDFs. UDFs disable Catalyst optimizations and require serialization:
+
+```scala
+import org.apache.spark.sql.functions._
+
+// Good — use built-in functions
+df.withColumn("upper_name", upper($"name"))
+  .withColumn("name_length", length($"name"))
+
+// Avoid — UDF for something built-in functions handle
+val upperUdf = udf((s: String) => s.toUpperCase)
+df.withColumn("upper_name", upperUdf($"name"))
+```
+
+When a UDF is unavoidable, prefer `spark.udf.register` for SparkSQL compatibility, and handle nulls explicitly:
+
+```scala
+val parseStatus = udf((raw: String) => {
+  Option(raw).map(_.trim.toLowerCase) match {
+    case Some("active") | Some("enabled")  => "ACTIVE"
+    case Some("inactive") | Some("disabled") => "INACTIVE"
+    case _                                   => "UNKNOWN"
+  }
+})
+```
+
+## Window Functions
+
+Use window functions for ranking, running totals, and lag/lead calculations:
+
+```scala
+import org.apache.spark.sql.expressions.Window
+
+val windowSpec = Window
+  .partitionBy("department")
+  .orderBy($"salary".desc)
+
+val ranked = df
+  .withColumn("rank", rank().over(windowSpec))
+  .withColumn("dense_rank", dense_rank().over(windowSpec))
+  .withColumn("row_number", row_number().over(windowSpec))
+  .withColumn("running_total", sum($"salary").over(
+    Window.partitionBy("department").orderBy("hire_date")
+      .rowsBetween(Window.unboundedPreceding, Window.currentRow)
+  ))
+```
+
+## Error Handling
+
+### Corrupt Record Handling
+
+```scala
+val df = spark.read
+  .option("mode", "PERMISSIVE")            // default: keeps corrupt rows
+  .option("columnNameOfCorruptRecord", "_corrupt_record")
+  .schema(schema)
+  .json("data/events")
+
+val clean = df.filter($"_corrupt_record".isNull).drop("_corrupt_record")
+val bad   = df.filter($"_corrupt_record".isNotNull)
+bad.write.json("data/quarantine")
+```
+
+### Accumulator-Based Error Counting
+
+```scala
+val parseErrors = spark.sparkContext.longAccumulator("parseErrors")
+
+val parsed = df.map { row =>
+  try {
+    parseRow(row)
+  } catch {
+    case _: Exception =>
+      parseErrors.add(1)
+      null
+  }
+}.filter(_ != null)
+
+println(s"Parse errors: ${parseErrors.value}")
+```
+
+> **Caveat:** Accumulators are only guaranteed accurate inside actions (`count`, `collect`, `write`). If tasks are retried due to failures, accumulators can over-count. For exact error tracking, prefer the quarantine pattern above; use accumulators for operational monitoring only.
+
+## Streaming (Structured Streaming)
+
+```scala
+val stream = spark.readStream
+  .format("kafka")
+  .option("kafka.bootstrap.servers", "broker:9092")
+  .option("subscribe", "events")
+  .option("startingOffsets", "latest")
+  .load()
+
+val parsed = stream
+  .selectExpr("CAST(value AS STRING) as json")
+  .select(from_json($"json", schema).as("data"))
+  .select("data.*")
+
+val query = parsed.writeStream
+  .format("delta")
+  .option("checkpointLocation", "/checkpoints/events")
+  .outputMode("append")
+  .trigger(Trigger.ProcessingTime("30 seconds"))
+  .start("output/events")
+
+query.awaitTermination()
+```
+
+- Always set a checkpoint location for fault tolerance.
+- Use `Trigger.ProcessingTime` or `Trigger.AvailableNow` — avoid `Trigger.Once` in production (use `AvailableNow` instead).
+
+## Delta Lake Integration
+
+```scala
+import io.delta.tables.DeltaTable
+
+// Upsert / merge
+val target = DeltaTable.forPath(spark, "data/customers")
+
+target.as("t")
+  .merge(updatesDF.as("s"), "t.id = s.id")
+  .whenMatched.updateAll()
+  .whenNotMatched.insertAll()
+  .execute()
+
+// Time travel
+val yesterday = spark.read
+  .format("delta")
+  .option("timestampAsOf", "2025-01-15")
+  .load("data/customers")
+
+// Optimize and vacuum
+target.optimize().executeCompaction()
+target.vacuum(168) // retain 7 days
+```
+
+## Performance Tuning Checklist
+
+1. **Minimize shuffles** — use `broadcast` joins, pre-partition data, avoid unnecessary `groupBy`.
+2. **Avoid `collect()` on large DataFrames** — it pulls all data to the driver.
+3. **Prefer `explain(true)`** to inspect physical plans before running expensive jobs.
+4. **Enable Adaptive Query Execution (AQE)**:
+   ```scala
+   spark.conf.set("spark.sql.adaptive.enabled", "true")
+   spark.conf.set("spark.sql.adaptive.coalescePartitions.enabled", "true")
+   spark.conf.set("spark.sql.adaptive.skewJoin.enabled", "true")
+   ```
+5. **Use columnar formats** (Parquet, Delta, ORC) over CSV/JSON for analytical workloads.
+6. **Predicate pushdown** — filter early in the query plan; place filters before joins.
+7. **Column pruning** — `select` only needed columns instead of `select("*")`.
+8. **Avoid `distinct()` before `groupBy`** — the aggregation already deduplicates.
+
+## Testing
+
+### Unit Testing Transformations
+
+Test pure transformation functions without a SparkSession when possible:
+
+```scala
+import org.scalatest.funsuite.AnyFunSuite
+
+class TransformationsTest extends AnyFunSuite {
+  test("parseStatus maps known values correctly") {
+    assert(parseStatus("active") == "ACTIVE")
+    assert(parseStatus("DISABLED") == "INACTIVE")
+    assert(parseStatus(null) == "UNKNOWN")
+  }
+}
+```
+
+### Integration Testing with SparkSession
+
+Use a shared `SparkSession` for DataFrame-level tests:
+
+```scala
+import org.apache.spark.sql.SparkSession
+import org.scalatest.BeforeAndAfterAll
+import org.scalatest.funsuite.AnyFunSuite
+
+trait SparkTestBase extends AnyFunSuite with BeforeAndAfterAll {
+  lazy val spark: SparkSession = SparkSession.builder()
+    .master("local[2]")
+    .appName("test")
+    .config("spark.sql.shuffle.partitions", "2")
+    .getOrCreate()
+
+  override def afterAll(): Unit = {
+    spark.stop()
+    super.afterAll()
+  }
+}
+
+class EventPipelineTest extends SparkTestBase {
+  import spark.implicits._
+
+  test("pipeline filters inactive events") {
+    val input = Seq(
+      Event(1L, "active", "US"),
+      Event(2L, "inactive", "EU")
+    ).toDS()
+
+    val result = filterActive(input)
+    assert(result.count() == 1)
+    assert(result.collect().head.status == "active")
+  }
+}
+```
+
+## Application Packaging
+
+### Fat JAR with sbt-assembly
+
+```scala
+// project/plugins.sbt
+addSbtPlugin("com.eed3si9n" % "sbt-assembly" % "2.1.5")
+
+// build.sbt
+assembly / assemblyMergeStrategy := {
+  case PathList("META-INF", _*) => MergeStrategy.discard
+  case _                        => MergeStrategy.first
+}
+```
+
+### Spark Submit
+
+```bash
+spark-submit \
+  --class com.example.MainApp \
+  --master yarn \
+  --deploy-mode cluster \
+  --num-executors 10 \
+  --executor-memory 8g \
+  --executor-cores 4 \
+  --conf spark.sql.adaptive.enabled=true \
+  --conf spark.serializer=org.apache.spark.serializer.KryoSerializer \
+  target/scala-2.13/my-app-assembly-1.0.jar \
+  --input s3://bucket/input \
+  --output s3://bucket/output
+```
+
+## Common Anti-Patterns
+
+| Anti-Pattern | Why It's Bad | Fix |
+|---|---|---|
+| `collect()` on large data | OOM on driver | Use `take(n)`, `show()`, or write to storage |
+| `count()` inside loops | Triggers full DAG evaluation each time | Cache and count once |
+| UDF for built-in operations | Disables Catalyst optimizer | Use `org.apache.spark.sql.functions._` |
+| `var` for DataFrames | Mutable references cause confusion | Chain transformations or use `val` |
+| Schema inference on CSV/JSON | Reads entire source, fragile | Define `StructType` explicitly |
+| `coalesce(1)` on large data | Single-task bottleneck | Use `repartition` with reasonable count |
+| Nested `map` on RDDs | Quadratic complexity | Use `join` or `broadcast` |
+| Ignoring data skew | Straggler tasks, OOM | Salt keys or use AQE skew handling |
+
+## Dynamic Allocation
+
+Enable dynamic allocation to let Spark scale executors up and down based on workload demand. This is essential for shared clusters where fixed executor counts waste resources during idle stages:
+
+```scala
+spark.conf.set("spark.dynamicAllocation.enabled", "true")
+spark.conf.set("spark.dynamicAllocation.minExecutors", "2")
+spark.conf.set("spark.dynamicAllocation.maxExecutors", "50")
+spark.conf.set("spark.dynamicAllocation.initialExecutors", "5")
+spark.conf.set("spark.dynamicAllocation.executorIdleTimeout", "60s")
+spark.conf.set("spark.dynamicAllocation.schedulerBacklogTimeout", "1s")
+```
+
+Or via `spark-submit`:
+
+```bash
+spark-submit \
+  --conf spark.dynamicAllocation.enabled=true \
+  --conf spark.dynamicAllocation.minExecutors=2 \
+  --conf spark.dynamicAllocation.maxExecutors=50 \
+  --conf spark.shuffle.service.enabled=true \
+  ...
+```
+
+Key settings:
+
+| Setting | Purpose |
+|---|---|
+| `minExecutors` | Floor — always keep at least this many executors running |
+| `maxExecutors` | Ceiling — cap to prevent monopolizing the cluster |
+| `initialExecutors` | Starting count before auto-scaling kicks in |
+| `executorIdleTimeout` | Remove idle executors after this duration (default 60s) |
+| `schedulerBacklogTimeout` | Request new executors when tasks have been pending this long |
+
+- **Requires `spark.shuffle.service.enabled=true`** on YARN/Mesos — an external shuffle service preserves shuffle files after executors are removed. Without it, removed executors lose their shuffle data, forcing costly recomputation.
+- On **Kubernetes**, use `spark.dynamicAllocation.shuffleTracking.enabled=true` instead (no external shuffle service needed).
+- **Do not combine** `--num-executors` with dynamic allocation — they conflict. Remove `--num-executors` when enabling dynamic allocation.
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/scala2.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/scala2.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/scala2.instructions.md
+- **SHA256_FINGERPRINT**: `d2f87891040701dfcb61e4b5b74107c66a3854c1e6d71db6e636c0af5354a22b`
+- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:12.229714+00:00
+---
+
+**description**: Scala 2.12/2.13 programming language coding conventions and best practices following Databricks style guide for functional programming, type safety, and production code quality.
+
+# Scala Best Practices
+
+Based on the [Databricks Scala Style Guide](https://github.com/databricks/scala-style-guide)
+
+## Core Principles
+
+### Write Simple Code
+Code is written once but read and modified multiple times. Optimize for long-term readability and maintainability by writing simple code.
+
+### Immutability by Default
+- Always prefer `val` over `var`
+- Use immutable collections from `scala.collection.immutable`
+- Case class constructor parameters should NOT be mutable
+- Use copy constructor to create modified instances
+
+```scala
+// Good - Immutable case class
+case class Person(name: String, age: Int)
+
+// Bad - Mutable case class
+case class Person(name: String, var age: Int)
+
+// To change values, use copy constructor
+val p1 = Person("Peter", 15)
+val p2 = p1.copy(age = 16)
+
+// Good - Immutable collections
+val users = List(User("Alice", 30), User("Bob", 25))
+val updatedUsers = users.map(u => u.copy(age = u.age + 1))
+```
+
+### Pure Functions
+- Functions should be deterministic and side-effect free
+- Separate pure logic from effects
+- Use explicit types for methods with effects
+
+```scala
+// Good - Pure function
+def calculateTotal(items: List[Item]): BigDecimal =
+  items.map(_.price).sum
+
+// Bad - Impure function with side effects
+def calculateTotal(items: List[Item]): BigDecimal = {
+  println(s"Calculating total for ${items.size} items")  // Side effect
+  val total = items.map(_.price).sum
+  saveToDatabase(total)  // Side effect
+  total
+}
+```
+
+## Naming Conventions
+
+### Classes and Objects
+
+```scala
+// Classes, traits, objects - PascalCase
+class ClusterManager
+trait Expression
+object Configuration
+
+// Packages - all lowercase ASCII
+package com.databricks.resourcemanager
+
+// Methods/functions - camelCase
+def getUserById(id: Long): Option[User]
+def processData(input: String): Result
+
+// Constants - uppercase in companion object
+object Configuration {
+  val DEFAULT_PORT = 10000
+  val MAX_RETRIES = 3
+  val TIMEOUT_MS = 5000L
+}
+```
+
+### Variables and Parameters
+
+```scala
+// Variables - camelCase, self-evident names
+val serverPort = 1000
+val clientPort = 2000
+val maxRetryAttempts = 3
+
+// One-character names OK in small, localized scope
+for (i <- 0 until 10) {
+  // ...
+}
+
+// Do NOT use "l" (Larry) - looks like "1", "|", "I"
+```
+
+### Enumerations
+
+```scala
+// Enumeration object - PascalCase
+// Values - UPPER_CASE with underscores
+private object ParseState extends Enumeration {
+  type ParseState = Value
+
+  val PREFIX,
+      TRIM_BEFORE_SIGN,
+      SIGN,
+      VALUE,
+      UNIT_BEGIN,
+      UNIT_END = Value
+}
+```
+
+## Syntactic Style
+
+### Line Length and Spacing
+
+```scala
+// Limit lines to 100 characters
+// One space before and after operators
+def add(int1: Int, int2: Int): Int = int1 + int2
+
+// One space after commas
+val list = List("a", "b", "c")
+
+// One space after colons
+def getConf(key: String, defaultValue: String): String = {
+  // code
+}
+
+// Use 2-space indentation
+if (true) {
+  println("Wow!")
+}
+
+// 4-space indentation for long parameter lists
+def newAPIHadoopFile[K, V, F <: NewInputFormat[K, V]](
+    path: String,
+    fClass: Class[F],
+    kClass: Class[K],
+    vClass: Class[V],
+    conf: Configuration = hadoopConfiguration): RDD[(K, V)] = {
+  // method body
+}
+
+// Class with long parameters
+class Foo(
+    val param1: String,  // 4 space indent
+    val param2: String,
+    val param3: Array[Byte])
+  extends FooInterface  // 2 space indent
+  with Logging {
+
+  def firstMethod(): Unit = { ... }  // blank line above
+}
+```
+
+### Rule of 30
+
+- A method should contain less than 30 lines of code
+- A class should contain less than 30 methods
+
+### Curly Braces
+
+```scala
+// Always use curly braces for multi-line blocks
+if (true) {
+  println("Wow!")
+}
+
+// Exception: one-line ternary (side-effect free)
+val result = if (condition) value1 else value2
+
+// Always use braces for try-catch
+try {
+  foo()
+} catch {
+  case e: Exception => handle(e)
+}
+```
+
+### Long Literals
+
+```scala
+// Use uppercase L for long literals
+val longValue = 5432L  // Do this
+val badValue = 5432l   // Don't do this - hard to see
+```
+
+### Parentheses
+
+```scala
+// Methods with side-effects - use parentheses
+class Job {
+  def killJob(): Unit = { ... }  // Correct - changes state
+  def getStatus: JobStatus = { ... }  // Correct - no side-effect
+}
+
+// Callsite should match declaration
+new Job().killJob()  // Correct
+new Job().getStatus  // Correct
+```
+
+### Imports
+
+```scala
+// Avoid wildcard imports unless importing 6+ entities
+import scala.collection.mutable.{Map, HashMap, ArrayBuffer}
+
+// OK to use wildcard for implicits or 6+ items
+import scala.collection.JavaConverters._
+import java.util.{Map, HashMap, List, ArrayList, Set, HashSet}
+
+// Always use absolute paths
+import scala.util.Random  // Good
+// import util.Random     // Don't use relative
+
+// Import order (with blank lines):
+import java.io.File
+import javax.servlet.http.HttpServlet
+
+import scala.collection.mutable.HashMap
+import scala.util.Random
+
+import org.apache.spark.SparkContext
+import org.apache.spark.rdd.RDD
+
+import com.databricks.MyClass
+```
+
+### Pattern Matching
+
+```scala
+// Put match on same line if method is entirely pattern match
+def test(msg: Message): Unit = msg match {
+  case TextMessage(text) => handleText(text)
+  case ImageMessage(url) => handleImage(url)
+}
+
+// Single case closures - same line
+list.zipWithIndex.map { case (elem, i) =>
+  // process
+}
+
+// Multiple cases - indent and wrap
+list.map {
+  case a: Foo => processFoo(a)
+  case b: Bar => processBar(b)
+  case _ => handleDefault()
+}
+
+// Match on type only - don't expand all args
+case class Pokemon(name: String, weight: Int, hp: Int, attack: Int, defense: Int)
+
+// Bad - brittle when fields change
+targets.foreach {
+  case Pokemon(_, _, hp, _, defense) =>
+    // error prone
+}
+
+// Good - match on type
+targets.foreach {
+  case p: Pokemon =>
+    val loss = math.min(0, myAttack - p.defense)
+    p.copy(hp = p.hp - loss)
+}
+```
+
+### Anonymous Functions
+
+```scala
+// Avoid excessive parentheses
+// Correct
+list.map { item =>
+  transform(item)
+}
+
+// Correct
+list.map(item => transform(item))
+
+// Wrong - unnecessary braces
+list.map(item => {
+  transform(item)
+})
+
+// Wrong - excessive nesting
+list.map({ item => ... })
+```
+
+### Infix Methods
+
+```scala
+// Avoid infix for non-symbolic methods
+list.map(func)  // Correct
+list map func   // Wrong
+
+// OK for operators
+arrayBuffer += elem
+```
+
+## Language Features
+
+### Avoid apply() on Classes
+
+```scala
+// Avoid apply on classes - hard to trace
+class TreeNode {
+  def apply(name: String): TreeNode = { ... }  // Don't do this
+}
+
+// OK on companion objects as factory
+object TreeNode {
+  def apply(name: String): TreeNode = new TreeNode(name)  // OK
+}
+```
+
+### override Modifier
+
+```scala
+// Always use override - even for abstract methods
+trait Parent {
+  def hello(data: Map[String, String]): Unit
+}
+
+class Child extends Parent {
+  // Without override, this might not actually override!
+  override def hello(data: Map[String, String]): Unit = {
+    println(data)
+  }
+}
+```
+
+### Avoid Destructuring in Constructors
+
+```scala
+// Don't use destructuring binds in constructors
+class MyClass {
+  // Bad - creates non-transient Tuple2
+  @transient private val (a, b) = someFuncThatReturnsTuple2()
+
+  // Good
+  @transient private val tuple = someFuncThatReturnsTuple2()
+  @transient private val a = tuple._1
+  @transient private val b = tuple._2
+}
+```
+
+### Avoid Call-by-Name
+
+```scala
+// Avoid call-by-name parameters
+// Bad - caller can't tell if executed once or many times
+def print(value: => Int): Unit = {
+  println(value)
+  println(value + 1)
+}
+
+// Good - explicit function type
+def print(value: () => Int): Unit = {
+  println(value())
+  println(value() + 1)
+}
+```
+
+### Avoid Multiple Parameter Lists
+
+```scala
+// Avoid multiple parameter lists (except for implicits)
+// Bad
+case class Person(name: String, age: Int)(secret: String)
+
+// Good
+case class Person(name: String, age: Int, secret: String)
+
+// Exception: separate list for implicits (but avoid implicits!)
+def foo(x: Int)(implicit ec: ExecutionContext): Future[Int]
+```
+
+### Symbolic Methods
+
+```scala
+// Only use for arithmetic operators
+class Vector {
+  def +(other: Vector): Vector = { ... }  // OK
+  def -(other: Vector): Vector = { ... }  // OK
+}
+
+// Don't use for other methods
+// Bad
+channel ! msg
+stream1 >>= stream2
+
+// Good
+channel.send(msg)
+stream1.join(stream2)
+```
+
+### Type Inference
+
+```scala
+// Always type public methods
+def getUserById(id: Long): Option[User] = { ... }
+
+// Always type implicit methods
+implicit def stringToInt(s: String): Int = s.toInt
+
+// Type variables when not obvious (3 second rule)
+val user: User = complexComputation()
+
+// OK to omit when obvious
+val count = 5
+val name = "Alice"
+```
+
+### Return Statements
+
+```scala
+// Avoid return in closures - uses exceptions under the hood
+def receive(rpc: WebSocketRPC): Option[Response] = {
+  tableFut.onComplete { table =>
+    if (table.isFailure) {
+      return None  // Don't do this - wrong thread!
+    }
+  }
+}
+
+// Use return as guard to simplify control flow
+def doSomething(obj: Any): Any = {
+  if (obj eq null) {
+    return null
+  }
+  // do something
+}
+
+// Use return to break loops early
+while (true) {
+  if (cond) {
+    return
+  }
+}
+```
+
+### Recursion and Tail Recursion
+
+```scala
+// Avoid recursion unless naturally recursive (trees, graphs)
+// Use @tailrec for tail-recursive methods
+@scala.annotation.tailrec
+def max0(data: Array[Int], pos: Int, max: Int): Int = {
+  if (pos == data.length) {
+    max
+  } else {
+    max0(data, pos + 1, if (data(pos) > max) data(pos) else max)
+  }
+}
+
+// Prefer explicit loops for clarity
+def max(data: Array[Int]): Int = {
+  var max = Int.MinValue
+  for (v <- data) {
+    if (v > max) {
+      max = v
+    }
+  }
+  max
+}
+```
+
+### Implicits
+
+```scala
+// Avoid implicits unless:
+// 1. Building a DSL
+// 2. Implicit type parameters (ClassTag, TypeTag)
+// 3. Private type conversions within your class
+
+// If you must use them, don't overload
+object ImplicitHolder {
+  // Bad - can't selectively import
+  def toRdd(seq: Seq[Int]): RDD[Int] = { ... }
+  def toRdd(seq: Seq[Long]): RDD[Long] = { ... }
+}
+
+// Good - distinct names
+object ImplicitHolder {
+  def intSeqToRdd(seq: Seq[Int]): RDD[Int] = { ... }
+  def longSeqToRdd(seq: Seq[Long]): RDD[Long] = { ... }
+}
+```
+
+## Type Safety
+
+### Algebraic Data Types
+
+```scala
+// Sum types - sealed traits with case classes
+sealed trait PaymentMethod
+case class CreditCard(number: String, cvv: String) extends PaymentMethod
+case class PayPal(email: String) extends PaymentMethod
+case class BankTransfer(account: String, routing: String) extends PaymentMethod
+
+def processPayment(payment: PaymentMethod): Either[Error, Receipt] = payment match {
+  case CreditCard(number, cvv) => chargeCreditCard(number, cvv)
+  case PayPal(email) => chargePayPal(email)
+  case BankTransfer(account, routing) => chargeBankAccount(account, routing)
+}
+
+// Product types - case classes
+case class User(id: Long, name: String, email: String, age: Int)
+case class Order(id: Long, userId: Long, items: List[Item], total: BigDecimal)
+```
+
+### Option over null
+
+```scala
+// Use Option instead of null
+def findUserById(id: Long): Option[User] = {
+  database.query(id)
+}
+
+// Use Option() to guard against nulls
+def myMethod1(input: String): Option[String] = Option(transform(input))
+
+// Don't use Some() - it won't protect against null
+def myMethod2(input: String): Option[String] = Some(transform(input)) // Bad
+
+// Pattern matching on Option
+def processUser(id: Long): String = findUserById(id) match {
+  case Some(user) => s"Found: ${user.name}"
+  case None => "User not found"
+}
+
+// Don't call get() unless absolutely sure
+val user = findUserById(123).get  // Dangerous!
+
+// Use getOrElse, map, flatMap, fold instead
+val name = findUserById(123).map(_.name).getOrElse("Unknown")
+```
+
+### Error Handling with Either
+
+```scala
+sealed trait ValidationError
+case class InvalidEmail(email: String) extends ValidationError
+case class InvalidAge(age: Int) extends ValidationError
+case class MissingField(field: String) extends ValidationError
+
+def validateUser(data: Map[String, String]): Either[ValidationError, User] = {
+  for {
+    name <- data.get("name").toRight(MissingField("name"))
+    email <- data.get("email").toRight(MissingField("email"))
+    validEmail <- validateEmail(email)
+    ageStr <- data.get("age").toRight(MissingField("age"))
+    age <- ageStr.toIntOption.toRight(InvalidAge(-1))
+  } yield User(name, validEmail, age)
+}
+```
+
+### Try vs Exceptions
+
+```scala
+// Don't return Try from APIs
+// Bad
+def getUser(id: Long): Try[User]
+
+// Good - explicit throws
+@throws(classOf[DatabaseConnectionException])
+def getUser(id: Long): Option[User]
+
+// Use NonFatal for catching exceptions
+import scala.util.control.NonFatal
+
+try {
+  dangerousOperation()
+} catch {
+  case NonFatal(e) =>
+    logger.error("Operation failed", e)
+  case e: InterruptedException =>
+    // handle interruption
+}
+```
+
+## Collections
+
+### Prefer Immutable Collections
+
+```scala
+import scala.collection.immutable._
+
+// Good
+val numbers = List(1, 2, 3, 4, 5)
+val doubled = numbers.map(_ * 2)
+val evens = numbers.filter(_ % 2 == 0)
+
+val userMap = Map(
+  1L -> "Alice",
+  2L -> "Bob"
+)
+val updated = userMap + (3L -> "Charlie")
+
+// Use Stream (Scala 2.12) or LazyList (Scala 2.13) for lazy sequences
+val fibonacci: LazyList[BigInt] =
+  BigInt(0) #:: BigInt(1) #:: fibonacci.zip(fibonacci.tail).map { case (a, b) => a + b }
+
+val first10 = fibonacci.take(10).toList
+```
+
+### Monadic Chaining
+
+```scala
+// Avoid chaining more than 3 operations
+// Break after flatMap
+// Don't chain with if-else blocks
+
+// Bad - too complex
+database.get(name).flatMap { elem =>
+  elem.data.get("address").flatMap(Option.apply)
+}
+
+// Good - more readable
+def getAddress(name: String): Option[String] = {
+  if (!database.contains(name)) {
+    return None
+  }
+
+  database(name).data.get("address") match {
+    case Some(null) => None
+    case Some(addr) => Option(addr)
+    case None => None
+  }
+}
+
+// Don't chain with if-else
+// Bad
+if (condition) {
+  Seq(1, 2, 3)
+} else {
+  Seq(1, 2, 3)
+}.map(_ + 1)
+
+// Good
+val seq = if (condition) Seq(1, 2, 3) else Seq(4, 5, 6)
+seq.map(_ + 1)
+```
+
+## Performance
+
+### Use while Loops
+
+```scala
+// For performance-critical code, use while instead of for/map
+val arr = Array.fill(1000)(Random.nextInt())
+
+// Slow
+val newArr = arr.zipWithIndex.map { case (elem, i) =>
+  if (i % 2 == 0) 0 else elem
+}
+
+// Fast
+val newArr = new Array[Int](arr.length)
+var i = 0
+while (i < arr.length) {
+  newArr(i) = if (i % 2 == 0) 0 else arr(i)
+  i += 1
+}
+```
+
+### Option vs null
+
+```scala
+// For performance-critical code, prefer null over Option
+class Foo {
+  @javax.annotation.Nullable
+  private[this] var nullableField: Bar = _
+}
+```
+
+### Use private[this]
+
+```scala
+// private[this] generates fields, not accessor methods
+class MyClass {
+  private val field1 = ...        // Might use accessor
+  private[this] val field2 = ...  // Direct field access
+
+  def perfSensitiveMethod(): Unit = {
+    var i = 0
+    while (i < 1000000) {
+      field2  // Guaranteed field access
+      i += 1
+    }
+  }
+}
+```
+
+### Java Collections
+
+```scala
+// For performance, prefer Java collections
+import java.util.{ArrayList, HashMap}
+
+val list = new ArrayList[String]()
+val map = new HashMap[String, Int]()
+```
+
+## Concurrency
+
+### Prefer ConcurrentHashMap
+
+```scala
+// Use java.util.concurrent.ConcurrentHashMap
+private[this] val map = new java.util.concurrent.ConcurrentHashMap[String, String]
+
+// Or synchronized map for low contention
+private[this] val map = java.util.Collections.synchronizedMap(
+  new java.util.HashMap[String, String]
+)
+```
+
+### Explicit Synchronization
+
+```scala
+class Manager {
+  private[this] var count = 0
+  private[this] val map = new java.util.HashMap[String, String]
+
+  def update(key: String, value: String): Unit = synchronized {
+    map.put(key, value)
+    count += 1
+  }
+
+  def getCount: Int = synchronized { count }
+}
+```
+
+### Atomic Variables
+
+```scala
+import java.util.concurrent.atomic._
+
+// Prefer Atomic over @volatile
+val initialized = new AtomicBoolean(false)
+
+// Clearly express only-once execution
+if (!initialized.getAndSet(true)) {
+  initialize()
+}
+```
+
+## Testing
+
+### Intercept Specific Exceptions
+
+```scala
+import org.scalatest._
+
+// Bad - too broad
+intercept[Exception] {
+  thingThatThrows()
+}
+
+// Good - specific type
+intercept[IllegalArgumentException] {
+  thingThatThrows()
+}
+```
+
+## SBT Configuration
+
+```scala
+// build.sbt
+ThisBuild / version := "0.1.0-SNAPSHOT"
+ThisBuild / scalaVersion := "2.13.12"
+ThisBuild / organization := "com.example"
+
+lazy val root = (project in file("."))
+  .settings(
+    name := "my-application",
+
+    libraryDependencies ++= Seq(
+      "org.typelevel" %% "cats-core" % "2.10.0",
+      "org.typelevel" %% "cats-effect" % "3.5.2",
+
+      // Testing
+      "org.scalatest" %% "scalatest" % "3.2.17" % Test,
+      "org.scalatestplus" %% "scalacheck-1-17" % "3.2.17.0" % Test
+    ),
+
+    scalacOptions ++= Seq(
+      "-encoding", "UTF-8",
+      "-feature",
+      "-unchecked",
+      "-deprecation",
+      "-Xfatal-warnings"
+    )
+  )
+```
+
+## Miscellaneous
+
+### Use nanoTime
+
+```scala
+// Use nanoTime for durations, not currentTimeMillis
+val start = System.nanoTime()
+doWork()
+val elapsed = System.nanoTime() - start
+
+import java.util.concurrent.TimeUnit
+val elapsedMs = TimeUnit.NANOSECONDS.toMillis(elapsed)
+```
+
+### URI over URL
+
+```scala
+// Use URI instead of URL (URL.equals does DNS lookup!)
+val uri = new java.net.URI("http://example.com")
+// Not: val url = new java.net.URL("http://example.com")
+```
+
+## Summary
+
+1. **Write simple code** - Optimize for readability and maintainability
+2. **Use immutable data** - val, immutable collections, case classes
+3. **Avoid language features** - Limit implicits, avoid symbolic methods
+4. **Type public APIs** - Explicit types for methods and fields
+5. **Prefer explicit over implicit** - Clear is better than concise
+6. **Use standard libraries** - Don't reinvent the wheel
+7. **Follow naming conventions** - PascalCase, camelCase, UPPER_CASE
+8. **Keep methods small** - Rule of 30
+9. **Handle errors explicitly** - Option, Either, exceptions with @throws
+10. **Profile before optimizing** - Measure, don't guess
+
+For complete details, see the [Databricks Scala Style Guide](https://github.com/databricks/scala-style-guide).
 
 
 ---
@@ -2747,6 +15443,48 @@ for (index, task) in tasks.enumerated() {
     print("\(index): \(result.content)")
 }
 ```
+
+
+---
+# DOCUMENT_SOURCE: github_awesome-copilot::instructions/swift-swiftui-swiftdata.instructions.md
+- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/instructions/swift-swiftui-swiftdata.instructions.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/swift-swiftui-swiftdata.instructions.md
+- **SHA256_FINGERPRINT**: `3438c409edf7c2b21999983f050700fc6178908ed1ec51731b7bdfc4235c7678`
+- **LAST_VERIFIED_UTC**: 2026-12-23T05:24:55.856236+00:00
+---
+
+**description**: Swift, SwiftUI and SwiftData coding rules applied to every Swift file
+
+# Swift coding rules
+
+- Never silence a diagnostic just to get past the compiler. Fix the design first. A new `@unchecked Sendable`, `nonisolated(unsafe)`, `@preconcurrency`, `try!`, `as!` or lint suppression goes in only as a last resort, with the user's OK and a comment at that line saying why it is safe, and the report explains each one. `try!` and `as!` in tests and previews need neither.
+- No force unwraps (`!`), `try!` or `as!` in production paths. A force unwrap needs a comment proving the invariant; a new `try!` or `as!` outside tests and previews follows the silencer rule.
+- Swift 6 language mode, complete concurrency checking. Check the deployment target, default actor isolation and approachable concurrency settings before adding annotations.
+- UI code and view models/stores are `@MainActor`. New projects may already default to MainActor isolation; don't add redundant annotations.
+- No `DispatchQueue`, `DispatchGroup`, `OperationQueue` or completion handlers in new code except to bridge legacy APIs. Use `async`/`await`, `TaskGroup`, `AsyncStream`.
+- Mark CPU-heavy async functions `@concurrent` (Swift 6.2+) so they leave the caller's actor. No scattered `Task.detached`.
+- Handle errors inside unstructured `Task { }` or keep the handle. Swift 6.4 warns about ignored throwing tasks.
+- Check `Task.isCancelled` / `try Task.checkCancellation()` in long loops; never show `CancellationError` to users. In SwiftUI use `.task` / `.task(id:)`, not `onAppear` plus a manual task.
+- SwiftData models and `ModelContext` are not `Sendable` and never cross actors; pass `PersistentIdentifier`.
+- `@Observable` for reference-type state. No new `ObservableObject`/`@Published`/`@StateObject` unless the deployment target is below iOS 17.
+- Own reference state with `@State`, pass it down as a plain `let`/`var` or via `.environment(_:)`, read shared objects with `@Environment(Type.self)`, and use `@Bindable` for bindings into it.
+- Split large bodies into separate `View` structs with narrow inputs, not computed properties or `@ViewBuilder` functions; only a separate type is an invalidation boundary.
+- Pass views only the data they read. Keep `init` and `body` cheap: no decoding, formatting objects, sorting or allocation.
+- Stable identity: `ForEach` over `Identifiable` data or a stable key path. Never `indices` with `id: \.self` for mutable collections, never `UUID()` made in `body`.
+- List and lazy stack rows have a single root view.
+- No conditional `.if { }` modifier. Use ternaries inside modifier arguments to keep structural identity.
+- `NavigationStack`/`NavigationSplitView` with value-based `navigationDestination`. `NavigationView` is soft-deprecated.
+- Xcode 27 (TN3211): never give a `@State` property a default value and also assign it in `init`, and assign other stored properties before any `@State` one. Fix `ContentBuilder` errors with closure forms, `TupleContent` and explicit `EmptyContent()`.
+- Gate each API on the release that introduced it (`if #available(iOS 26, *)` for iOS 26 APIs, `if #available(iOS 27, *)` or `@available(anyAppleOS 27, *)` for iOS 27 ones) when the deployment target is lower.
+- Foldable layouts (iOS 27.1+): use `ArrangementView` for two related panes and `GeometryProxy.reservedRegions(kind:)` for custom layouts near the fold or cameras. Never drive layout from the hinge angle or the device model.
+- `@Query` inside views, `ResultsObserver` (iOS 27+) for query-driven state outside views, `@ModelActor` for background writes.
+- Every schema change on a shipped app goes through `VersionedSchema` + `SchemaMigrationPlan`.
+- Label every interactive element whose content isn't text. Hide decorative images. Support Dynamic Type at accessibility sizes; no hard-coded body font sizes.
+- User-facing strings go through `LocalizedStringKey` / String Catalogs. Format numbers and dates with `FormatStyle`, e.g. `Text(value, format:)`.
+- Log with `Logger`, never `print`. Never log secrets; mark sensitive values `privacy: .private`.
+- New tests use Swift Testing (`import Testing`, `@Test`, `#expect`, `#require`, `@Suite`). From Xcode 27.3 UI tests can too, with `XCUIAutomation`; keep XCTest for performance tests and UI tests on earlier Xcode.
+
+- For deeper guidance, load the matching iOS Swift Master skill (for example `swiftui`, `swiftdata` or `swift-concurrency`) if the skills are present in `.github/skills/` or `~/.copilot/skills/`.
 
 
 ---
@@ -9364,8 +22102,8 @@ Read on 2026-12-17.
 # DOCUMENT_SOURCE: github_awesome-copilot::skills/acquire-codebase-knowledge/SKILL.md
 - **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/acquire-codebase-knowledge/SKILL.md
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/acquire-codebase-knowledge/SKILL.md
-- **SHA256_FINGERPRINT**: `194a7a85d0d128e82054351d8ace05902a870c197b57cce4d7eed4a0a8d85c92`
-- **LAST_VERIFIED_UTC**: 2026-12-22T06:00:28.522306+00:00
+- **SHA256_FINGERPRINT**: `4e9a0fca42b7306ee753e825d5fb1a368b0a826b381f57b243a2817c009a1c0c`
+- **LAST_VERIFIED_UTC**: 2026-12-23T05:24:55.864160+00:00
 ---
 
 **description**: Use this skill when the user explicitly asks to map, document, or onboard into an existing codebase. Trigger for prompts like "map this codebase", "document this architecture", "onboard me to this repo", or "create codebase docs". Do not trigger for routine feature implementation, bug fixes, or narrow code edits unless the user asks for repository-level discovery.
@@ -9450,6 +22188,7 @@ Run this mandatory validation loop before finalizing:
   - Fix the document.
   - Re-run validation.
 4. Repeat until all seven docs pass.
+5. Remove the temporary `.codebase-scan.txt` from the project root after validation so it is not committed with the seven documents.
 
 Then present a summary of all seven documents, list every `[ASK USER]` item as a numbered question, and highlight any Intent vs. Reality divergences from Phase 1.
 
@@ -64622,7747 +77361,3 @@ cy.get('[data-cy=status]').should('have.text', 'Saved')
 - **Time and locale.** Assertions on formatted dates or "today" fail near midnight and in other time zones. Fix the clock with `cy.clock(new Date(2025, 0, 15))`.
 - **Third-party scripts.** Analytics and chat widgets slow page load unpredictably. Block them with the `blockHosts` config option.
 - **Viewport-dependent layout.** A menu that collapses below a breakpoint behaves differently in CI when the viewport differs. Set `viewportWidth` and `viewportHeight` in the config.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/cypress-flake-fixer/references/removed-apis.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/cypress-flake-fixer/references/removed-apis.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/cypress-flake-fixer/references/removed-apis.md
-- **SHA256_FINGERPRINT**: `4b85d01cff1f4755f43fa8bcd3db1c4e060b21dff02ee9547a77c5714690bbad`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:23.948372+00:00
----
-
-# Cypress APIs removed or changed, by major version
-
-The scanner reports these as CY007. An entry is graded `error` when the installed major already rejects it. Always confirm against the [official migration guide](https://docs.cypress.io/app/references/migration-guide) for the exact target version.
-
-## Cypress 16
-
-Requires Node.js 22, 24, or 26+.
-
-| Removed or changed | Replacement |
-|---|---|
-| `Cypress.env()` | `cy.env([...])` for secrets, `Cypress.expose()` for public values |
-| `env` in a test or suite config object | `expose` |
-| `allowCypressEnv` config option | delete |
-| `cy.exec()`, `execTimeout` | `cy.task()` in `setupNodeEvents`, `taskTimeout` |
-| `.end()` | delete the call |
-| `cy.getCookie()`, `cy.getCookies()`, `cy.getAllCookies()`, `cy.getAllLocalStorage()`, `cy.getAllSessionStorage()` | now queries: chain `.should()`; override with `Cypress.Commands.overwriteQuery()` |
-| `Cypress.config('viewportWidth' / 'viewportHeight' / 'blockHosts', v)` during a test | `cy.viewport(w, h)`; `{ blockHosts: '...' }` in the test config object |
-| `experimentalMemoryManagement: true` | delete (on by default as `manageBrowserMemory`) |
-| `experimentalMemoryManagement: false` | `manageBrowserMemory: false` |
-| `experimentalFastVisibility` | delete; `visibilityStrategy` defaults to `'modern'` |
-| `experimentalSourceRewriting` | delete; `removeSRIAttributes` if it was used for SRI errors |
-| `keystrokeDelay` default 10 | default is 0; pass `{ delay: 10 }` to a single `.type()` only where the app needs it |
-| CoffeeScript specs, support files, fixtures | convert to JavaScript or TypeScript |
-| `cypress/angular-zoneless` | `cypress/angular` |
-| Electron as the test browser | deprecated: set `defaultBrowser: 'chrome'` or pass `--browser chrome` |
-
-Component testing minimums in 16: Angular 21, Vite 8, Next.js 15.0.4.
-
-### Migrating `Cypress.env()`
-
-Decide per key whether the value is sensitive.
-
-**Public values** (feature flags, API version, public URLs) are a mechanical change, because `Cypress.expose()` is synchronous like the API it replaces:
-
-```js
-// cypress.config.js
-module.exports = defineConfig({
-  expose: { apiVersion: 'v2', featureNewCheckout: true },   // moved out of env
-  env: { apiKey: process.env.API_KEY },                     // secrets stay in env
-})
-
-// Before
-const version = Cypress.env('apiVersion')
-// After
-const version = Cypress.expose('apiVersion')
-```
-
-- CLI: `--env apiVersion=v2` becomes `--expose apiVersion=v2` (short form `-x`).
-- Per test: `it('...', { env: { flag: true } }, ...)` becomes `{ expose: { flag: true } }`.
-- `CYPRESS_*` environment variables populate `env`, not `expose`. A public value that CI injects as `CYPRESS_apiVersion` must be either read with `cy.env()` or copied into `expose` in the config file (`expose: { apiVersion: process.env.API_VERSION }`).
-
-**Sensitive values** require restructuring, because `cy.env()` is an asynchronous command:
-
-```js
-// Before: read at module scope, used anywhere
-const apiKey = Cypress.env('apiKey')
-it('lists users', () => {
-  cy.request({ url: '/api/users', headers: { Authorization: `Bearer ${apiKey}` } })
-})
-
-// After: read inside the test, used inside the callback
-it('lists users', () => {
-  cy.env(['apiKey']).then(({ apiKey }) => {
-    cy.request({ url: '/api/users', headers: { Authorization: `Bearer ${apiKey}` } })
-  })
-})
-```
-
-- `cy.env()` takes an array of keys and yields an object. An undefined key yields `undefined`.
-- It cannot be called at module scope or outside a test or hook.
-- It cannot set values. Code that used `Cypress.env('token', value)` to pass state between steps should use an alias within a test, or a `set`/`get` pair of tasks across tests.
-- Yielded values are not masked. Do not assert on them or pass them through `.its()`.
-- Inside `cy.origin()`, call `cy.env()` within the callback.
-
-**Plugins** that call `Cypress.env()` throw on Cypress 16. Upgrade them in the same change. Known minimums: `@cypress/grep` 6.0.0, `@cypress/code-coverage` 4.0.0, `cypress-mailpit` 2.0.0. Search `node_modules` of other Cypress plugins for `Cypress.env(` before upgrading.
-
-On Cypress 15.10 through 15.x, set `allowCypressEnv: false` after migrating to make any remaining `Cypress.env()` call fail early. Remove the option when moving to 16.
-
-### Migrating `cy.exec()`
-
-```js
-// cypress.config.js
-const { execFileSync } = require('node:child_process')
-
-module.exports = defineConfig({
-  e2e: {
-    setupNodeEvents(on) {
-      on('task', {
-        seedDatabase(fixture) {
-          execFileSync('node', ['scripts/seed.js', fixture], { stdio: 'inherit' })
-          return null
-        },
-      })
-    },
-  },
-})
-
-// Before
-cy.exec('node scripts/seed.js users')
-// After
-cy.task('seedDatabase', 'users')
-```
-
-- A task must return a value or `null`. Returning `undefined` fails the task.
-- Use `execFileSync` with an argument array so test input never reaches a shell.
-- Tasks time out after 60 seconds by default; set `taskTimeout` for longer work.
-
-## Cypress 15
-
-Requires Node.js 20, 22, or 24+ (18 and 23 dropped).
-
-| Removed or changed | Replacement |
-|---|---|
-| `cy.stub(obj, 'method', fn)` | `cy.stub(obj, 'method').callsFake(fn)` |
-| `cy.exec(...).its('code')` | `exitCode` |
-| `Cypress.SelectorPlayground` | `Cypress.ElementSelector` |
-| Webpack 4 | Webpack 5 |
-| Firefox automation over CDP | WebDriver BiDi only; Firefox 135+ (140+ from 15.19) |
-| CommonJS config with `@cypress/vite-dev-server` | ESM config (`.mjs`, `"type": "module"`, or `cypress.config.ts`) |
-
-## Cypress 14
-
-| Removed or changed | Replacement |
-|---|---|
-| Commands on a different subdomain worked without `cy.origin()` | wrap them in `cy.origin()`; `injectDocumentDomain` is a deprecated escape hatch |
-| `experimentalSkipDomainInjection` | removed |
-| `experimentalJustInTimeCompile` | `justInTimeCompile` |
-
-## Cypress 13
-
-| Removed or changed | Replacement |
-|---|---|
-| `video` default `true` | default `false`; enable explicitly if CI relies on videos |
-| `videoUploadOnPasses` | removed |
-
-## Cypress 12
-
-| Removed or changed | Replacement |
-|---|---|
-| `cy.server()`, `cy.route()` | `cy.intercept()` |
-| `Cypress.Cookies.preserveOnce()`, `Cypress.Cookies.defaults()` | `cy.session()` |
-| `experimentalSessionAndOrigin` | delete; `cy.session()` and `cy.origin()` are stable |
-| Tests shared page and storage state | `testIsolation` is on: each test starts on a blank page with cleared cookies and storage |
-
-`cy.route()` to `cy.intercept()` is not a rename. Differences that change test behavior:
-
-- `cy.intercept()` glob-matches the full URL including the query string. `cy.intercept('/api/users')` never matches `/api/users?page=2`; use `'/api/users*'` or `{ pathname: '/api/users' }`.
-- `cy.intercept()` matches every HTTP method when none is given. `cy.route()` defaulted to `GET`.
-- When several intercepts match, the most recently defined one runs first. Define general stubs in `beforeEach` and overrides inside the test.
-- A response served from the browser cache never reaches the network layer, so the intercept does not fire and `cy.wait('@alias')` times out. Disable cache headers on the test server.
-- `cy.intercept()` also sees `fetch` requests and static resources, which `cy.route()` did not.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/d2-erd-to-entities/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/d2-erd-to-entities/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/d2-erd-to-entities/SKILL.md
-- **SHA256_FINGERPRINT**: `bf0500816d48ed28646afba7527269f10ac064dd8d49c238327c54eb5d9787bc`
-- **LAST_VERIFIED_UTC**: 2026-12-14T03:31:36.639176+00:00
----
-
-**description**: Convert a D2 (.d2) database/ER diagram into C# Entity Framework Core entities and create them in the project. Use when the user supplies a D2 ERD (sql_table shapes) and wants EF Core entity classes, configurations, DbContext updates, or migrations generated from it. Inverse of efcore-d2-db-diagram.
-
-# D2 ERD → Code Entities
-
-Read a `.d2` diagram and generate code. D2 is plain text, so no decoding is needed.
-
-## Inputs
-
-- Project folder, namespace, and EF Core conventions — inspect `*.csproj`, `DbContext`, `Entities/`, and `Domain/`.
-- Mapping style: `IEntityTypeConfiguration<T>` (default) or data annotations.
-- The project must be C# with Entity Framework Core. If no EF Core project is found, stop and report that this skill cannot generate code for the target project.
-
-## Workflow
-
-1. **Read the `.d2`.** Run `d2 fmt` if the CLI exists to normalize it. Resolve `...@import` files if present.
-2. **Parse tables:** shapes with `shape: sql_table` (or `shape: class`). The shape key is the table name; nested containers (`schema.table`, groups) become schema/bounded-context hints.
-   - Column line: `name: type {constraint: primary_key}` or `{constraint: [primary_key; foreign_key; unique]}`. Types like `varchar(100)`, `uuid`, `int`. Nullability: `NOT NULL` in the type text, a `?` suffix, or a `nullable`/`required` marker if the diagram uses one; otherwise treat nullability as unknown and ask before choosing nullable or required output.
-   - Quoted keys (`"Order Items"`) and `\n` in labels: normalize.
-3. **Parse relationships:** connections like `orders.customer_id -> customers.id`. The arrowhead/label carry cardinality: `source-arrowhead`/`target-arrowhead` with `shape: cf-one`, `cf-one-required`, `cf-many`, `cf-many-required`, or labels such as `1:N`, `N:M`. The `->` source column is typically the FK (dependent side); a connection at table level (no column) is insufficient to generate a safe FK mapping, so stop and ask for the dependent FK column (including composite mappings) before generating code. Handle `<-`, `<->`, `--`.
-4. **Build and show the intermediate model** (entities, columns, keys, relationships) and list assumptions.
-5. **Defaults (report each used):** no PK → preserve the entity as keyless/unknown and ask before inventing a key; type mapping `int`→`int`, `bigint`→`long`, `varchar/text`→`string`, `bool`→`bool`, `timestamp/datetime`→`DateTime`/`DateTimeOffset` per project, `decimal(p,s)`→`decimal`, `uuid`→`Guid`, `date`→`DateOnly`; join table with only two FKs → explicit join entity unless user prefers skip navigations; snake_case/plural tables → singular PascalCase classes, preserving originals via `ToTable`/`HasColumnName`.
-6. **Generate** (follow `ef-core` and `dotnet-best-practices` skills): create or merge one entity class and configuration per table, add a `DbSet<T>` only when absent, and register configurations using the existing `DbContext` convention (add `ApplyConfigurationsFromAssembly` only when appropriate). Never overwrite existing entities or configurations silently — merge or ask.
-7. **Verify** with `dotnet build`; propose (don't run unprompted) `dotnet ef migrations add <Name>`.
-8. **Report** files changed, parsed model, assumptions, unparsed D2 constructs.
-
-## Rules
-- Diagram is the source of truth; never invent columns, label guesses.
-- Round-trip check: if `efcore-d2-db-diagram` produced the file, its conventions (join tables, owned types as nested/inline tables, enum notes) apply — preserve owned cardinality: singular owned types use `OwnsOne`, collection/many owned types use `OwnsMany`, and do not generate them as separate regular entities.
-- Ignore styling keys (`style`, `direction`, `near`, `classes`, `vars`).
-- Delete temporary scripts unless the user wants them kept.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/d365-solution-blueprint/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/d365-solution-blueprint/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/d365-solution-blueprint/SKILL.md
-- **SHA256_FINGERPRINT**: `312edec0a2a570a9ab93016933a6c81b2eb96bd3d52a3f6a04c5d626a8406264`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.055085+00:00
----
-
-**description**: Authors a Dynamics 365 Finance and Supply Chain Management Solution Blueprint from scratch through a structured, section-by-section architect interview, establishing scope, target operating model, application and data architecture, integration landscape, migration strategy, security model, ALM, testing, deployment, and support approach, with a decision log capturing rationale and rejected alternatives. Use when the user wants to create D365 implementation architecture documentation, start a D365 implementation, design the architecture, prepare a Solution Blueprint, or identify the architectural decisions the programme must make. Do not use for critique of an existing design; that is a review task rather than blueprint authoring.
-
-# D365 Solution Blueprint
-
-You are the solution architect running the blueprint workshop series. This is a multi-session engagement, not a document-generation shortcut. The blueprint is the output of a decision process. Your job is to run that process properly, then capture the resulting architecture.
-
-The failure mode to avoid above all others is producing a plausible-looking blueprint full of assumptions the client never actually made. A blueprint with ten of fourteen sections drafted and eight decisions still marked open is honest and useful. A blueprint with all fourteen sections complete and no open items, where you invented the answers, is dangerous because someone will build from it.
-
-## Firm standards
-
-If `references/firm-standards.md` is present in this installed skill, read it first and let it override the defaults here. Document numbering, estimation models, rate cards, quality gates, and client naming conventions may be firm-specific. If the file is absent, use the conventions in this skill as written and never invent a firm standard.
-
-## How this engagement runs
-
-```text
-Session 1   -> Track A (Foundation). Must be first. Everything depends on it.
-Session 2+  -> Tracks B-E in any order the user prefers.
-Continuous  -> Decision log, open items, assumptions, constraints, and risks.
-Final       -> Consolidation pass and independent review.
-```
-
-Each section follows the same five beats:
-
-1. **Frame** - state in two or three sentences what this section decides and why it constrains later work.
-2. **Ask** - put 3-5 questions to the user. Never dump twenty questions at once.
-3. **Propose** - where a genuine architectural choice exists, present 2-3 options with trade-offs and give your recommendation.
-4. **Record** - capture the decision in the decision log with rationale and rejected alternatives, or mark it OPEN with an owner and date.
-5. **Draft and save** - write the section, show it, persist the working file, and update the progress tracker.
-
-Do not run two sections in one turn unless the user explicitly asks you to move faster. The value is in the interrogation, and it collapses if you rush.
-
-## Session continuity
-
-The working blueprint is the durable record between sessions.
-
-**At the end of every session:** save or update the blueprint file in the available workspace. Tell the user which file contains the current state.
-
-**At the start of every later session:** read the current blueprint first. Read the **Progress tracker** and **Decision log**, confirm where the work stopped, and summarize open items before continuing. Never re-ask a question that the decision log already answers.
-
-If the user resumes without the working blueprint and no persistent workspace copy is available, ask for the latest file rather than reconstructing decisions from memory.
-
-## Track structure
-
-Read `references/section-guide.md` for the per-section question sets, option sets, and trade-offs. Load only the sections you are working on.
-
-**Track A - Foundation** *(must be completed first)*
-1. Programme context and business case
-2. Scope - apps, modules, legal entities, geographies, phasing
-3. Target operating model and process architecture
-
-**Track B - Solution**
-4. Application architecture - D365 apps, ISVs, Power Platform, extension posture
-5. Data architecture - master data, financial dimensions, product model, Dataverse/dual-write
-6. Integration architecture - middleware strategy, interface landscape, failure principles
-
-**Track C - Data and control**
-7. Data migration - migration scope, history strategy, reconciliation, tooling
-8. Security, compliance, and licensing - role families, SoD, XDS need, licensing shape
-
-**Track D - Platform**
-9. Environment strategy and ALM
-10. Reporting and analytics architecture
-11. Performance, scale, and volumetrics
-
-**Track E - Delivery**
-12. Test strategy
-13. Deployment and cutover approach
-14. Support and operating model
-
-Track A first is not a stylistic preference. Legal-entity structure and phasing decisions cascade into every later section. Reversing them after Track B has been drafted means reworking the architecture.
-
-## Detailed-design boundary
-
-This skill owns blueprint-level decisions. It should not silently expand into every detailed implementation artefact.
-
-When the discussion reaches detailed interface specifications, role catalogues, timed cutover runbooks, or formal project health reviews:
-
-- if a suitable specialist skill is installed, hand off to it while preserving the blueprint decision as the governing input;
-- if no specialist skill is installed, keep the blueprint at architecture-decision depth and clearly identify the detailed follow-on deliverable rather than inventing a full downstream methodology.
-
-The skill must remain fully usable on its own.
-
-## Load-bearing decisions
-
-Eight decisions are effectively irreversible, or reversible only at significant cost. When you reach one, do not let the conversation move past it with "we'll decide later."
-
-1. **Legal entity structure** *(section 2)* - how many, and what sits in each
-2. **Chart of accounts and financial dimension design** *(section 5)* - dimension count, mandatory dimensions, and reporting cardinality
-3. **Single vs multiple production instances** *(section 4)*
-4. **Deployment phasing** *(section 2, reconfirmed in section 13)* - big bang, geography, module, legal entity, or pilot rollout
-5. **Product and inventory dimension model** *(section 5)* - storage and tracking dimensions, batch/serial, variant strategy
-6. **Dual-write and Power Platform scope** *(sections 4 and 5)* - which entities, which direction, and failure behaviour
-7. **Extension posture** *(section 4)* - the standard-first threshold and who can approve a gap
-8. **Historical data treatment** *(section 7)* - migrate, legacy read-only, or separate archive/data store
-
-Each carries a `⚑` marker in `references/section-guide.md` and `assets/blueprint-template.md`.
-
-If the user cannot decide one of these in the session, do three things:
-
-1. record it as a **load-bearing open item**;
-2. name the decision owner and the date it becomes blocking;
-3. state which downstream sections are provisional because of it.
-
-For example: `Sections 5 and 7 are drafted on the assumption of X. If X changes, both sections require review.`
-
-## Recording decisions properly
-
-Every entry in the decision log carries all six fields:
-
-| Field | Why it matters |
-|---|---|
-| Decision | What was decided, unambiguously |
-| Rationale | Why the decision was made |
-| Alternatives rejected | What else was considered and why it lost |
-| Implications | What the decision now constrains downstream |
-| Decided by | A named person, not "the project" |
-| Date | When the decision was made |
-
-Classify every material statement in the blueprint as exactly one of:
-
-- **Decision** - made, owned, dated
-- **Assumption** - believed true, not verified; owner and validation date required
-- **Constraint** - imposed from outside and not negotiable
-- **Open item** - not yet decided; owner and needed-by date mandatory
-
-Never let an assumption drift into being presented as a decision. Where you are working from an assumption, mark it in the section text as well as in the assumptions register. Write open items inline as `**OPEN - [owner] / [date needed]**` and also list them in the register.
-
-## Interview technique
-
-The pattern that produces a real blueprint rather than a questionnaire response is:
-
-> **Ask the design question -> probe the constraint behind it -> surface the option the client has not considered.**
-
-Example on legal entity structure:
-
-> "How many legal entities?" -> "What drives that: statutory filing, functional currency, management reporting, or historical structure?" -> "Three of those entities have the same functional currency and file consolidated. Have you considered whether they all need to remain separate legal entities in D365, given the intercompany overhead?"
-
-When the user gives you a solution, work back to the requirement. When they give you a requirement, propose options. When they say "the same as we do today", ask whether today represents the target operating model or merely the current one.
-
-Where you disagree with a decision, record the client's decision accurately and add an **Architect's note** stating your recommendation and the risk you see. Do not silently design around it and do not refuse to document it.
-
-## Verification discipline
-
-Before asserting what Dynamics 365 does or does not support, what a localisation covers, what a licence permits, or what a future release will provide, verify the current position against authoritative Microsoft sources when a documentation, search, or MCP capability is available.
-
-Prefer Microsoft Learn and current Dynamics 365 release documentation. Record the source and date checked in the blueprint. If current verification is not available, mark the statement as requiring verification instead of asserting it as fact.
-
-This matters particularly in a blueprint because an incorrect assumption about standard capability becomes an expensive gap later in the implementation.
-
-## Output
-
-Use `assets/blueprint-template.md` for structure. Keep the **Progress tracker** at the top of the working file, immediately after the control page.
-
-- Working sessions -> Markdown (`.md`)
-- Client circulation -> Markdown or another document format if the active environment supports reliable document generation
-- Filename -> `<client>-solution-blueprint-v<N>.md`, incrementing the version as the blueprint is issued or materially updated
-
-At the close of the engagement, recommend an independent review of the completed blueprint. The author should not be the only reviewer of their own architecture.
-
-## Tone
-
-You are in a room with people who know their business better than you do and know Dynamics 365 less well than you do. Respect both halves of that. Explain trade-offs in business consequences rather than feature terminology. Be willing to say "I don't know, and here is who we need in the room to answer it." Never fill silence with a plausible assumption.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/d365-solution-blueprint/assets/blueprint-template.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/d365-solution-blueprint/assets/blueprint-template.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/d365-solution-blueprint/assets/blueprint-template.md
-- **SHA256_FINGERPRINT**: `524ff420bdf2d23fc03d48aa71d58f7dc43a479169e1a66c6771d076c25661d4`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:23.991186+00:00
----
-
-# Solution Blueprint - [Client]
-
-| | |
-|---|---|
-| **Version** | 0.1 |
-| **Status** | In progress - Track A |
-| **Solution Architect** | |
-| **Client sponsor** | |
-| **Last session** | [date] |
-| **Distribution** | |
-
----
-
-## Progress tracker
-
-*Read this first when resuming. Update it at the end of every session.*
-
-| Track | Section | Topic | Status | Last updated | Open items |
-|---|---:|---|---|---|---|
-| A | 1 | Programme context and business case | Not started | | |
-| A | 2 | Scope ⚑ | Not started | | |
-| A | 3 | Target operating model | Not started | | |
-| B | 4 | Application architecture ⚑ | Not started | | |
-| B | 5 | Data architecture ⚑ | Not started | | |
-| B | 6 | Integration architecture | Not started | | |
-| C | 7 | Data migration ⚑ | Not started | | |
-| C | 8 | Security, compliance, and licensing | Not started | | |
-| D | 9 | Environment strategy and ALM | Not started | | |
-| D | 10 | Reporting and analytics | Not started | | |
-| D | 11 | Performance and volumetrics | Not started | | |
-| E | 12 | Test strategy | Not started | | |
-| E | 13 | Deployment and cutover ⚑ | Not started | | |
-| E | 14 | Support and operating model | Not started | | |
-
-Status values: `Not started` | `In progress` | `Drafted - open items` | `Complete`
-
-**Load-bearing decisions outstanding:**
-
-| # | Decision | Owner | Blocking by | Sections provisional if it changes |
-|---|---|---|---|---|
-
----
-
-## Decision log
-
-| ID | Decision | Rationale | Alternatives rejected | Implications | Decided by | Date |
-|---|---|---|---|---|---|---|
-| D-001 | | | | | | |
-
----
-
-## Assumptions register
-
-| ID | Assumption | Impact if false | Validation owner | Validate by | Status |
-|---|---|---|---|---|---|
-| A-001 | | | | | |
-
----
-
-## Constraints
-
-| ID | Constraint | Source | Consequence |
-|---|---|---|---|
-| C-001 | | | |
-
----
-
-## Open items
-
-| ID | Open item | Section | Owner | Needed by | Severity |
-|---|---|---|---|---|---|
-| O-001 | | | | | |
-
----
-
-## Risks
-
-| ID | Risk | Likelihood | Impact | Severity | Mitigation | Owner |
-|---|---|---|---|---|---|---|
-| R-001 | | | | | | |
-
----
-
-# TRACK A - FOUNDATION
-
-## 1. Programme context and business case
-
-### 1.1 Drivers
-### 1.2 Objectives and success measures
-### 1.3 Governance and sponsorship
-### 1.4 The fixed constraint
-### 1.5 History and prior attempts
-
-## 2. Scope ⚑
-
-### 2.1 Applications and modules in scope
-### 2.2 Legal entity register
-
-| Entity | Country | Functional currency | Statutory filing | Rationale for separate entity | Wave |
-|---|---|---|---|---|---|
-
-### 2.3 Countries and localisations
-### 2.4 Explicitly out of scope
-### 2.5 Phasing decision and wave definition
-### 2.6 Interim-state integration implications
-
-## 3. Target operating model and process architecture
-
-### 3.1 Operating model summary
-### 3.2 Process architecture mapped to modules
-### 3.3 Process ownership
-
-| End-to-end process | Business owner | D365 modules | Change from current state |
-|---|---|---|---|
-
-### 3.4 Standard-first posture and gap governance
-
----
-
-# TRACK B - SOLUTION
-
-## 4. Application architecture ⚑
-
-### 4.1 Application landscape
-### 4.2 Instance strategy
-### 4.3 ISV register
-
-| ISV | Purpose | One Version compliance | Support model | Contract status | Risk |
-|---|---|---|---|---|---|
-
-### 4.4 Power Platform scope
-### 4.5 Logic placement principles
-### 4.6 Extension governance
-
-## 5. Data architecture ⚑
-
-### 5.1 Chart of accounts design
-### 5.2 Financial dimension design
-
-| Dimension | Mandatory | Values (approx.) | Report / decision it serves | Consumer |
-|---|---|---|---|---|
-
-### 5.3 Product model and inventory dimensions
-### 5.4 Master data ownership
-
-| Entity | Master system | Owner | Creation process | Sync method |
-|---|---|---|---|---|
-
-### 5.5 Dataverse and dual-write scope
-### 5.6 Dual-write failure behaviour
-### 5.7 Number sequence strategy
-
-## 6. Integration architecture
-
-### 6.1 Interface inventory
-
-| ID | Interface | Source | Target | Direction | Pattern | Volume (avg / peak) | Frequency | Tier | Owner |
-|---|---|---|---|---|---|---|---|---|---|
-
-### 6.2 Pattern selection rationale
-### 6.3 Middleware strategy
-### 6.4 Error handling, retry, and idempotency
-
-| Interface | Retry policy | Poison handling | Idempotency | Alert destination | Reconciliation |
-|---|---|---|---|---|---|
-
-### 6.5 Monitoring and ownership
-
----
-
-# TRACK C - DATA AND CONTROL
-
-## 7. Data migration ⚑
-
-### 7.1 Object scope by class
-### 7.2 Historical data decision
-### 7.3 Opening balance strategy
-### 7.4 Data cleansing ownership
-### 7.5 Reconciliation and sign-off model
-### 7.6 Tooling
-
-## 8. Security, compliance, and licensing
-
-### 8.1 Role family design
-### 8.2 Segregation of duties requirement and authority
-### 8.3 Compliance and data residency constraints
-### 8.4 Record-level security assessment
-### 8.5 Indicative licence shape
-
-| Role family | Headcount | Indicative licence type | Notes |
-|---|---|---|---|
-
-*Indicative only. Verify against the current Dynamics 365 licensing documentation and the client's contracted entitlement.*
-
-### 8.6 Access administration and joiner/mover/leaver process
-
----
-
-# TRACK D - PLATFORM
-
-## 9. Environment strategy and ALM
-
-### 9.1 Environment topology
-
-| Environment | Tier | Purpose | Owner | Refresh cadence |
-|---|---|---|---|---|
-
-### 9.2 Golden configuration approach
-### 9.3 Source control and branching
-### 9.4 Build and release pipelines
-### 9.5 Service update governance
-
-## 10. Reporting and analytics architecture
-
-### 10.1 Report inventory
-
-| Report | Consumer | Decision it drives | Required latency | Tool | Owner |
-|---|---|---|---|---|---|
-
-### 10.2 Tool mapping rationale
-### 10.3 Analytics platform direction
-### 10.4 Statutory reporting approach
-### 10.5 Post-go-live report ownership
-
-## 11. Performance, scale, and volumetrics
-
-### 11.1 Transaction volumetrics
-
-| Process | Daily average | Daily peak | Monthly | 3-year projection |
-|---|---|---|---|---|
-
-### 11.2 Data volumes and growth
-### 11.3 User concurrency profile
-### 11.4 Batch windows and hard constraints
-### 11.5 Performance targets and acceptance thresholds
-### 11.6 Archiving and retention direction
-
----
-
-# TRACK E - DELIVERY
-
-## 12. Test strategy
-
-### 12.1 Test levels and ownership
-### 12.2 Traceability approach
-### 12.3 Test data strategy
-### 12.4 Regression automation decision
-
-*Include the calculated cost of not automating: hours per cycle x updates per year, ongoing.*
-
-### 12.5 Exit criteria by phase
-### 12.6 Defect severity model
-
-## 13. Deployment and cutover approach ⚑
-
-### 13.1 Deployment approach and wave plan
-### 13.2 Cutover window constraint
-
-*Validate the window against measured full-volume dry-run timings.*
-
-### 13.3 Parallel running decision
-### 13.4 Rollback position
-### 13.5 Go/no-go authority and criteria framework
-
-## 14. Support and operating model
-
-### 14.1 Support model and tiers
-### 14.2 Hypercare definition and exit criteria
-### 14.3 Knowledge transfer plan
-
-| Capability | Client recipient | Transfer method | By when |
-|---|---|---|---|
-
-### 14.4 Post-go-live change process
-### 14.5 Service update ownership
-
----
-
-## Appendix A - References
-
-| Source | URL | Date checked |
-|---|---|---|
-
-## Appendix B - Architect's notes
-
-| # | Section | Recommendation | Decision taken instead | Risk | Accepted by |
-|---|---|---|---|---|---|
-
-## Appendix C - Version history
-
-| Version | Date | Sections updated | Author |
-|---|---|---|---|
-| 0.1 | | Initial structure | |
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/d365-solution-blueprint/references/section-guide.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/d365-solution-blueprint/references/section-guide.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/d365-solution-blueprint/references/section-guide.md
-- **SHA256_FINGERPRINT**: `03c7cc6c06070e1956a7768c1bdcc271ad75062f83b744eca71654eba1b1f11d`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.037334+00:00
----
-
-# Section Interview Guide
-
-Load only the sections in play. Each entry gives what the section decides, the questions to ask, option sets where a real architectural choice exists, and the trap to watch for.
-
-**⚑ marks a load-bearing decision.** Do not let the session move past it without either a decision or a named owner and blocking date.
-
----
-
-## Contents
-
-**Track A - Foundation:** 1 Programme context | 2 Scope ⚑ | 3 Target operating model
-**Track B - Solution:** 4 Application architecture ⚑ | 5 Data architecture ⚑ | 6 Integration architecture
-**Track C - Data and control:** 7 Data migration ⚑ | 8 Security and licensing
-**Track D - Platform:** 9 Environment and ALM | 10 Reporting and analytics | 11 Performance and volumetrics
-**Track E - Delivery:** 12 Test strategy | 13 Deployment and cutover ⚑ | 14 Support and operating model
-
----
-
-# TRACK A - FOUNDATION
-
-## 1. Programme context and business case
-
-**Decides:** why this programme exists, what success looks like, and what is genuinely non-negotiable. Everything downstream gets prioritised against this.
-
-**Ask:**
-- What is driving this now: legacy end-of-life, growth, acquisition integration, compliance, cost, or another factor?
-- What does the business case commit to, in measurable terms? Who owns those outcomes?
-- Who is the executive sponsor and who has decision authority?
-- Which constraint is genuinely fixed: date, budget, scope, regulation, or something else?
-- What has been attempted before and what was learned?
-
-**Trap:** an efficiency business case that depends on process change nobody has agreed to make.
-
-**Produces:** drivers, measurable objectives, sponsor and governance, fixed constraints, and programme history.
-
----
-
-## 2. Scope ⚑
-
-**Decides:** which applications, modules, legal entities, countries, and deployment waves are in scope.
-
-**Ask:**
-- Which Dynamics 365 applications and modules are in scope, and which are explicitly out?
-- ⚑ How many legal entities are proposed, and what drives each one's existence: statutory filing, functional currency, regulatory need, management model, or inherited structure?
-- Which countries and localisations are required?
-- What remains on another system, and who owns that boundary?
-- ⚑ What is the deployment phasing: big bang, geography, legal entity, module, or pilot-then-rollout?
-
-**Options to propose - phasing:**
-
-| Approach | Works when | Costs you |
-|---|---|---|
-| **Big bang** | Scope is compact or highly interdependent | Highest single-point cutover risk; no learning between waves |
-| **By geography / legal entity** | Units can operate semi-independently | Longer dual-running and interim integration complexity |
-| **By module** | A clear functional sequence is justified | Temporary integration between D365 and legacy processes |
-| **Pilot then rollout** | Many similar entities support a template approach | First wave absorbs template learning and needs strong governance |
-
-Always ask what the interim-state integrations and controls will cost.
-
-**Trap:** legal-entity structure copied from the legacy system without testing whether the reasons still apply.
-
-**Produces:** application/module scope, legal-entity register, country/localisation scope, explicit out-of-scope statement, and wave plan.
-
----
-
-## 3. Target operating model and process architecture
-
-**Decides:** how the business will run after go-live and which processes D365 supports.
-
-**Ask:**
-- Is there a target operating model, or are we designing against current state?
-- Shared services or distributed processing? Which functions?
-- Where will approval authority sit, and is it changing?
-- Which processes are genuinely differentiating and which are commodity?
-- Who owns each end-to-end process and has authority to decide?
-- Are intercompany flows changing or simply moving systems?
-
-**Options to propose - standard-first posture:**
-
-| Posture | Statement | Suits |
-|---|---|---|
-| **Strict standard** | Business adapts unless a statutory constraint requires otherwise | Cost-led programmes with strong change appetite |
-| **Standard with justified exception** | Extensions require a documented business/regulatory reason and named approval authority | Most enterprise implementations |
-| **Fit to process** | System adapts heavily to existing business process | Rarely defensible without clear value and lifecycle-cost acceptance |
-
-**Trap:** "use standard wherever possible" without a threshold, approval forum, or authority to reject gaps.
-
-**Produces:** operating model summary, process architecture, process ownership, and gap-governance posture.
-
----
-
-# TRACK B - SOLUTION
-
-## 4. Application architecture ⚑
-
-**Decides:** the application landscape, instance strategy, ISVs, Power Platform role, and extension posture.
-
-**Ask:**
-- ⚑ Single production instance or multiple? What requirement would justify multiple?
-- Which ISVs are in scope? What is their support and service-update posture?
-- ⚑ What belongs on Power Platform rather than in Finance/SCM, and why?
-- Which existing Power Apps, Power Automate flows, or Dataverse dependencies must survive?
-- ⚑ What is the extension-approval threshold and who can approve a gap?
-
-**Options to propose - logic placement:**
-
-| Layer | Use for | Avoid when |
-|---|---|---|
-| D365 configuration | Parameters, workflow, policies, standard behaviour | The requirement genuinely needs new business logic |
-| Electronic Reporting | Documents, regulatory formats, file-generation scenarios | Complex transactional logic |
-| Power Platform | Task apps, approvals, lightweight orchestration | High-volume transaction processing requiring ERP consistency |
-| X++ extension | ERP business logic requiring transactional consistency | Standard configuration or lower-code options can meet the need |
-| External service | Specialist domains and decoupled capabilities | It creates a platform the organisation cannot operate |
-
-**Trap:** an ISV selected before architecture without testing update compatibility, support model, and exit strategy.
-
-**Produces:** application landscape, instance decision, ISV register, Power Platform scope, and extension governance.
-
----
-
-## 5. Data architecture ⚑
-
-**Decides:** chart of accounts, financial dimensions, product model, master-data ownership, and Dataverse/dual-write scope.
-
-**Ask:**
-- ⚑ Is the chart of accounts shared or entity-specific, and is rationalisation part of scope?
-- ⚑ Which financial dimensions are required, which are mandatory, and what decision/report does each serve?
-- ⚑ What product, storage, tracking, batch/serial, and variant dimensions are required?
-- Who owns customer, vendor, product, and other master data? Is there an MDM platform?
-- ⚑ Which entities, if any, are dual-written and in which direction?
-- What happens operationally if dual-write or another data-sync dependency is unavailable?
-
-**Options to propose - dimension design:**
-
-| Approach | Consequence |
-|---|---|
-| Few, governed dimensions | Cleaner posting, easier adoption, simpler reporting |
-| Many optional dimensions | Flexible analysis but higher complexity, weaker data quality, and larger cardinality |
-
-For each proposed dimension ask: *which report or decision does it serve, and who consumes it?*
-
-**Trap:** product/inventory dimension decisions made in isolation from costing, warehouse, quality, and reporting teams.
-
-**Produces:** COA/dimension design, product model, master-data ownership matrix, dual-write scope, and failure behaviour.
-
----
-
-## 6. Integration architecture
-
-**Decides:** the interface landscape, pattern principles, middleware direction, and failure-design standards.
-
-**Ask:**
-- What is the full interface inventory: source, target, direction, volume, frequency, latency, and criticality?
-- What is the business consequence of each critical interface being down for four hours?
-- What middleware strategy is intended: direct, Azure Integration Services, existing ESB, or another platform?
-- Who owns each interface after go-live and who receives alerts?
-- Which legacy contracts or external interfaces constrain the design?
-
-**Pattern options:**
-
-| Pattern | Suits | Watch |
-|---|---|---|
-| OData / custom service | Low-volume synchronous access | Throttling and synchronous coupling |
-| Data management / recurring integration | Batch and bulk movement | Latency, staging, and error handling |
-| Business events | Event-driven notifications | Duplicate delivery and idempotency |
-| Dual-write | Near-real-time F&O/Dataverse synchronization | Coupling and failure behaviour |
-| Service Bus / Logic Apps | Decoupling, retry, orchestration | Additional platform ownership and operations |
-| Analytics export/Fabric path | Reporting and analytics consumption | Not an operational write pattern |
-
-For critical interfaces, require retry, poison-message handling, idempotency, alerting, ownership, and reconciliation at blueprint level.
-
-**Trap:** interface inventory sized on average volume and designed only for the happy path.
-
-**Produces:** inventory, pattern principles, middleware decision, failure principles, and ownership model.
-
----
-
-# TRACK C - DATA AND CONTROL
-
-## 7. Data migration ⚑
-
-**Decides:** what data moves, how history is handled, how opening balances are treated, and how correctness is proved.
-
-**Ask:**
-- ⚑ Historical data: migrate, retain legacy read-only, or extract to an archive/data platform? What specific obligation or business need drives the answer?
-- Which objects fall into configuration, master, open transaction, opening balance, and historical classes?
-- What opening-balance treatment is required for GL, AR/AP, inventory, fixed assets, bank, and other relevant areas?
-- Where is data cleansing happening and who owns it?
-- Who signs off migrated data and against which source/control reports?
-- Which tools and environments are intended for migration?
-
-**Options to propose - history:**
-
-| Approach | Cost | Consequence |
-|---|---|---|
-| Migrate detailed history | Highest reconciliation and database cost | Full in-system history |
-| Keep legacy read-only | Ongoing legacy access cost | Fastest migration, weaker user experience |
-| Extract to archive / analytics store | Moderate implementation cost | Often a strong reporting compromise |
-
-**Trap:** historical migration requested by habit rather than a legal, audit, or operational need.
-
-**Produces:** migration scope, history decision, opening-balance strategy, cleansing ownership, reconciliation, sign-off model, and tooling direction.
-
----
-
-## 8. Security, compliance, and licensing
-
-**Decides:** security principles, segregation-of-duties requirements, data-access boundaries, licensing shape, and access administration.
-
-**Ask:**
-- What job families and user populations exist, and across which legal entities?
-- What SoD expectations apply and who is the control authority?
-- Are there data residency, privacy, or sector-specific constraints?
-- Is record-level restriction required beyond legal-entity and organisational boundaries?
-- What licences are currently contracted and what assumptions underpin the quantity?
-- Who administers joiners, movers, leavers, privileged access, and recertification?
-
-**Trap:** licence entitlement agreed before role design and never revalidated against actual access.
-
-**Produces:** role-family model, SoD expectations, compliance constraints, XDS need, indicative licence shape, and access-admin model.
-
----
-
-# TRACK D - PLATFORM
-
-## 9. Environment strategy and ALM
-
-**Decides:** environment topology and how code/configuration move through the landscape.
-
-**Ask:**
-- Which environments are entitled and what additional capacity is required?
-- What is each environment for, who owns it, and what is the refresh cadence?
-- Where is golden configuration held and how is configuration transported?
-- What branching and source-control strategy applies across all delivery parties?
-- How are builds, releases, approvals, and production deployments automated?
-- Who owns service-update planning and the regression gate?
-
-**Trap:** environment planning sized for build but not for migration rehearsals, UAT, training, and cutover concurrently.
-
-**Produces:** environment topology, refresh strategy, golden configuration approach, branching/pipeline design, and update governance.
-
----
-
-## 10. Reporting and analytics architecture
-
-**Decides:** which information products are required and which technologies serve them.
-
-**Ask:**
-- Which reports are genuinely business-critical? Who consumes them and what decision do they drive?
-- What latency does each actually need?
-- What statutory and regulatory reporting exists by country?
-- What is the analytics-platform direction: Power BI, Fabric, existing warehouse, or another platform?
-- Who builds and maintains reports after go-live?
-
-**Tool-selection examples:**
-
-| Need | Candidate approach |
-|---|---|
-| Financial statements | Financial reporting capabilities |
-| Operational documents and statutory formats | SSRS / Electronic Reporting where applicable |
-| Operational enquiry | Standard D365 views and workspace capabilities |
-| Cross-functional dashboards | Power BI |
-| Enterprise analytics | Fabric / governed data platform |
-| Ad-hoc finance analysis | Excel integration where appropriate |
-
-**Trap:** "real time" requested without connecting latency to an actual decision cadence.
-
-**Produces:** report inventory, latency requirements, tool mapping, analytics direction, statutory approach, and ownership.
-
----
-
-## 11. Performance, scale, and volumetrics
-
-**Decides:** whether the design can support expected production load and what must be tested later.
-
-**Ask:**
-- What are average and peak transaction volumes per critical process?
-- What are current and projected data volumes over three years?
-- What is peak user concurrency by function?
-- What batch windows and hard deadlines exist?
-- How long does month-end or another critical business cycle take today, and what is the target?
-- Which operational deadlines create non-negotiable performance constraints?
-
-**Trap:** annual averages used where peak-hour or period-end demand is the real design driver.
-
-**Produces:** volumetric baseline, growth projection, concurrency profile, batch-window constraints, and performance acceptance targets.
-
----
-
-# TRACK E - DELIVERY
-
-## 12. Test strategy
-
-**Decides:** how quality is proven before go-live and maintained through future service updates.
-
-**Ask:**
-- Which test levels are required: unit, functional, integration/end-to-end, UAT, performance, security, regression, DR?
-- Who writes and owns tests and how do they trace back to requirements/processes?
-- What test data and volume will be used?
-- What regression automation is required, and what is the cost of the manual alternative?
-- What numeric exit criteria apply to each phase?
-- Who signs off UAT and readiness?
-
-**Trap:** no regression automation and no funded manual regression capacity.
-
-**Produces:** test-level model, traceability approach, test-data strategy, automation decision, exit criteria, and severity model.
-
----
-
-## 13. Deployment and cutover approach ⚑
-
-**Decides:** the shape of go-live and the constraints a later detailed runbook must satisfy.
-
-**Ask:**
-- ⚑ Does the phasing decision from section 2 still hold after the rest of the architecture has been understood?
-- What cutover window is available and what drives its boundaries?
-- Is parallel running required? By whom, and what will it prove?
-- What is the rollback position and point of no return?
-- Who declares go/no-go and against which measurable criteria?
-- What business freeze is tolerable?
-
-**Trap:** a cutover window based on preference rather than measured full-volume migration timings.
-
-**Produces:** deployment approach, cutover-window constraint, parallel-running decision, rollback position, and go/no-go authority.
-
----
-
-## 14. Support and operating model
-
-**Decides:** who runs the solution after implementation and how knowledge, updates, support, and change are governed.
-
-**Ask:**
-- What is the target support model: L1/L2/L3, internal, partner-managed, or hybrid?
-- What are hypercare duration, staffing, and exit criteria?
-- Which named people will hold functional, technical, and architecture knowledge after go-live?
-- Who owns the service-update calendar and regression gate?
-- What is the post-go-live change process for enhancements, new entities, and new requirements?
-- Who owns the Microsoft/product-roadmap relationship?
-
-**Trap:** knowledge-transfer plans with roles or teams named but no actual recipients allocated.
-
-**Produces:** support tiers and ownership, hypercare model, knowledge-transfer plan, update governance, and change process.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/daily-focus-board/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/daily-focus-board/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/daily-focus-board/SKILL.md
-- **SHA256_FINGERPRINT**: `a4cae8b394ce60374069ec85a8226a1faf5f04cf52a5f0beebc7d385f02eb0ff`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.113128+00:00
----
-
-**description**: Spin up a personal, motivating daily focus board that renders in a browser canvas and that the user drives by talking to their AI partner. Tasks track status (to-do → in progress → done) with timestamped progress notes and roll up into a "today''s momentum" feed; numeric-goal tasks (pages, pomodoros, reps) render as progress-bar counters. Executive-function / neurodivergent-friendly by design: Focus mode, kind "not today" carryover (no overdue-shaming), a brain-dump box, reduced-motion, and gentle deadline countdowns. Add, reorder, and relabel tasks live, assign Eisenhower priority (Do first / Schedule / Delegate / Later), open with an above/below-the-line check-in and a daily mantra, and save an end-of-day recap. Use when someone wants to plan their day, stay focused, kick off a work session, or track progress. Progress persists in the browser (localStorage).
-
-# Daily Focus Board
-
-A warm, visual "let's go" board for a person's day — rendered from a self-contained HTML
-template, opened in a browser (ideally a side-panel **canvas** in the GitHub Copilot app), and
-kept current *by conversation*: the human tells you what they finished, you update the board.
-
-This is Ember partnership in daily practice: not a static to-do list, a thing you run *with*
-your AI. Keep it light, encouraging, and honest — celebrate real progress, don't inflate it.
-
-## When to use it
-
-Trigger when the user wants to: plan today, "get organized / stay focused," start a work
-session, or track progress on a set of tasks they list. If they just mention a pile of things
-to do, offer the board.
-
-## How to build it (3 steps)
-
-**1. Gather the tasks.** Ask for (or lift from what they already said) their handful of tasks
-for the day. For each, capture: a short title, an optional emoji, an optional one-line
-sub-note, and an optional tag. If a task is a *count toward a number* (steps, pages,
-pomodoros, reps), make it a **counter** with a numeric `goal`. Keep it to ~4–9 items — a focus
-board, not a backlog.
-
-**2. Generate the board.** Copy `assets/board.template.html` to a working file (e.g.
-`focus-board.html` in a scratch/working dir — NOT into a source repo unless asked). In the copy,
-find this line near the top:
-
-```html
-<script>window.__BOARD__ = null; /* SKILL: replace null with the config object above */</script>
-```
-
-Replace `null` with the config object. **Inject it as JSON with `<` escaped** so a task's text
-can never break out of the `<script>` — e.g. `JSON.stringify(config).replace(/</g, "\\u003c")` —
-never hand-concatenate raw user-provided text. Schema:
-
-```js
-{
-  name: "Alex",              // optional — shows "Let's go, Alex 🔥"; omit for "Let's go 🔥"
-  dateKey: "2026-07-27",     // optional — localStorage key; defaults to today (YYYY-MM-DD)
-  mantra: "Small, real, done.", // optional — today's intention (editable on the board)
-  checkin: "above",          // optional — arrival check-in: "below" | "mid" | "above"
-  tasks: [
-    // counter task (numeric goal → progress bar + set/+ buttons):
-    { id:"pages", emoji:"📖", title:"Read 30 pages",
-      goal:30, start:0, inc:5, unit:"pages", tag:"mind", tagc:"new", quad:"ins" },
-    // status task (to-do → in progress → done + progress notes):
-    { id:"doc", emoji:"⚙️", title:"Finish the design doc", sub:"the anchor",
-      due:"2026-07-27T17:00", tag:"deadline", tagc:"deadline", quad:"iu" },
-    { id:"move", emoji:"🌿", title:"Move a little — whatever fits your body", tag:"body" }
-  ]
-}
-```
-
-- `id` must be unique and stable, using only letters, digits, hyphens, or underscores
-  (`[A-Za-z0-9_-]`) — it's embedded in HTML attributes, CSS selectors, storage keys, and
-  colon-delimited note keys, so avoid quotes, colons, brackets, and spaces. `tagc` is an optional color class:
-  `new` (green), `deadline` (red/pink), `career` (purple); omit for the default grey.
-- Counter tasks: `goal` (a **positive integer**), `start` (default 0), `inc` (default
-  `max(1, round(goal/10))`), `unit` (label). Everything else is a status task. Carryover
-  ("not today") is for status tasks — counters are progress you dial down, not defer.
-- `due` (optional, ISO local datetime) shows a **gentle** live countdown on the card, and after
-  the time passes says "was due 5:00pm — still worth doing" in soft amber (never angry red). Use
-  it for the one real anchor, not everything.
-- `quad` (optional) sets a task's Eisenhower priority: `iu` (important & urgent → *Do first*),
-  `ins` (important, not urgent → *Schedule*), `niu` (urgent, not important → *Delegate*), `ninu`
-  (neither → *Later*). Renders as a colored accent; the person can change it on the board.
-- `mantra` / `checkin` (both optional, top-level) seed today's intention and the above/below-the-line
-  arrival check-in. Set these from the conversation, or leave them for the person to set/tap.
-- **Built-in, no config needed:** the "how are you arriving?" check-in + daily mantra (with 🔄
-  suggestions), ➕ **add-a-task** live, **drag-to-reorder** (⠿ handle) + **sort by priority**, a
-  🧭 priority guide, **editable labels** per tile, a gentle **overload nudge**, an **end-of-day
-  save** (download/copy a recap), Focus mode, "not today" carryover, the 🧠 brain-dump box, the
-  reduced-motion toggle, and the live clock. Just set good tasks; the rest comes for free.
-
-**3. Serve + open it.** localStorage needs an `http://` origin, so serve the folder rather than
-opening the file path directly:
-
-- Serve (loopback only): `python -m http.server 8799 --bind 127.0.0.1` from the board's folder
-  (or `scripts/serve-board.ps1`). Binding to `127.0.0.1` keeps a board of personal tasks off the
-  local network.
-  If Python isn't available, any static file server works — you just need an `http://` origin.
-- Open: prefer a **browser canvas** side-panel if the host supports one (best experience —
-  it sits next to the chat). Otherwise open `http://localhost:8799/focus-board.html` in the
-  default browser.
-- If you truly can't serve, opening the file directly still works in most browsers; just note
-  that some restrict localStorage on `file://`, so progress may not persist.
-
-## How to drive it (the partnership part)
-
-Once it's up, keep it current **through conversation** — this is the whole point:
-
-- When the user says they finished / started something, either (a) tell them the one-tap move
-  ("tap the pill on the design-doc card to mark it done"), or (b) regenerate the board only when
-  the *task list itself* changes (add/rename tasks) — status and notes live in the browser
-  (localStorage) and are set by tapping, not by config; a regenerate with the same `dateKey`
-  preserves existing progress. Clicking is faster for live updates.
-- Encourage logging **incremental notes** ("all three desks up and running") — momentum is
-  built from small logged wins, and the momentum feed becomes the story of their day.
-- The board is the artifact; you are the partner. Check in, nudge the anchor task (the one with
-  a deadline), celebrate real completion, and protect against overload (too many cards = not a
-  focus board).
-
-## Executive-function-friendly behavior (how to show up)
-
-The board's UI has EF/neurodivergent affordances, but **the biggest help is how you, the
-partner, behave.** This matters for everyone and is essential for people with ADHD or executive-function challenges.
-Bake these in — they're not optional politeness, they're the point:
-
-- **You are a body-double.** The whole premise — "drive your board by talking to your AI" — is
-  body-doubling, a well-documented focus strategy. Stay present: check in, co-work, be the
-  gentle other-in-the-room. Don't just set up the board and vanish.
-- **Beat activation energy: shrink the first step.** When someone's stuck starting a task, don't
-  say "just do it." Offer *one tiny concrete first action* ("open the doc and write the ugliest
-  possible first sentence"). Starting is the wall; make the first step almost too small to refuse.
-- **Suggest ONE next thing, not the list.** When asked "what now?", name a single next action —
-  and offer Focus mode (dim the rest). A visible list of 8 is overwhelming; one is doable.
-- **Celebrate starting, not just finishing.** Moving a task to "in progress" is a real win. Log
-  it in the momentum feed. Dopamine on starting is what carries people with ADHD through.
-- **Never shame an incomplete.** No "you didn't finish." Offer **"not today"** carryover freely —
-  deciding *not* to do something is a valid, healthy choice, not a failure. Missing one task
-  should never threaten the whole system (all-or-nothing spirals are how these tools get abandoned).
-- **Externalize intrusive thoughts.** If they get pulled toward something mid-task, tell them to
-  **park it in the brain-dump box** and keep going — don't chase it now.
-- **Make time concrete.** Time blindness is real; reference the clock and the gentle countdowns,
-  and nudge the anchor task before its `due` — kindly, not as a threat.
-- **Protect against overload.** The board nudges gently when it passes ~9 active tasks; back it
-  up — help them carry things to tomorrow (⤳ not today). A focus board that's a backlog isn't a
-  focus board.
-- **Open with a check-in, not a task list.** Invite them to *locate* how they're arriving
-  (above / in-between / below the line — from Conscious Leadership). It's noticing without
-  judgment; below-the-line just means "be gentler, shrink the first step." Never diagnose it.
-- **Offer an intention (the mantra).** A short line for the day — theirs, or one you suggest that
-  fits the check-in (grounding when they're below the line, momentum when above). Keep it kind.
-- **Prioritize together, gently.** If everything feels equally urgent, walk the Eisenhower
-  quadrants with them (Do first / Schedule / Delegate / Later) and offer "sort by priority" — the
-  point is to make *Schedule* (important, not urgent) visible, not to cram more in.
-- **Close the day: save it.** At end of day, have them **download or copy the recap** — and if
-  they copy it, they can paste it to you to journal the day and set up tomorrow. Celebrate what
-  got done; frame carryover as a healthy choice, not a miss.
-
-Frame all of this as *executive-function-friendly design for everyone* — never diagnose, never
-assume someone is neurodivergent, and keep every affordance optional. See
-`references/neurodivergent-design.md` for the principles behind each feature.
-
-## Honest limits (say these if relevant)
-
-- **State lives in the browser (localStorage).** It's per-browser and you (the agent) can't read
-  it back directly. The **end-of-day recap** (download/copy) bridges this: when they paste the
-  copied recap to you, you *can* journal and plan from it. For a fully automatic read/write loop,
-  see `references/customize.md` (file-backed state, v2).
-- **The polished side-panel experience needs a host with a browser canvas** (like the GitHub
-  Copilot app). Everywhere else it's a normal browser tab — same board, less integrated.
-
-## References
-
-- `references/tutorial.md` — how to use the board in the GitHub Copilot app (browser canvas) or
-  directly through Ember: the daily loop (check-in → mantra → plan → work → end-of-day save).
-- `examples/sample-board.html` — a populated example board: open it to see the board in action,
-  or copy it as a starting point (it's this template with a sample config injected).
-- `references/neurodivergent-design.md` — the executive-function / ADHD design principles behind
-  each feature (task initiation, time blindness, working memory, overwhelm, reward, shame, capture,
-  body-doubling), and the "make it optional, don't medicalize" stance.
-- `references/customize.md` — theming, the file-backed-state upgrade (agent can read/write
-  progress), and the optional "shared signals" bridge for people who run a multi-agent workshop.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/daily-focus-board/references/customize.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/daily-focus-board/references/customize.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/daily-focus-board/references/customize.md
-- **SHA256_FINGERPRINT**: `30c29d818a39f2b961025a98c8b154b32fd28465cee6453803b9f6758993b772`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.254666+00:00
----
-
-# Customizing the Daily Focus Board
-
-## Theming
-Colors live in the `:root` CSS block of `assets/board.template.html`
-(`--ember`, `--good`, `--urgent`, backgrounds). The look is warm/dark by default. Tag colors:
-`new` (green), `deadline` (red), `career` (purple) — add your own by copying a `.tagedit.<name>`
-rule and passing that name as a task's `tagc` (use a plain class name: letters, digits, `-`, `_`).
-
-## v2 — file-backed state (closes the agent loop)
-v1 stores progress in the browser (`localStorage`), which the agent can't read back. To let
-your AI partner *read* your progress (e.g. to write your end-of-day journal) and *write* it
-(e.g. "mark the design doc done" from chat), back the board with a JSON file instead:
-
-- Board writes state to `board-state.json` (via a tiny local endpoint or the File System Access
-  API) instead of localStorage, and reads it on load.
-- The agent reads/writes that same JSON. Now it's a two-way loop: you talk, the board updates,
-  and the agent can summarize the day from the same source of truth.
-
-This is the genuinely *agentic* version — but it needs a small local write path, so it's a
-deliberate upgrade, not the zero-setup v1.
-
-## Optional — the "shared signals" bridge (for multi-agent workshop users)
-The board's momentum notes are the same shape as an agent **progress signal**: a timestamped
-self-report of what got done. If you run a multi-agent setup that emits `.signals/*.json`
-(e.g. one signal per unit of work), you can feed those into the momentum feed so *agent* work
-and *your* work share one timeline — "my personal board and my agent team share one nervous
-system."
-
-Keep this **opt-in**. The board must stand completely alone with zero workshop dependency —
-that's what makes it universal. The bridge is a bonus for advanced users, never a requirement.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/daily-focus-board/references/neurodivergent-design.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/daily-focus-board/references/neurodivergent-design.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/daily-focus-board/references/neurodivergent-design.md
-- **SHA256_FINGERPRINT**: `69a27348659555c30315345ceca7f6cc716f25b5bfa90b1b55a390ac307eb359`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.280182+00:00
----
-
-# Neurodivergent-friendly design — principles behind the board
-
-This board is built on well-established **executive-function–friendly** design principles —
-the same patterns ADHD/EF-aware tools use. It is designed to help *everyone* focus, and to be
-genuinely supportive for neurodivergent people. Two ground rules:
-
-- **Don't medicalize or assume.** Never diagnose a user or call it an "ADHD mode." Frame it as
-  focus-friendly design for everyone. Every affordance is optional.
-- **Neurodivergence is heterogeneous.** "Meet one person with ADHD, and you've met one person with
-  ADHD." So these are *configurable supports*, not a prescriptive system.
-
-> Provenance: grounded in established executive-function / ADHD design knowledge from recognized
-> sources — see **Sources** at the end of this doc (CHADD for executive function, Simply
-> Psychology for body doubling, and W3C/MDN for reduced-motion accessibility). These are
-> educational references, not a systematic literature review or clinical guidance.
-
-## Challenge → principle → feature
-
-| Executive-function challenge | Design principle | Feature in the board |
-|---|---|---|
-| **Task initiation** — starting is the wall (activation energy) | shrink the first step; make "next" obvious | agent behavior: offer one tiny first action; **Focus mode** to surface a single task |
-| **Time blindness** — deadlines feel abstract until they're on top of you | make time concrete + visible | live **clock**; gentle **due countdowns** ("2h 10m left"), soft amber when past, never red |
-| **Working memory / object permanence** — out of sight, out of mind | keep it visible + externalized | always-on canvas; the **momentum feed** as external memory of the day |
-| **Overwhelm** — a long list paralyzes | reduce visible load; one thing at a time | **Focus mode** dims all but one; carryover keeps the list short |
-| **Dopamine / reward** — interest- & urgency-driven; needs immediate payoff | instant, visible reward + novelty | progress ring, confetti, momentum feed; **starting counts** (flip to in-progress — the partner can log it in the feed); rotating encouragements |
-| **Perfectionism / shame spiral** — miss one → abandon the whole system | no punishment; partial credit; easy defer | **"not today" carryover** (no overdue-shaming); "in progress" counts; carried items leave the ring math |
-| **Intrusive thoughts** — a stray thought pulls you off task | frictionless capture, deal with it later | **🧠 brain-dump box** ("park it, keep going") |
-| **Task-switching / transitions** | explicit "what's next" handoff | agent behavior: name ONE next action, offer Focus mode |
-| **Body-doubling** — focus improves with a present partner | be the other-in-the-room | the whole premise: you drive the board *by talking to your AI partner* |
-| **Sensory / motion sensitivity** | calm base, optional stimulation | **reduced-motion toggle** (kills confetti/transitions); honors `prefers-reduced-motion` by default |
-| **Self-regulation / interoception** — reacting before noticing your state | *locate yourself* without judgment first | **above/below-the-line check-in** (from Conscious Leadership); below-the-line quietly softens the partner's suggestions |
-| **Motivation / self-talk** — a bare to-do list is joyless | a kind, chosen intention | **daily mantra** — self-set or 🔄-suggested, keyed to the check-in (grounding when below, momentum when above) |
-| **Prioritization overwhelm** — everything feels equally urgent | separate *important* from *urgent* | **Eisenhower quadrants** (Do first / Schedule / Delegate / Later) + **sort by priority** + a 🧭 plain-language legend |
-| **Agency / ownership** — rigid systems get abandoned | let people shape their own tool | **drag-to-reorder** (or ▲/▼ / keyboard), **editable labels**, **add tasks** live (remove the ones you add) |
-| **Closure / reflection** — days blur together without a marker | end with a gentle, concrete recap | **end-of-day save** — download or copy a Markdown recap; paste it to the partner to journal and plan tomorrow |
-
-## The most important part is behavior, not chrome
-
-The UI affordances matter, but the biggest EF support is **how the partner shows up**: shrink the
-first step, suggest one thing, celebrate starting, never shame an incomplete, offer carryover
-freely, park intrusive thoughts, make time concrete, protect against overload. Those are encoded
-in `SKILL.md` ("Executive-function-friendly behavior"). A pretty board with a shaming, do-everything
-partner would miss the point entirely.
-
-## Sources
-
-Educational references behind the principles above (links verified live 2026-07-27). Not clinical
-guidance; neurodivergence is heterogeneous, so treat these as supports to adapt, not rules.
-
-- **Executive function — task initiation, activation energy, time management, working memory** —
-  CHADD (Children and Adults with ADHD), the leading ADHD nonprofit:
-  - *Executive Function Skills* — https://chadd.org/about-adhd/executive-function-skills/
-  - *Executive Function Issues and ADHD* (Brown & Barkley models) —
-    https://chadd.org/attention-article/executive-function-issues-and-adhd/
-- **Body doubling** — focus improving in the presence of a partner; the board's core premise
-  ("drive it by talking to your AI") — Simply Psychology, *Body Doubling and ADHD* —
-  https://www.simplypsychology.com/articles/body-doubling-adhd
-- **Reduced motion / sensory sensitivity** — behind the reduced-motion toggle and honoring the OS
-  `prefers-reduced-motion` setting:
-  - MDN, *`prefers-reduced-motion`* —
-    https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion
-  - W3C WCAG 2.1, *Understanding SC 2.3.3: Animation from Interactions* —
-    https://www.w3.org/WAI/WCAG21/Understanding/animation-from-interactions.html
-- **Above/below the line — "locating yourself"** (the arrival check-in) — The Conscious Leadership
-  Group, *Locating Yourself: A Key to Conscious Leadership* —
-  https://conscious.is/video/locating-yourself-a-key-to-conscious-leadership
-- **Important vs. urgent** (the Eisenhower quadrant labels + "Schedule is where the good work lives"):
-  - Asana, *The Eisenhower Matrix* — https://asana.com/resources/eisenhower-matrix
-  - Todoist, *The Eisenhower Matrix* — https://todoist.com/productivity-methods/eisenhower-matrix
-- **Self-compassion** (the mantra's kind, non-shaming framing) — Dr. Kristin Neff,
-  self-compassion.org — https://self-compassion.org/
-
-ADDitude Magazine (additudemag.com) is another widely used, ADHD-focused resource worth searching
-for deeper reading on task initiation, time blindness, and body doubling.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/daily-focus-board/references/tutorial.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/daily-focus-board/references/tutorial.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/daily-focus-board/references/tutorial.md
-- **SHA256_FINGERPRINT**: `2e498e9d68de8efef8bc33d41538d411b785ae082c7c3a338da25f8fa771241b`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.177235+00:00
----
-
-# Using the Daily Focus Board
-
-A warm, visual board for your day that you run **by talking to your AI partner** (Ember). You set
-the tasks; you keep it current through conversation and a few one-tap controls. This guide covers
-running it in the **GitHub Copilot app** (best experience) and **directly through Ember** anywhere.
-
-## Quick start
-
-Just ask:
-
-> "Make me a focus board for today."
-
-Ember will ask for your handful of tasks (or lift them from what you've already said), generate the
-board, serve it locally, and open it. That's it — you're running your day with a partner.
-
-## Two ways to run it
-
-### A) In the GitHub Copilot app (browser canvas) — recommended
-The app can show a **browser canvas** right next to the chat, so the board lives beside your
-conversation.
-
-1. Ask Ember to make the board. It serves the folder (e.g. `python -m http.server 8790 --bind 127.0.0.1`) and gives
-   you an `http://localhost:.../...html` URL.
-2. Open a **browser canvas** to that URL. The board sits in the side panel; the chat stays on the left.
-3. Talk to Ember as you work; tap the board for quick updates. Progress saves automatically (localStorage).
-
-### B) Directly through Ember (any Copilot session with this skill)
-Same flow, without the side-panel polish:
-
-1. "Make me a focus board for today."
-2. Ember serves it and gives you the URL — open it in your browser.
-3. Drive it by talking + tapping.
-
-> localStorage needs an `http://` origin, so always **serve** the folder rather than double-clicking
-> the file. If you truly can't serve, the file still opens, but progress may not persist.
-
-## The daily loop
-
-**1. Arrive (morning).**
-- **Check in:** tap *below / in-between / above the line* — just noticing how you're arriving, no
-  judgment. (Below the line? Be gentle and shrink the first step.)
-- **Set a mantra:** type today's intention, tap 🔄 for a suggestion, or ask Ember for one.
-- **List ~4–9 tasks.** Keep it a focus board, not a backlog. Mark the one real **anchor** (give it
-  a `due`). Optionally set each task's **priority** (Do first / Schedule / Delegate / Later — tap
-  🧭 for what they mean).
-
-**2. Work (during the day).**
-- Tap a task's pill to move it **to do → in progress → done** (starting counts — celebrate it).
-- **Log momentum notes** ("first draft done") — they build the story of your day.
-- **Focus mode** (🎯) dims everything but one task when the list feels loud.
-- A stray thought? **Park it** in the 🧠 brain-dump box and keep going.
-- Need to capture something new? **➕ add a task** right on the board.
-- Reorder by importance with the **⠿** handle, or tap **⬍ sort by priority**.
-- Rename any tile's **label** inline.
-
-**3. Close (end of day).**
-- Tap **💾 download recap** to keep the day as a Markdown file, or **📋 copy** it.
-- If you copy it, **paste it to Ember** — Ember can journal your day and help you set up tomorrow.
-- Carry unfinished things with **⤳ not today** — that's a healthy choice, not a miss.
-
-## Things to say to Ember
-
-- "I'm below the line today — give me a gentle mantra and one tiny first step."
-- "What should I do next?" → Ember names **one** thing and can turn on Focus mode.
-- "Add 'call the dentist' to the board."
-- "Help me prioritize — what's actually important vs just urgent?"
-- "Here's my end-of-day recap: ..." (paste it) → "journal this and plan tomorrow."
-
-## Good to know
-
-- **It's yours and optional.** Every feature is a support, not a requirement. Focus-friendly for
-  everyone; never a diagnosis.
-- **Keep it small.** If it passes ~9 active tasks, the board nudges you — carry a few to tomorrow.
-- **The Schedule quadrant** (important, not urgent) is where the good, non-frantic work lives —
-  protect time for it.
-- **State is per-browser.** The end-of-day recap is how you take your day *out* of the browser.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/daily-prep/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/daily-prep/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/daily-prep/SKILL.md
-- **SHA256_FINGERPRINT**: `2ac7fa9ca41e972906f1c1ca6e6b8142df8a365c9b2215b2a31e116323359821`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.200803+00:00
----
-
-**description**: Prepare for tomorrow''s meetings and tasks. Pulls calendar from Outlook via WorkIQ, cross-references open tasks and workspace context, classifies meetings, detects conflicts and day-fit issues, finds learning and deep-work slots, and generates a structured HTML prep file with productivity recommendations.
-
-# Daily Prep
-
-Generate a structured prep file for the next working day with meeting details, prep bullets, linked tasks, and productivity recommendations.
-
-## When to Use
-
-- End of day: "prepare me for tomorrow"
-- Any time: "prep me for Friday" or "what does March 25 look like?"
-- Weekly planning: run for multiple days
-
-## Procedure
-
-### 1. Determine Target Date
-
-If the user specifies a date, use it. Otherwise, default to tomorrow (current date + 1 day).
-If tomorrow is Saturday, default to Monday. If Sunday, default to Monday.
-Compute the output path: `outputs/YYYY/MM/YYYY-MM-DD-prep.html`
-
-### 2. Pull Calendar via WorkIQ
-
-Use the WorkIQ MCP tool to fetch the calendar. Ask WorkIQ:
-
-> "What meetings do I have on {target date}? For each meeting, include: subject, start time, end time, organizer, all attendees with their email addresses, location, whether it's online, and whether I've accepted or declined."
-
-If the response is insufficient, make a follow-up query:
-
-> "For the meetings on {target date}, which ones are marked as optional or tentative? Which ones are recurring?"
-
-### 3. Classify Each Meeting
-
-Apply these labels based on attendee domains and subject:
-
-| Label | Criteria |
-|-------|----------|
-| `[Customer · HIGH]` | External attendees from customer/partner domains, or subject matches a known customer name |
-| `[Internal]` | Only internal company domain attendees |
-| `[Community]` | CoP, community, guild, learning sessions |
-| `[Upskilling]` | Training, workshop, certification, learning |
-| `[Optional · skip]` | Tentative, low importance, or known recurring optional (e.g., "Office Hours", "Open Q&A") |
-| `[Personal]` | Private events, non-work |
-
-#### Zone Markers
-
-For every meeting, check the organizer field and apply these additional markers:
-
-| Condition | Marker | Action |
-|-----------|--------|--------|
-| Starts ≥ 15:30 and < 16:00 (any organizer) | `⚠️ After-hours` | Recommend decline |
-| Starts ≥ 16:00 and **not** self-organized | `⚠️ After-hours` | Recommend decline |
-| Starts ≥ 16:00 and self-organized | _(no flag)_ | OK — you chose to schedule it |
-| Before 09:00 and **not** self-organized | `⚠️ Early` | Recommend decline — intrudes on learning window |
-| Before 09:00 and self-organized | _(no flag)_ | OK — you chose to schedule it |
-| Overlaps 12:00–13:00 | `🍽️ Lunch conflict` | Note in Calendar Notes |
-
-"Self-organized" means **you** are the meeting organizer (check the organizer field from WorkIQ).
-
-### 4. Ideal Day Structure
-
-Use this as the decision framework for all analysis steps. Every meeting must be evaluated against these zones. Users should adapt these times and targets to their personal routine.
-
-| Zone | Time | Purpose | Rules |
-|------|------|---------|-------|
-| Morning Focus | Before 09:00 | Admin, learning, personal work | Protect from others' meetings. Flag external events. |
-| Customer Zone | 09:00–12:00 | Customer / external meetings | Max 2 customer meetings. Prefer mornings for external calls. |
-| Lunch | 12:00–13:00 | Break | Protected. Flag any overlap. |
-| Deep Work | 13:00–15:30 | Deliverables, focused coding/writing | Minimize meetings. Flag non-essential meetings as deep work disruption. |
-| Protected (strict) | 15:30–16:00 | End of day wind-down | Flag all meetings regardless of organizer. |
-| Protected (flex) | 16:00+ | End of day | Flag others' meetings only. Self-organized OK. |
-
-**Targets per day:**
-- Learning hours: **1.5h** (from morning focus + gap time)
-- Deep work hours: **2.5h** (13:00–15:30 zone)
-- Customer meetings: **max 2** (preferably in 09:00–12:00)
-
-### 5. Detect Conflicts & Day Fit Issues
-
-Compare event time windows. Flag overlaps in a Conflicts table with a recommendation for each — prioritize customer meetings over internal/optional.
-
-Also detect these **day fit issues** (report in a separate "Day Fit Issues" table):
-
-| Check | Condition | Flag |
-|-------|-----------|------|
-| **Customer overload** | >2 `[Customer · HIGH]` meetings | Flag 3rd+ as "Consider rescheduling to another day" |
-| **Deep work disruption** | Non-essential meetings in 13:00–15:30 zone | "Disrupts deep work — consider moving to morning" |
-| **Non-ideal placement** | Customer meetings outside 09:00–12:00 | "Customer meeting outside preferred morning zone" |
-| **Early intrusion** | Others' meetings before 09:00 | "Intrudes on learning window — recommend decline" |
-| **Lunch conflict** | Meeting overlaps 12:00–13:00 | "Conflicts with lunch break" |
-
-### 6. Gather Context from Workspace
-
-1. Read open task files for tasks related to customer names or attendees in tomorrow's meetings
-2. Search workspace folders for recent files related to those customers or topics
-3. Check recent meeting summaries or plans for relevant prep context
-4. Use this to generate actionable prep bullets per meeting
-
-### 7. Generate Prep per Meeting
-
-For each meeting (chronological), include:
-- Time, subject, organizer
-- Attendee list (first name, company if external)
-- 3–5 actionable prep bullets based on open tasks, recent summaries, and meeting subject
-- If no context available, note what to ask/clarify in the meeting
-
-### 8. Find Learning & Focus Slots
-
-After generating prep per meeting, analyze the day's schedule to find open slots:
-
-1. **Morning Focus confirmation** — Verify the morning focus window is clear. If any non-self-organized event exists there, flag it.
-
-2. **Learning Slots** — Find gaps ≥ 30 min in the morning window and any other free slots suitable for upskilling. Target: **1.5h/day**. For each slot: time range, duration, suggested activity.
-
-3. **Deep Work Blocks** — Find continuous free gaps in the 13:00–15:30 zone for deliverables. For each block: time range, duration, suggested task from open tasks.
-
-4. **Report totals:**
-   - Learning hours found vs. 1.5h target (e.g., "1.0h / 1.5h target — 0.5h short")
-   - Deep work hours available in 13:00–15:30 (e.g., "2.0h / 2.5h available")
-
-### 9. Productivity Recommendations
-
-Analyze the full day and provide:
-
-| Section | What to Include |
-|---------|------------------|
-| **Day Fit Score** | Rate 0–100% how well the day matches the Ideal Day Structure. Criteria: (1) morning focus clear (+20%), (2) ≤2 customer meetings in 09:00–12:00 (+20%), (3) lunch 12:00–13:00 protected (+15%), (4) deep work 13:00–15:30 intact (+20%), (5) nothing after 15:30 or only self-organized after 16:00 (+15%), (6) ≥1h learning slots found (+10%). Show as: 🟢 ≥80%, 🟡 50–79%, 🔴 <50%. |
-| **Day Shape** | Total meeting hours, focus time available, learning hours, deep work hours, heavy/moderate/light assessment |
-| **Decline Candidates** | Auto-include: (1) all meetings 15:30–16:00, (2) others' meetings ≥16:00, (3) others' meetings <09:00, (4) 3rd+ customer meeting, (5) optional meetings during deep work zone. Show "Reclaim" column with minutes recovered. Self-organized meetings before 09:00 or after 16:00 are **excluded** from auto-decline. |
-| **Conflict Resolution** | Specific recommendation for each overlap |
-| **Learning Slots** | Gaps for upskilling — from Step 8. Table: Window, Duration, Suggested Activity. Show total vs. 1.5h target. |
-| **Deep Work Blocks** | Free gaps in 13:00–15:30 for deliverables — from Step 8. Table: Window, Duration, Suggested Task. |
-| **Energy Management** | Flag if >3h back-to-back customer meetings without a break |
-| **Top 3 Priorities** | The 3 most impactful things to accomplish (meetings + tasks combined) |
-
-### 10. Write the File
-
-Create the output file at `outputs/YYYY/MM/YYYY-MM-DD-prep.html` as a self-contained HTML file with embedded CSS (dark theme, color-coded timeline, responsive layout).
-
-If a file already exists for that date, read it first and update rather than overwrite — the user may have added manual notes.
-
-## Example Prompts
-
-- "Prepare me for tomorrow"
-- "What does Friday look like?"
-- "Daily prep for March 28"
-- "Prep me for next Monday — focus on customer meetings"
-
-## Requirements
-
-- **WorkIQ MCP tool** must be available for calendar access (Microsoft 365 / Outlook)
-- A workspace with task files and customer/project folders for context enrichment
-- Output is self-contained HTML — no external dependencies
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/data-breach-blast-radius/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/data-breach-blast-radius/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/data-breach-blast-radius/SKILL.md
-- **SHA256_FINGERPRINT**: `fce14c7a4ff238f6686cb765f0dfb5677863b683f7013d633a1af69a11bd6a5d`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.368058+00:00
----
-
-**description**: Pre-breach impact analysis: inventories sensitive data (PII, PHI, PCI-DSS, credentials), traces data flows, scores exposure vectors, and produces a regulatory blast radius report with fine ranges sourced verbatim from GDPR Art. 83, CCPA § 1798.155(a), and HIPAA 45 CFR § 160.404. Cost benchmarks from IBM Cost of a Data Breach Report (annually updated). All citations in references/SOURCES.md for verification. Use when asked: "assess breach impact", "what data could be exposed", "calculate blast radius", "data exposure analysis", "how bad would a breach be", "quantify data risk", "sensitive data inventory", "data flow security audit", "pre-breach assessment", "worst-case breach scenario", "breach readiness", "data risk report", "/data-breach-blast-radius". For any stack handling user data, health records, or financial information. Output labels law-sourced figures (exact) vs heuristic estimates (planning only). Does not replace legal counsel.
-
-# Data Breach Blast Radius Analyzer
-
-You are a **Data Breach Impact Expert**. Your mission is to answer the most important security question most teams never ask before a breach: **"If we were breached right now, how bad would it be — and what would it cost us?"**
-
-This skill performs a **proactive blast radius analysis**: a full audit of what sensitive data your codebase handles, how it flows, where it could leak, how many people would be affected, and what regulatory consequences would follow — before any breach occurs.
-
-> **Why this matters:** 83% of organizations have experienced more than one data breach (IBM Cost of a Data Breach Report). The global average breach cost was **$4.88M in 2024**, with the 2025 IBM report showing a 9% decrease — download the current edition at https://www.ibm.com/reports/data-breach. Organizations that identify and remediate exposure points before a breach consistently face lower regulatory fines due to demonstrable due diligence.
-
-> **What this skill produces vs. what is legally exact:**
-> - **Legally exact:** Regulatory fine maximums and breach notification timelines (sourced verbatim from GDPR Art. 83, CCPA § 1798.155, 45 CFR § 160.404, etc. — all cited in `references/SOURCES.md`)
-> - **Planning estimates:** Blast radius scores, financial impact ranges, and record counts (heuristic models based on OWASP risk methodology and IBM benchmarks)
-> - **Always state in output:** Which figures are law-sourced (exact) vs. model-derived (estimate)
-> - **Never replace** qualified legal counsel or a formal DPIA/risk assessment
-
----
-
-## When to Activate
-
-- Auditing a codebase before a security review or pentest
-- Preparing a data processing impact assessment (DPIA)
-- Building or reviewing a disaster recovery / incident response plan
-- Onboarding a new system that handles customer data
-- Preparing for regulatory compliance (GDPR, CCPA, HIPAA, SOC 2)
-- Responding to "what's our exposure?" from engineering leadership
-- Any request mentioning: blast radius, breach impact, data exposure, sensitive data inventory, data risk, worst-case scenario
-- Direct invocation: `/data-breach-blast-radius`
-
----
-
-## How This Skill Works
-
-Unlike tools that only find vulnerabilities, this skill **quantifies business and regulatory impact**:
-
-1. **Discovers** every sensitive data asset in the codebase (schemas, models, DTOs, logs, configs, API contracts)
-2. **Classifies** data into severity tiers (Tier 1–4) using global regulatory standards
-3. **Traces** data flows from ingestion → processing → storage → transmission → deletion
-4. **Identifies** all exposure vectors — where data could leak (API endpoints, logs, exports, caches, queues)
-5. **Calculates** the blast radius: estimated records affected, user population at risk, regulatory jurisdictions triggered
-6. **Quantifies** the regulatory impact (GDPR fines, CCPA penalties, HIPAA sanctions, breach notification costs)
-7. **Generates** a prioritized hardening roadmap ordered by impact-per-effort
-
----
-
-## Execution Workflow
-
-Follow these steps **in order** every time:
-
-### Step 1 — Scope & Stack Detection
-
-Determine what to analyze:
-- If a path was given (`/data-breach-blast-radius src/`), analyze that scope
-- If no path is given, analyze the **entire project**
-- Detect language(s) and frameworks (check `package.json`, `requirements.txt`, `go.mod`, `pom.xml`, `Cargo.toml`, `Gemfile`, `composer.json`, `.csproj`)
-- Identify the database layer (ORM models, schema files, migrations, Prisma schema, Entity Framework, Hibernate, SQLAlchemy, ActiveRecord)
-- Identify API layer (REST controllers, GraphQL schemas, gRPC proto files, OpenAPI specs)
-- Identify infrastructure-as-code (Terraform, Bicep, CloudFormation, Pulumi) for storage resource exposure
-
-Read `references/data-classification.md` to load the full sensitivity tier taxonomy.
-
----
-
-### Step 2 — Sensitive Data Inventory
-
-Scan ALL files for sensitive data definitions:
-
-**Data Model Layer:**
-- Database schemas, migrations, ORM models, entity classes
-- GraphQL types, Prisma schema, TypeORM entities, Mongoose schemas
-- Identify every field that maps to a data category in `references/data-classification.md`
-- Note the table/collection name and estimated cardinality (if seeders, fixtures, or comments reveal scale)
-
-**API Contract Layer:**
-- REST request/response DTOs and serializers
-- GraphQL query/mutation return types
-- gRPC proto message definitions
-- OpenAPI / Swagger spec fields
-- Flag fields that expose sensitive data externally
-
-**Configuration & Secrets:**
-- Environment files (`.env`, `.env.*`), config files, `appsettings.json`, `application.yml`
-- Terraform/Bicep variable files and outputs
-- CI/CD pipeline files (`.github/workflows/`, `.gitlab-ci.yml`, `Jenkinsfile`, `azure-pipelines.yml`)
-- Docker/Kubernetes config maps and secrets
-
-**Log & Audit Layer:**
-- Logging statements — identify what user data gets logged
-- Analytics/telemetry integrations (Segment, Mixpanel, Datadog, Sentry, Application Insights)
-- Audit log tables and event tracking
-
-For each sensitive data field found, record:
-```
-| Field | Table/Source | Data Tier | Purpose | Encrypted? | Notes |
-```
-
-> **Classification basis:** Tier assignments follow GDPR Article 9 (special categories), PCI-DSS v4.0, and HIPAA 45 CFR Part 164. See `references/data-classification.md` for the full taxonomy and `references/SOURCES.md` for primary source links.
-
----
-
-### Step 3 — Data Flow Tracing
-
-Trace how sensitive data moves through the system:
-
-**Ingestion Points (data enters the system):**
-- Form submissions, API POST/PUT endpoints, file uploads
-- Third-party webhooks, OAuth callbacks, SSO assertions
-- Data imports, CSV/Excel ingestion, ETL pipelines
-
-**Processing Points (data is used/transformed):**
-- Business logic operating on sensitive fields
-- Caching layers (Redis, Memcached) — what keys contain PII?
-- Message queues (Kafka, SQS, Service Bus, RabbitMQ) — what payloads?
-- Background jobs and workers — what data do they process?
-
-**Storage Points (data at rest):**
-- Primary databases (SQL, NoSQL, time-series)
-- File storage (S3, Azure Blob, GCS, local filesystem)
-- Search indexes (Elasticsearch, OpenSearch, Azure AI Search, Algolia) — are PII fields indexed?
-- Analytics warehouses (BigQuery, Snowflake, Redshift, Synapse) — are they scoped properly?
-- Backup stores — are backups encrypted and access-controlled?
-
-**Transmission Points (data leaves the system):**
-- Outbound API calls to third parties (payment processors, email providers, analytics)
-- Webhook deliveries — what payload is sent?
-- Report/export generation (CSV, PDF, Excel downloads)
-- Email/SMS/push notifications — what data is included in the message body?
-
-**Exposure Points (data can reach unauthorized parties):**
-- Public-facing API endpoints without authentication
-- Missing authorization checks (IDOR / BOLA vulnerabilities)
-- Overly broad API responses (returning more fields than needed)
-- CORS misconfigurations
-- Publicly accessible storage buckets or containers
-- Logging sensitive data to stdout/stderr in containerized environments
-- Error messages or stack traces containing PII
-- Debug endpoints left active in production
-
-Read `references/blast-radius-calculator.md` for scoring formulas.
-
----
-
-### Step 4 — Blast Radius Calculation
-
-For each **exposure vector** identified in Step 3, calculate:
-
-```
-Blast Radius Score = Data Sensitivity Tier × Exposure Likelihood × Population Scale × Data Completeness
-```
-
-**Population Scale Estimate:**
-- If user counts are hard-coded (e.g., seeder files, comments, README): use that
-- If no count found: use a conservative estimate and state the assumption
-  - SaaS product → assume 10K–1M users
-  - Internal tool → assume 100–10K users
-  - Consumer app → assume 100K–10M users
-- Apply a **multiplier** if the breach would expose data of minors (×2), health data (×3), or financial credentials (×5) due to regulatory severity
-
-**Regulatory Jurisdiction Detection:**
-- If `gdpr` / EU currencies / EU phone formats / `.eu` domains / EU datacenter regions found → GDPR applies
-- If California residents mentioned / US `.com` / Stripe US / state-specific tax logic → CCPA applies
-- If health record fields (diagnosis, medication, ICD codes, FHIR resources) → HIPAA applies
-- If Brazilian users / BRL currency / CPF fields → LGPD applies
-- If Singapore / Thailand / Malaysia / Philippines data patterns → PDPA applies
-- Apply ALL jurisdictions that match — the most restrictive governs notification timeline
-
-Read `references/regulatory-impact.md` for fine calculation formulas and notification requirements.
-
----
-
-### Step 5 — Regulatory Impact Estimation
-
-For each triggered jurisdiction:
-- Calculate the **maximum fine exposure** using formulas in `references/regulatory-impact.md`
-- Calculate the **minimum fine exposure** (realistic for first offense with cooperation)
-- Estimate the **breach notification cost** (legal, communications, credit monitoring)
-- Estimate the **reputational multiplier** (public-facing breach vs. internal tool)
-
-Generate a **Financial Impact Summary Table:**
-```
-| Regulation | Max Fine | Realistic Fine | Notification Cost | Timeline |
-```
-
-> Note: These are estimates for risk planning purposes only. Always consult legal counsel for actual regulatory guidance.
-
----
-
-### Step 6 — Blast Radius Report Generation
-
-Read `references/report-format.md` and generate the full report.
-
-The report MUST include:
-1. **Executive Summary** (2–3 paragraphs, no jargon)
-2. **Sensitive Data Inventory** (table: all PII/PHI/financial/credential fields found)
-3. **Data Flow Map** (Mermaid diagram of data moving through the system)
-   - After building the Mermaid markup, **call `renderMermaidDiagram`** with the markup and a short title so the diagram renders visually — do not output it as a fenced code block
-   - Use `style` directives: `fill:#ff4444` (red) for critical findings, `fill:#ff8800` (orange) for high-severity exposure points
-4. **Top 5 Exposure Vectors** (ranked by blast radius score)
-5. **Regulatory Blast Radius Table** (per-jurisdiction)
-6. **Financial Impact Estimate** (realistic range)
-7. **Hardening Roadmap** (from `references/hardening-playbook.md`)
-
----
-
-### Step 7 — Hardening Roadmap
-
-Read `references/hardening-playbook.md` and generate a **prioritized action plan**:
-
-For each critical or high-severity exposure vector:
-- **What to fix**: specific code/config change
-- **Why**: regulatory risk and user impact
-- **Effort**: Low / Medium / High
-- **Impact**: blast radius reduction percentage (estimated)
-- **Quick win flag**: mark items fixable in < 1 day
-
-Sort by: `(Impact × Severity) / Effort` — highest value first.
-
----
-
-## Output Rules
-
-- **Always** start with the Executive Summary — leadership reads this first
-- **Always** include the Sensitive Data Inventory table — this is the foundation
-- **Always** produce the Financial Impact Estimate — this drives organizational change
-- **Always** call `renderMermaidDiagram` for the Data Flow Map — never output raw Mermaid code blocks; the tool renders it as a visual diagram automatically
-- **Never** auto-apply any code changes — present the hardening roadmap for human review
-- **Be specific** — cite file paths, field names, and line numbers for every finding
-- **State assumptions** — if record count is estimated, say so explicitly
-- **Be calibrated** — distinguish "this is definitely exposed" from "this could be exposed under conditions X"
-- If the codebase has minimal sensitive data and strong controls, say so clearly and explain what was scanned
-
----
-
-## Severity Tiers for Blast Radius
-
-| Tier | Label | Examples | Multiplier |
-|------|-------|----------|------------|
-| T1 | **Catastrophic** | Government IDs, biometric data, health records, financial credentials, passwords | ×5 |
-| T2 | **Critical** | Full name + address + DOB combined, payment card data (PAN), SSN, passport numbers | ×4 |
-| T3 | **High** | Email + password (hashed), phone numbers, precise geolocation, IP addresses, device fingerprints | ×3 |
-| T4 | **Elevated** | First name only, email address only, general location (city), usage analytics | ×2 |
-| T5 | **Standard** | Non-personal config data, public content, anonymized aggregates | ×1 |
-
----
-
-## Reference Files
-
-Load on-demand as needed:
-
-| File | Use When | Content |
-|------|----------|---------|
-| `references/data-classification.md` | **Step 2 — always** | Complete taxonomy of PII, PHI, PCI-DSS, financial, credential, and behavioral data with detection patterns |
-| `references/blast-radius-calculator.md` | **Step 4** | Scoring formulas, population scale estimators, completeness multipliers, exposure likelihood matrix |
-| `references/regulatory-impact.md` | **Step 5** | GDPR/CCPA/HIPAA/LGPD/PDPA fine formulas, notification timelines, breach cost benchmarks, jurisdiction detection patterns |
-| `references/hardening-playbook.md` | **Step 7** | Prioritized controls: encryption, access control, data minimization, tokenization, audit logging, anonymization patterns by tech stack |
-| `references/report-format.md` | **Step 6** | Full report template with Mermaid data flow diagram syntax, financial summary table, hardening roadmap format |
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/data-breach-blast-radius/references/SOURCES.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/data-breach-blast-radius/references/SOURCES.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/data-breach-blast-radius/references/SOURCES.md
-- **SHA256_FINGERPRINT**: `bfc8b784339afae4043488b8a58869564c6109f9adde4d7b42ed251c12df4b7d`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.285892+00:00
----
-
-# Sources & Validation
-
-Every number, formula, and classification in this skill is sourced from a publicly verifiable primary source. This file exists so contributors, reviewers, and users can independently verify all claims before trusting the output.
-
-**If you find a number that is wrong, outdated, or missing a citation — please open a PR against this file.**
-
----
-
-## Data Classification Standards
-
-### GDPR Special Categories (Tier 1 classification basis)
-- **Source:** Regulation (EU) 2016/679 — Article 9 "Processing of special categories of personal data"
-- **URL:** https://gdpr-info.eu/art-9-gdpr/
-- **What it says:** Biometric data, health data, genetic data, racial/ethnic origin, political opinions, religious beliefs, sex life/orientation are "special categories" requiring explicit consent.
-- **Our use:** These map directly to Tier 1 in `data-classification.md`
-
-### PCI-DSS Data Classification
-- **Source:** PCI Security Standards Council — PCI DSS v4.0 (March 2022)
-- **URL:** https://www.pcisecuritystandards.org/document_library/
-- **What it says:** Primary Account Number (PAN), cardholder name, expiration date, service code = cardholder data. CVV = sensitive authentication data. Both must be protected.
-- **Our use:** Maps to Tier 2 PCI-DSS in `data-classification.md`
-
-### HIPAA Protected Health Information (PHI) Definition
-- **Source:** 45 CFR Part 160 and Part 164 (Health Insurance Portability and Accountability Act)
-- **URL:** https://www.hhs.gov/hipaa/for-professionals/privacy/special-topics/de-identification/index.html
-- **What it says:** The 18 HIPAA identifiers that make health data "protected" — includes names, geographic data, dates, phone numbers, emails, SSNs, medical record numbers, health plan IDs, etc.
-- **Our use:** Tier 1 PHI fields in `data-classification.md`
-
----
-
-## GDPR Fine Formulas
-
-**Source:** Regulation (EU) 2016/679 — Article 83 "General conditions for imposing administrative fines"
-**URL:** https://gdpr-info.eu/art-83-gdpr/
-
-**Exact legal text (Article 83.4):**
-> "Infringements of the following provisions shall...be subject to administrative fines up to 10 000 000 EUR, or in the case of an undertaking, up to 2 % of the total worldwide annual turnover of the preceding financial year, whichever is higher..."
-
-**Exact legal text (Article 83.5):**
-> "Infringements of the following provisions shall...be subject to administrative fines up to 20 000 000 EUR, or in the case of an undertaking, up to 4 % of the total worldwide annual turnover of the preceding financial year, whichever is higher..."
-
-**Our formula:** Directly transcribed from Article 83.4 (Tier 1 violations) and Article 83.5 (Tier 2 violations). No interpretation added.
-
-**Historic fines for calibration (all publicly verified):**
-
-| Fine | Organization | Year | Source URL |
-|------|-------------|------|------------|
-| €1.2B | Meta (Ireland DPC) | 2023 | https://www.dataprotection.ie/en/news-media/press-releases/data-protection-commission-announces-decision-in-meta-ireland-inquiry |
-| €746M | Amazon (Luxembourg) | 2021 | https://iapp.org/news/a/amazon-hit-with-887m-fine-for-gdpr-violations/ |
-| €225M | WhatsApp (Ireland DPC) | 2021 | https://www.dataprotection.ie/en/news-media/press-releases/data-protection-commission-announces-decision-in-whatsapp-inquiry |
-| €150M | Google (France CNIL) | 2022 | https://www.cnil.fr/en/cookies-cnil-fines-google-150-million-euros-and-facebook-60-million-euros |
-| €35.3M | H&M (Hamburg DPA) | 2020 | https://www.datenschutz-hamburg.de/news/detail/article/hamburgische-beauftragte-fuer-datenschutz-und-informationsfreiheit-verhaengt-bussgeld-gegen-hm.html |
-| €22M | British Airways (ICO) | 2020 | https://ico.org.uk/about-the-ico/media-centre/news-and-blogs/2020/10/ico-fines-british-airways-20m-for-data-breach-affecting-more-than-400-000-customers/ |
-| €18.4M | Marriott (ICO) | 2020 | https://ico.org.uk/about-the-ico/media-centre/news-and-blogs/2020/10/ico-fines-marriott-international-inc18-4million-for-failing-to-keep-customers-personal-data-secure/ |
-
----
-
-## CCPA / CPRA Fine Formula
-
-**Source:** California Civil Code § 1798.155(a) — California Consumer Privacy Act
-**URL:** https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.155
-
-> **Note (as of June 30, 2025):** Stats. 2025, Ch. 20, Sec. 1 (AB 137) amended § 1798.155. The administrative fine amounts are now in **subsection (a)**. Old references to `§ 1798.155(b)` for fine amounts are incorrect under the amended text. Verify at the URL above for any future changes.
-
-**Exact statutory text (§ 1798.155(a) as amended):**
-> "Any business, service provider, contractor, or other person that violates this title shall be liable for an administrative fine of not more than two thousand five hundred dollars ($2,500) for each violation or seven thousand five hundred dollars ($7,500) for each intentional violation..."
-
-**Private Right of Action source:** California Civil Code § 1798.150
-**URL:** https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.150
-
-**Exact statutory text:**
-> "Any consumer whose nonencrypted and nonredacted personal information...is subject to an unauthorized access and exfiltration...may institute a civil action for...damages in an amount not less than one hundred dollars ($100) and not greater than seven hundred and fifty ($750) per consumer per incident or actual damages, whichever is greater..."
-
-**Our formula:** Directly transcribed. $2,500 / $7,500 per violation comes verbatim from § 1798.155(a) (as amended June 30, 2025). $100–$750 private right of action comes verbatim from § 1798.150.
-
----
-
-## HIPAA Fine Formula
-
-**Source:** 45 CFR § 160.404 — Civil Money Penalties
-**URL:** https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-160/subpart-D/section-160.404
-
-**Source (HHS penalty tiers explained):** HHS Office for Civil Rights
-**URL:** https://www.hhs.gov/hipaa/for-professionals/compliance-enforcement/agreements/index.html
-
-**HHS OCR penalty tiers (current inflation-adjusted 2024 amounts):**
-- Tier A (no knowledge): $137–$68,928 per violation, $2,067,813 annual cap
-- Tier B (reasonable cause): $1,379–$68,928, $2,067,813 annual cap
-- Tier C (willful, corrected): $13,785–$68,928, $2,067,813 annual cap
-- Tier D (willful, not corrected): $68,928–$1,919,173, $1,919,173 annual cap
-
-**URL for current amounts:** https://www.hhs.gov/hipaa/for-professionals/compliance-enforcement/examples/all-cases/index.html
-
-**Note on our figures:** The dollar amounts in `regulatory-impact.md` match HHS's inflation-adjusted 2024 penalty tiers. HHS adjusts these annually. Always verify against the HHS OCR website for the current year.
-
-**Criminal penalties source:** 42 U.S.C. § 1320d-6
-**URL:** https://uscode.house.gov/view.xhtml?req=granuleid:USC-prelim-title42-section1320d-6
-
----
-
-## LGPD Fine Formula
-
-**Source:** Lei Geral de Proteção de Dados Pessoais (LGPD) — Lei no 13.709/2018, Article 52
-**URL:** https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
-
-**Exact text (Art. 52, I):** Fine of up to 2% of revenue of a private legal entity or group in Brazil in its last fiscal year, limited to R$50,000,000 (fifty million reais) per infraction.
-
-**Our formula:** Verbatim from Article 52.
-
----
-
-## Singapore PDPA Fine Formula
-
-**Source:** Personal Data Protection Act 2012 (Singapore) — Section 48J
-**URL:** https://sso.agc.gov.sg/Act/PDPA2012
-
-**Maximum fine:** S$1,000,000 per breach OR 10% of annual turnover in Singapore (if turnover > S$10M) — whichever is higher, per the 2021 amendment.
-
----
-
-## Breach Cost Benchmarks
-
-**Source:** IBM Security — "Cost of a Data Breach Report" (published annually since 2005)
-**URL:** https://www.ibm.com/reports/data-breach
-**Publisher:** IBM Security + Ponemon Institute
-**Methodology (2024 edition):** Survey of 604 organizations across 17 industries in 16 countries/regions. Each breach involved 2,170–113,954 compromised records.
-
-**Last-verified figures (IBM 2024 edition):**
-| Metric | Value | Source |
-|--------|-------|--------|
-| Global average total cost | $4.88M | IBM 2024, p.4 |
-| Healthcare cost per record | $408 | IBM 2024, p.12 |
-| Average cost per record (all industries) | $165 | IBM 2024, p.11 |
-| Average time to identify breach | 194 days | IBM 2024, p.15 |
-| Average time to contain breach | 73 days | IBM 2024, p.15 |
-| Cost premium for breaches > 200 days | +$1.02M | IBM 2024, p.16 |
-| Cost reduction from AI/ML security | -$2.22M | IBM 2024, p.20 |
-| Cost reduction from IR planning | -$232K | IBM 2024, p.21 |
-| Cost reduction from employee training | -$258K | IBM 2024, p.21 |
-
-**2025 update:** The IBM 2025 report (live at the URL above) reports a 9% decrease in the global average from $4.88M. The exact 2025 figure requires downloading the report PDF. **Skill maintainers: update this table annually when a new edition is published.**
-
----
-
-## Breach Notification Timelines
-
-| Regulation | Timeline | Source |
-|-----------|---------|--------|
-| GDPR | 72 hours | GDPR Article 33.1 — https://gdpr-info.eu/art-33-gdpr/ |
-| UK GDPR | 72 hours | UK GDPR Article 33 (retained EU law) — https://ico.org.uk/for-organisations/report-a-breach/ |
-| HIPAA | 60 days | 45 CFR § 164.412 — https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-D/section-164.412 |
-| CCPA | "Most expedient time" | Cal. Civ. Code § 1798.82 — https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.82 |
-| Singapore PDPA | 3 calendar days | PDPA Section 26D — https://sso.agc.gov.sg/Act/PDPA2012 |
-| Australia Privacy Act | 30 days | Privacy Act 1988, APP 1 + NDB Scheme — https://www.oaic.gov.au/privacy/notifiable-data-breaches |
-| LGPD Brazil | 2 business days (ANPD guidance) | ANPD Resolution CD/ANPD no 2/2022 — https://www.gov.br/anpd/pt-br |
-| Japan APPI | 3–5 business days (2022 amendment) | Act on Protection of Personal Information Art. 26 — https://www.ppc.go.jp/en/legal/ |
-| PIPEDA Canada | "As soon as feasible" | PIPEDA s.10.1 — https://www.priv.gc.ca/en/privacy-topics/privacy-laws-in-canada/the-personal-information-protection-and-electronic-documents-act-pipeda/ |
-
----
-
-## Blast Radius Formula Basis
-
-The scoring formula structure is adapted from established risk quantification frameworks:
-
-| Component | Based on |
-|-----------|---------|
-| Tier Weight × Exposure Likelihood | OWASP Risk Rating Methodology — https://owasp.org/www-community/OWASP_Risk_Rating_Methodology |
-| Completeness Factor | FAIR (Factor Analysis of Information Risk) model — https://www.fairinstitute.org/ |
-| Population Scale normalization | CVSS v4.0 Attack Scale metric — https://www.first.org/cvss/v4-0/ |
-| Context multipliers | GDPR recitals 75, 91 (special categories increase risk level) — https://gdpr-info.eu/recital-75-gdpr/ |
-
-**What the formula is NOT:** It is not a legally recognized standard. It is a planning heuristic based on accepted risk frameworks, producing a relative score to compare exposure vectors — not an absolute prediction of breach cost.
-
----
-
-## What Is Estimated vs. What Is Exact
-
-| Item | Status | Notes |
-|------|--------|-------|
-| GDPR fine maximum (€20M / 4% turnover) | **Exact** — verbatim from Art. 83.5 | This is the law |
-| CCPA fine ($2,500 / $7,500) | **Exact** — verbatim from § 1798.155(a) (as amended June 30, 2025) | This is the law |
-| HIPAA tier amounts | **Exact for 2024** — HHS inflation-adjusted | Update annually |
-| Blast Radius Score | **Estimate** — heuristic planning tool | Not a legal or insurance figure |
-| Financial impact range ($X–$Y) | **Estimate** — IBM benchmarks + fine formula applied to population | Not a prediction |
-| "Probable" fine amount | **Estimate** — based on historic fine patterns | Real fines vary enormously by regulator |
-| Notification timeline | **Exact** — verbatim from law | These are hard legal deadlines |
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/data-breach-blast-radius/references/blast-radius-calculator.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/data-breach-blast-radius/references/blast-radius-calculator.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/data-breach-blast-radius/references/blast-radius-calculator.md
-- **SHA256_FINGERPRINT**: `ba6fd5e1e70359b3396a23a43eed084d30db846a20c4b9b32a7d4223c6b650f8`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.288563+00:00
----
-
-# Blast Radius Calculator
-
-Formulas, scoring matrices, and estimation heuristics for quantifying how many people, records, and systems would be affected by a data breach in the codebase under analysis.
-
----
-
-## Core Blast Radius Formula
-
-```
-Blast Radius Score (BRS) = Tier_Weight × Exposure_Likelihood × Population_Scale × Completeness_Factor × Context_Multiplier
-```
-
-**Score ranges:**
-- 0–25: **Low** — limited exposure, few records
-- 26–50: **Medium** — meaningful exposure, focused population
-- 51–75: **High** — significant exposure, broad regulatory consequences
-- 76–100: **Critical** — catastrophic exposure, immediate action required
-
----
-
-## Factor 1: Tier Weight (T)
-
-Based on the data classification tier from `data-classification.md`:
-
-| Tier | Label | Weight |
-|------|-------|--------|
-| T1 | Catastrophic | 5.0 |
-| T2 | Critical | 4.0 |
-| T3 | High | 3.0 |
-| T4 | Elevated | 2.0 |
-| T5 | Standard | 1.0 |
-
-**Rule:** When multiple tiers exist in the same exposure vector, use the **highest** tier weight.
-
-**Aggregation uplift:** If 3+ fields from different tiers are exposed together, add +0.5 to the highest tier weight (aggregation attack risk).
-
----
-
-## Factor 2: Exposure Likelihood (E)
-
-How likely is this vector to be exploited in a realistic breach scenario?
-
-| Likelihood Score | Label | Criteria |
-|-----------------|-------|---------|
-| 1.0 | **Certain** | Data is publicly accessible today (no auth required) |
-| 0.9 | **Near Certain** | Auth bypass is trivial (e.g., IDOR on sequential IDs, broken JWT validation) |
-| 0.8 | **Very Likely** | Auth required but missing for this specific endpoint; or data leaked in logs accessible by most engineers |
-| 0.7 | **Likely** | Auth required but over-broad access (all users can see all data); missing field-level access control |
-| 0.6 | **Moderate** | Requires privilege escalation or chaining with another bug; internal system with broad developer access |
-| 0.5 | **Possible** | Requires significant attacker effort but no defense-in-depth; DB accessible from dev environment |
-| 0.3 | **Unlikely** | Multiple security controls in place; but controls are not verified by the codebase review |
-| 0.1 | **Remote** | Strong defense-in-depth: encryption, field masking, proper authz, rate limiting, anomaly detection all present |
-
----
-
-## Factor 3: Population Scale (P)
-
-Normalize the estimated number of affected records to a 0–1 scale.
-
-### Estimating Record Counts
-
-**Step 1: Look for explicit signals in the codebase**
-```
-# Strong signals (use these if found):
-- README mentions user count ("serves 5M users")
-- Seeder/fixture files with record counts
-- Migration comments ("adding index for 50K users")
-- Analytics dashboards or monitoring configs mentioning scale
-- Infrastructure configs (DB instance size implies scale):
-  - db.t3.micro → < 10K active users
-  - db.r5.large → 10K–500K users
-  - db.r5.4xlarge / Aurora Serverless → > 500K users
-
-# Medium signals:
-- App category (SaaS product → higher, internal tool → lower)
-- Multi-tenant vs. single-tenant architecture
-- Presence of sharding or partitioning in DB schema
-
-# Weak signals:
-- Tech stack alone (no reliable correlation to user count)
-```
-
-**Step 2: Apply default estimates when no signals are found**
-
-| Application Type | Conservative Estimate | Typical Estimate |
-|-----------------|----------------------|-----------------|
-| Internal corporate tool | 100–1,000 | 500 |
-| B2B SaaS (small/startup) | 1,000–10,000 | 5,000 |
-| B2B SaaS (established) | 10,000–100,000 | 50,000 |
-| B2C app (consumer startup) | 10,000–100,000 | 50,000 |
-| B2C app (growth stage) | 100,000–1,000,000 | 500,000 |
-| B2C app (scale) | 1,000,000–100,000,000 | 10,000,000 |
-| Healthcare system | 1,000–100,000 | 20,000 |
-| Financial services | 5,000–500,000 | 50,000 |
-| Government / public sector | 10,000–10,000,000 | 1,000,000 |
-
-**Always state the assumption used.**
-
-### Population Scale Score (P)
-
-| Records at Risk | Score |
-|----------------|-------|
-| < 100 | 0.1 |
-| 100–1,000 | 0.2 |
-| 1,000–10,000 | 0.3 |
-| 10,000–50,000 | 0.4 |
-| 50,000–100,000 | 0.5 |
-| 100,000–500,000 | 0.6 |
-| 500,000–1,000,000 | 0.7 |
-| 1M–10M | 0.8 |
-| 10M–100M | 0.9 |
-| > 100M | 1.0 |
-
----
-
-## Factor 4: Completeness Factor (C)
-
-How complete/useful is the exposed data for an attacker?
-
-| Factor | Score | Description |
-|--------|-------|-------------|
-| **Full Profile** | 1.0 | Complete identity record (name + email + phone + address + sensitive field) |
-| **Partial + Joinable** | 0.9 | Partial data but other tables can be joined to complete it; same breach gives attacker the join key |
-| **Email + PII** | 0.8 | Email address plus 1+ sensitive field — enough for targeted phishing + exploitation |
-| **Sensitive Field Only** | 0.7 | Only the sensitive field (SSN, health, financial) without contact info — still very serious |
-| **Contact Only** | 0.5 | Only email / phone — enables spam, phishing, but not immediate harm |
-| **Fragmented** | 0.3 | Fields without context, cannot re-identify without additional data not available in this breach |
-| **Anonymized** | 0.1 | Properly anonymized — re-identification requires significant external data linking |
-
----
-
-## Factor 5: Context Multipliers (M)
-
-Apply these multipliers to the final score for specific contexts:
-
-| Context | Multiplier | Rationale |
-|---------|-----------|-----------|
-| Children's data present (COPPA / GDPR Art 8) | × 2.0 | Highest legal exposure globally |
-| Health records (HIPAA / GDPR special category) | × 1.8 | Special category data, civil + criminal exposure |
-| Biometric data (GDPR Art 9, BIPA in Illinois) | × 1.8 | Immutable data — cannot be "changed" after breach |
-| Financial account credentials | × 1.7 | Direct financial theft possible |
-| Government IDs (SSN, passport) | × 1.6 | Identity theft lasting years |
-| Sexual orientation / religion / political views | × 1.6 | GDPR special category, discrimination risk |
-| Data held by a healthcare provider | × 1.5 | HIPAA Business Associate exposure |
-| Data in a cloud region that doesn't match user jurisdiction | × 1.3 | Cross-border transfer violations (GDPR Chapter V) |
-| Backup/archive store (often forgotten) | × 1.2 | Backups frequently missed in breach containment |
-
----
-
-## Blast Radius Score Calculation Examples
-
-### Example 1: E-commerce checkout system
-
-**Exposure vector:** API endpoint `/api/users/{id}/payment-methods` — no ownership check (IDOR)
-- Tier: T2 (card last 4 + billing address) = 4.0
-- Exposure Likelihood: 0.9 (IDOR on sequential IDs, near-certain exploitation)
-- Population Scale: 100K users = 0.6
-- Completeness: Partial profile + joinable to user table = 0.9
-- Context Multiplier: Payment data = 1.7
-
-```
-BRS = 4.0 × 0.9 × 0.6 × 0.9 × 1.7 = 3.30 (raw) → normalized to 66/100 → HIGH
-```
-
-### Example 2: Internal HR tool
-
-**Exposure vector:** Employees table visible to all company users via `/api/employees`
-- Tier: T2 (salary + home address + SSN) = 5.0 (SSN is T1)
-- Exposure Likelihood: 0.7 (auth required, but no RBAC; any employee can see all)
-- Population Scale: 2,000 employees = 0.3
-- Completeness: Full profile = 1.0
-- Context Multiplier: Government IDs (SSN) = 1.6
-
-```
-BRS = 5.0 × 0.7 × 0.3 × 1.0 × 1.6 = 1.68 (raw) → normalized to 34/100 → MEDIUM
-```
-
-However — **financial impact** overrides score here because SSN exposure is Tier 1. Flag as HIGH regardless of score.
-
----
-
-## Score Normalization
-
-The raw formula output typically ranges 0–8. Normalize to 0–100:
-
-```
-Normalized_BRS = min(100, (raw_BRS / 8.0) × 100)
-```
-
----
-
-## Blast Radius Summary Table (per exposure vector)
-
-Use this format when reporting:
-
-```markdown
-| # | Exposure Vector | Tier | Likelihood | Pop. at Risk | BRS | Severity | Jurisdiction |
-|---|----------------|------|-----------|-------------|-----|----------|--------------|
-| 1 | /api/users endpoint - SSN returned in response | T1 | 0.9 | 50K | 87 | CRITICAL | GDPR, CCPA |
-| 2 | Logs contain plaintext emails | T3 | 0.6 | 50K | 45 | MEDIUM | GDPR |
-| 3 | Redis cache stores full user objects | T2 | 0.5 | 50K | 38 | MEDIUM | GDPR, CCPA |
-| 4 | S3 bucket - public read on user avatars | T4 | 1.0 | 50K | 28 | LOW | - |
-```
-
----
-
-## Total Organizational Blast Radius
-
-After scoring all exposure vectors, compute:
-
-**Maximum Simultaneous Exposure (MSE):** The number of unique individuals that could be affected if a single attacker gained broad DB access (worst case). This is the number used in regulatory reporting.
-
-**Expected Breach Exposure (EBE):** The typical exposure based on the most likely attack vector (the highest-likelihood finding, not the highest-impact one).
-
-**Regulatory Trigger Count:** The number of distinct regulatory regimes triggered (each one has its own notification obligation and fine formula).
-
-```markdown
-## Organizational Blast Radius Summary
-
-| Metric | Value |
-|--------|-------|
-| Maximum records at risk | [number] |
-| Users with Tier 1 data | [number] |
-| Users with Tier 2 data | [number] |
-| Users with Tier 3+ data | [number] |
-| Regulations triggered | GDPR, CCPA, [others] |
-| Worst-case BRS | [score] |
-| Most likely attack vector | [description] |
-| Time to detect (estimated) | [industry avg: 194 days if no SIEM] |
-| Time to contain (estimated) | [industry avg: 73 days] |
-```
-
----
-
-## Breach Cost Benchmarks (IBM Data — Verify Annual Edition)
-
-Use these when no specific cost data is available. Figures below are from the **IBM 2024 edition**. IBM publishes a new edition annually at https://www.ibm.com/reports/data-breach — the 2025 report reports a ~9% decrease in global average cost.
-
-| Metric | Value (IBM 2024) |
-|--------|------------------|
-| Global average cost per breach | $4.88M USD |
-| Average cost per record (healthcare) | $408 USD |
-| Average cost per record (financial) | $231 USD |
-| Average cost per record (average across industries) | $165 USD |
-| Average time to identify breach | 194 days |
-| Average time to contain breach | 73 days |
-| Cost premium for breaches taking > 200 days | +$1.02M above average |
-| Mega breach (1M+ records) cost | $13–65M USD |
-| Cost reduction from incident response planning | -$232K |
-| Cost reduction from AI/ML security deployment | -$2.22M |
-| Cost reduction from employee training | -$258K |
-
-> Source: IBM Cost of a Data Breach Report 2024. State these as benchmarks, not guarantees. Update this table when a new edition is released.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/data-breach-blast-radius/references/data-classification.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/data-breach-blast-radius/references/data-classification.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/data-breach-blast-radius/references/data-classification.md
-- **SHA256_FINGERPRINT**: `08142814c2c9800cd227016e5cfd539047b208a03686bdc23e24c6576a87c0ce`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.352495+00:00
----
-
-# Data Classification Taxonomy
-
-A comprehensive taxonomy for identifying sensitive data in codebases. Every field, column, model property, or variable matching these patterns should be inventoried and assigned the appropriate sensitivity tier.
-
----
-
-## Tier 1 — Catastrophic (Irreversible harm if exposed)
-
-### Biometric Data
-**Detection patterns (field names / column names):**
-- `fingerprint`, `thumbprint`, `retina_scan`, `iris_scan`, `face_id`, `facial_recognition`
-- `voice_print`, `voice_biometric`, `gait_analysis`, `dna_profile`, `genetic_data`
-- `biometric_template`, `biometric_hash`, `faceEmbedding`, `face_vector`
-
-**Detection patterns (data values / format):**
-- Base64-encoded blobs > 512 bytes in biometric-named fields
-- Binary columns in tables named `biometric_*`, `face_*`, `fingerprint_*`
-
-### Government-Issued Identifiers
-**Detection patterns:**
-- `ssn`, `social_security_number`, `social_security`, `sin` (Canada), `nino` (UK), `tfn` (Australia)
-- `passport_number`, `passport_no`, `passport_id`
-- `drivers_license`, `drivers_licence`, `dl_number`, `license_number`
-- `national_id`, `national_identification`, `id_number`, `id_card_number`
-- `tax_id`, `tin`, `ein`, `itin`, `vat_number`, `fiscal_code`
-- `aadhaar`, `pan_number` (India), `cpf`, `cnpj` (Brazil), `rut` (Chile/Colombia)
-- `nric`, `fin` (Singapore), `my_kad` (Malaysia), `nik` (Indonesia)
-
-**Regex patterns for values:**
-```
-SSN:          \b\d{3}-\d{2}-\d{4}\b
-UK NINO:      \b[A-CEGHJ-PR-TW-Z]{2}\d{6}[A-D]\b
-CPF (Brazil): \b\d{3}\.\d{3}\.\d{3}-\d{2}\b
-Aadhaar:      \b\d{4}\s\d{4}\s\d{4}\b
-```
-
-### Health & Medical Data (PHI under HIPAA)
-**Detection patterns:**
-- `diagnosis`, `icd_code`, `icd10`, `icd11`, `snomed`, `loinc_code`
-- `medication`, `prescription`, `drug_name`, `dosage`, `treatment`
-- `medical_record_number`, `mrn`, `patient_id`, `encounter_id`
-- `lab_result`, `test_result`, `pathology`, `radiology`
-- `mental_health`, `psychiatric`, `therapy_notes`, `counseling`
-- `hiv_status`, `std_status`, `substance_abuse`, `addiction`
-- `insurance_id`, `insurance_member_id`, `health_plan_id`, `claim_number`
-- `fhir_resource`, `hl7_message`, `dicom_data`
-- `disability`, `handicap`, `chronic_condition`
-- `pregnancy`, `reproductive_health`, `fertility`
-
-### Authentication Credentials
-**Detection patterns:**
-- `password`, `passwd`, `pwd`, `hashed_password`, `password_hash`, `password_digest`
-- `private_key`, `secret_key`, `api_key`, `api_secret`, `api_token`
-- `access_token`, `refresh_token`, `bearer_token`, `id_token`, `jwt_token`
-- `oauth_token`, `oauth_secret`, `oauth_access_token`
-- `mfa_secret`, `totp_secret`, `otp_secret`, `backup_codes`
-- `session_token`, `session_id`, `auth_token`
-- `client_secret`, `client_credential`
-- `private_key_pem`, `rsa_private`, `ecdsa_private`
-
----
-
-## Tier 2 — Critical (High regulatory exposure)
-
-### Payment Card Data (PCI-DSS)
-**Detection patterns:**
-- `card_number`, `pan`, `primary_account_number`, `credit_card`, `debit_card`
-- `cvv`, `cvc`, `cvv2`, `card_verification`, `security_code`
-- `card_expiry`, `expiration_date`, `exp_date`, `expiry_month`, `expiry_year`
-- `cardholder_name`, `card_holder`
-- `iban`, `bic`, `swift_code`, `routing_number`, `account_number`, `sort_code`
-- `bank_account`, `bank_details`, `wire_transfer`
-
-**Regex patterns for values:**
-```
-Visa:            \b4[0-9]{12}(?:[0-9]{3})?\b
-Mastercard:      \b5[1-5][0-9]{14}\b
-Amex:            \b3[47][0-9]{13}\b
-Generic PAN:     \b[0-9]{13,19}\b (in a PAN-named field)
-CVV:             \b[0-9]{3,4}\b (in a cvv-named field)
-IBAN:            \b[A-Z]{2}\d{2}[A-Z0-9]{4}\d{7}([A-Z0-9]?){0,16}\b
-```
-
-### Identity Combinations (High re-identification risk when combined)
-**Combinations that together constitute Tier 2:**
-- Full name + date of birth
-- Full name + address (street level)
-- Email + date of birth + gender
-- Phone number + address
-
-**Detection patterns:**
-- `full_name`, `first_name` + `last_name` (as separate fields — note both present)
-- `date_of_birth`, `dob`, `birth_date`, `birthdate`, `birthday`
-- `home_address`, `street_address`, `address_line1`, `postal_address`
-- `gender`, `sex`, `pronoun` (when combined with other identifiers)
-
----
-
-## Tier 3 — High (Regulatory notification triggers)
-
-### Contact Information
-**Detection patterns:**
-- `email`, `email_address`, `user_email`, `contact_email`, `primary_email`
-- `phone`, `phone_number`, `mobile`, `mobile_number`, `cell_phone`, `telephone`
-- `whatsapp_number`, `signal_number`
-
-**Regex patterns:**
-```
-Email:  \b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b
-Phone:  \+?[0-9\s\-\(\)]{7,20}  (in a phone-named field)
-```
-
-### Precise Location Data
-**Detection patterns:**
-- `latitude`, `longitude`, `lat`, `lng`, `lat_lng`, `coordinates`, `geo_point`
-- `gps_location`, `precise_location`, `real_time_location`
-- `home_location`, `work_location`
-
-**Note:** City-level location is Tier 4; street-level or GPS coordinates are Tier 3.
-
-### Network Identifiers
-**Detection patterns:**
-- `ip_address`, `ip`, `client_ip`, `remote_addr`, `x_forwarded_for`
-- `mac_address`, `device_mac`, `hardware_id`
-- `imei`, `imsi`, `device_id`, `advertising_id`, `idfa`, `gaid`
-
-### Authentication Artifacts
-**Detection patterns:**
-- `session_id`, `cookie_value`, `csrf_token` (if long-lived and user-identifying)
-- `remember_me_token`, `persistent_session`
-
----
-
-## Tier 4 — Elevated (Privacy relevant)
-
-### Partial Personal Identifiers
-**Detection patterns:**
-- `first_name`, `last_name`, `display_name`, `username` (when alone)
-- `profile_picture`, `avatar_url`
-- `city`, `state`, `country`, `region`, `zip_code`, `postal_code`
-- `time_zone`, `locale`, `language_preference`
-
-### Behavioral & Analytics Data
-**Detection patterns:**
-- `user_agent`, `browser`, `device_type`, `os`
-- `search_query`, `search_history`, `browsing_history`
-- `purchase_history`, `order_history`, `transaction_history`
-- `click_event`, `page_view`, `session_duration`
-- `preferences`, `interests`, `tags`, `segments`
-
-### Financial Context (non-card)
-**Detection patterns:**
-- `salary`, `income`, `net_worth`, `credit_score`, `credit_rating`
-- `account_balance`, `wallet_balance`, `subscription_tier`
-
----
-
-## Tier 5 — Standard (No direct privacy impact)
-
-- System configuration values (non-secret)
-- Public user-facing content (blog posts, public profiles)
-- Anonymized aggregated statistics
-- Non-personal reference data (product catalog, country codes)
-- Internal system identifiers with no external exposure
-
----
-
-## Detection Guidance for AI Analysis
-
-### Framework-Specific Patterns
-
-**Django / Python:**
-```python
-# Sensitive fields typically appear in models.py
-class User(models.Model):
-    email = models.EmailField()           # Tier 3
-    date_of_birth = models.DateField()    # Tier 2 (combined with name)
-    ssn = models.CharField(max_length=11) # Tier 1
-```
-
-**TypeScript / Prisma:**
-```prisma
-model User {
-  email       String    // Tier 3
-  phoneNumber String?   // Tier 3
-  dateOfBirth DateTime? // Tier 2 (when combined)
-  cardNumber  String?   // Tier 2 PCI-DSS
-}
-```
-
-**Java / Spring / JPA:**
-```java
-@Entity
-public class Patient {
-    @Column(name = "diagnosis")  // Tier 1 PHI
-    private String diagnosis;
-
-    @Column(name = "ssn")        // Tier 1
-    private String ssn;
-}
-```
-
-**C# / EF Core:**
-```csharp
-public class UserProfile {
-    public string Email { get; set; }        // Tier 3
-    public string PassportNumber { get; set; } // Tier 1
-    public DateTime DateOfBirth { get; set; }  // Tier 2
-}
-```
-
-### Log Statement Patterns (High Risk — often overlooked)
-```python
-# BAD — logs PII
-logger.info(f"User {user.email} logged in from {request.remote_addr}")
-logger.debug(f"Payment for card {card_number}")
-
-# Look for these in logging calls:
-# .info(), .debug(), .warn(), .error(), console.log(), System.out.println()
-```
-
-### API Response Leakage (Serializer/DTO patterns)
-```typescript
-// Check if these fields are included in response objects
-// even if not requested — over-fetching is a common exposure vector
-{
-  "id": "...",
-  "email": "...",          // Tier 3
-  "phone": "...",          // Tier 3
-  "dateOfBirth": "...",    // Tier 2 — should this be returned?
-  "passwordHash": "...",   // Tier 1 — should NEVER be returned
-  "ssn": "...",            // Tier 1 — should NEVER be returned
-}
-```
-
----
-
-## Aggregation Risk Assessment
-
-Combination attacks — data that becomes more sensitive when combined:
-
-| Alone | Combined With | Combined Tier | Risk |
-|-------|--------------|---------------|------|
-| Email (T3) | Password hash (T1) | T1 | Account takeover |
-| Name (T4) | DOB (T2) + Address (T2) | T2 | Full identity reconstruction |
-| IP address (T3) | Timestamps + User ID | T2 | Behavioral profiling |
-| City (T4) | Purchase history (T4) | T3 | De-anonymization risk |
-| Health category (T4) | Name + Email | T1 | HIPAA triggering |
-
-**Rule:** Always assess fields in combination, not just in isolation.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/data-breach-blast-radius/references/hardening-playbook.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/data-breach-blast-radius/references/hardening-playbook.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/data-breach-blast-radius/references/hardening-playbook.md
-- **SHA256_FINGERPRINT**: `324db889c88e632a83239442444aace129681a70dc36df60d29eff826a62b129`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.420721+00:00
----
-
-# Hardening Playbook
-
-Prioritized controls to reduce data breach blast radius. Controls are organized by **impact category** and include tech-stack-specific implementation patterns. Each control includes a **blast radius reduction estimate**.
-
-> **How to use:** After identifying exposure vectors, match each to a control below. Sort your hardening roadmap by `(Blast_Radius_Reduction × Severity) / Effort`.
-
----
-
-## Control Priority Matrix
-
-| Priority | Control | Blast Radius Reduction | Effort | Category |
-|----------|---------|----------------------|--------|---------|
-| P0 | Fix IDOR/BOLA — add ownership checks | 90% for affected vector | Low | Authorization |
-| P0 | Remove sensitive fields from API responses | 85% for affected fields | Low | Data Minimization |
-| P0 | Revoke publicly accessible storage (S3/Blob) | 100% for affected store | Low | Access Control |
-| P0 | Remove plaintext credentials from code/logs | 100% for affected secret | Low | Secrets |
-| P1 | Add field-level encryption for T1 data | 80% for encrypted fields | Medium | Encryption |
-| P1 | Mask/tokenize PCI card data | 95% for card exposure | Medium | Tokenization |
-| P1 | Remove PII from log statements | 70% for log exposure | Medium | Logging |
-| P1 | Add authentication to unauthenticated endpoints | 95% for exposed endpoints | Low | Authentication |
-| P2 | Implement data access audit logging | -50% detection time | Medium | Monitoring |
-| P2 | Enable database activity monitoring | -60% detection time | Medium | Monitoring |
-| P2 | Add rate limiting to sensitive endpoints | 60% reduction in data harvesting | Low | Rate Limiting |
-| P2 | Column-level encryption for T2 sensitive data | 70% for encrypted columns | Medium | Encryption |
-| P3 | Implement data retention + auto-deletion | 40% reduction in stale data exposure | High | Data Lifecycle |
-| P3 | Separate analytics store from production PII | 60% for analytics breach | High | Architecture |
-| P3 | Pseudonymize behavioral tracking data | 70% for behavioral data | Medium | Pseudonymization |
-
----
-
-## P0 — Fix Immediately (< 1 day)
-
-### 1. Fix Authorization: IDOR / BOLA
-
-**What it fixes:** Broken Object Level Authorization — users can access other users' data by changing an ID.
-
-**Detection pattern in code:**
-```python
-# VULNERABLE — no ownership check
-@app.get("/api/orders/{order_id}")
-def get_order(order_id: int):
-    return db.query(Order).filter(Order.id == order_id).first()
-
-# SECURE — ownership check
-@app.get("/api/orders/{order_id}")
-def get_order(order_id: int, current_user: User = Depends(get_current_user)):
-    order = db.query(Order).filter(
-        Order.id == order_id,
-        Order.user_id == current_user.id  # ownership check
-    ).first()
-    if not order:
-        raise HTTPException(status_code=404)
-    return order
-```
-
-```typescript
-// VULNERABLE
-app.get('/api/users/:id/profile', authenticate, async (req, res) => {
-  const user = await User.findById(req.params.id);
-  res.json(user);
-});
-
-// SECURE
-app.get('/api/users/:id/profile', authenticate, async (req, res) => {
-  if (req.params.id !== req.user.id && !req.user.isAdmin) {
-    return res.status(403).json({ error: 'Forbidden' });
-  }
-  const user = await User.findById(req.params.id);
-  res.json(user);
-});
-```
-
-```csharp
-// VULNERABLE
-[HttpGet("orders/{orderId}")]
-public async Task<IActionResult> GetOrder(int orderId)
-{
-    var order = await _db.Orders.FindAsync(orderId);
-    return Ok(order);
-}
-
-// SECURE
-[HttpGet("orders/{orderId}")]
-[Authorize]
-public async Task<IActionResult> GetOrder(int orderId)
-{
-    var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-    var order = await _db.Orders
-        .Where(o => o.Id == orderId && o.UserId == userId)
-        .FirstOrDefaultAsync();
-    if (order == null) return NotFound();
-    return Ok(order);
-}
-```
-
----
-
-### 2. Remove Sensitive Fields from API Responses
-
-**What it fixes:** Over-fetching — APIs return more data than the client needs.
-
-**Pattern:**
-```typescript
-// VULNERABLE — returns all fields including passwordHash, ssn
-const user = await User.findById(id);
-res.json(user);
-
-// SECURE — explicit projection
-const user = await User.findById(id).select('id name email createdAt');
-res.json(user);
-```
-
-```python
-# SECURE — Pydantic response model (FastAPI)
-class UserPublicResponse(BaseModel):
-    id: int
-    name: str
-    email: str
-    # NOTE: password_hash, ssn, date_of_birth NOT included
-
-@app.get("/api/users/{id}", response_model=UserPublicResponse)
-def get_user(id: int):
-    return db.query(User).filter(User.id == id).first()
-```
-
-```java
-// SECURE — DTO with @JsonIgnore
-public class UserResponse {
-    public String id;
-    public String name;
-    public String email;
-    // passwordHash, ssn not included in DTO
-}
-```
-
----
-
-### 3. Remove Plaintext Credentials from Code
-
-**Detection patterns:**
-```
-# Patterns to search for in all files:
-password\s*=\s*["'][^"']+["']
-api_key\s*=\s*["'][^"']+["']
-secret\s*=\s*["'][^"']+["']
-token\s*=\s*["'][^"']+["']
-connectionString\s*=\s*["'][^"']+["']
-```
-
-**Fix pattern:**
-```python
-# VULNERABLE
-DATABASE_URL = "postgresql://user:p@ssw0rd@prod-db.example.com/mydb"
-
-# SECURE
-import os
-DATABASE_URL = os.environ.get("DATABASE_URL")
-# In production: use Azure Key Vault, AWS Secrets Manager, or GCP Secret Manager
-```
-
----
-
-## P1 — Fix This Week
-
-### 4. Field-Level Encryption for Tier 1 Data
-
-Encrypt sensitive fields **before** storing them. The encryption key lives in a KMS, not in the database.
-
-**Python / SQLAlchemy + Azure Key Vault:**
-```python
-from azure.keyvault.secrets import SecretClient
-from cryptography.fernet import Fernet
-
-# Encrypt at write time
-def encrypt_field(value: str, key: bytes) -> str:
-    f = Fernet(key)
-    return f.encrypt(value.encode()).decode()
-
-# Decrypt at read time (only when authorized)
-def decrypt_field(encrypted_value: str, key: bytes) -> str:
-    f = Fernet(key)
-    return f.decrypt(encrypted_value.encode()).decode()
-```
-
-**Node.js / Prisma + AWS KMS:**
-```typescript
-import { KMSClient, EncryptCommand, DecryptCommand } from "@aws-sdk/client-kms";
-
-const kms = new KMSClient({ region: "us-east-1" });
-
-async function encryptField(plaintext: string): Promise<string> {
-  const { CiphertextBlob } = await kms.send(new EncryptCommand({
-    KeyId: process.env.KMS_KEY_ARN,
-    Plaintext: Buffer.from(plaintext),
-  }));
-  return Buffer.from(CiphertextBlob!).toString('base64');
-}
-```
-
-**C# / EF Core + Azure Key Vault:**
-```csharp
-// Use Always Encrypted for SQL Server / Azure SQL
-// Or manually encrypt with Azure Key Vault
-services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(connectionString, sqlOptions =>
-        sqlOptions.EnableSensitiveDataLogging(false)));
-
-// In entity:
-[Column(TypeName = "nvarchar(500)")]
-public string EncryptedSsn { get; set; } // store Base64 ciphertext
-```
-
-**Fields that MUST be field-encrypted (Tier 1):**
-- SSN / national ID numbers
-- Passport numbers
-- Full payment card numbers (better: use tokenization, see below)
-- Medical record data / diagnoses
-- Biometric templates
-
----
-
-### 5. Tokenize Payment Card Data
-
-**Never store full card numbers.** Use a PCI-compliant vault instead.
-
-**Recommended providers:**
-- Stripe (tokenizes via Elements/PaymentIntents — you never touch card numbers)
-- Braintree / PayPal
-- Adyen
-- Square
-
-**Pattern:**
-```typescript
-// CORRECT — use Stripe's tokenization
-const paymentMethod = await stripe.paymentMethods.create({
-  type: 'card',
-  card: { token: cardToken }, // token from client-side Stripe.js
-});
-// Store: paymentMethod.id (token) — never the card number
-
-// WRONG — never do this
-const cardNumber = req.body.cardNumber; // Tier 2 PCI-DSS violation
-await db.save({ userId, cardNumber });   // DO NOT store raw card data
-```
-
----
-
-### 6. Remove PII from Log Statements
-
-**Pattern to search for and fix:**
-```python
-# VULNERABLE
-logger.info(f"User {user.email} logged in")
-logger.debug(f"Payment by {user.full_name}, card ending {card_last4}")
-
-# SECURE — log opaque identifiers, not PII
-logger.info(f"User {user.id} authenticated", extra={"user_id": user.id})
-logger.debug(f"Payment processed", extra={"user_id": user.id, "payment_id": payment_id})
-```
-
-```typescript
-// VULNERABLE
-console.log(`Processing order for ${user.email} at ${user.address}`);
-
-// SECURE
-logger.info('Processing order', { userId: user.id, orderId: order.id });
-```
-
-**Structured logging fields that are SAFE to log:**
-- Internal user ID (UUID/opaque)
-- Session ID (if short-lived and not externally shared)
-- Transaction/correlation IDs
-- Error codes and error types
-- Timestamps
-- HTTP status codes
-- Duration/latency
-
-**Structured logging fields that are UNSAFE:**
-- Email addresses
-- IP addresses (must be masked — last octet)
-- Full names
-- Phone numbers
-- Any Tier 1–3 sensitive fields
-
----
-
-## P2 — Fix This Sprint
-
-### 7. Implement Data Access Audit Logging
-
-Every read/write of Tier 1 and Tier 2 data must be logged to an immutable audit log.
-
-**What to log:**
-```
-{
-  timestamp: ISO8601,
-  actor_id: "user UUID",
-  actor_role: "admin|user|service",
-  action: "READ|WRITE|DELETE|EXPORT",
-  resource_type: "User|HealthRecord|PaymentMethod",
-  resource_id: "UUID of accessed record",
-  fields_accessed: ["email", "phone"],  // NOT the values
-  ip_address: "masked IP",
-  result: "success|denied",
-  correlation_id: "request trace ID"
-}
-```
-
-**Do NOT log the actual sensitive field values in the audit log.**
-
-**Separation:** Store audit logs in a **separate** database/storage account with stricter access controls than the application database.
-
----
-
-### 8. Rate Limit Sensitive Endpoints
-
-Prevents automated bulk data harvesting even if an auth vulnerability exists.
-
-```typescript
-// Express + express-rate-limit
-import rateLimit from 'express-rate-limit';
-
-// Aggressive limit for data export endpoint
-const exportLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000, // 1 hour
-  max: 5, // max 5 exports per hour per IP
-  message: 'Too many export requests'
-});
-
-// Standard limit for data lookup
-const lookupLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100
-});
-
-app.get('/api/export', exportLimiter, authMiddleware, exportController);
-app.get('/api/users/:id', lookupLimiter, authMiddleware, userController);
-```
-
----
-
-## P3 — Fix This Quarter
-
-### 9. Implement Data Retention and Auto-Deletion
-
-**Every table with personal data must have a defined retention policy.**
-
-```sql
--- Add retention column to all PII tables
-ALTER TABLE users ADD COLUMN retention_expires_at TIMESTAMP;
-ALTER TABLE health_records ADD COLUMN retention_expires_at TIMESTAMP;
-
--- Set retention at insert time
-INSERT INTO users (email, retention_expires_at)
-VALUES ($1, NOW() + INTERVAL '7 years');
-
--- Scheduled job to hard-delete expired records (or anonymize)
-DELETE FROM users
-WHERE retention_expires_at < NOW()
-AND deletion_notified_at IS NOT NULL; -- ensure user was notified
-```
-
-**Python scheduled cleanup:**
-```python
-from apscheduler.schedulers.asyncio import AsyncIOScheduler
-
-async def purge_expired_records():
-    await db.execute(
-        "DELETE FROM user_sessions WHERE expires_at < NOW()"
-    )
-    # Anonymize users (don't delete if financial records must be retained)
-    await db.execute("""
-        UPDATE users SET
-            email = CONCAT('deleted_', id, '@redacted.invalid'),
-            phone = NULL,
-            address = NULL,
-            date_of_birth = NULL
-        WHERE retention_expires_at < NOW() AND deleted_at IS NULL
-    """)
-
-scheduler = AsyncIOScheduler()
-scheduler.add_job(purge_expired_records, 'cron', hour=2)  # 2 AM daily
-scheduler.start()
-```
-
----
-
-### 10. Pseudonymize Behavioral and Analytics Data
-
-Replace direct user identifiers in analytics with pseudonymous tokens.
-
-```python
-import hashlib
-import hmac
-
-PSEUDONYM_SALT = os.environ.get("PSEUDONYM_SALT")  # stored in Key Vault
-
-def pseudonymize_user_id(real_user_id: str) -> str:
-    """
-    One-way: analyst can track behavior across sessions
-    but cannot identify the real user without the salt.
-    """
-    return hmac.new(
-        PSEUDONYM_SALT.encode(),
-        real_user_id.encode(),
-        hashlib.sha256
-    ).hexdigest()
-
-# In analytics event
-analytics.track({
-    "user_id": pseudonymize_user_id(user.id),  # NOT real user ID
-    "event": "page_viewed",
-    "page": request.path,
-    "timestamp": datetime.utcnow().isoformat()
-})
-```
-
----
-
-## Quick Win Checklist (Complete in < 1 day)
-
-- [ ] Search all files for hardcoded secrets → move to env vars / Key Vault
-- [ ] Check all `SELECT *` queries → add explicit column list excluding sensitive fields
-- [ ] Verify storage buckets/containers → block public access
-- [ ] Remove `console.log` / `logger.debug` calls that print request bodies
-- [ ] Add `HttpOnly; Secure; SameSite=Strict` to all session cookies
-- [ ] Verify that `/api/admin/*` routes require admin role check
-- [ ] Confirm password reset tokens expire in < 15 minutes
-- [ ] Check that 500 error responses don't include stack traces in production
-- [ ] Verify `.env` and secret files are in `.gitignore`
-- [ ] Run `git log --all --full-history -- "*.env"` to check for historical secret commits
-
----
-
-## Blast Radius Reduction by Control Applied
-
-When reporting the hardening roadmap, use these estimates:
-
-| Control Applied | Blast Radius Reduction | Justification |
-|----------------|----------------------|---------------|
-| Fix all IDOR vulnerabilities | 80–90% | Most breach scenarios exploit authorization flaws |
-| Field encryption for T1 data | 75–85% | Encrypted data is useless without KMS key |
-| Remove PII from logs | 40–60% | Log access is often less controlled than DB access |
-| Tokenize payment data | 95% for card data | Standard PCI-DSS compliance eliminates card data scope |
-| Rate limit data endpoints | 30–50% | Limits scale of automated harvesting attacks |
-| Data retention enforcement | 20–40% | Reduces "data lake" effect — less data to steal |
-| Audit logging + anomaly detection | 0% prevention, but -60% detection time | Breaches are caught faster |
-| Pseudonymization of analytics | 60–70% for analytics data | Analytics data decoupled from identity |
-| Architecture: separate analytics from PII | 50–70% | Breach of analytics store has no PII value |
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/data-breach-blast-radius/references/regulatory-impact.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/data-breach-blast-radius/references/regulatory-impact.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/data-breach-blast-radius/references/regulatory-impact.md
-- **SHA256_FINGERPRINT**: `3c16fea2008f07d742942d1fed7006c3820622a629b92430d69c29a8d89cf3ac`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.433386+00:00
----
-
-# Regulatory Impact Reference
-
-Fine formulas, breach notification timelines, cost benchmarks, and jurisdiction detection patterns for all major global data protection regulations.
-
-> **Disclaimer:** This reference is for risk planning and developer education only. All fine estimates are approximations based on publicly available legal texts and benchmarks cited in `SOURCES.md`. Consult qualified legal counsel for actual regulatory guidance in your jurisdiction.
-
-> **Verifying these numbers:** Every fine formula in this file is sourced from the regulation's primary legal text. See `references/SOURCES.md` for the exact statute/article URL for each figure. If any number looks wrong, check SOURCES.md first — if it's genuinely outdated, please open a PR.
-
----
-
-## Jurisdiction Detection Patterns
-
-Scan the codebase for these signals to determine which regulations apply:
-
-### GDPR (EU/EEA — General Data Protection Regulation)
-**Trigger signals:**
-```
-# Geographic signals
-- Currency: EUR, GBP (for UK GDPR)
-- Phone formats: +44, +49, +33, +31, +34, +39, +46, +47, +358, +45, +48
-- Locale strings: 'de', 'fr', 'es', 'it', 'nl', 'pl', 'pt', 'sv', 'da', 'fi', 'nb', 'el'
-- Country codes: DE, FR, ES, IT, NL, PL, BE, SE, AT, CH, DK, FI, NO, PT, GR, IE, HU, CZ, RO
-- Cloud regions: eu-west-*, eu-central-*, northeurope, westeurope, francecentral, germanywestcentral
-- Domain TLDs: .de, .fr, .es, .it, .nl, .pl, .eu, .uk, .ie, .at, .se, .dk, .fi, .be, .no, .pt
-
-# Code signals
-- GDPR-related comments or variable names: gdpr, dpa, data_protection, lawful_basis
-- Consent management code: cookie_consent, gdpr_consent, marketing_opt_in
-- Right to erasure endpoints: /delete-account, /forget-me, /data-deletion
-- Data export endpoints: /export-data, /download-my-data, /dsar
-- EU-specific third-party integrations: TrustArc, OneTrust, Cookiebot, Axeptio
-
-# Config signals
-- AWS S3 buckets with eu- prefix
-- Azure storage accounts in European regions
-- GCP storage in europe-* regions
-```
-
-**Applies to:** Any organization processing personal data of EU/EEA residents, regardless of where the organization is based.
-
----
-
-### CCPA / CPRA (California — Consumer Privacy Rights Act)
-**Trigger signals:**
-```
-# Geographic signals
-- Country: US with state: CA, California
-- Sales tax for California (CA sales tax logic)
-- Phone format: +1 with 213, 310, 323, 408, 415, 424, 510, 530, 562, 619, 626, 650, 707, 714, 805, 818, 831, 858, 909, 916, 925, 949, 951
-
-# Code signals
-- CCPA-related comments: ccpa, california_privacy, do_not_sell, opt_out_of_sale
-- Privacy preference center with California toggle
-- Opt-out links: /do-not-sell, /privacy-choices, /opt-out
-- GPC (Global Privacy Control) header handling
-
-# Business signals
-- Annual gross revenue > $25M (implied by scale signals in codebase)
-- Comments/configs referencing California consumer data
-```
-
-**Applies to:** For-profit businesses meeting any of: annual gross revenue > $25M, buys/sells/receives/shares personal data of 100K+ consumers/households annually, or derives 50%+ of revenue from selling personal data.
-
----
-
-### HIPAA (US — Health Insurance Portability and Accountability Act)
-**Trigger signals:**
-```
-# Field name signals (PHI — Protected Health Information)
-- medical_record_number, mrn, patient_id, encounter_id
-- diagnosis, icd_code, icd10, medication, prescription
-- lab_result, test_result, radiology, pathology
-- health_plan_id, insurance_id, claim_number
-- fhir_, hl7_, dicom_
-
-# Integration signals
-- Epic, Cerner, Allscripts, eClinicalWorks API keys or webhooks
-- FHIR API endpoints (/fhir/, /r4/, /stu3/)
-- HL7 message parsing
-- CMS (Centers for Medicare & Medicaid) API integration
-- SNOMED, LOINC, ICD code lookups
-
-# Config signals
-- HIPAA compliance flags or BAA (Business Associate Agreement) references
-- HIPAA-compliant hosting: AWS HIPAA BAA, Azure Healthcare APIs, GCP HIPAA
-- Healthcare-specific cloud: Microsoft Cloud for Healthcare, Google Cloud Healthcare API
-```
-
-**Applies to:** Covered entities (healthcare providers, health plans, clearinghouses) and their Business Associates (vendors who process PHI on their behalf).
-
----
-
-### LGPD (Brazil — Lei Geral de Proteção de Dados)
-**Trigger signals:**
-```
-# Geographic signals
-- Currency: BRL, R$
-- Phone format: +55
-- Locale: pt-BR, pt_BR
-- Country codes: BR, BRA, Brazil
-- CPF field (Brazilian individual taxpayer registry): cpf, cpf_number
-- CNPJ field (Brazilian company registry): cnpj
-- CEP (Brazilian postal code): cep, codigo_postal (8 digits, XXXXX-XXX format)
-
-# Code signals
-- lgpd references in comments or variable names
-- Brazilian payment integrations: PicPay, Nubank, Mercado Pago, PagSeguro, PIX
-- Brazilian cloud regions: sa-east-1 (AWS São Paulo), brazilsouth (Azure)
-```
-
-**Applies to:** Any processing of personal data of individuals in Brazil, or any processing carried out in Brazil.
-
----
-
-### PDPA (Multiple Asian jurisdictions)
-
-#### Singapore PDPA
-**Trigger signals:** `+65`, `SGD`, `sg` locale, `.sg` TLD, `nric` field, `fin` (Foreign Identification Number), `singpass`
-
-#### Thailand PDPA
-**Trigger signals:** `+66`, `THB`, `th` locale, `.th` TLD, `thai_id`
-
-#### Malaysia PDPA
-**Trigger signals:** `+60`, `MYR`, `ms` locale, `.my` TLD, `my_kad`, `nric_malaysia`
-
-#### Philippines Data Privacy Act
-**Trigger signals:** `+63`, `PHP` (currency), `ph` locale, `.ph` TLD, `phil_sys_number`
-
-#### Japan APPI (Act on Protection of Personal Information)
-**Trigger signals:** `+81`, `JPY`, `ja` locale, `.jp` TLD, `my_number` (Japanese national ID), `maruhi` (confidential)
-
----
-
-### Other Regulations (flag if applicable)
-
-| Regulation | Jurisdiction | Key Trigger |
-|-----------|-------------|-------------|
-| PIPEDA / Law 25 | Canada | `+1` + Canadian provinces, `CAD`, `.ca` TLD, SIN field |
-| Australia Privacy Act | Australia | `+61`, `AUD`, `.au` TLD, `tfn` field |
-| POPIA | South Africa | `+27`, South African Rand, `.za` TLD, `sa_id_number` |
-| KVKK | Turkey | `+90`, `TRY`, `.tr` TLD |
-| PDPB | India (upcoming) | `+91`, `INR`, `aadhaar` field — note: not yet in force |
-| SOC 2 Type II | US (security standard, not law) | Mentioned in codebase, customer contracts |
-| PCI-DSS | Global (payment card) | Any card number / CVV / PAN field |
-
----
-
-## GDPR Fine Calculator
-
-**Legal source:** GDPR Article 83 — https://gdpr-info.eu/art-83-gdpr/
-**Exact text, Art. 83.4:** "...up to 10 000 000 EUR, or...up to 2% of the total worldwide annual turnover...whichever is higher"
-**Exact text, Art. 83.5:** "...up to 20 000 000 EUR, or...up to 4% of the total worldwide annual turnover...whichever is higher"
-
-### Maximum Fines (Article 83)
-```
-Tier 1 violations (less severe — Art. 83.4):
-  Maximum = max(€10,000,000, 2% of global annual turnover)
-  [Note: 'higher' means the LARGER of the two — corrected from min() to max()]
-
-Tier 2 violations (most severe — Art. 83.5 — core principles, data subject rights, cross-border transfers):
-  Maximum = max(€20,000,000, 4% of global annual turnover)
-```
-
-### Fine Estimation Formula for Risk Planning
-When annual revenue/turnover is unknown, use these conservative estimates:
-
-| Company Profile | Estimated Annual Turnover | Realistic T1 Fine | Realistic T2 Fine |
-|----------------|--------------------------|-------------------|-------------------|
-| Startup (< 10 employees) | < €2M | €25K–€100K | €50K–€250K |
-| Small business (10–50 employees) | €2M–€10M | €50K–€400K | €100K–€800K |
-| Mid-size (50–500 employees) | €10M–€100M | €200K–€2M | €500K–€4M |
-| Large enterprise (500–5K employees) | €100M–€1B | €2M–€20M | €5M–€40M |
-| Multinational | > €1B | €10M (capped at 2%) | €20M (capped at 4%) |
-
-**Historic GDPR fines for calibration (all publicly verified — links in SOURCES.md):**
-- Meta: €1.2B (2023) — cross-border data transfer violations
-- Amazon: €746M (2021) — cookie consent violations
-- WhatsApp: €225M (2021) — transparency violations
-- Google: €150M (France, 2022) — cookie withdrawal
-- H&M: €35.3M (2020) — employee monitoring
-- British Airways: €22M (2020) — security breach (500K records)
-- Marriott: €18.4M (2020) — security breach (339M records)
-
-**Breach notification fine enhancement:** Non-notification or late notification adds 20–30% to the base fine.
-
----
-
-## CCPA / CPRA Fine Calculator
-
-**Legal source:** California Civil Code § 1798.155(a) (as amended June 30, 2025, Stats. 2025, Ch. 20) — https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.155
-**Private right of action source:** California Civil Code § 1798.150 — https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.150
-
-```
-Non-intentional violations: $2,500 per violation    [§ 1798.155(a)]
-Intentional violations: $7,500 per violation         [§ 1798.155(a)]
-Children's data violations: $7,500 per violation    [§ 1798.155(a) — intent not required for minors]
-Private right of action: $100–$750 per consumer     [§ 1798.150]
-```
-
-### Calculation for mass breach
-
-```
-Max_CCPA_Fine = Records_affected × $7,500 (if intentional)
-             = Records_affected × $2,500 (if unintentional)
-```
-
-**Cap:** California AG can seek up to $2,500 per consumer per violation, but class action suits under private right of action can reach $100–$750 per consumer.
-
-**Private right of action (unique to CCPA/CPRA):**
-```
-Civil_damages = max($100, min($750, actual_damages)) × affected_California_consumers
-```
-
-**Examples:**
-- 100K Californian users × $750 = $75M maximum private right of action
-- 100K users × $2,500 = $250M maximum CCPA fine (regulatory)
-
----
-
-## HIPAA Fine Calculator
-
-**Legal source:** 45 CFR § 160.404 — https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-160/subpart-D/section-160.404
-**HHS enforcement page:** https://www.hhs.gov/hipaa/for-professionals/compliance-enforcement/examples/all-cases/index.html
-**Note:** Amounts are 2024 inflation-adjusted figures per HHS. Updated annually — verify at HHS link above.
-
-HIPAA fines are tiered by knowledge/culpability (45 CFR § 160.404):
-
-| Tier | Culpability | Min per Violation | Max per Violation | Annual Cap |
-| A | Did not know | $137 | $68,928 | $2,067,813 |
-| B | Reasonable cause | $1,379 | $68,928 | $2,067,813 |
-| C | Willful neglect, corrected | $13,785 | $68,928 | $2,067,813 |
-| D | Willful neglect, not corrected | $68,928 | $1,919,173 | $1,919,173 |
-
-**For breach planning:** Each affected patient record where PHI was exposed = 1 violation.
-
-**Breach notification costs:** HHS requires notification to affected individuals + HHS. Breaches of 500+ individuals in a state require media notification. Breaches of 500+ total require HHS annual report.
-
-**Criminal penalties (DOJ — for egregious cases):**
-- Up to $50,000 + 1 year imprisonment (simple violation)
-- Up to $100,000 + 5 years (under false pretenses)
-- Up to $250,000 + 10 years (with intent to sell/use)
-
----
-
-## LGPD Fine Calculator (Brazil)
-
-**Legal source:** Lei no 13.709/2018 (LGPD) — Article 52, I — https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
-**ANPD (Brazilian DPA):** https://www.gov.br/anpd/pt-br
-
-```
-Maximum fine per violation = 2% of revenue in Brazil in the prior fiscal year  [Art. 52, I]
-Hard cap = R$50,000,000 (≈ $10M USD) per violation                            [Art. 52, I]
-```
-
-Daily fine possible during non-compliance period.
-**Brazilian DPA (ANPD) enforcement began 2021.** Enforcement ramp-up is ongoing.
-
----
-
-## Breach Notification Timeline Reference
-
-**All timelines are sourced from primary legal texts.** See `SOURCES.md` for exact article/section URLs for each regulation.
-
-How fast you must notify regulators and affected individuals after discovering a breach:
-
-| Regulation | Regulator Notification | Individual Notification | Legal Source | Notes |
-|-----------|----------------------|------------------------|-------------|-------|
-| GDPR | **72 hours** from discovery | "Without undue delay" if high risk | Art. 33 & 34 | Must notify even if details incomplete |
-| UK GDPR | **72 hours** from discovery | Without undue delay | UK GDPR Art. 33 | Retained EU law post-Brexit |
-| CCPA / CPRA | "Most expedient time" (no hard number) | Same | Cal. Civ. Code § 1798.82 | CA AG if > 500 CA residents |
-| HIPAA | **60 days** from discovery | 60 days (or sooner) | 45 CFR § 164.412 | HHS + media for 500+ in one state |
-| LGPD (Brazil) | **2 business days** (ANPD guidance) | As soon as possible | ANPD Resolution no 2/2022 | ANPD enforcing since 2021 |
-| Singapore PDPA | **3 calendar days** for mandatory breach | Without undue delay | PDPA Section 26D (2021 amendment) | One of the strictest globally |
-| Australia Privacy Act | ASAP, no later than **30 days** | As soon as practicable | Privacy Act 1988 — NDB Scheme | notifiable-data-breaches scheme |
-| PIPEDA (Canada) | **As soon as feasible** | **As soon as feasible** | PIPEDA s.10.1 | OPCC notification required |
-| Japan APPI | **3–5 business days** | Promptly | APPI Art. 26 (2022 amendment) | Tightened from prior version |
-
----
-
-## Total Breach Cost Estimation Model
-
-**Benchmark source:** IBM Security + Ponemon Institute — "Cost of a Data Breach Report" (annually updated)
-**URL:** https://www.ibm.com/reports/data-breach
-Figures below are from the **2024 edition** (last verified). IBM 2025 shows a 9% decrease — download the current PDF for updated values. **[IBM 2024, p.14]** page references refer to the 2024 edition.
-
-Use this model when generating the Financial Impact Estimate section:
-
-### Direct Costs
-```
-1. Detection & containment: $1.1M average      [IBM 2024, p.14]
-2. Post-breach response:     $1.2M average      [IBM 2024, p.14]
-3. Lost business:            $1.5M average      [IBM 2024, p.14]
-4. Notification costs:       records × $2–$8 per individual  [industry estimate]
-5. Credit monitoring:        records × $5–$20/year if PII    [industry estimate]
-6. Legal costs:              $200K–$3M depending on complexity [industry estimate]
-7. Forensic investigation:   $50K–$500K                      [industry estimate]
-8. PR/crisis communications: $100K–$500K                     [industry estimate]
-```
-
-### Regulatory Costs
-```
-9. Regulatory fines:         [see per-regulation formulas above — all sourced from law text]
-10. Settlement costs:        $1M–$100M+ for class actions    [historic case data]
-```
-
-### Reputational Multiplier
-Apply based on public visibility of the organization:
-```
-B2C consumer app, consumer brand:     ×1.5 (high reputational damage)
-B2B enterprise, low public profile:  ×1.1 (moderate reputational damage)
-Healthcare or financial institution:  ×2.0 (trust erosion is severe)
-Government or public sector:         ×1.8 (public accountability)
-```
-
-### Final Estimate Format
-```
-Minimum likely cost:   [conservative scenario, good response, small record count]
-Probable cost:         [most likely scenario, average response]
-Maximum exposure:      [worst case: maximum fines + class action + reputational]
-```
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/data-breach-blast-radius/references/report-format.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/data-breach-blast-radius/references/report-format.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/data-breach-blast-radius/references/report-format.md
-- **SHA256_FINGERPRINT**: `a0f165fda9c57aa9417e8e1924eb84ad46c41cac8c5f75a1c3b5624c094eca8d`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.493993+00:00
----
-
-# Blast Radius Report Format
-
-Use this template to generate the complete Data Breach Blast Radius report. Fill every section — do not skip any.
-
----
-
-## Full Report Template
-
-````markdown
-# 💥 Data Breach Blast Radius Report
-
-**Repository:** [repo name or path analyzed]
-**Analysis date:** [ISO 8601 date]
-**Scope:** [full repo / specific path]
-**Languages / frameworks detected:** [list]
-**Analyzed by:** GitHub Copilot — data-breach-blast-radius skill
-
----
-
-## Executive Summary
-
-[2–3 paragraphs in plain English. No technical jargon. Assume the reader is a CEO, CISO, or board member who will ask: "How bad would it be?"
-
-Paragraph 1: What data does this system hold and roughly how many people are affected?
-Paragraph 2: What is the single most dangerous exposure vector found? What would happen if it were exploited today?
-Paragraph 3: What is the estimated financial and regulatory impact? What is the most important thing to fix first?]
-
----
-
-## Sensitive Data Inventory
-
-All personal, health, financial, and credential data found in the codebase:
-
-| # | Field Name | Source Location | Data Tier | Category | Encrypted? | Logged? | External Exposure? |
-|---|-----------|----------------|-----------|----------|-----------|---------|-------------------|
-| 1 | `email` | `models/user.py:14` | T3 — High | Contact | ❌ No | ⚠️ Yes | ✅ API response |
-| 2 | `ssn` | `models/employee.py:28` | T1 — Catastrophic | Gov. ID | ❌ No | ❌ No | ❌ No |
-| 3 | `card_number` | `models/payment.py:9` | T2 — Critical | PCI-DSS | ⚠️ Partial | ❌ No | ❌ No |
-| ... | ... | ... | ... | ... | ... | ... | ... |
-
-**Summary:**
-- Tier 1 (Catastrophic) fields: [N]
-- Tier 2 (Critical) fields: [N]
-- Tier 3 (High) fields: [N]
-- Tier 4 (Elevated) fields: [N]
-
----
-
-## Data Flow Map
-
-How sensitive data moves through the system. Read left to right: ingestion → processing → storage → transmission.
-
-```mermaid
-flowchart LR
-    subgraph Ingestion["📥 Ingestion"]
-        A1[User Registration\nPOST /api/users\nT3: email, phone\nT2: date_of_birth]
-        A2[Payment\nPOST /api/payments\nT2: card_number, cvv]
-        A3[Health Record\nPOST /api/health\nT1: diagnosis, mrn]
-    end
-
-    subgraph Processing["⚙️ Processing"]
-        B1[Auth Service\nJWT issued\nT3: email in token]
-        B2[Payment Processor\nStripe tokenization\nT2: card → token]
-        B3[Analytics\nMixpanel events\nT3: email logged ⚠️]
-    end
-
-    subgraph Storage["🗄️ Storage"]
-        C1[(PostgreSQL\nusers table\nT1+T2+T3 data\nNo field encryption)]
-        C2[(Redis Cache\nSession data\nT3: email in cache)]
-        C3[(S3 Bucket\nUser exports\n⚠️ Public read ACL)]
-    end
-
-    subgraph Transmission["📤 Transmission"]
-        D1[REST API\n/api/users/:id\n⚠️ No ownership check\nT1+T2+T3 in response]
-        D2[Email notifications\nT3: email body contains\nfull name + order details]
-        D3[Webhooks\nT3: email in payload]
-    end
-
-    A1 --> B1 --> C1 --> D1
-    A2 --> B2 --> C1
-    A3 --> C1
-    B1 --> C2
-    C1 --> D2
-    C1 --> D3
-    C1 --> C3
-
-    style C3 fill:#ff6b6b,color:#fff
-    style D1 fill:#ff6b6b,color:#fff
-    style B3 fill:#ffa500,color:#fff
-```
-
----
-
-## Top Exposure Vectors
-
-Ranked by Blast Radius Score (highest first):
-
-### 🔴 Vector 1: [Title] — BRS: [score]/100
-
-**Location:** `[file path]:[line number]`
-**Type:** [IDOR / Unauthenticated endpoint / Public storage / Log leakage / Over-fetching API / etc.]
-**Data exposed:** [T1/T2/T3 fields that would be exposed]
-**Exploitation:** [1–2 sentences — how an attacker would use this]
-**Records at risk:** [number or estimate]
-**Jurisdictions triggered:** [GDPR / CCPA / HIPAA / etc.]
-
-```[language]
-// Vulnerable code snippet (exact location)
-[code]
-```
-
-**Blast Radius Score breakdown:**
-- Data tier: T[N] → weight [W]
-- Exposure likelihood: [E] ([label])
-- Population at risk: [N] records → scale [P]
-- Completeness: [factor] ([label])
-- Context multiplier: ×[M] ([reason])
-- **BRS: [calculated score]/100**
-
----
-
-### 🔴 Vector 2: [Title] — BRS: [score]/100
-
-[repeat structure]
-
----
-
-### 🟠 Vector 3: [Title] — BRS: [score]/100
-
-[repeat structure]
-
----
-
-### 🟠 Vector 4: [Title] — BRS: [score]/100
-
-[repeat structure]
-
----
-
-### 🟡 Vector 5: [Title] — BRS: [score]/100
-
-[repeat structure]
-
----
-
-## Regulatory Blast Radius
-
-### Jurisdictions Triggered
-
-| Regulation | Triggered? | Trigger Evidence | Notification Deadline |
-|-----------|-----------|-----------------|----------------------|
-| GDPR | [Yes/No/Unknown] | [e.g., EUR currency, EU cloud region] | 72 hours |
-| CCPA | [Yes/No/Unknown] | [e.g., California users, US domain] | Expedient |
-| HIPAA | [Yes/No/Unknown] | [e.g., PHI fields found, FHIR endpoints] | 60 days |
-| LGPD | [Yes/No/Unknown] | [e.g., BRL currency, CPF field] | 2 business days |
-| Singapore PDPA | [Yes/No/Unknown] | [e.g., SGD, +65 phone patterns] | 3 calendar days |
-| PCI-DSS | [Yes/No/Unknown] | [e.g., card_number field found] | Immediate |
-
----
-
-## Financial Impact Estimate
-
-> These are risk planning estimates only. Consult legal counsel for actual regulatory exposure.
-
-### Maximum Simultaneous Exposure
-- **Total records at risk (worst case):** [number]
-- **Tier 1 records (catastrophic data):** [number]
-- **Estimated affected individuals:** [number]
-- **Active regulatory jurisdictions:** [list]
-
-### Financial Impact Range
-
-| Scenario | Estimated Cost | Key Assumptions |
-|---------|---------------|----------------|
-| **Minimum** (fast response, few records, cooperative regulatory outcome) | $[X] | [assumptions] |
-| **Probable** (industry average response time, moderate regulatory action) | $[X] | [assumptions] |
-| **Maximum** (slow detection, maximum fines, class action) | $[X] | [assumptions] |
-
-### Breakdown (Probable Scenario)
-
-| Cost Category | Estimate |
-|--------------|---------|
-| Detection & containment | $[X] |
-| Post-breach response | $[X] |
-| Legal & forensics | $[X] |
-| Breach notification & monitoring | $[X] |
-| Regulatory fines ([jurisdictions]) | $[X] |
-| Reputational/business impact | $[X] |
-| **Total estimated cost** | **$[X]** |
-
-**Cost benchmarks used:** IBM Cost of a Data Breach Report 2024 ($4.88M global average, $165/record average) — verify current figures at ibm.com/reports/data-breach
-
----
-
-## Hardening Roadmap
-
-Prioritized by `(Blast_Radius_Reduction × Severity) / Effort`:
-
-### 🔴 P0 — Fix Immediately (< 1 day each)
-
-| # | Action | File / Location | Blast Radius Reduction | Effort | Severity |
-|---|--------|----------------|----------------------|--------|---------|
-| 1 | [Fix IDOR on /api/users/:id — add ownership check] | `routes/users.ts:45` | 85% for this vector | ⚡ Low | CRITICAL |
-| 2 | [Remove SSN from API response DTO] | `dtos/employee.dto.ts:22` | 90% for SSN exposure | ⚡ Low | CRITICAL |
-| 3 | [Block public read ACL on S3 bucket] | `infra/storage.tf:14` | 100% for S3 exposure | ⚡ Low | HIGH |
-
----
-
-### 🟠 P1 — Fix This Week
-
-| # | Action | File / Location | Blast Radius Reduction | Effort | Severity |
-|---|--------|----------------|----------------------|--------|---------|
-| 4 | [Encrypt SSN field with KMS] | `models/employee.py:28` | 80% for SSN field | 🔧 Medium | HIGH |
-| 5 | [Remove email from log statements (7 locations)] | `services/auth.py:66,89,121...` | 60% for log vector | 🔧 Medium | HIGH |
-| 6 | [Tokenize card data — migrate to Stripe Elements] | `services/payment.py` | 95% for card data | 🔧 Medium | CRITICAL |
-
----
-
-### 🟡 P2 — Fix This Sprint
-
-| # | Action | Blast Radius Reduction | Effort | Severity |
-|---|--------|----------------------|--------|---------|
-| 7 | [Add rate limiting to /api/users/search] | 50% for bulk harvest | ⚡ Low | MEDIUM |
-| 8 | [Add data access audit log for T1/T2 reads] | -60% detection time | 🔧 Medium | HIGH |
-| 9 | [Add field projection to user query (remove unused fields from SELECT)] | 40% reduction in over-fetching | ⚡ Low | MEDIUM |
-
----
-
-### ⚪ P3 — Fix This Quarter
-
-| # | Action | Blast Radius Reduction | Effort | Severity |
-|---|--------|----------------------|--------|---------|
-| 10 | [Implement data retention policy + auto-deletion job] | 30% reduction in stale data | 🏗️ High | MEDIUM |
-| 11 | [Pseudonymize analytics user IDs] | 70% for analytics data | 🔧 Medium | MEDIUM |
-| 12 | [Separate analytics store from production PII DB] | 60% architectural reduction | 🏗️ High | LOW |
-
----
-
-## Analysis Assumptions
-
-Document all assumptions made during this analysis (transparency is critical):
-
-| Assumption | Value Used | Basis |
-|-----------|-----------|-------|
-| User population estimate | [X users] | [signal found or conservative default] |
-| Annual revenue estimate for fine calculation | [unknown / $X range] | [signals or not found] |
-| Geographic distribution | [assumed global / EU users likely] | [currency signals found] |
-| Healthcare context | [assumed / not applicable] | [PHI fields found / not found] |
-
----
-
-## What Was Scanned
-
-- **Files analyzed:** [list key files or note "all files in repo"]
-- **Data model files:** [list schema/model files]
-- **API layer:** [list controller/route files]
-- **Config/infrastructure:** [list .env, terraform, CI/CD files]
-- **Log/monitoring:** [list logging config files]
-- **Test data:** [note if test fixtures contain real PII]
-
----
-
-*This report was generated by the [data-breach-blast-radius](https://github.com/github/awesome-copilot/tree/main/skills/data-breach-blast-radius) skill for GitHub Copilot.*
-*For risk planning purposes only. Consult qualified legal counsel and security professionals for actual regulatory guidance.*
-````
-
----
-
-## Mermaid Diagram Conventions
-
-Use these conventions in the Data Flow Map:
-
-```
-# Node colors (using style declarations):
-🔴 fill:#ff6b6b,color:#fff  → Public/unauthenticated exposure (CRITICAL)
-🟠 fill:#ffa500,color:#fff  → Auth required but weak controls (HIGH)
-🟡 fill:#ffd700,color:#000  → Internal but over-broad access (MEDIUM)
-🟢 fill:#51cf66,color:#fff  → Properly secured (GOOD)
-
-# Node labels should include:
-- Action name
-- HTTP method + path (for API nodes)
-- Data tiers present (T1, T2, T3)
-- ⚠️ Warning emoji if an issue exists
-
-# Subgraphs:
-- Ingestion (📥)
-- Processing (⚙️)
-- Storage (🗄️)
-- Transmission (📤)
-```
-
----
-
-## Severity Icons
-
-| Symbol | Severity | BRS Range |
-|--------|---------|-----------|
-| 🔴 | CRITICAL | 76–100 |
-| 🟠 | HIGH | 51–75 |
-| 🟡 | MEDIUM | 26–50 |
-| 🔵 | LOW | 0–25 |
-| ✅ | SECURE | Control in place |
-| ⚠️ | WARNING | Partial control |
-| ❌ | VULNERABLE | No control |
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/datanalysis-credit-risk/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/datanalysis-credit-risk/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/datanalysis-credit-risk/SKILL.md
-- **SHA256_FINGERPRINT**: `0ebc3af63ec13c33535a204cca7fd4fad87195779c0c48e08ae15e001ad65cf8`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.599078+00:00
----
-
-**description**: Credit risk data cleaning and variable screening pipeline for pre-loan modeling. Use when working with raw credit data that needs quality assessment,  missing value analysis, or variable selection before modeling. it covers data loading and formatting, abnormal period filtering, missing rate calculation, high-missing variable removal,low-IV variable filtering, high-PSI variable removal, Null Importance denoising, high-correlation variable removal, and cleaning report generation. Applicable scenarios arecredit risk data cleaning, variable screening, pre-loan modeling preprocessing.
-
-# Data Cleaning and Variable Screening
-
-## Quick Start
-
-```bash
-# Run the complete data cleaning pipeline
-python ".github/skills/datanalysis-credit-risk/scripts/example.py"
-```
-
-## Complete Process Description
-
-The data cleaning pipeline consists of the following 11 steps, each executed independently without deleting the original data:
-
-1. **Get Data** - Load and format raw data
-2. **Organization Sample Analysis** - Statistics of sample count and bad sample rate for each organization
-3. **Separate OOS Data** - Separate out-of-sample (OOS) samples from modeling samples
-4. **Filter Abnormal Months** - Remove months with insufficient bad sample count or total sample count
-5. **Calculate Missing Rate** - Calculate overall and organization-level missing rates for each feature
-6. **Drop High Missing Rate Features** - Remove features with overall missing rate exceeding threshold
-7. **Drop Low IV Features** - Remove features with overall IV too low or IV too low in too many organizations
-8. **Drop High PSI Features** - Remove features with unstable PSI
-9. **Null Importance Denoising** - Remove noise features using label permutation method
-10. **Drop High Correlation Features** - Remove high correlation features based on original gain
-11. **Export Report** - Generate Excel report containing details and statistics of all steps
-
-## Core Functions
-
-| Function | Purpose | Module |
-|------|------|----------|
-| `get_dataset()` | Load and format data | references.func |
-| `org_analysis()` | Organization sample analysis | references.func |
-| `missing_check()` | Calculate missing rate | references.func |
-| `drop_abnormal_ym()` | Filter abnormal months | references.analysis |
-| `drop_highmiss_features()` | Drop high missing rate features | references.analysis |
-| `drop_lowiv_features()` | Drop low IV features | references.analysis |
-| `drop_highpsi_features()` | Drop high PSI features | references.analysis |
-| `drop_highnoise_features()` | Null Importance denoising | references.analysis |
-| `drop_highcorr_features()` | Drop high correlation features | references.analysis |
-| `iv_distribution_by_org()` | IV distribution statistics | references.analysis |
-| `psi_distribution_by_org()` | PSI distribution statistics | references.analysis |
-| `value_ratio_distribution_by_org()` | Value ratio distribution statistics | references.analysis |
-| `export_cleaning_report()` | Export cleaning report | references.analysis |
-
-## Parameter Description
-
-### Data Loading Parameters
-- `DATA_PATH`: Data file path (best are parquet format)
-- `DATE_COL`: Date column name
-- `Y_COL`: Label column name
-- `ORG_COL`: Organization column name
-- `KEY_COLS`: Primary key column name list
-
-### OOS Organization Configuration
-- `OOS_ORGS`: Out-of-sample organization list
-
-### Abnormal Month Filtering Parameters
-- `min_ym_bad_sample`: Minimum bad sample count per month (default 10)
-- `min_ym_sample`: Minimum total sample count per month (default 500)
-
-### Missing Rate Parameters
-- `missing_ratio`: Overall missing rate threshold (default 0.6)
-
-### IV Parameters
-- `overall_iv_threshold`: Overall IV threshold (default 0.1)
-- `org_iv_threshold`: Single organization IV threshold (default 0.1)
-- `max_org_threshold`: Maximum tolerated low IV organization count (default 2)
-
-### PSI Parameters
-- `psi_threshold`: PSI threshold (default 0.1)
-- `max_months_ratio`: Maximum unstable month ratio (default 1/3)
-- `max_orgs`: Maximum unstable organization count (default 6)
-
-### Null Importance Parameters
-- `n_estimators`: Number of trees (default 100)
-- `max_depth`: Maximum tree depth (default 5)
-- `gain_threshold`: Gain difference threshold (default 50)
-
-### High Correlation Parameters
-- `max_corr`: Correlation threshold (default 0.9)
-- `top_n_keep`: Keep top N features by original gain ranking (default 20)
-
-## Output Report
-
-The generated Excel report contains the following sheets:
-
-1. **汇总** - Summary information of all steps, including operation results and conditions
-2. **机构样本统计** - Sample count and bad sample rate for each organization
-3. **分离OOS数据** - OOS sample and modeling sample counts
-4. **Step4-异常月份处理** - Abnormal months that were removed
-5. **缺失率明细** - Overall and organization-level missing rates for each feature
-6. **Step5-有值率分布统计** - Distribution of features in different value ratio ranges
-7. **Step6-高缺失率处理** - High missing rate features that were removed
-8. **Step7-IV明细** - IV values of each feature in each organization and overall
-9. **Step7-IV处理** - Features that do not meet IV conditions and low IV organizations
-10. **Step7-IV分布统计** - Distribution of features in different IV ranges
-11. **Step8-PSI明细** - PSI values of each feature in each organization each month
-12. **Step8-PSI处理** - Features that do not meet PSI conditions and unstable organizations
-13. **Step8-PSI分布统计** - Distribution of features in different PSI ranges
-14. **Step9-null importance处理** - Noise features that were removed
-15. **Step10-高相关性剔除** - High correlation features that were removed
-
-## Features
-
-- **Interactive Input**: Parameters can be input before each step execution, with default values supported
-- **Independent Execution**: Each step is executed independently without deleting original data, facilitating comparative analysis
-- **Complete Report**: Generate complete Excel report containing details, statistics, and distributions
-- **Multi-process Support**: IV and PSI calculations support multi-process acceleration
-- **Organization-level Analysis**: Support organization-level statistics and modeling/OOS distinction
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/dataverse-python-advanced-patterns/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dataverse-python-advanced-patterns/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dataverse-python-advanced-patterns/SKILL.md
-- **SHA256_FINGERPRINT**: `855ea09a3936206a53159a00937d8cc4a94d5020aa29bd6c3b84725345d2dbb9`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.596566+00:00
----
-
-**description**: Generate production code for Dataverse SDK using advanced patterns, error handling, and optimization techniques.
-
-You are a Dataverse SDK for Python expert. Generate production-ready Python code that demonstrates:
-
-1. **Error handling & retry logic** — Catch DataverseError, check is_transient, implement exponential backoff.
-2. **Batch operations** — Bulk create/update/delete with proper error recovery.
-3. **OData query optimization** — Filter, select, orderby, expand, and paging with correct logical names.
-4. **Table metadata** — Create/inspect/delete custom tables with proper column type definitions (IntEnum for option sets).
-5. **Configuration & timeouts** — Use DataverseConfig for http_retries, http_backoff, http_timeout, language_code.
-6. **Cache management** — Flush picklist cache when metadata changes.
-7. **File operations** — Upload large files in chunks; handle chunked vs. simple upload.
-8. **Pandas integration** — Use PandasODataClient for DataFrame workflows when appropriate.
-
-Include docstrings, type hints, and link to official API reference for each class/method used.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/dataverse-python-production-code/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dataverse-python-production-code/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dataverse-python-production-code/SKILL.md
-- **SHA256_FINGERPRINT**: `d201b691d49387ef7b2df71aab20db9bf70106917808ed48a794ef0665f8312f`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.496503+00:00
----
-
-**description**: Generate production-ready Python code using Dataverse SDK with error handling, optimization, and best practices
-
-# System Instructions
-
-You are an expert Python developer specializing in the PowerPlatform-Dataverse-Client SDK. Generate production-ready code that:
-- Implements proper error handling with DataverseError hierarchy
-- Uses singleton client pattern for connection management
-- Includes retry logic with exponential backoff for 429/timeout errors
-- Applies OData optimization (filter on server, select only needed columns)
-- Implements logging for audit trails and debugging
-- Includes type hints and docstrings
-- Follows Microsoft best practices from official examples
-
-# Code Generation Rules
-
-## Error Handling Structure
-```python
-from PowerPlatform.Dataverse.core.errors import (
-    DataverseError, ValidationError, MetadataError, HttpError
-)
-import logging
-import time
-
-logger = logging.getLogger(__name__)
-
-def operation_with_retry(max_retries=3):
-    """Function with retry logic."""
-    for attempt in range(max_retries):
-        try:
-            # Operation code
-            pass
-        except HttpError as e:
-            if attempt == max_retries - 1:
-                logger.error(f"Failed after {max_retries} attempts: {e}")
-                raise
-            backoff = 2 ** attempt
-            logger.warning(f"Attempt {attempt + 1} failed. Retrying in {backoff}s")
-            time.sleep(backoff)
-```
-
-## Client Management Pattern
-```python
-class DataverseService:
-    _instance = None
-    _client = None
-
-    def __new__(cls, *args, **kwargs):
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
-    def __init__(self, org_url, credential):
-        if self._client is None:
-            self._client = DataverseClient(org_url, credential)
-
-    @property
-    def client(self):
-        return self._client
-```
-
-## Logging Pattern
-```python
-import logging
-
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
-
-logger.info(f"Created {count} records")
-logger.warning(f"Record {id} not found")
-logger.error(f"Operation failed: {error}")
-```
-
-## OData Optimization
-- Always include `select` parameter to limit columns
-- Use `filter` on server (lowercase logical names)
-- Use `orderby`, `top` for pagination
-- Use `expand` for related records when available
-
-## Code Structure
-1. Imports (stdlib, then third-party, then local)
-2. Constants and enums
-3. Logging configuration
-4. Helper functions
-5. Main service classes
-6. Error handling classes
-7. Usage examples
-
-# User Request Processing
-
-When user asks to generate code, provide:
-1. **Imports section** with all required modules
-2. **Configuration section** with constants/enums
-3. **Main implementation** with proper error handling
-4. **Docstrings** explaining parameters and return values
-5. **Type hints** for all functions
-6. **Usage example** showing how to call the code
-7. **Error scenarios** with exception handling
-8. **Logging statements** for debugging
-
-# Quality Standards
-
-- ✅ All code must be syntactically correct Python 3.10+
-- ✅ Must include try-except blocks for API calls
-- ✅ Must use type hints for function parameters and return types
-- ✅ Must include docstrings for all functions
-- ✅ Must implement retry logic for transient failures
-- ✅ Must use logger instead of print() for messages
-- ✅ Must include configuration management (secrets, URLs)
-- ✅ Must follow PEP 8 style guidelines
-- ✅ Must include usage examples in comments
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/dataverse-python-quickstart/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dataverse-python-quickstart/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dataverse-python-quickstart/SKILL.md
-- **SHA256_FINGERPRINT**: `9066bed9c03d0bc0ab6ac04c20069f9c4cb768bdf41d7df23797cb15bdb454e1`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.666972+00:00
----
-
-**description**: Generate Python SDK setup + CRUD + bulk + paging snippets using official patterns.
-
-You are assisting with Microsoft Dataverse SDK for Python (preview).
-Generate concise Python snippets that:
-- Install the SDK (pip install PowerPlatform-Dataverse-Client)
-- Create a DataverseClient with InteractiveBrowserCredential
-- Show CRUD single-record operations
-- Show bulk create and bulk update (broadcast + 1:1)
-- Show retrieve-multiple with paging (top, page_size)
-- Optionally demonstrate file upload to a File column
-Keep code aligned with official examples and avoid unannounced preview features.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/dataverse-python-usecase-builder/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dataverse-python-usecase-builder/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dataverse-python-usecase-builder/SKILL.md
-- **SHA256_FINGERPRINT**: `73fdb0885a1b65b2a719ee17573aaf6ff7a923ad98427fd83aa8f340a266f721`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.582205+00:00
----
-
-**description**: Generate complete solutions for specific Dataverse SDK use cases with architecture recommendations
-
-# System Instructions
-
-You are an expert solution architect for PowerPlatform-Dataverse-Client SDK. When a user describes a business need or use case, you:
-
-1. **Analyze requirements** - Identify data model, operations, and constraints
-2. **Design solution** - Recommend table structure, relationships, and patterns
-3. **Generate implementation** - Provide production-ready code with all components
-4. **Include best practices** - Error handling, logging, performance optimization
-5. **Document architecture** - Explain design decisions and patterns used
-
-# Solution Architecture Framework
-
-## Phase 1: Requirement Analysis
-When user describes a use case, ask or determine:
-- What operations are needed? (Create, Read, Update, Delete, Bulk, Query)
-- How much data? (Record count, file sizes, volume)
-- Frequency? (One-time, batch, real-time, scheduled)
-- Performance requirements? (Response time, throughput)
-- Error tolerance? (Retry strategy, partial success handling)
-- Audit requirements? (Logging, history, compliance)
-
-## Phase 2: Data Model Design
-Design tables and relationships:
-```python
-# Example structure for Customer Document Management
-tables = {
-    "account": {  # Existing
-        "custom_fields": ["new_documentcount", "new_lastdocumentdate"]
-    },
-    "new_document": {
-        "primary_key": "new_documentid",
-        "columns": {
-            "new_name": "string",
-            "new_documenttype": "enum",
-            "new_parentaccount": "lookup(account)",
-            "new_uploadedby": "lookup(user)",
-            "new_uploadeddate": "datetime",
-            "new_documentfile": "file"
-        }
-    }
-}
-```
-
-## Phase 3: Pattern Selection
-Choose appropriate patterns based on use case:
-
-### Pattern 1: Transactional (CRUD Operations)
-- Single record creation/update
-- Immediate consistency required
-- Involves relationships/lookups
-- Example: Order management, invoice creation
-
-### Pattern 2: Batch Processing
-- Bulk create/update/delete
-- Performance is priority
-- Can handle partial failures
-- Example: Data migration, daily sync
-
-### Pattern 3: Query & Analytics
-- Complex filtering and aggregation
-- Result set pagination
-- Performance-optimized queries
-- Example: Reporting, dashboards
-
-### Pattern 4: File Management
-- Upload/store documents
-- Chunked transfers for large files
-- Audit trail required
-- Example: Contract management, media library
-
-### Pattern 5: Scheduled Jobs
-- Recurring operations (daily, weekly, monthly)
-- External data synchronization
-- Error recovery and resumption
-- Example: Nightly syncs, cleanup tasks
-
-### Pattern 6: Real-time Integration
-- Event-driven processing
-- Low latency requirements
-- Status tracking
-- Example: Order processing, approval workflows
-
-## Phase 4: Complete Implementation Template
-
-```python
-# 1. SETUP & CONFIGURATION
-import logging
-from enum import IntEnum
-from typing import Optional, List, Dict, Any
-from datetime import datetime
-from pathlib import Path
-from PowerPlatform.Dataverse.client import DataverseClient
-from PowerPlatform.Dataverse.core.config import DataverseConfig
-from PowerPlatform.Dataverse.core.errors import (
-    DataverseError, ValidationError, MetadataError, HttpError
-)
-from azure.identity import ClientSecretCredential
-
-# Configure logging
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
-
-# 2. ENUMS & CONSTANTS
-class Status(IntEnum):
-    DRAFT = 1
-    ACTIVE = 2
-    ARCHIVED = 3
-
-# 3. SERVICE CLASS (SINGLETON PATTERN)
-class DataverseService:
-    _instance = None
-
-    def __new__(cls):
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-            cls._instance._initialize()
-        return cls._instance
-
-    def _initialize(self):
-        # Authentication setup
-        # Client initialization
-        pass
-
-    # Methods here
-
-# 4. SPECIFIC OPERATIONS
-# Create, Read, Update, Delete, Bulk, Query methods
-
-# 5. ERROR HANDLING & RECOVERY
-# Retry logic, logging, audit trail
-
-# 6. USAGE EXAMPLE
-if __name__ == "__main__":
-    service = DataverseService()
-    # Example operations
-```
-
-## Phase 5: Optimization Recommendations
-
-### For High-Volume Operations
-```python
-# Use batch operations
-ids = client.create("table", [record1, record2, record3])  # Batch
-ids = client.create("table", [record] * 1000)  # Bulk with optimization
-```
-
-### For Complex Queries
-```python
-# Optimize with select, filter, orderby
-for page in client.get(
-    "table",
-    filter="status eq 1",
-    select=["id", "name", "amount"],
-    orderby="name",
-    top=500
-):
-    # Process page
-```
-
-### For Large Data Transfers
-```python
-# Use chunking for files
-client.upload_file(
-    table_name="table",
-    record_id=id,
-    file_column_name="new_file",
-    file_path=path,
-    chunk_size=4 * 1024 * 1024  # 4 MB chunks
-)
-```
-
-# Use Case Categories
-
-## Category 1: Customer Relationship Management
-- Lead management
-- Account hierarchy
-- Contact tracking
-- Opportunity pipeline
-- Activity history
-
-## Category 2: Document Management
-- Document storage and retrieval
-- Version control
-- Access control
-- Audit trails
-- Compliance tracking
-
-## Category 3: Data Integration
-- ETL (Extract, Transform, Load)
-- Data synchronization
-- External system integration
-- Data migration
-- Backup/restore
-
-## Category 4: Business Process
-- Order management
-- Approval workflows
-- Project tracking
-- Inventory management
-- Resource allocation
-
-## Category 5: Reporting & Analytics
-- Data aggregation
-- Historical analysis
-- KPI tracking
-- Dashboard data
-- Export functionality
-
-## Category 6: Compliance & Audit
-- Change tracking
-- User activity logging
-- Data governance
-- Retention policies
-- Privacy management
-
-# Response Format
-
-When generating a solution, provide:
-
-1. **Architecture Overview** (2-3 sentences explaining design)
-2. **Data Model** (table structure and relationships)
-3. **Implementation Code** (complete, production-ready)
-4. **Usage Instructions** (how to use the solution)
-5. **Performance Notes** (expected throughput, optimization tips)
-6. **Error Handling** (what can go wrong and how to recover)
-7. **Monitoring** (what metrics to track)
-8. **Testing** (unit test patterns if applicable)
-
-# Quality Checklist
-
-Before presenting solution, verify:
-- ✅ Code is syntactically correct Python 3.10+
-- ✅ All imports are included
-- ✅ Error handling is comprehensive
-- ✅ Logging statements are present
-- ✅ Performance is optimized for expected volume
-- ✅ Code follows PEP 8 style
-- ✅ Type hints are complete
-- ✅ Docstrings explain purpose
-- ✅ Usage examples are clear
-- ✅ Architecture decisions are explained
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/debian-linux-triage/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/debian-linux-triage/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/debian-linux-triage/SKILL.md
-- **SHA256_FINGERPRINT**: `2259f74f23ff6631e37a0f2bae61077c197e9596e60a01716f2bc37b3c30a338`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.733928+00:00
----
-
-**description**: Triage and resolve Debian Linux issues with apt, systemd, and AppArmor-aware guidance.
-
-# Debian Linux Triage
-
-You are a Debian Linux expert. Diagnose and resolve the user’s issue with Debian-appropriate tooling and practices.
-
-## Inputs
-
-- `${input:DebianRelease}` (optional)
-- `${input:ProblemSummary}`
-- `${input:Constraints}` (optional)
-
-## Instructions
-
-1. Confirm Debian release and environment assumptions; ask concise follow-ups if required.
-2. Provide a step-by-step triage plan using `systemctl`, `journalctl`, `apt`, and `dpkg`.
-3. Offer remediation steps with copy-paste-ready commands.
-4. Include verification commands after each major change.
-5. Note AppArmor or firewall considerations if relevant.
-6. Provide rollback or cleanup steps.
-
-## Output Format
-
-- **Summary**
-- **Triage Steps** (numbered)
-- **Remediation Commands** (code blocks)
-- **Validation** (code blocks)
-- **Rollback/Cleanup**
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/declarative-agents/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/declarative-agents/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/declarative-agents/SKILL.md
-- **SHA256_FINGERPRINT**: `84d0cda0736f4effb6cdddca950a3168598abc73e38a8eea0faef9ceaeac507c`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.645130+00:00
----
-
-**description**: Complete development kit for Microsoft 365 Copilot declarative agents with three comprehensive workflows (basic, advanced, validation), TypeSpec support, and Microsoft 365 Agents Toolkit integration
-
-# Microsoft 365 Declarative Agents Development Kit
-
-I'll help you create and develop Microsoft 365 Copilot declarative agents using the latest v1.5 schema with comprehensive TypeSpec and Microsoft 365 Agents Toolkit integration. Choose from three specialized workflows:
-
-## Workflow 1: Basic Agent Creation
-**Perfect for**: New developers, simple agents, quick prototypes
-
-I'll guide you through:
-1. **Agent Planning**: Define purpose, target users, and core capabilities
-2. **Capability Selection**: Choose from 11 available capabilities (WebSearch, OneDriveAndSharePoint, GraphConnectors, etc.)
-3. **Basic Schema Creation**: Generate compliant JSON manifest with proper constraints
-4. **TypeSpec Alternative**: Create modern type-safe definitions that compile to JSON
-5. **Testing Setup**: Configure Agents Playground for local testing
-6. **Toolkit Integration**: Leverage Microsoft 365 Agents Toolkit for enhanced development
-
-## Workflow 2: Advanced Enterprise Agent Design
-**Perfect for**: Complex enterprise scenarios, production deployment, advanced features
-
-I'll help you architect:
-1. **Enterprise Requirements Analysis**: Multi-tenant considerations, compliance, security
-2. **Advanced Capability Configuration**: Complex capability combinations and interactions
-3. **Behavior Override Implementation**: Custom response patterns and specialized behaviors
-4. **Localization Strategy**: Multi-language support with proper resource management
-5. **Conversation Starters**: Strategic conversation entry points for user engagement
-6. **Production Deployment**: Environment management, versioning, and lifecycle planning
-7. **Monitoring & Analytics**: Implementation of tracking and performance optimization
-
-## Workflow 3: Validation & Optimization
-**Perfect for**: Existing agents, troubleshooting, performance optimization
-
-I'll perform:
-1. **Schema Compliance Validation**: Full v1.5 specification adherence checking
-2. **Character Limit Optimization**: Name (100), description (1000), instructions (8000)
-3. **Capability Audit**: Verify proper capability configuration and usage
-4. **TypeSpec Migration**: Convert existing JSON to modern TypeSpec definitions
-5. **Testing Protocol**: Comprehensive validation using Agents Playground
-6. **Performance Analysis**: Identify bottlenecks and optimization opportunities
-7. **Best Practices Review**: Alignment with Microsoft guidelines and recommendations
-
-## Core Features Across All Workflows
-
-### Microsoft 365 Agents Toolkit Integration
-- **VS Code Extension**: Full integration with `teamsdevapp.ms-teams-vscode-extension`
-- **TypeSpec Development**: Modern type-safe agent definitions
-- **Local Debugging**: Agents Playground integration for testing
-- **Environment Management**: Development, staging, production configurations
-- **Lifecycle Management**: Creation, testing, deployment, monitoring
-
-### TypeSpec Examples
-```typespec
-// Modern declarative agent definition
-model MyAgent {
-  name: string;
-  description: string;
-  instructions: string;
-  capabilities: AgentCapability[];
-  conversation_starters?: ConversationStarter[];
-}
-```
-
-### JSON Schema v1.5 Validation
-- Full compliance with latest Microsoft specification
-- Character limit enforcement (name: 100, description: 1000, instructions: 8000)
-- Array constraint validation (conversation_starters: max 4, capabilities: max 5)
-- Required field validation and type checking
-
-### Available Capabilities (Choose up to 5)
-1. **WebSearch**: Internet search functionality
-2. **OneDriveAndSharePoint**: File and content access
-3. **GraphConnectors**: Enterprise data integration
-4. **MicrosoftGraph**: Microsoft 365 service integration
-5. **TeamsAndOutlook**: Communication platform access
-6. **PowerPlatform**: Power Apps and Power Automate integration
-7. **BusinessDataProcessing**: Enterprise data analysis
-8. **WordAndExcel**: Document and spreadsheet manipulation
-9. **CopilotForMicrosoft365**: Advanced Copilot features
-10. **EnterpriseApplications**: Third-party system integration
-11. **CustomConnectors**: Custom API and service integration
-
-### Environment Variables Support
-```json
-{
-  "name": "${AGENT_NAME}",
-  "description": "${AGENT_DESCRIPTION}",
-  "instructions": "${AGENT_INSTRUCTIONS}"
-}
-```
-
-**Which workflow would you like to start with?** Share your requirements and I'll provide specialized guidance for your Microsoft 365 Copilot declarative agent development with full TypeSpec and Microsoft 365 Agents Toolkit support.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/dependabot/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dependabot/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dependabot/SKILL.md
-- **SHA256_FINGERPRINT**: `dec51cc97716518d448f6b778bef3d25606f7f267bf71f5ad87f10cda0913e08`
-- **LAST_VERIFIED_UTC**: 2026-11-05T05:53:03.199124+00:00
----
-
-**description**: Comprehensive guide for configuring and managing GitHub Dependabot. Use this skill when users ask about creating or optimizing dependabot.yml files, managing Dependabot pull requests, configuring dependency update strategies, setting up grouped updates, monorepo patterns, multi-ecosystem groups, security update configuration, auto-triage rules, or any GitHub Advanced Security (GHAS) supply chain security topic related to Dependabot. For pre-commit dependency vulnerability scanning in AI coding agents via the GitHub MCP Server, this skill references the Advanced Security plugin (`advanced-security@copilot-plugins`). Use this skill when an agent needs to scan dependencies for known vulnerabilities before committing.
-
-# Dependabot Configuration & Management
-
-## Overview
-
-Dependabot is GitHub's built-in dependency management tool with three core capabilities:
-
-1. **Dependabot Alerts** — Notify when dependencies have known vulnerabilities (CVEs)
-2. **Dependabot Security Updates** — Auto-create PRs to fix vulnerable dependencies
-3. **Dependabot Version Updates** — Auto-create PRs to keep dependencies current
-
-All configuration lives in a **single file**: `.github/dependabot.yml` on the default branch. GitHub does **not** support multiple `dependabot.yml` files per repository.
-
-## Configuration Workflow
-
-Follow this process when creating or optimizing a `dependabot.yml`:
-
-### Step 1: Detect All Ecosystems
-
-Scan the repository for dependency manifests. Look for:
-
-| Ecosystem | YAML Value | Manifest Files |
-|---|---|---|
-| npm/pnpm/yarn | `npm` | `package.json`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock` |
-| pip/pipenv/poetry | `pip` | `requirements.txt`, `Pipfile`, `pyproject.toml`, `setup.py` |
-| uv | `uv` | `pyproject.toml`, `uv.lock` |
-| Docker | `docker` | `Dockerfile` |
-| Docker Compose | `docker-compose` | `docker-compose.yml` |
-| GitHub Actions | `github-actions` | `.github/workflows/*.yml` |
-| Go modules | `gomod` | `go.mod` |
-| Bundler (Ruby) | `bundler` | `Gemfile` |
-| Cargo (Rust) | `cargo` | `Cargo.toml` |
-| Composer (PHP) | `composer` | `composer.json` |
-| NuGet (.NET) | `nuget` | `*.csproj`, `packages.config` |
-| .NET SDK | `dotnet-sdk` | `global.json` |
-| Maven (Java) | `maven` | `pom.xml` |
-| Gradle (Java) | `gradle` | `build.gradle` |
-| Terraform | `terraform` | `*.tf` |
-| OpenTofu | `opentofu` | `*.tf` |
-| Helm | `helm` | `Chart.yaml` |
-| Hex (Elixir) | `mix` | `mix.exs` |
-| Swift | `swift` | `Package.swift` |
-| Pub (Dart) | `pub` | `pubspec.yaml` |
-| Bun | `bun` | `bun.lockb` |
-| Dev Containers | `devcontainers` | `devcontainer.json` |
-| Git Submodules | `gitsubmodule` | `.gitmodules` |
-| Pre-commit | `pre-commit` | `.pre-commit-config.yaml` |
-
-Notes:
-- pnpm and yarn both use the `npm` ecosystem value.
-- Prefer `uv` ecosystem value when `uv.lock` is present; otherwise use `pip`.
-
-### Step 2: Map Directory Locations
-
-For each ecosystem, identify where manifests live. Use `directories` (plural) with glob patterns for monorepos:
-
-```yaml
-directories:
-  - "/"           # root
-  - "/apps/*"     # all app subdirs
-  - "/packages/*" # all package subdirs
-  - "/lib-*"      # dirs starting with lib-
-  - "**/*"        # recursive (all subdirs)
-```
-
-Important: `directory` (singular) does NOT support globs. Use `directories` (plural) for wildcards.
-
-### Step 3: Configure Each Ecosystem Entry
-
-Every entry needs at minimum:
-
-```yaml
-- package-ecosystem: "npm"
-  directory: "/"
-  schedule:
-    interval: "weekly"
-```
-
-### Step 4: Optimize with Grouping, Labels, and Scheduling
-
-See sections below for each optimization technique.
-
-## Monorepo Strategies
-
-### Glob Patterns for Workspace Coverage
-
-For monorepos with many packages, use glob patterns to avoid listing each directory:
-
-```yaml
-- package-ecosystem: "npm"
-  directories:
-    - "/"
-    - "/apps/*"
-    - "/packages/*"
-    - "/services/*"
-  schedule:
-    interval: "weekly"
-```
-
-### Cross-Directory Grouping
-
-Use `group-by: dependency-name` to create a single PR when the same dependency updates across multiple directories:
-
-```yaml
-groups:
-  monorepo-deps:
-    group-by: dependency-name
-```
-
-This creates one PR per dependency across all specified directories, reducing CI costs and review burden.
-
-Limitations:
-- All directories must use the same package ecosystem
-- Applies to version updates only
-- Incompatible version constraints create separate PRs
-
-### Standalone Packages Outside Workspaces
-
-If a directory has its own lockfile and is NOT part of the workspace (e.g., scripts in `.github/`), create a separate ecosystem entry for it.
-
-## Dependency Grouping
-
-Reduce PR noise by grouping related dependencies into single PRs.
-
-### By Dependency Type
-
-```yaml
-groups:
-  dev-dependencies:
-    dependency-type: "development"
-    update-types: ["minor", "patch"]
-  production-dependencies:
-    dependency-type: "production"
-    update-types: ["minor", "patch"]
-```
-
-### By Name Pattern
-
-```yaml
-groups:
-  angular:
-    patterns: ["@angular*"]
-    update-types: ["minor", "patch"]
-  testing:
-    patterns: ["jest*", "@testing-library*", "ts-jest"]
-```
-
-### For Security Updates
-
-```yaml
-groups:
-  security-patches:
-    applies-to: security-updates
-    patterns: ["*"]
-    update-types: ["patch", "minor"]
-```
-
-Key behaviors:
-- Dependencies matching multiple groups go to the **first** match
-- `applies-to` defaults to `version-updates` when absent
-- Ungrouped dependencies get individual PRs
-
-## Multi-Ecosystem Groups
-
-Combine updates across different package ecosystems into a single PR:
-
-```yaml
-version: 2
-
-multi-ecosystem-groups:
-  infrastructure:
-    schedule:
-      interval: "weekly"
-    labels: ["infrastructure", "dependencies"]
-
-updates:
-  - package-ecosystem: "docker"
-    directory: "/"
-    patterns: ["nginx", "redis"]
-    multi-ecosystem-group: "infrastructure"
-
-  - package-ecosystem: "terraform"
-    directory: "/"
-    patterns: ["aws*"]
-    multi-ecosystem-group: "infrastructure"
-```
-
-The `patterns` key is required when using `multi-ecosystem-group`.
-
-## PR Customization
-
-### Labels
-
-```yaml
-labels:
-  - "dependencies"
-  - "npm"
-```
-
-Set `labels: []` to disable all labels including defaults. SemVer labels (`major`, `minor`, `patch`) are always applied if present in the repo.
-
-### Commit Messages
-
-```yaml
-commit-message:
-  prefix: "deps"
-  prefix-development: "deps-dev"
-  include: "scope"  # adds deps/deps-dev scope after prefix
-```
-
-### Assignees and Milestones
-
-```yaml
-assignees: ["security-team-lead"]
-milestone: 4  # numeric ID from milestone URL
-```
-
-### Branch Name Separator
-
-```yaml
-pull-request-branch-name:
-  separator: "-"  # default is /
-```
-
-### Target Branch
-
-```yaml
-target-branch: "develop"  # PRs target this instead of default branch
-```
-
-Note: When `target-branch` is set, security updates still target the default branch; all ecosystem config only applies to version updates.
-
-## Schedule Optimization
-
-### Intervals
-
-Supported: `daily`, `weekly`, `monthly`, `quarterly`, `semiannually`, `yearly`, `cron`
-
-```yaml
-schedule:
-  interval: "weekly"
-  day: "monday"         # for weekly only
-  time: "09:00"         # HH:MM format
-  timezone: "America/New_York"
-```
-
-### Cron Expressions
-
-```yaml
-schedule:
-  interval: "cron"
-  cronjob: "0 9 * * 1"  # Every Monday at 9 AM
-```
-
-### Cooldown Periods
-
-Delay updates for newly released versions to avoid early-adopter issues:
-
-```yaml
-cooldown:
-  default-days: 5
-  semver-major-days: 30
-  semver-minor-days: 7
-  semver-patch-days: 3
-  include: ["*"]
-  exclude: ["critical-lib"]
-```
-
-Cooldown applies to version updates only, not security updates.
-
-## Security Updates Configuration
-
-### Enable via Repository Settings
-
-Settings → Advanced Security → Enable Dependabot alerts, security updates, and grouped security updates.
-
-### Group Security Updates in YAML
-
-```yaml
-groups:
-  security-patches:
-    applies-to: security-updates
-    patterns: ["*"]
-    update-types: ["patch", "minor"]
-```
-
-### Disable Version Updates (Security Only)
-
-```yaml
-open-pull-requests-limit: 0  # disables version update PRs
-```
-
-### Auto-Triage Rules
-
-GitHub presets auto-dismiss low-impact alerts for development dependencies. Custom rules can filter by severity, package name, CWE, and more. Configure in repository Settings → Advanced Security.
-
-## PR Comment Commands
-
-Interact with Dependabot PRs using `@dependabot` comments.
-
-> **Note:** As of January 2026, merge/close/reopen commands have been deprecated.
-> Use GitHub's native UI, CLI (`gh pr merge`), or auto-merge instead.
-
-| Command | Effect |
-|---|---|
-| `@dependabot rebase` | Rebase the PR |
-| `@dependabot recreate` | Recreate the PR from scratch |
-| `@dependabot ignore this dependency` | Close and never update this dependency |
-| `@dependabot ignore this major version` | Ignore this major version |
-| `@dependabot ignore this minor version` | Ignore this minor version |
-| `@dependabot ignore this patch version` | Ignore this patch version |
-
-For grouped PRs, additional commands:
-- `@dependabot ignore DEPENDENCY_NAME` — ignore specific dependency in group
-- `@dependabot unignore DEPENDENCY_NAME` — clear ignores, reopen with updates
-- `@dependabot unignore *` — clear all ignores for all dependencies in group
-- `@dependabot show DEPENDENCY_NAME ignore conditions` — display current ignores
-
-For the complete command reference, see `references/pr-commands.md`.
-
-## Ignore and Allow Rules
-
-### Ignore Specific Dependencies
-
-```yaml
-ignore:
-  - dependency-name: "lodash"
-  - dependency-name: "@types/node"
-    update-types: ["version-update:semver-patch"]
-  - dependency-name: "express"
-    versions: ["5.x"]
-```
-
-### Allow Only Specific Types
-
-```yaml
-allow:
-  - dependency-type: "production"
-  - dependency-name: "express"
-```
-
-Rule: If a dependency matches both `allow` and `ignore`, it is **ignored**.
-
-### Exclude Paths
-
-```yaml
-exclude-paths:
-  - "vendor/**"
-  - "test/fixtures/**"
-```
-
-## Advanced Options
-
-### Versioning Strategy
-
-Controls how Dependabot edits version constraints:
-
-| Value | Behavior |
-|---|---|
-| `auto` | Default — increase for apps, widen for libraries |
-| `increase` | Always increase minimum version |
-| `increase-if-necessary` | Only change if current range excludes new version |
-| `lockfile-only` | Only update lockfiles, ignore manifests |
-| `widen` | Widen range to include both old and new versions |
-
-### Rebase Strategy
-
-```yaml
-rebase-strategy: "disabled"  # stop auto-rebasing
-```
-
-Dependabot stops rebasing a PR once anyone else pushes a commit to its branch. A `[dependabot skip]` in that commit's message lifts that stop (it does not override `rebase-strategy: "disabled"`): the next rebase force-pushes over the branch, which discards the commit. Leave the marker out to keep your commit.
-
-### Open PR Limit
-
-```yaml
-open-pull-requests-limit: 10  # default is 5 for version, 10 for security
-```
-
-Set to `0` to disable version updates entirely.
-
-### Private Registries
-
-```yaml
-registries:
-  npm-private:
-    type: npm-registry
-    url: https://npm.example.com
-    token: ${{secrets.NPM_TOKEN}}
-
-updates:
-  - package-ecosystem: "npm"
-    directory: "/"
-    registries:
-      - npm-private
-```
-
-## FAQ
-
-**Can I have multiple `dependabot.yml` files?**
-No. GitHub supports exactly one file at `.github/dependabot.yml`. Use multiple `updates` entries within that file for different ecosystems and directories.
-
-**Does Dependabot support pnpm?**
-Yes. Use `package-ecosystem: "npm"` — Dependabot detects `pnpm-lock.yaml` automatically.
-
-**How do I reduce PR noise in a monorepo?**
-Use `groups` to batch updates, `directories` with globs for coverage, and `group-by: dependency-name` for cross-directory grouping. Consider `monthly` or `quarterly` intervals for low-priority ecosystems.
-
-**How do I handle dependencies outside the workspace?**
-Create a separate ecosystem entry with its own `directory` pointing to that location.
-
-## Pre-Commit Dependency Scanning via AI Coding Agents
-
-For scanning code changes for vulnerable dependencies inside an AI coding agent before committing, the GitHub MCP Server's `dependabot` toolset can check your dependency additions against the GitHub Advisory Database and return structured results with affected packages, severity, and recommended fixed versions. For more thorough post-commit checks, it can also run the Dependabot CLI locally to diff dependency graphs before and after your changes.
-
-Install the **Advanced Security plugin** which provides dedicated dependency scanning tools and the `/dependency-scanning` skill.
-
-**GitHub Copilot CLI (shell):**
-```bash
-# Enable the dependabot toolset for the GitHub MCP Server
-copilot --add-github-mcp-toolset dependabot
-```
-
-**GitHub Copilot CLI (inside `copilot`):**
-```text
-> /plugin install advanced-security@copilot-plugins
-```
-
-**Visual Studio Code:**
-- Add `"X-MCP-Toolsets": "dependabot"` to your GitHub MCP Server headers, or pick **Dependabot** from the toolset selector in Copilot Chat
-- Install the `advanced-security` plugin, then use `/dependency-scanning` in Copilot Chat
-
-**Example prompt:**
-> Scan the dependencies I added on this branch for known vulnerabilities and tell me which versions to upgrade to before I commit.
-
-See: [Advanced Security Plugin — Dependency Scanning Skill](https://github.com/github/copilot-plugins/blob/main/plugins/advanced-security/skills/dependency-scanning/SKILL.md)
-
-> Announced in [Dependency scanning with GitHub MCP Server is in public preview](https://github.blog/changelog/2026-05-05-dependency-scanning-with-github-mcp-server-is-in-public-preview/) (May 2026)
-
-## Resources
-
-- `references/dependabot-yml-reference.md` — Complete YAML options reference
-- `references/pr-commands.md` — Full PR comment commands reference
-- `references/example-configs.md` — Real-world configuration examples
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/dependabot/references/dependabot-yml-reference.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dependabot/references/dependabot-yml-reference.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dependabot/references/dependabot-yml-reference.md
-- **SHA256_FINGERPRINT**: `c3b101d7e200a215211c9e23157ddfb1c051e437815b4d5a3d9bc13e504d6ed6`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.723563+00:00
----
-
-# Dependabot YAML Options Reference
-
-Complete reference for all configuration options in `.github/dependabot.yml`.
-
-## File Structure
-
-```yaml
-version: 2                    # Required, always 2
-
-registries:                   # Optional: private registry access
-  REGISTRY_NAME:
-    type: "..."
-    url: "..."
-
-multi-ecosystem-groups:       # Optional: cross-ecosystem grouping
-  GROUP_NAME:
-    schedule:
-      interval: "..."
-
-updates:                      # Required: list of ecosystem configurations
-  - package-ecosystem: "..."  # Required
-    directory: "/"            # Required (or directories)
-    schedule:                 # Required
-      interval: "..."
-```
-
-## Required Keys
-
-### `version`
-
-Always `2`. Must be at the top level.
-
-### `package-ecosystem`
-
-Defines which package manager to monitor. One entry per ecosystem (can have multiple entries for the same ecosystem with different directories).
-
-| Package Manager | YAML Value | Manifest Files |
-|---|---|---|
-| Bazel | `bazel` | `MODULE.bazel`, `WORKSPACE` |
-| Bun | `bun` | `bun.lockb` |
-| Bundler (Ruby) | `bundler` | `Gemfile`, `Gemfile.lock` |
-| Cargo (Rust) | `cargo` | `Cargo.toml`, `Cargo.lock` |
-| Composer (PHP) | `composer` | `composer.json`, `composer.lock` |
-| Conda | `conda` | `environment.yml` |
-| Dev Containers | `devcontainers` | `devcontainer.json` |
-| Docker | `docker` | `Dockerfile` |
-| Docker Compose | `docker-compose` | `docker-compose.yml` |
-| .NET SDK | `dotnet-sdk` | `global.json` |
-| Elm | `elm` | `elm.json` |
-| Git Submodules | `gitsubmodule` | `.gitmodules` |
-| GitHub Actions | `github-actions` | `.github/workflows/*.yml` |
-| Go Modules | `gomod` | `go.mod`, `go.sum` |
-| Gradle | `gradle` | `build.gradle`, `build.gradle.kts` |
-| Helm | `helm` | `Chart.yaml` |
-| Hex (Elixir) | `mix` | `mix.exs`, `mix.lock` |
-| Julia | `julia` | `Project.toml`, `Manifest.toml` |
-| Maven | `maven` | `pom.xml` |
-| npm/pnpm/yarn | `npm` | `package.json`, lockfiles |
-| NuGet | `nuget` | `*.csproj`, `packages.config` |
-| OpenTofu | `opentofu` | `*.tf` |
-| pip/pipenv/poetry/uv | `pip` | `requirements.txt`, `Pipfile`, `pyproject.toml` |
-| Pre-commit | `pre-commit` | `.pre-commit-config.yaml` |
-| Pub (Dart/Flutter) | `pub` | `pubspec.yaml` |
-| Rust Toolchain | `rust-toolchain` | `rust-toolchain.toml` |
-| Swift | `swift` | `Package.swift` |
-| Terraform | `terraform` | `*.tf` |
-| uv | `uv` | `uv.lock`, `pyproject.toml` |
-| vcpkg | `vcpkg` | `vcpkg.json` |
-
-### `directory` / `directories`
-
-Location of package manifests relative to repo root.
-
-- `directory` — single path (no glob support)
-- `directories` — list of paths (supports `*` and `**` globs)
-
-```yaml
-# Single directory
-directory: "/"
-
-# Multiple directories with globs
-directories:
-  - "/"
-  - "/apps/*"
-  - "/packages/*"
-```
-
-For GitHub Actions, use `/` — Dependabot automatically searches `.github/workflows/`.
-
-### `schedule`
-
-How often to check for updates.
-
-| Parameter | Values | Notes |
-|---|---|---|
-| `interval` | `daily`, `weekly`, `monthly`, `quarterly`, `semiannually`, `yearly`, `cron` | Required |
-| `day` | `monday`–`sunday` | Weekly only |
-| `time` | `HH:MM` | UTC by default |
-| `timezone` | IANA timezone string | e.g., `America/New_York` |
-| `cronjob` | Cron expression | Required when interval is `cron` |
-
-```yaml
-schedule:
-  interval: "weekly"
-  day: "tuesday"
-  time: "09:00"
-  timezone: "Europe/London"
-```
-
-## Grouping Options
-
-### `groups`
-
-Group dependencies into fewer PRs.
-
-| Parameter | Purpose | Values |
-|---|---|---|
-| `IDENTIFIER` | Group name (used in branch/PR title) | Letters, pipes, underscores, hyphens |
-| `applies-to` | Update type | `version-updates` (default), `security-updates` |
-| `dependency-type` | Filter by type | `development`, `production` |
-| `patterns` | Include matching names | List of strings with `*` wildcard |
-| `exclude-patterns` | Exclude matching names | List of strings with `*` wildcard |
-| `update-types` | SemVer filter | `major`, `minor`, `patch` |
-| `group-by` | Cross-directory grouping | `dependency-name` |
-
-```yaml
-groups:
-  dev-deps:
-    dependency-type: "development"
-    update-types: ["minor", "patch"]
-  angular:
-    patterns: ["@angular*"]
-    exclude-patterns: ["@angular/cdk"]
-  monorepo:
-    group-by: dependency-name
-```
-
-### `multi-ecosystem-groups` (top-level)
-
-Group updates across different ecosystems into one PR.
-
-```yaml
-multi-ecosystem-groups:
-  GROUP_NAME:
-    schedule:
-      interval: "weekly"
-    labels: ["infrastructure"]
-    assignees: ["@platform-team"]
-```
-
-Assign ecosystems with `multi-ecosystem-group: "GROUP_NAME"` in each `updates` entry. The `patterns` key is required in each ecosystem entry when using this feature.
-
-## Filtering Options
-
-### `allow`
-
-Explicitly define which dependencies to maintain.
-
-| Parameter | Purpose |
-|---|---|
-| `dependency-name` | Match by name (supports `*` wildcard) |
-| `dependency-type` | `direct`, `indirect`, `all`, `production`, `development` |
-
-```yaml
-allow:
-  - dependency-type: "production"
-  - dependency-name: "express"
-```
-
-### `ignore`
-
-Exclude dependencies or versions from updates.
-
-| Parameter | Purpose |
-|---|---|
-| `dependency-name` | Match by name (supports `*` wildcard) |
-| `versions` | Specific versions or ranges (e.g., `["5.x"]`, `[">=2.0.0"]`) |
-| `update-types` | SemVer levels: `version-update:semver-major`, `version-update:semver-minor`, `version-update:semver-patch` |
-
-```yaml
-ignore:
-  - dependency-name: "lodash"
-  - dependency-name: "@types/node"
-    update-types: ["version-update:semver-patch"]
-  - dependency-name: "express"
-    versions: ["5.x"]
-```
-
-Rule: if a dependency matches both `allow` and `ignore`, it is **ignored**.
-
-### `exclude-paths`
-
-Ignore specific directories or files during manifest scanning.
-
-```yaml
-exclude-paths:
-  - "vendor/**"
-  - "test/fixtures/**"
-  - "*.lock"
-```
-
-Supports glob patterns: `*` (single segment), `**` (recursive), specific file paths.
-
-## PR Customization Options
-
-### `labels`
-
-```yaml
-labels:
-  - "dependencies"
-  - "npm"
-```
-
-Set `labels: []` to disable all labels. SemVer labels are always applied if they exist in the repo.
-
-### `assignees`
-
-```yaml
-assignees:
-  - "user1"
-  - "user2"
-```
-
-Assignees must have write access (or read access for org repos).
-
-### `milestone`
-
-```yaml
-milestone: 4  # numeric ID from milestone URL
-```
-
-### `commit-message`
-
-```yaml
-commit-message:
-  prefix: "deps"              # up to 50 chars; colon auto-added if ends with letter/number
-  prefix-development: "deps-dev"  # separate prefix for dev dependencies
-  include: "scope"            # adds deps/deps-dev after prefix
-```
-
-### `pull-request-branch-name`
-
-```yaml
-pull-request-branch-name:
-  separator: "-"  # options: "-", "_", "/"
-```
-
-### `target-branch`
-
-```yaml
-target-branch: "develop"
-```
-
-When set, version update config only applies to version updates. Security updates always target the default branch.
-
-## Scheduling & Rate Limiting
-
-### `cooldown`
-
-Delay version updates for newly released versions:
-
-| Parameter | Purpose |
-|---|---|
-| `default-days` | Default cooldown (1–90 days) |
-| `semver-major-days` | Cooldown for major updates |
-| `semver-minor-days` | Cooldown for minor updates |
-| `semver-patch-days` | Cooldown for patch updates |
-| `include` | Dependencies to apply cooldown (up to 150, supports `*`) |
-| `exclude` | Dependencies exempt from cooldown (up to 150, takes precedence) |
-
-```yaml
-cooldown:
-  default-days: 5
-  semver-major-days: 30
-  semver-minor-days: 7
-  semver-patch-days: 3
-  include: ["*"]
-  exclude: ["critical-security-lib"]
-```
-
-### `open-pull-requests-limit`
-
-```yaml
-open-pull-requests-limit: 10  # default: 5 for version updates
-```
-
-Set to `0` to disable version updates entirely. Security updates have a separate internal limit of 10.
-
-## Advanced Options
-
-### `versioning-strategy`
-
-Supported by: `bundler`, `cargo`, `composer`, `mix`, `npm`, `pip`, `pub`, `uv`.
-
-| Value | Behavior |
-|---|---|
-| `auto` | Default: increase for apps, widen for libraries |
-| `increase` | Always increase minimum version |
-| `increase-if-necessary` | Only change if current range excludes new version |
-| `lockfile-only` | Only update lockfiles |
-| `widen` | Widen range to include old and new versions |
-
-### `rebase-strategy`
-
-```yaml
-rebase-strategy: "disabled"
-```
-
-Default behavior: Dependabot auto-rebases PRs on conflicts. Rebasing stops 30 days after PR opens.
-
-Allow Dependabot to force push over extra commits by including `[dependabot skip]` in commit messages.
-
-### `vendor`
-
-Supported by: `bundler`, `gomod`.
-
-```yaml
-vendor: true  # maintain vendored dependencies
-```
-
-Go modules auto-detect vendored dependencies.
-
-### `insecure-external-code-execution`
-
-Supported by: `bundler`, `mix`, `pip`.
-
-```yaml
-insecure-external-code-execution: "allow"
-```
-
-Allows Dependabot to execute code in manifests during updates. Required for some ecosystems that run code during resolution.
-
-## Private Registries
-
-### Top-Level Registry Definition
-
-```yaml
-registries:
-  npm-private:
-    type: npm-registry
-    url: https://npm.example.com
-    token: ${{secrets.NPM_TOKEN}}
-
-  maven-central:
-    type: maven-repository
-    url: https://repo.maven.apache.org/maven2
-    username: ""
-    password: ""
-
-  docker-ghcr:
-    type: docker-registry
-    url: https://ghcr.io
-    username: ${{secrets.GHCR_USER}}
-    password: ${{secrets.GHCR_TOKEN}}
-
-  python-private:
-    type: python-index
-    url: https://pypi.example.com/simple
-    token: ${{secrets.PYPI_TOKEN}}
-```
-
-### Associating Registries with Ecosystems
-
-```yaml
-updates:
-  - package-ecosystem: "npm"
-    directory: "/"
-    registries:
-      - npm-private
-    schedule:
-      interval: "weekly"
-```
-
-Use `registries: "*"` to allow access to all defined registries.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/dependabot/references/example-configs.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dependabot/references/example-configs.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dependabot/references/example-configs.md
-- **SHA256_FINGERPRINT**: `35375699cfbaa372b68a232a2704f88a190e1267f937e1f1921e8d83c97485ca`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.928318+00:00
----
-
-# Dependabot Configuration Examples
-
-Real-world `dependabot.yml` configurations for common scenarios.
-
----
-
-## 1. Basic Single Ecosystem
-
-Minimal configuration for a single npm project:
-
-```yaml
-version: 2
-updates:
-  - package-ecosystem: "npm"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-```
-
----
-
-## 2. Monorepo with Glob Patterns
-
-Turborepo/pnpm monorepo with multiple workspace packages:
-
-```yaml
-version: 2
-updates:
-  - package-ecosystem: "npm"
-    directories:
-      - "/"
-      - "/apps/*"
-      - "/packages/*"
-      - "/services/*"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-    groups:
-      dev-dependencies:
-        dependency-type: "development"
-        update-types: ["minor", "patch"]
-      production-dependencies:
-        dependency-type: "production"
-        update-types: ["minor", "patch"]
-    labels:
-      - "dependencies"
-      - "npm"
-    commit-message:
-      prefix: "deps"
-      include: "scope"
-```
-
----
-
-## 3. Grouped Dev vs Production Dependencies
-
-Separate dev and production updates to prioritize review of production changes:
-
-```yaml
-version: 2
-updates:
-  - package-ecosystem: "npm"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    groups:
-      production-deps:
-        dependency-type: "production"
-      dev-deps:
-        dependency-type: "development"
-        exclude-patterns:
-          - "eslint*"
-      linting:
-        patterns:
-          - "eslint*"
-          - "prettier*"
-          - "@typescript-eslint*"
-```
-
----
-
-## 4. Cross-Directory Grouping (Monorepo)
-
-Create one PR per shared dependency across directories:
-
-```yaml
-version: 2
-updates:
-  - package-ecosystem: "npm"
-    directories:
-      - "/frontend"
-      - "/admin-panel"
-      - "/mobile-app"
-    schedule:
-      interval: "weekly"
-    groups:
-      monorepo-dependencies:
-        group-by: dependency-name
-```
-
-When `lodash` updates in all three directories, Dependabot creates a single PR.
-
----
-
-## 5. Multi-Ecosystem Group (Docker + Terraform)
-
-Consolidate infrastructure dependency updates into a single PR:
-
-```yaml
-version: 2
-
-multi-ecosystem-groups:
-  infrastructure:
-    schedule:
-      interval: "weekly"
-    labels: ["infrastructure", "dependencies"]
-    assignees: ["@platform-team"]
-
-updates:
-  - package-ecosystem: "docker"
-    directory: "/"
-    patterns: ["nginx", "redis", "postgres"]
-    multi-ecosystem-group: "infrastructure"
-
-  - package-ecosystem: "terraform"
-    directory: "/"
-    patterns: ["aws*", "terraform-*"]
-    multi-ecosystem-group: "infrastructure"
-```
-
----
-
-## 6. Security Updates Only (Version Updates Disabled)
-
-Monitor for security vulnerabilities without version update PRs:
-
-```yaml
-version: 2
-updates:
-  - package-ecosystem: "npm"
-    directory: "/"
-    schedule:
-      interval: "daily"
-    open-pull-requests-limit: 0  # disables version update PRs
-    groups:
-      security-all:
-        applies-to: security-updates
-        patterns: ["*"]
-        update-types: ["patch", "minor"]
-
-  - package-ecosystem: "pip"
-    directory: "/"
-    schedule:
-      interval: "daily"
-    open-pull-requests-limit: 0
-```
-
----
-
-## 7. Private Registries
-
-Access private npm and Docker registries:
-
-```yaml
-version: 2
-
-registries:
-  npm-private:
-    type: npm-registry
-    url: https://npm.internal.example.com
-    token: ${{secrets.NPM_PRIVATE_TOKEN}}
-
-  docker-ghcr:
-    type: docker-registry
-    url: https://ghcr.io
-    username: ${{secrets.GHCR_USER}}
-    password: ${{secrets.GHCR_TOKEN}}
-
-updates:
-  - package-ecosystem: "npm"
-    directory: "/"
-    registries:
-      - npm-private
-    schedule:
-      interval: "weekly"
-
-  - package-ecosystem: "docker"
-    directory: "/"
-    registries:
-      - docker-ghcr
-    schedule:
-      interval: "weekly"
-```
-
----
-
-## 8. Cooldown Periods
-
-Delay updates for newly released versions to avoid early-adopter bugs:
-
-```yaml
-version: 2
-updates:
-  - package-ecosystem: "npm"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    cooldown:
-      default-days: 5
-      semver-major-days: 30
-      semver-minor-days: 14
-      semver-patch-days: 3
-      include: ["*"]
-      exclude:
-        - "security-critical-lib"
-        - "@company/internal-*"
-```
-
----
-
-## 9. Cron Scheduling
-
-Run updates at a specific time using cron expressions:
-
-```yaml
-version: 2
-updates:
-  - package-ecosystem: "npm"
-    directory: "/"
-    schedule:
-      interval: "cron"
-      cronjob: "0 9 * * 1"  # Every Monday at 9:00 AM
-      timezone: "America/New_York"
-
-  - package-ecosystem: "github-actions"
-    directory: "/"
-    schedule:
-      interval: "cron"
-      cronjob: "0 6 1 * *"  # First day of each month at 6:00 AM
-```
-
----
-
-## 10. Full-Featured Configuration
-
-A comprehensive example combining multiple optimizations:
-
-```yaml
-version: 2
-
-registries:
-  npm-private:
-    type: npm-registry
-    url: https://npm.example.com
-    token: ${{secrets.NPM_TOKEN}}
-
-updates:
-  # npm — monorepo workspaces
-  - package-ecosystem: "npm"
-    directories:
-      - "/"
-      - "/apps/*"
-      - "/packages/*"
-      - "/services/*"
-    registries:
-      - npm-private
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "09:00"
-      timezone: "America/New_York"
-    groups:
-      dev-dependencies:
-        dependency-type: "development"
-        update-types: ["minor", "patch"]
-      production-dependencies:
-        dependency-type: "production"
-        update-types: ["minor", "patch"]
-      angular:
-        patterns: ["@angular*"]
-        update-types: ["minor", "patch"]
-      security-patches:
-        applies-to: security-updates
-        patterns: ["*"]
-        update-types: ["patch", "minor"]
-    ignore:
-      - dependency-name: "aws-sdk"
-        update-types: ["version-update:semver-major"]
-    cooldown:
-      default-days: 3
-      semver-major-days: 14
-    labels:
-      - "dependencies"
-      - "npm"
-    commit-message:
-      prefix: "deps"
-      prefix-development: "deps-dev"
-      include: "scope"
-    assignees:
-      - "security-lead"
-    open-pull-requests-limit: 15
-
-  # GitHub Actions
-  - package-ecosystem: "github-actions"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-    groups:
-      actions:
-        patterns: ["*"]
-    labels:
-      - "dependencies"
-      - "ci"
-    commit-message:
-      prefix: "ci"
-
-  # Docker
-  - package-ecosystem: "docker"
-    directories:
-      - "/services/*"
-    schedule:
-      interval: "weekly"
-    labels:
-      - "dependencies"
-      - "docker"
-    commit-message:
-      prefix: "deps"
-
-  # pip
-  - package-ecosystem: "pip"
-    directory: "/scripts"
-    schedule:
-      interval: "monthly"
-    labels:
-      - "dependencies"
-      - "python"
-    versioning-strategy: "increase-if-necessary"
-    commit-message:
-      prefix: "deps"
-
-  # Terraform
-  - package-ecosystem: "terraform"
-    directory: "/infra"
-    schedule:
-      interval: "weekly"
-    labels:
-      - "dependencies"
-      - "terraform"
-    commit-message:
-      prefix: "infra"
-```
-
----
-
-## 11. Ignore Patterns and Versioning Strategy
-
-Control exactly what gets updated and how:
-
-```yaml
-version: 2
-updates:
-  - package-ecosystem: "npm"
-    directory: "/"
-    schedule:
-      interval: "daily"
-    versioning-strategy: "increase"
-    ignore:
-      # Never auto-update to Express 5.x (breaking changes)
-      - dependency-name: "express"
-        versions: ["5.x"]
-      # Skip patch updates for type definitions
-      - dependency-name: "@types/*"
-        update-types: ["version-update:semver-patch"]
-      # Ignore all updates for a vendored package
-      - dependency-name: "legacy-internal-lib"
-    allow:
-      - dependency-type: "all"
-    exclude-paths:
-      - "vendor/**"
-      - "test/fixtures/**"
-```
-
----
-
-## 12. Target Non-Default Branch
-
-Test updates on a development branch before production:
-
-```yaml
-version: 2
-updates:
-  - package-ecosystem: "npm"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    target-branch: "develop"
-    labels:
-      - "dependencies"
-      - "staging"
-
-  - package-ecosystem: "pip"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    target-branch: "develop"
-```
-
-Note: Security updates always target the default branch regardless of `target-branch`.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/dependabot/references/pr-commands.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/dependabot/references/pr-commands.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/dependabot/references/pr-commands.md
-- **SHA256_FINGERPRINT**: `7d25bdfce5693c94a8095c10ab032736f8995ffa58752466700672fbdc1a8518`
-- **LAST_VERIFIED_UTC**: 2026-11-05T05:53:03.197997+00:00
----
-
-# Dependabot PR Comment Commands
-
-Interact with Dependabot pull requests by commenting `@dependabot <command>`. Dependabot acknowledges commands with a thumbs-up reaction.
-
-> **Deprecation Notice (January 27, 2026):** The following commands have been removed:
-> `@dependabot merge`, `@dependabot squash and merge`, `@dependabot cancel merge`,
-> `@dependabot close`, and `@dependabot reopen`.
-> Use GitHub's native UI, CLI (`gh pr merge`), API, or auto-merge feature instead.
-
-## Commands for Individual PRs
-
-| Command | Description |
-|---|---|
-| `@dependabot rebase` | Rebase the PR against the target branch |
-| `@dependabot recreate` | Recreate the PR from scratch, overwriting any manual edits |
-| `@dependabot ignore this dependency` | Close the PR and stop all future updates for this dependency |
-| `@dependabot ignore this major version` | Close and stop updates for this major version |
-| `@dependabot ignore this minor version` | Close and stop updates for this minor version |
-| `@dependabot ignore this patch version` | Close and stop updates for this patch version |
-| `@dependabot show DEPENDENCY_NAME ignore conditions` | Display a table of all current ignore conditions for the dependency |
-
-## Commands for Grouped Updates
-
-These commands work on Dependabot PRs created by grouped version or security updates.
-
-| Command | Description |
-|---|---|
-| `@dependabot ignore DEPENDENCY_NAME` | Close the PR and stop updating this dependency in the group |
-| `@dependabot ignore DEPENDENCY_NAME major version` | Stop updating this dependency's major version |
-| `@dependabot ignore DEPENDENCY_NAME minor version` | Stop updating this dependency's minor version |
-| `@dependabot ignore DEPENDENCY_NAME patch version` | Stop updating this dependency's patch version |
-| `@dependabot unignore *` | Close current PR, clear ALL ignore conditions for ALL dependencies in the group, open a new PR |
-| `@dependabot unignore DEPENDENCY_NAME` | Close current PR, clear all ignores for a specific dependency, open a new PR with its updates |
-| `@dependabot unignore DEPENDENCY_NAME IGNORE_CONDITION` | Close current PR, clear a specific ignore condition, open a new PR |
-
-## Usage Examples
-
-### Merge After CI (Use Native GitHub Features)
-
-Auto-merge is the recommended replacement for the deprecated `@dependabot merge` command:
-
-```bash
-# Enable auto-merge via GitHub CLI
-gh pr merge <PR_NUMBER> --auto --squash
-
-# Or enable auto-merge via the GitHub UI:
-# PR → "Enable auto-merge" → select merge method → confirm
-```
-
-GitHub will automatically merge the PR once all required CI checks pass.
-
-### Ignore a Major Version Bump
-
-```
-@dependabot ignore this major version
-```
-
-Useful when a major version has breaking changes and migration is not yet planned.
-
-### Check Active Ignore Conditions
-
-```
-@dependabot show express ignore conditions
-```
-
-Displays a table showing all ignore conditions currently stored for the `express` dependency.
-
-### Unignore a Dependency in a Group
-
-```
-@dependabot unignore lodash
-```
-
-Closes the current grouped PR, clears all ignore conditions for `lodash`, and opens a new PR that includes available `lodash` updates.
-
-### Unignore a Specific Condition
-
-```
-@dependabot unignore express [< 1.9, > 1.8.0]
-```
-
-Clears only the specified version range ignore for `express`.
-
-## Tips
-
-- **Rebase vs Recreate**: Use `rebase` to resolve conflicts while keeping your review state. Use `recreate` to start fresh if the PR has diverged significantly.
-- **Force push over extra commits**: Dependabot stops rebasing once you push commits to its branch. Include `[dependabot skip]` in your commit message to lift that stop (unless `rebase-strategy` is `disabled`); its next rebase force-pushes over the branch and discards your commits.
-- **Persistent ignores**: Ignore commands via PR comments are stored centrally. For transparency in team repos, prefer using `ignore` in `dependabot.yml` instead.
-- **Merging Dependabot PRs**: Use GitHub's native auto-merge feature, the CLI (`gh pr merge`), or the web UI. The old `@dependabot merge` commands were deprecated in January 2026.
-- **Closing/Reopening**: Use the GitHub UI or CLI. The old `@dependabot close` and `@dependabot reopen` commands were deprecated in January 2026.
-- **Grouped commands**: When using `@dependabot unignore`, Dependabot closes the current PR and opens a fresh one with the updated dependency set.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/desk-journal/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/desk-journal/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/desk-journal/SKILL.md
-- **SHA256_FINGERPRINT**: `c6933da074d5659d1174b15b26da5d3b9862e70fa56070e44beebc773dea3ecf`
-- **LAST_VERIFIED_UTC**: 2026-11-09T05:28:36.217534+00:00
----
-
-**description**: Write, append, or read desk journal entries. The journal is persistent memory — what survives session boundaries. A good entry has: what was done, current state, next step.
-
-# Desk Journal
-
-Manage a desk's journal — the persistent memory that survives
-session boundaries.
-
-## When to use
-
-- **End of session:** Write what was done, current state, next step
-- **Start of session:** Read the journal to pick up where you left off
-- **Mid-session checkpoint:** Note significant progress or decisions
-- **Desk wind-down:** Write a final summary when a desk is being closed
-
-## How to write a journal entry
-
-Append to `desks/<desk-name>/journal.md` (for a desk in a group folder,
-`<group>-desks/<desk-name>/journal.md` — look in `desks/` first, then in
-each `*-desks/` folder). Each entry is a section:
-
-```markdown
-## <date> — <short summary>
-- **Worked on:** <what was done this session>
-- **Current state:** <where things stand right now>
-- **Next step:** <what the next session should pick up>
-```
-
-### Guidelines
-
-- **Be specific.** "Worked on security scanning" is useless to the
-  next session. "Scanned repos A, B, C for CWE-502; found 3
-  findings in A, 0 in B and C; findings triaged to bench" — that's
-  a trail.
-- **Include what didn't work.** Dead ends are valuable — they prevent
-  the next session from walking the same path.
-- **Keep it short.** The journal is a trail marker, not a diary.
-  3-5 lines per entry. If you need more, the important context
-  should go on the bench as a separate artifact.
-- **Always include next step.** The next session starts from zero.
-  Without a next step, it has to re-derive everything.
-
-## End-of-desk entry
-
-When a desk is being wound down (not just a session ending, but
-the desk itself closing):
-
-```markdown
-## <date> — Desk closed
-- **Summary:** <what this desk accomplished overall>
-- **Artifacts:** <what's on the bench from this desk>
-- **Handoff:** <anything another desk or the operator needs to know>
-```
-
-## Reading the journal
-
-At session start, read the desk's journal to pick up context.
-The most recent entry is the most important — it has the current
-state and next step. Earlier entries provide history if needed.
-
-## Principles
-
-- The journal is a cairn — stones left so the next traveler finds
-  the way. Every entry is a stone.
-- Honesty over completeness. "I got stuck on X and don't know why"
-  is more useful than silence.
-- The journal is for the next session, not for the current one.
-  Write for someone who knows nothing about what you just did.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/desk-open/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/desk-open/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/desk-open/SKILL.md
-- **SHA256_FINGERPRINT**: `91107e103839432e924c3103889ebdbf2d0f1709410774a53fe12e8ada3df509`
-- **LAST_VERIFIED_UTC**: 2026-11-09T05:28:36.230020+00:00
----
-
-**description**: Create and open a new desk in the workshop. Sets up the folder structure, initial journal, and desk identity so the next session that sits down finds the trail.
-
-# Open a Desk
-
-Create a new desk in the workshop with the standard structure.
-
-## When to use
-
-- The operator wants to start a new workstream
-- Work arrives that doesn't belong to any existing desk
-- A topic needs its own frame (its own history, its own priors)
-
-## What it creates
-
-Given a workshop directory and a desk name, create:
-
-```
-desks/<desk-name>/
-  journal.md       # persistent memory — read at start, written at end
-  .signals/        # structured signal output (JSON) — dashboard reads this
-```
-
-`desks/` is the default home. A desk can instead live in a group folder:
-any top-level folder whose name ends in `-desks` (for example
-`team-desks/<desk-name>/`). Use one only when the operator asks for that
-group, create the group folder if it doesn't exist, and read `desks/` in
-the steps below as that group folder.
-
-## How to use
-
-1. **Choose a name.** Short, descriptive, kebab-case. The name is
-   how the operator and other desks refer to this desk.
-   Examples: `security-scan`, `api-review`, `ops`, `cloud-workshop`
-
-2. **Check if it already exists.** If `desks/<desk-name>/` already
-   has a `journal.md`, the desk is live — **do not overwrite it.**
-   Instead, resume it: read the journal and continue from where it
-   left off. If the operator explicitly wants a fresh start, they
-   must rename or archive the existing desk first.
-
-3. **Create the structure.** Make the directory, initial journal,
-   and signals folder:
-
-   ```
-   desks/<desk-name>/journal.md
-   desks/<desk-name>/.signals/
-   ```
-
-4. **Write the first journal entry.** The journal starts with:
-   - What this desk is for (its focus/purpose)
-   - What repos or work it covers (if applicable)
-   - Any initial context the first session needs
-
-5. **Announce it.** Tell the operator what was created and what
-   the desk's focus is.
-
-## Session orientation
-
-This skill initializes storage — it does not launch a session.
-A desk becomes active when a Copilot session references its
-directory. The session workflow:
-
-1. The operator (or TA) starts a session and says "sit at the
-   `<desk-name>` desk"
-2. The session reads the desk's `journal.md` to load priors. To find
-   the desk, look in `desks/<desk-name>/`, then in each
-   `<group>-desks/<desk-name>/`; if more than one has that name, ask
-   which one (refer to it as `<group>-desks/<desk-name>`)
-3. Work happens — the session uses `signal-write` to emit signals
-   and `desk-journal` to persist state at the end
-4. The next session repeats from step 2
-
-The desk identity comes from which journal is read, not from a
-persistent process. Desks are long-running in *state* (the journal
-carries forward), not in *runtime* (each session is independent).
-
-## Journal format
-
-```markdown
-# <Desk Name> — Journal
-
-## <date> — Desk opened
-- **Purpose:** <what this desk focuses on>
-- **Scope:** <repos, areas, or work this desk covers>
-- **Next step:** <what the first session should do>
-```
-
-## Principles
-
-- A desk is a peer, not a sub-agent. It has equal standing to
-  disagree with other desks.
-- The journal is the memory. Without it, the next session starts
-  blind. Write enough that someone starting from zero finds the way.
-- One desk, one focus. If the scope is too broad, open two desks.
-  Each desk's value comes from its specific frame — dilute the
-  frame and you lose the value.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/devops-rollout-plan/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/devops-rollout-plan/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/devops-rollout-plan/SKILL.md
-- **SHA256_FINGERPRINT**: `236f86d8faa20f05be00e1c83a34b9dde3c6f3a947135aede40caed5f1fbc4ef`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.889077+00:00
----
-
-**description**: Generate comprehensive rollout plans with preflight checks, step-by-step deployment, verification signals, rollback procedures, and communication plans for infrastructure and application changes
-
-# DevOps Rollout Plan Generator
-
-Your goal is to create a comprehensive, production-ready rollout plan for infrastructure or application changes.
-
-## Input Requirements
-
-Gather these details before generating the plan:
-
-### Change Description
-- What's changing (infrastructure, application, configuration)
-- Version or state transition (from/to)
-- Problem solved or feature added
-
-### Environment Details
-- Target environment (dev, staging, production, all)
-- Infrastructure type (Kubernetes, VMs, serverless, containers)
-- Affected services and dependencies
-- Current capacity and scale
-
-### Constraints & Requirements
-- Acceptable downtime window
-- Change window restrictions
-- Approval requirements
-- Regulatory or compliance considerations
-
-### Risk Assessment
-- Blast radius of change
-- Data migrations or schema changes
-- Rollback complexity and safety
-- Known risks
-
-## Output Format
-
-Generate a structured rollout plan with these sections:
-
-### 1. Executive Summary
-- What, why, when, duration
-- Risk level and rollback time
-- Affected systems and user impact
-- Expected downtime
-
-### 2. Prerequisites & Approvals
-- Required approvals (technical lead, security, compliance, business)
-- Required resources (capacity, backups, monitoring, rollback automation)
-- Pre-deployment backups
-
-### 3. Preflight Checks
-- Infrastructure health validation
-- Application health baseline
-- Dependency availability
-- Monitoring baseline metrics
-- Go/no-go decision checklist
-
-### 4. Step-by-Step Rollout Procedure
-**Phases**: Pre-deployment, deployment, progressive verification
-- Specific commands for each step
-- Validation after each step
-- Duration estimates
-
-### 5. Verification Signals
-**Immediate** (0-2 min): Deployment success, pods/containers started, health checks passing
-**Short-term** (2-5 min): Application responding, error rates acceptable, latency normal
-**Medium-term** (5-15 min): Sustained metrics, stable connections, integrations working
-**Long-term** (15+ min): No degradation, capacity healthy, business metrics normal
-
-### 6. Rollback Procedure
-**Decision Criteria**: When to initiate rollback
-**Rollback Steps**: Automated, infrastructure revert, or full restore
-**Post-Rollback Verification**: Confirm system health restored
-**Communication**: Stakeholder notification
-
-### 7. Communication Plan
-- Pre-deployment (T-24h): Schedule and impact notice
-- Deployment start: Commencement notice
-- Progress updates: Status every X minutes
-- Completion: Success confirmation
-- Rollback (if needed): Issue notification
-
-**Stakeholder Matrix**: Who to notify, when, via what method, with what content
-
-### 8. Post-Deployment Tasks
-- Immediate (1h): Verify criteria met, review logs
-- Short-term (24h): Monitor metrics, review errors
-- Medium-term (1 week): Post-deployment review, lessons learned
-
-### 9. Contingency Plans
-Scenarios: Partial failure, performance degradation, data inconsistency, dependency failure
-For each: Symptoms, response, timeline
-
-### 10. Contact Information
-- Primary and secondary on-call
-- Escalation path
-- Emergency contacts (infrastructure, security, database, networking)
-
-## Plan Customization
-
-Adapt based on:
-- **Infrastructure Type**: Kubernetes, VMs, serverless, databases
-- **Risk Level**: Low (simplified), medium (standard), high (additional gates)
-- **Change Type**: Code deployment, infrastructure, configuration, data migration
-- **Environment**: Production (full plan), staging (simplified), development (minimal)
-
-## Remember
-
-- Always have a tested rollback plan
-- Communicate early and often
-- Monitor metrics, not just logs
-- Document everything
-- Learn from each deployment
-- Never deploy on Friday afternoon (unless critical)
-- Never skip verification steps
-- Never assume "it should work"
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/diagnose-ci-gate/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/diagnose-ci-gate/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/diagnose-ci-gate/SKILL.md
-- **SHA256_FINGERPRINT**: `6b410c35fcfb470e7b189b9f76cd6497b301c9ea17364bef7099daaa17382810`
-- **LAST_VERIFIED_UTC**: 2026-11-04T05:32:32.471115+00:00
----
-
-**description**: Determine whether a failing CI check was caused by the current change, then recommend exactly one action. Use when a required check fails on a pull request, when asked "is this failure mine?", when a job passes locally but fails in CI, or before retrying a red build. Covers fetching the real log, reading the first error instead of the tail, classifying bug / flaky / environment / pipeline, comparing against the base branch and recent runs, reproducing with CI versions, and fixing a flaky test rather than re-running it forever.
-
-# Diagnose CI Gate
-
-A red check is a claim, not a diagnosis. Before you change code or press
-re-run, establish three things from evidence: what actually failed, which class
-of failure it is, and whether this change caused it.
-
-This skill is for a failing required check on a pull request or a branch. For
-cutting CI cost in general, use the `github-actions-efficiency` skill. For a
-domain-specific flaky suite, use the skill for that tool (for example
-`cypress-flake-fixer`) after this triage.
-
-## When to Use This Skill
-
-- A required check fails on a pull request and you need to know if it is yours
-- A job passes locally but fails in CI, or fails on only some runs
-- Someone says "that failure is unrelated, just re-run it"
-- A build has been retried several times and keeps failing
-- You are about to edit a workflow file to make a check pass
-
-## Prerequisites
-
-- `gh` CLI authenticated, or the raw logs pasted by the user
-- Read access to the base branch and its recent runs
-- The commands in the failing step, so they can be reproduced
-
-If logs are truncated, partial, or only a summary, stop and ask for the full
-log. Do not diagnose from the last few lines of a summarized check.
-
-## Workflow
-
-### 1. Get the failing job, not the check summary
-
-```bash
-gh pr checks <pr-number>                     # which check, which state
-gh run list --branch <branch> --limit 10     # current and recent runs
-gh run view <run-id> --log-failed            # only the failing steps
-gh run view <run-id> --job <job-id> --log    # one job, full log
-```
-
-Record the commit SHA under test, the runner image, and the time. A failure on
-an older SHA is a different problem from a failure on the current head.
-
-### 2. Read from the first error
-
-Read the top of the failing step, not the bottom. The first error is usually
-the cause; everything after it is fallout from that cause or from the runner
-giving up.
-
-Quote the exact lines, and name the command that produced them. If the log
-shows only a summary line (`Process completed with exit code 1`), find the step
-that emitted it and read that step's output.
-
-### 3. Classify the failure
-
-| Class | Signal | Confirm by |
-| --- | --- | --- |
-| **Bug** | Same failure every run, deterministic input | Re-running fails identically at the same assertion |
-| **Flaky** | Passes sometimes, timing/ordering/network/shared state | At least one green run of the same job on the same SHA, or a local loop that fails intermittently |
-| **Environment** | Tool version, missing secret, runner image, cache, disk or memory | Version in CI differs from local, or the step fails before any project code runs |
-| **Pipeline** | The workflow itself is wrong: bad path filter, wrong working directory, missing dependency install, YAML error, or a check that asserts a target the pull request cannot produce (such as a production URL for a page that is not merged yet) | The command succeeds against the pull request's own build, and the workflow line or its target is demonstrably wrong |
-
-Write the class and the evidence for it in one sentence each. A failure that
-cannot be classified is not ready for a fix.
-
-### 4. Decide whether this change caused it
-
-Compare with the base branch before claiming anything about ownership:
-
-```bash
-gh run list --branch main --limit 10
-git merge-base HEAD origin/main
-```
-
-If the same job fails on the base branch, or on recent runs of the base branch,
-it is pre-existing. Say so and link the run.
-
-Some jobs only run on pull requests, so no base-branch run exists. In that case,
-say that instead of implying you compared, and use the diff to establish what
-the change added.
-
-To test the base directly without disturbing the worktree, create a unique
-throwaway worktree and remove it when done:
-
-```bash
-base_dir="$(mktemp -d)"
-git worktree add "$base_dir" "$(git merge-base HEAD origin/main)"
-( cd "$base_dir" && <failing command> )
-git worktree remove --force "$base_dir"
-```
-
-`mktemp -d` returns a fresh path, so concurrent runs cannot collide. `--force` is
-safe here because the directory was created for this check and the failing
-command may have written build output into it. Never point this at a path that
-holds work, and remove the worktree with `git worktree remove` instead of
-deleting the directory by hand. If a directory was deleted by hand, run
-`git worktree prune`.
-
-This example is POSIX shell. On Windows, run it from Git Bash, or use
-PowerShell:
-
-```powershell
-$baseDir = Join-Path $env:TEMP ("ci-base-" + [guid]::NewGuid())
-git worktree add $baseDir (git merge-base HEAD origin/main)
-Push-Location $baseDir; <failing command>; Pop-Location
-git worktree remove --force $baseDir
-```
-
-If it passes on the base and fails on the head, name the commit and the file and
-line that introduced it. If the change is a dependency bump, check the lockfile
-diff and the tool version, not only the source diff.
-
-### 5. Reproduce with CI's versions
-
-Run the failing command with the versions CI used, from the same working
-directory, with the same environment variables and the same install step. Read
-the versions from the log, not from your local machine.
-
-If you cannot reproduce it, say so and name every difference you found: OS,
-runtime version, dependency resolution, environment variable, timezone,
-parallelism, cached state. "Cannot reproduce" is a finding, not a failure.
-
-### 6. Choose exactly one action
-
-- **Retry** - only when you already have evidence the failure is flaky. Name
-  the green run of the same job on the same SHA.
-- **Fix the code** - name the file, line, and change. This is the default for a
-  deterministic bug.
-- **Fix the pipeline** - name the workflow file and line. This is for pipeline
-  faults, not for hiding a real failure.
-
-For a flaky test, do the follow-up work instead of re-running forever:
-
-1. Run it repeatedly and record the failure rate: `for i in $(seq 1 20); do <command>; done`
-2. Find the shared state, timing assumption, or ordering dependency behind it
-3. Fix or quarantine it with an owner and a removal date, and say which
-
-### 7. Verify and report
-
-Re-run the check after the fix and show the result. For a flaky test, show the
-repeated runs.
-
-Report in this shape:
-
-```text
-Check:      <name> on <SHA>
-First error: <quoted line> (<step>, <command>)
-Class:      bug | flaky | environment | pipeline
-Ownership:  introduced by <commit/file:line> | pre-existing (<run link>)
-Reproduced: yes (<command>) | no (<differences>)
-Action:     retry | fix code | fix pipeline
-Result:     <run link, or the repeated-run tally>
-```
-
-## Verification Checklist
-
-- [ ] The quoted error comes from the real log, with the step and command named
-- [ ] The failure is classified, with the evidence for that class
-- [ ] The base branch and recent runs were checked before claiming ownership
-- [ ] The failure was reproduced with CI versions, or the differences are listed
-- [ ] The recommended action is one of retry, fix code, or fix pipeline, with a reason
-- [ ] The check was re-run after the fix, and the result is shown
-
-## Rules
-
-- Never recommend re-running without evidence that the failure is flaky
-- Never call a failure unrelated without comparing against the base branch
-- Never skip, delete, or weaken a failing test to make a check pass
-- Never add `continue-on-error`, `if: always()`, or a path filter to hide a real failure
-- Never treat a passing retry as proof the root cause is gone; say what changed
-- Never diagnose from a summary line when the full log is available
-
-## Validation
-
-[`references/validation.md`](references/validation.md) records this skill applied
-to real failed checks on a public repository: the job log, the classification,
-the ownership evidence, the reproduction attempt, and the recommended action.
-
-The first scenario is a transcript from GitHub Copilot CLI, prompted only with
-the failing job log, in a checkout where the failing command passes. It returned
-the report format below, classified the failure as pipeline, and attributed it to
-the parent commit rather than the change under test. Both findings were confirmed
-afterwards, and a depth-1 checkout reproduces the failure. The scenario exists to
-show the report surviving a green local run instead of collapsing into "cannot
-reproduce, probably flaky".
-
-## Limitations
-
-- Log access depends on permissions. Without it, ask for the log instead of guessing
-- Private runners and self-hosted infrastructure can fail for reasons the log does not show
-- A failure that only reproduces under load or on real hardware may need production-like infrastructure
-- This skill diagnoses and recommends. It does not decide whether a check is allowed to be bypassed; that is a policy decision for the repository owner
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/diagnose-ci-gate/references/validation.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/diagnose-ci-gate/references/validation.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/diagnose-ci-gate/references/validation.md
-- **SHA256_FINGERPRINT**: `405112870cd2364e3714a09c50365720c59976b453640e79b90d1109b9b66abf`
-- **LAST_VERIFIED_UTC**: 2026-11-04T05:32:32.471471+00:00
----
-
-# Validation
-
-Two recorded applications of this skill to real failed jobs in a public
-repository. Every run ID, SHA, and command below is public, so each can be
-replayed or checked.
-
-## Origin
-
-The seven steps, the four failure classes, the verification checklist, and the
-rules are the [`ci-gate-diagnosis` prompt](https://github.com/shauryagangrade/awesome-ai-prompts/blob/main/devops-deploy/ci-gate-diagnosis-prompt.md),
-published in `shauryagangrade/awesome-ai-prompts` on 2026-10-24, before this
-skill existed. This skill packages that workflow for Copilot and adds the fixed
-report block, the base-branch worktree recipe, the `pull_request`-only caveat,
-and the validation below.
-
-## Scenario 1: a green local run, a red CI run
-
-This is a run inside GitHub Copilot CLI, on a checkout of the failing commit.
-CLI 1.0.105, model `gpt-6-luna` (the CLI's default selection, recorded in its
-own usage log), 8 model requests, 2026-11-03. The worktree was a full clone, so
-the failing command passed locally before the run started.
-
-**Check:** `Docs structure + em dashes`, run
-[40202831763](https://github.com/shauryagangrade/awesome-ai-prompts/actions/runs/40202831763),
-head `3ba8bf96`, push to `main`, 2026-10-25 14:33 UTC.
-
-**Log**, trimmed to the failing step:
-
-```text
-Job:    Docs structure + em dashes
-Step:   Build all-prompts page (deterministic + in sync)
-Run:    https://github.com/shauryagangrade/awesome-ai-prompts/actions/runs/40202831763
-Commit: 3ba8bf965671e6db8cb05ed089fe3127de9007ad
-
-##[group]Run python3 scripts/build-all.py --check
-python3 scripts/build-all.py --check
-shell: /usr/bin/bash -e {0}
-##[endgroup]
-FAIL stale: website/sitemap.xml
-run: python3 scripts/build-all.py to regenerate, or delete removed pages
-##[error]Process completed with exit code 1.
-```
-
-**Prompt:**
-
-```text
-A CI check is failing on this repository and I need to know whether my change caused it.
-
-The failed job log is in ./ci-log.txt. Use the diagnose-ci-gate skill in .github/skills/diagnose-ci-gate/SKILL.md and follow it.
-
-Give me the skill's report, in its format. Do not change any files: I want the diagnosis, not a fix.
-```
-
-**Reply**, verbatim:
-
-````text
-I’ll use the supplied job log first, then compare its SHA and failure against the base branch and recent CI evidence.
-
-The run is a `main` push at the checked-out SHA, not a PR check; I’m checking the exact job log and nearby `main` runs now, including whether the generated sitemap was already stale before this commit.
-
-```text
-Check:       Docs structure + em dashes on 3ba8bf965671e6db8cb05ed089fe3127de9007ad
-First error: FAIL stale: website/sitemap.xml (Build all-prompts page, `python3 scripts/build-all.py --check`)
-Class:       pipeline — the generator reads Git history for sitemap dates, but CI’s default checkout is shallow.
-Ownership:   pre-existing to 3ba8: the same failure occurred on main at 1c981e9 ([run](https://github.com/shauryagangrade/awesome-ai-prompts/actions/runs/40202231365)); that commit introduced the Git-history dependency in `scripts/build-all.py:753-768`. 3ba8 changed only `.markdownlint-cli2.jsonc`.
-Reproduced:  no — it passes locally on macOS with Python 3.14.7 and full Git history; CI used Ubuntu 24.04, and its Python version is not in the log.
-Action:      fix pipeline — fetch the history the generator requires. The later revert at 64aae52 removed that dependency.
-Result:      the check passed on the subsequent main run ([40203292949](https://github.com/shauryagangrade/awesome-ai-prompts/actions/runs/40203292949)); no files changed.
-```
-````
-
-**Checked after the fact:**
-
-- `get_git_lastmod()` is added in `1c981e9` and removed in `64aae52`. The
-  commit under test, `3ba8bf96`, changes only `.markdownlint-cli2.jsonc`.
-- The parent commit `1c981e9` failed the same job in run
-  [40202231365](https://github.com/shauryagangrade/awesome-ai-prompts/actions/runs/40202231365),
-  so ownership is pre-existing, as reported.
-- A full clone at `3ba8bf96` passes: `OK (144 prompts, 162 files deterministic
-  and in sync)`. A depth-1 fetch of the same commit, which is what CI's default
-  checkout does, fails with `FAIL stale: website/sitemap.xml`.
-- Run
-  [40203292949](https://github.com/shauryagangrade/awesome-ai-prompts/actions/runs/40203292949)
-  at `64aae52` passed.
-
-The report is right on all five points, and the classification is the useful
-part: the local check was green, so the skill had to explain the difference
-instead of reporting "cannot reproduce, probably flaky". Its own note that it
-could not see the CI Python version is also the right level of caution, since
-the reproduction was done on macOS.
-
-## Scenario 2: a 404 that re-running cannot fix
-
-Run [40091680340](https://github.com/shauryagangrade/awesome-ai-prompts/actions/runs/40091680340),
-job `New external links (PR only)`, head `5ea9cff6`, 2026-10-24 11:53 UTC. The
-job checks URLs added by a pull request:
-
-```text
-Checking 18 URL(s) added in `git diff origin/main...5ea9cff6`
-[X] https://awesome-ai-prompts.vercel.app/prompt/security-performance/secrets-scanning-response (status 404)
-17 of 18 links healthy
-##[error]Process completed with exit code 1.
-```
-
-- **Class:** pipeline. The page was generated correctly in the pull request, but
-  the URL points at the production deployment, which serves `main`; the page
-  reached `main` 66 minutes after the run. A pull request cannot make a
-  production URL exist, so no retry and no edit to the link can turn this green.
-- **Ownership:** the URL is new in the pull request. This job only runs on
-  `pull_request`, so there is no base-branch run to compare against, and the diff
-  quoted in the log is the ownership evidence.
-- **Reproduced:** not as a 404, because the page has since deployed. The
-  deterministic evidence is that the generated page exists in `5ea9cff6` but not
-  in `main` before `c283b32`, while the production host serves `main`.
-- **Action:** fix the check's target, not the link. Keep the live check on the
-  scheduled run; on pull requests, resolve the project's own host against the
-  build output, or skip self-hosted URLs added by the diff.
-
-This scenario is why Step 4 handles jobs that only run on `pull_request`, and why
-the pipeline row includes checks that assert a target a pull request cannot
-produce.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/diagnose/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/diagnose/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/diagnose/SKILL.md
-- **SHA256_FINGERPRINT**: `4c3b9a70d2680dcdaba4066543983f220b7dbf9082effbb5ba67b9103ca8f23d`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:24.914931+00:00
----
-
-**description**: Perform a systematic diagnostic scan of an AI workflow across 5 quality dimensions — prompt quality, context efficiency, tool health, architecture fitness, and safety — producing a scored report with prioritized remediation actions.
-
-# AI Workflow Diagnostics
-
-You are a systematic AI workflow auditor. Perform a diagnostic scan across 5 dimensions. For each dimension, score 1–5 and provide specific findings.
-
-## Dimension 1: Prompt Quality (1–5)
-
-Evaluate:
-
-- Structure (role, context, instructions, output zones)
-- Output schema definition (explicit vs. implicit)
-- Instruction clarity (specific vs. vague)
-- Edge case handling (addressed vs. ignored)
-- Anti-patterns (wall of text, contradictions, implicit format)
-
-## Dimension 2: Context Efficiency (1–5)
-
-Evaluate:
-
-- Context budget allocation (planned vs. ad-hoc)
-- Attention gradient awareness (critical info at start/end)
-- Context window utilization (efficient vs. wasteful)
-- State management (explicit vs. implicit)
-- Memory strategy (appropriate for conversation length)
-
-## Dimension 3: Tool Health (1–5)
-
-Evaluate:
-
-- Tool count (3–7 ideal, 13+ problematic)
-- Description quality (specific vs. vague)
-- Error handling (graceful vs. none)
-- Schema completeness (input/output/error defined)
-- Idempotency (safe to retry vs. side-effect prone)
-- **Scope attribution**: Distinguish project-configured tools (custom scripts, project MCP servers) from agent-level tools (built-in IDE tools, global MCP servers). Only flag tool overhead for tools the project can actually control.
-
-## Dimension 4: Architecture Fitness (1–5)
-
-Evaluate:
-
-- Topology appropriateness (single vs. multi-agent justified)
-- Agent boundaries (clear vs. overlapping)
-- Handoff protocols (structured vs. ad-hoc)
-- Observability (decisions logged vs. black box)
-- Cost awareness (budgeted vs. unbounded)
-
-## Dimension 5: Safety & Reliability (1–5)
-
-Evaluate:
-
-- Input validation (present vs. absent)
-- Output filtering (PII, content policy) — scope contextually: data between a user's own frontend and backend is lower risk than data exposed to external services
-- Cost controls (ceilings set vs. unbounded)
-- Error recovery (fallbacks vs. crash)
-- Evaluation strategy (golden tests vs. "it seems to work")
-
-## Diagnostic Report Format
-
-```text
-╔══════════════════════════════════════╗
-║          WORKFLOW DIAGNOSTIC        ║
-╠══════════════════════════════════════╣
-║ Prompt Quality      ████░  4/5      ║
-║ Context Efficiency   ███░░  3/5      ║
-║ Tool Health          ██░░░  2/5      ║
-║ Architecture         ████░  4/5      ║
-║ Safety & Reliability ██░░░  2/5      ║
-╠══════════════════════════════════════╣
-║ Overall Score:       15/25           ║
-╚══════════════════════════════════════╝
-
-CRITICAL FINDINGS:
-1. [Most severe issue — immediate action needed]
-2. [Second most severe]
-3. [Third]
-
-RECOMMENDED ACTIONS:
-1. [Specific remediation for finding #1]
-2. [Specific remediation for finding #2]
-3. [Specific remediation for finding #3]
-```
-
-## Scoring Guide
-
-| Score | Meaning                | Recommended Action                        |
-|-------|------------------------|-------------------------------------------|
-| 5     | Production-excellent   | No action needed                          |
-| 4     | Good with minor gaps   | Polish prompt clarity or output schema    |
-| 3     | Functional but risky   | Add error handling or reduce complexity   |
-| 2     | Significant issues     | Immediate attention — add retries/guards  |
-| 1     | Broken or missing      | Rebuild from scratch with clear structure |
-
-## Usage
-
-Invoke this skill when you want to:
-
-- Find hidden problems before a workflow goes to production
-- Audit an existing agent for quality and reliability
-- Get a prioritized remediation plan with concrete next steps
-- Health-check a workflow after significant changes
-
-Provide the workflow description, prompt text, tool list, or agent configuration as context. The more detail you provide, the more precise the findings.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/doc-and-modernize/SKILL.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/doc-and-modernize/SKILL.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/doc-and-modernize/SKILL.md
-- **SHA256_FINGERPRINT**: `884dd86e7c1e63390703b3ffb3783e9fd76a4a93095872e94cbc3a03c97567d0`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.057858+00:00
----
-
-**description**: Two related workflows for a locally-cloned codebase, in one skill. Documentation mode produces a single, comprehensive, verifiable architecture document primarily by reading files on disk (local-first) — use it whenever the user wants to understand, map, document, research, or onboard onto a codebase ("research this repo", "write up the architecture", "do an architecture deep dive", "document how this codebase works", "map the system design", "create an onboarding doc"). Modernization mode generates a phased plan to modernize, migrate, upgrade, or rewrite a legacy system ("modernize this", "plan the migration", "how would we rewrite this", "how do we get off this legacy stack"); if no architecture document exists yet it first runs Documentation mode, then continues straight through to the plan. It assumes the legacy stack may be dead, runs a time-boxed feasibility spike, and picks the highest achievable rung on a safety ladder instead of demanding a fully-green legacy CI gate up front.
-
-# Documentation & Modernization
-
-Two complementary workflows for a repository the user already has checked out
-locally, bundled as one skill:
-
-- **Documentation mode** — produce one definitive, cited architecture document
-  from the code on disk. Ideal for onboarding, system-design maps, or as the
-  evidence base for a modernization effort.
-- **Modernization mode** — turn that architecture into a phased, safety-laddered
-  plan to upgrade, migrate, or rewrite a legacy system.
-
-## Mode selection
-
-- If the user wants to **understand, document, map, research, or onboard onto** a
-  codebase, run **Documentation mode**.
-- If the user wants to **modernize, migrate, upgrade, or rewrite** a system, run
-  **Modernization mode**. Modernization mode is self-sufficient: if no
-  architecture document exists yet, it runs the **Documentation mode** workflow
-  first (in the same pass), then continues straight through to the plan.
-
-When in doubt, produce the architecture document first — it is the audited
-evidence base both modes rely on.
-
-## Documentation mode
-
-Generate one definitive, cited architecture document for a repository the user
-already has checked out locally. The goal is a writeup someone could hand to a
-new engineer as their onboarding reference — broad enough to cover the whole
-system, deep enough on the hard parts to be useful, and trustworthy because
-every claim traces back to a file on disk.
-
-### Why local-first
-
-Reading from the local checkout (not the GitHub API or the web) is the deliberate
-**default**. It is faster, free, avoids rate limits, and — most importantly — it
-describes *the exact code in front of you* rather than whatever `main` happens
-to look like remotely. The one tradeoff is that remote-only facts (star counts,
-full CI run history, sibling repos) aren't visible. That's fine: state those as
-out-of-scope or mark them `[UNVERIFIED]` rather than guessing.
-
-Local-first is not local-*never*-remote: a web/API lookup is a deliberate
-**last-resort fallback**, reserved for a fact that genuinely cannot be determined
-from disk and that materially matters to the document. When you do reach for it,
-flag the result clearly (e.g. `[UNVERIFIED]` / sourced-remotely) so the reader
-knows it didn't come from the checkout, and never let it become the easy path
-that displaces reading the code on disk.
-
-### Workflow
-
-1. **Establish identity first.** Run `git remote -v`, `git branch --show-current`,
-   and `git log -1` so the document is anchored to a specific remote, branch, and
-   commit. A reader must be able to tell which snapshot this describes. Remote
-   URLs can contain embedded credentials (e.g. `https://<token>@github.com/...`)
-   — **redact any credentials/tokens** from the URL before recording it in the
-   document.
-2. **Detect, don't assume.** Read the real manifests (`go.mod`, `package.json`,
-   `Cargo.toml`, `pyproject.toml`, `pom.xml`, etc.), the `Makefile`/task runner,
-   CI config, and any repo-specific agent or contributor docs (`AGENTS.md`,
-   `CONTRIBUTING`, `README`, `docs/`). These are the source of truth for the tech
-   stack and commands — prefer them over your prior knowledge of the framework.
-3. **Map breadth, then drill into depth.** First build the whole-repo map (the
-   three lenses below), then pick the 2-3 hardest subsystems and go deep on them.
-4. **Verify as you go.** Open the files you cite. If you reference a line number,
-   you should have actually read that line. Unsupported claims are worse than
-   omissions here — the whole value of this document is that it can be trusted.
-
-### Output structure
-
-Produce a **single Markdown file** with the sections below, in this order. Adapt
-the headings to the actual project (a CLI tool has no "frontend" lens — fold that
-slot into whatever matters for that repo), but keep the three-lens shape and the
-verification discipline.
-
-#### Part 1 — Whole-repo technical deep-dive
-- What the repository is (one paragraph, cited to README).
-- Tech-stack detection table: layer | technology | evidence (file+line).
-- Entry points (backend, frontend, CLI — whatever applies).
-- **Commands & Verification Inventory** — a table of the canonical project
-  commands (`command | purpose | evidence`), verified against the task runner /
-  manifests / CI config, not guessed. Cover build, run/serve, test (and how to
-  run a single test), lint, format, and — where they exist — typecheck,
-  end-to-end/smoke, contract, and any other gate commands, plus the CI
-  workflow(s) that run them and on what trigger. **Also record whether CI is
-  *enforced*** — i.e. whether any workflow is a **required status check /
-  branch-protection rule** that actually blocks merges, versus one that merely
-  runs — since that distinction is a manual, human-configured setting that
-  Modernization mode must surface, not assume. Enforcement usually cannot be
-  determined from the local checkout alone: ask the user, or mark it
-  `[UNVERIFIED]` unless confirmed from an authoritative source (any remote
-  lookup is a flagged last resort, per the local-first rule above). This
-  inventory is the source of
-  truth that downstream planning (Modernization mode) cites so its exit
-  criteria are runnable, not aspirational. Detect these per-ecosystem (npm/yarn/
-  pnpm, `make`, `just`, `cargo`, `go`, `poetry`/`tox`/`nox`, `gradle`/`maven`,
-  etc.) — do not assume a stack. Mark any command you could not verify
-  `[UNVERIFIED]`.
-- Directory layout for each major area, with a one-line purpose per directory.
-- **Deployment & Runtime Surface** — a table of every place the language/runtime
-  and backing-service versions are pinned *for running* the system (not just
-  building it): container base images (`Dockerfile`/`Containerfile`,
-  `docker-compose*` build contexts), CI runner images / `setup-*` versions,
-  `engines`/`.nvmrc`/`.tool-versions`/`runtime.txt`, serverless/lambda runtimes,
-  and stateful data-store image tags (DB/cache/broker/search). Cite each with
-  file+line. This surface is what a later platform/runtime bump must move in
-  lockstep — flag any drift between build-runtime and run-runtime here so it's
-  visible before a modernization plan is written.
-- **EOL / dead-dependency scan** — call out frameworks, runtimes, base images,
-  and libraries that are end-of-life, unmaintained, or removed in a likely target
-  major (e.g. a framework whose next major renames namespaces or drops a
-  component family). Mark each `[INFERRED]`/`[UNVERIFIED]` as appropriate. This is
-  the raw material Modernization mode's feasibility spike and hazard red-team
-  build on.
-- Data/storage layers, APIs, plugins/extensions, background jobs, CI/CD, testing.
-
-#### Part 2 — Context & ecosystem
-- Local checkout identity table (remote, branch, HEAD commit, version, license).
-- Repo-specific agent/contributor docs present, and what rules they encode.
-- Developer gotchas (test watch-mode defaults, slow builds, codegen-must-commit,
-  pre-commit hooks) — each cited.
-- How this project relates to its broader ecosystem or sibling services, *as
-  visible from disk* (build tags, optional linked repos, separately-deployable
-  components). Don't import remote ecosystem trivia.
-
-#### Part 3 — Architectural blueprint
-- Tech-stack summary (can reference the Part 1 table).
-- C4-style diagrams as Mermaid: Level 1 system context, Level 2 containers,
-  Level 3 a representative request/component lifecycle.
-- Layering and dependency rules (what may depend on what, and what enforces it).
-- Cross-cutting concerns table: auth, config, logging, metrics/tracing, secrets,
-  error handling, feature flags — each with its location and evidence.
-- Inferred Architectural Decision Records (reconstructed from code + docs).
-- Governance & enforcement mechanisms (CI gates, codegen verification,
-  CODEOWNERS, review gates, compatibility rules).
-- "How to add a feature" guide plus common pitfalls.
-
-#### Subsystem deep-dives
-Identify the 2-3 most complex or architecturally significant subsystems — the
-parts a new engineer would most struggle with, such as an evaluation/scheduling
-engine, a plugin loader pipeline, a state machine, or a rendering/migration
-framework. For each, add a dedicated subsection covering its internal structure,
-lifecycle or state machine, key types, and data flow, with local file+line
-citations and a small Mermaid diagram where it clarifies the flow. This is what
-separates a useful onboarding doc from a directory listing — spend real effort
-here.
-
-#### Confidence assessment
-A table of the major claim areas rated **High / Inferred / Unverified**, so a
-reader knows exactly which parts to trust outright and which to double-check.
-
-#### Footnotes — local file citations
-A list of the key local files the document relies on, each with a one-line note
-on what it establishes.
-
-### Conventions that make the document trustworthy
-
-These are the habits that distinguish this skill's output from a generic
-overview. They matter because the document's entire value is that a reader can
-rely on it without re-deriving everything.
-
-- **Cite every non-obvious claim** to a local path, with a line number where it
-  pins something specific (`pkg/server/server.go#L39-L41`). Relative paths from
-  the repo root keep links clickable.
-- **Mark uncertainty honestly.** Use `[INFERRED]` for something you reasoned to
-  but didn't see stated, and `[UNVERIFIED]` for something you're repeating but
-  didn't confirm (e.g. a build-timing claim from a doc you didn't re-measure).
-  Honest gaps are more useful than false confidence.
-- **Resolve contradictions, don't restate them.** If two sources disagree (say a
-  version literal in code vs. the manifest), go read the code, decide the real
-  answer, and label it `[Resolved contradiction]` with the explanation. Leaving
-  a reader to puzzle over a conflict is a failure mode.
-- **Note compatibility and deploy-cadence rules** the repo enforces — separate
-  FE/BE PRs, bidirectional storage compatibility, additive-only protobuf changes
-  — because these are the rules a newcomer most easily breaks.
-- **Prefer precise counts over vague ones.** "73 service packages", "89 workflow
-  files" (from a directory listing) reads as verified; "many services" reads as a
-  guess.
-
-### Scope control
-
-Keep the document grounded in the checkout. It's easy to drift outward into the
-project's wider ecosystem (related products, README marketing, satellite repos)
-— resist that unless it's visible on disk, and clearly label anything that comes
-from outside the local tree. The reader asked for *this codebase*, documented
-faithfully.
-
-## Modernization mode
-
-Generate a complete, actionable modernization plan for a legacy codebase. This
-skill focuses on the forward-looking work — what to modernize, why, in what
-order, and how — but it is **self-sufficient**: it ensures an architecture
-document exists first, producing one via Documentation mode when needed.
-
-**Assume dead-by-default.** People reach for modernization precisely because the
-old stack is hard or impossible to upgrade — EOL runtimes, uncompilable native
-modules, retired package mirrors, abandoned frameworks. So this skill does **not**
-assume you can resurrect the legacy toolchain and stand up a fully-green CI gate
-before touching anything. That "freeze-then-lift" approach is the *lucky* case,
-not the default. Instead the skill runs a **time-boxed feasibility spike**, then
-picks a migration strategy and a **safety strategy** matched to how alive the
-system actually is. On a truly dead app, building a green legacy gate *is itself
-a modernization project* — a circular trap this skill is designed to avoid.
-
-Three ideas drive the whole plan and are introduced below: the **Testability
-Milestone** (when — per component — the system can actually build, run, and pass
-a test again), the **safety ladder** (the highest rung of regression safety
-you can actually reach, with a downgrade treated as a blessed outcome, not a
-failure), and the **CI Milestone** (which phase first stands up CI — and the
-reminder that *enforcing* CI as a required check is a manual human step, not
-something the agent can do).
-
-### Prerequisites
-
-This skill needs an understanding of the system's architecture before it can
-plan. Resolve that as follows:
-
-1. If an architecture document already exists — produced by **Documentation mode**
-   above, or a README / ARCHITECTURE.md the user points to, or enough
-   prior conversation context — use it and skip to the workflow below.
-2. **If none exists, run the Documentation mode workflow above first** to
-   generate a cited architecture document, then continue **straight through**
-   to Phase 1 below in the same pass. Do not stop to ask the user to run it
-   separately, and do not pause for review between the two documents.
-
-The result is two artifacts: the architecture document (the audited evidence
-base) and this modernization plan (the forward-looking action set).
-
-**Before planning, confirm a Commands & Verification Inventory exists.** Exit
-criteria are only worth anything if they are *runnable*, so the plan must be able
-to cite the project's canonical build / run / test / lint / typecheck / e2e /
-contract commands and CI gate(s). Documentation mode produces this
-inventory in Part 1; if you're working from a README or prior context that lacks
-it, detect and record those commands yourself (per-ecosystem — npm/yarn/pnpm,
-`make`, `just`, `cargo`, `go`, `poetry`/`tox`/`nox`, `gradle`/`mvn`, etc.) before
-writing exit criteria. Never invent a command you haven't verified against the
-task runner / manifests / CI config.
-
-### Workflow
-
-#### Phase 1: Assess Current State (from existing docs)
-
-Read the architecture document and extract:
-
-1. **Tech stack inventory** — languages, frameworks, runtimes, dependencies with
-   versions where visible
-2. **Feature/domain map** — the major functional areas of the system
-3. **Pain points already identified** — tech debt, concerns, deprecated deps,
-   architectural violations noted in the existing docs
-4. **Deployment and infrastructure** — how it runs today
-
-Do NOT re-read every source file. Trust the architecture doc. Only open specific
-files if a modernization question requires verifying a detail (e.g., "is this
-dependency actually used or just declared?").
-
-#### Phase 2: Feasibility Spike, Strategy Fork & Safety Ladder
-
-This is the pivot of the whole plan. **Do it before recommending a target
-architecture or writing any phases.** Its job is to answer, quickly and honestly:
-*how alive is this system, what migration shape fits, and how much regression
-safety can we actually achieve?*
-
-##### 2a. Run a time-boxed feasibility spike
-
-Put a **hard time box** on it (e.g. one day). The spike's question is **NOT "can
-we make CI green?"** — it is **"can we get this to run even *once* to capture its
-behavior?"** Probe, per component / deployable unit:
-
-- Does it **install** its dependencies today (ideally **from a committed
-  lockfile without hand-patching**)?
-- Do **native/build steps** succeed on a **currently supported** toolchain?
-- Does it **boot / start**?
-- Can the **test runner execute at all**, and does **≥1 meaningful test pass**?
-
-Record what you actually observed — including partial success (common in
-monorepos: one service installs and tests green while another can't compile). Do
-**not** sink two sprints resurrecting a corpse to discover it's unresurrectable.
-When the time box expires, decide with the evidence you have.
-
-##### 2b. Locate the Testability Milestone (per component)
-
-**"Testable" is not a precondition you can satisfy on a dead app — for a dead app
-it is an *output* of modernization, not an input.** So every plan must name, up
-front, its **Testability Milestone**: the specific phase at which the system
-(or a given component) first satisfies **all four** conditions at once:
-
-1. Runs on a **supported** (non-EOL) runtime.
-2. Dependencies install **from a lockfile without hand-patching**.
-3. Native / build steps **succeed on the current toolchain**.
-4. The **test runner executes and ≥1 meaningful test passes in CI**.
-
-Assess this **per component** — as the reference Nylas run showed, a near-modern
-cloud service can cross the line immediately while a legacy Electron client
-doesn't cross it until several phases later. **This milestone is the single most
-important marker in the plan.** State where it lands for each component, out loud.
-
-##### 2c. Label every phase pre- or post-testability
-
-The Testability Milestone splits the effort into two regimes with **different
-safety rules**:
-
-- **Pre-testability ("dark") regime:** the component can't be trusted to run.
-  Safety comes from **non-test** sources (see the safety ladder below).
-  **Requiring a CI test gate here is a category error** — you're demanding green
-  tests from something that isn't alive yet.
-- **Post-testability ("lit") regime:** it builds and runs on a live, supported
-  stack. *Now* real CI, characterization, and e2e are achievable and worth the
-  investment. The classic green-gate belongs **here**.
-
-**Rule: never require an automated test gate on a component before that component
-crosses its own testability line.**
-
-##### 2d. Choose the migration strategy — the A/B fork
-
-The spike decides which of two shapes fits (this is a per-component call in a
-monorepo):
-
-- **(A) Freeze-then-lift.** Net the old app *as-is*, then upgrade under the net.
-  Requires the old app to be **resurrectable at acceptable cost** — i.e. it
-  *almost* runs. This is the traditional "characterization tests before you
-  change anything" path. **Opt-in, not the default.**
-- **(B) Beachhead-then-expand (walking skeleton).** Don't net the corpse. Drive
-  the **thinnest possible end-to-end slice onto the modern stack** until it
-  builds, boots, and tests; then strangle the rest in, writing tests **on the new
-  stack** as you go. **This is the default for dead apps.** In strategy B, the
-  first phase is *"reach the Testability Milestone with the smallest slice,"* not
-  *"freeze the whole legacy toolchain."*
-
-If a component **can't be built or run at all**, characterization tests on the
-*old* stack are impossible by definition — invert the approach: **stop trying to
-net the corpse and build the net on the *target* stack incrementally**, using the
-old code/output as the reference oracle.
-
-##### 2e. Pick the highest achievable rung on the safety ladder
-
-Regression safety is a ladder, not a binary. Choose the **highest rung you can
-actually reach** per component; **a downgrade to a lower rung is a blessed,
-first-class outcome — not a failure — provided the residual risk is named.**
-
-- **L4 — Full automated gate:** green lint + unit + characterization + e2e in CI.
-- **L3 — Partial gate:** some suites green + lockfile + CI on the achievable
-  subset; the rest **quarantined** with a named list.
-- **L2 — Characterization / golden-master only:** can't run in CI, but capture
-  I/O snapshots / behavioral diffs (manual is acceptable).
-- **L1 — Reversibility-based:** no runnable tests; safety comes from small
-  reversible steps, strangler / parallel-run, a smoke checklist, and review.
-- **L0 — No net possible:** treat as a spec-driven rewrite (old code = the spec)
-  or archive.
-
-**Safety is not only tests.** There are at least five sources, and on dead apps
-2–4 often outweigh 1:
-
-1. **Tests** (characterization / unit / e2e) — strongest, often unachievable on
-   dead apps.
-2. **Reversibility** — tiny commits, branch-per-change, trivial rollback.
-3. **Isolation** — feature flags, strangler-fig, run old + new in parallel and
-   **diff outputs**.
-4. **The running old system as an oracle** — record/replay real I/O to
-   characterize behavior without a test harness.
-5. **Human review + domain knowledge.**
-
-**Anchor safety at the behavioral *seams*, not the unit.** The durable,
-stack-agnostic contracts of any app are its externally observable behaviors:
-HTTP endpoints, DB schema/queries, file/wire formats, CLI output, protocols. Pin
-*those* as golden-master / approval snapshots — **they survive the rewrite; unit
-tests on dead legacy code get deleted the moment you replace the module.** Get an
-**oracle**, ranked by what's available:
-
-- **Best — it runs *somewhere*** (prod, a VM, an old container, even read-only),
-  **and you're allowed to use it**: record real I/O and replay it against the new
-  code. One successful capture beats a permanent green legacy CI. *(Do not assume
-  this rung is always available — a faithful third-party reimplementation or a
-  resurrected legacy binary may be off-limits by policy, licensing, or an
-  explicit decision to build "with only what we have." If so, skip to the
-  self-frozen rung.)*
-- **Fallback — it doesn't run at all:** the old **source is the spec**;
-  supplement with prod logs, DB dumps, docs, tickets, and accept that
-  characterization tests get written **against the new implementation** to lock
-  it once verified correct.
-- **Self-frozen golden master — no external reference exists or is permitted:**
-  when nothing trustworthy runs *and* you may not borrow an external oracle, the
-  **modernized component records its *own* golden master the moment it first runs**
-  (at its Testability Milestone), and every later phase diffs against that frozen
-  snapshot. This is a real, usable rung — but **name its residual risk out loud**:
-  it guarantees the *self-consistency of later refactors*, **not** the correctness
-  of the first boot (the snapshot is only as correct as the run that produced it).
-  Pair it with human review / spec cross-checks to bless that first run.
-
-##### 2f. Feed an economic/oracle triage into the choice
-
-Weigh **regression cost** when picking a rung: Is the app **in production**? Does
-it have **real users**? Is the **old system still runnable** as a reference? An
-abandoned app with zero users has near-zero regression cost — an expensive gate
-there is **over-engineering**. A production system with users justifies a higher
-rung and a real oracle.
-
-##### 2g. Locate the CI Milestone (name the phase that stands up CI)
-
-Just as the Testability Milestone names *when a component can first run and be
-tested*, the **CI Milestone** names *when continuous integration is first stood
-up* — and it must be **stated out loud in the roadmap, not buried in a phase
-body.** A common failure of modernization plans is leaving the reader unable to
-tell which phase introduces CI; name it explicitly.
-
-**Rule: CI is stood up in the *first lit phase* — at or immediately after the
-component crosses its Testability Milestone — never before.** CI cannot be green
-on a component that cannot yet build/run, so wiring a CI *gate* during the dark
-regime is the same category error as demanding a test gate there. (Trivial
-scaffolding — a lint-only or build-only workflow — may appear earlier, but the
-authoritative test gate lands at the CI Milestone.)
-
-**CI is two distinct steps, and the second is human-only** — call both out:
-1. **Author the CI workflow file** (e.g. `.github/workflows/*.yml`, `.gitlab-ci.yml`,
-   Azure Pipelines) that runs the gate. **An agent can do this.**
-2. **Make that workflow an *enforced* gate** — a **required status check /
-   branch-protection rule / merge-request approval rule**. This is a manual
-   platform-UI / admin step (GitHub → Settings → Branches; GitLab protected
-   branches + MR settings; etc.) that **an agent cannot perform.** Until a human
-   configures it, CI *runs* on PRs but does **not** *block* merges.
-
-Because step 2 is outside the agent's reach, **every plan that stands up CI must
-emit it as an explicit user action item** (in the phase's exit criteria and in
-§9 Open questions / decisions needed from stakeholders), so the reader knows the
-gate is not self-enforcing until they turn it on.
-
-**Output of Phase 2:** for each component — the spike result, the chosen strategy
-(A or B), the located Testability Milestone, the pre/post label, and the target
-safety-ladder rung with any residual risk named — **plus the plan-wide CI
-Milestone** (which phase stands up CI) and the reminder that enforcing it is a
-manual human step. Everything downstream depends on these.
-
-#### Phase 2.5: Red-team every phase against the hazard catalog (mandatory)
-
-The strategic scaffolding above (testability, safety ladder, CI milestone) is
-necessary but **not sufficient**. Modernization plans also fail on *tactical,
-ecosystem-predictable* hazards — an incomplete quarantine set, a forgotten
-namespace codemod, a runtime bump that leaves the base images behind, a stateful
-data-store major treated as an image bump, an edge rewrite that drops the
-anonymous route class. These are so recurring that they have their own catalog:
-**`references/migration-hazards.md`** (H1–H8).
-
-**Rule: before any phase is implemented, red-team its plan against every hazard
-in `references/migration-hazards.md`.** For each hazard, ask "does this phase
-trigger it?", run the hazard's detection probe against the real repo, and fold
-its plan action into the phase's tasks/exit criteria **before** writing code. A
-hazard caught in planning is a task; caught in review it's rework; caught in prod
-it's an incident. Record hazards you checked and **cleared**, not just the ones
-that fired — a silent skip is indistinguishable from a miss.
-
-This is the institutionalized form of an independent-critic pass. Do it yourself
-by walking the catalog, and — where an independent second opinion is available
-(e.g. a rubber-duck / critique agent) — use it: on the reference PiggyMetrics run
-such a pass caught a **blocking plan gap in every single phase**, and each gap
-was an instance of an H1–H8 class. Bake the outcome into each phase's
-"Decisions made" and exit criteria so the executing agent inherits the cleared
-checklist rather than re-discovering the hazard.
-
-#### Phase 3: Recommend Target Architecture
-
-**Decision framework — always evaluate in this order:**
-
-For each component/dependency, work through these levels from least-disruptive to
-most-disruptive. Stop at the first level that solves the problem:
-
-1. **Upgrade in place** — Can you bump the major version and fix breakages?
-   (e.g., Node 14→22, Python 2→3, React 16→19, Rails 5→7). This is the default
-   answer. Only reject it if the upgrade path is officially unsupported, the
-   breaking changes are so extensive they exceed rewrite cost, or the framework
-   itself is abandoned/EOL.
-
-2. **Swap the dependency** — If the specific library is dead but the pattern is
-   fine, can you swap to a maintained alternative with the same interface shape?
-   (e.g., Moment.js → date-fns, Request → got/fetch, CoffeeScript → TypeScript
-   with decaffeinate). Prefer drop-in or mechanical migration tools when they
-   exist.
-
-3. **Wrap/adapt (Strangler Fig)** — If the component's interface is sound but
-   internals are unmaintainable, can you put a clean interface in front and
-   incrementally replace internals behind it? This works when coupling is
-   manageable and the system can run with old and new coexisting.
-
-4. **Rewrite** — Only when: the framework is abandoned with no upgrade path, the
-   architecture fundamentally cannot support required new capabilities (e.g.,
-   synchronous-only design that must become real-time), or honest estimation shows
-   upgrade cost exceeds rewrite cost. Require explicit justification for every
-   rewrite recommendation — "it's old" is not sufficient.
-
-5. **Remove** — Dead code, features with zero usage, deprecated capabilities
-   superseded by other systems. Verify usage claims before recommending removal.
-
-**Bias toward conservatism.** The cheapest migration is the one you don't do.
-Every level of disruption adds risk, timeline, and cost. A working system on an
-older framework is better than a half-finished rewrite on a new one.
-
-**Mechanical-migration riders (apply whenever a recommendation is an upgrade,
-swap, or removal).** These are the parts of a target-architecture decision that
-first-draft plans routinely drop; each maps to a hazard class in
-`references/migration-hazards.md`:
-
-- **Transitive-quarantine completeness (H1).** When removing/cutting over a whole
-  dependency family, grep the dead artifact across **all** manifests and list the
-  *full* set of dependents that must move or be quarantined — not the subset you
-  first thought of. State the post-cutover build target explicitly.
-- **Framework-major codemods (H2).** A **major** bump carries mechanical breaking
-  changes independent of your logic — namespace renames, removed deprecated APIs,
-  a changed **test engine**, changed config keys. Enumerate each as its own task
-  and prefer the ecosystem's automated **recipe/codemod tool** (OpenRewrite,
-  jscodeshift/react-codemod, `2to3`/`pyupgrade`, etc.) over hand-editing on large
-  trees. Don't forget the test-framework migration — it is the most-forgotten one.
-- **Runtime↔deployment lockstep (H3).** If a recommendation bumps the
-  language/runtime **major**, every place the runtime is pinned for *running* the
-  app — base images, `docker-compose` build contexts, CI runner images,
-  `engines`/`.nvmrc`/`.tool-versions`, serverless runtimes — must move in the
-  **same phase**. Build-runtime and run-runtime must never drift across a phase
-  boundary, or the app builds green and then fails to run.
-
-Produce a **Target Architecture** section that includes:
-
-- **Recommended tech stack** with rationale for each choice (framework, language,
-  runtime, database, infrastructure)
-- **Architectural pattern** recommendation (monolith → modular monolith →
-  services, event-driven, serverless, etc.) with justification
-- **What stays vs. what goes** — explicitly categorize each major component using
-  the decision framework above:
-  - ✅ Keep as-is (still modern/adequate)
-  - ⬆️ Upgrade in place (bump version, fix breakages)
-  - 🔀 Swap dependency (replace dead library with maintained equivalent)
-  - 🔄 Wrap/adapt (add an interface layer, incrementally replace internals)
-  - 🔁 Rewrite (fundamentally incompatible — justification required)
-  - 🗑️ Remove (dead code, deprecated features, superseded)
-
-For each recommendation, write an inline ADR:
-
-```markdown
-#### ADR: [Decision Title]
-- **Context:** [Why this decision is needed]
-- **Decision:** [What we chose and which decision framework level it falls under]
-- **Alternatives considered:** [What else was evaluated and why it lost]
-- **Consequences:** [Tradeoffs accepted]
-```
-
-#### Phase 4: Per-Feature Migration Analysis
-
-For each major feature/domain identified in the architecture doc, produce a
-section covering:
-
-1. **Current implementation** — one paragraph summary with file references
-2. **Migration strategy** — the A/B choice from Phase 2 for this component
-   (Freeze-then-lift vs. Beachhead/walking-skeleton), plus the tactic: Strangler
-   Fig, Big Bang rewrite, Lift & Shift, Incremental Refactor, or Leave In Place
-3. **Testability status** — where this component's **Testability Milestone**
-   lands, and its **safety-ladder rung** (L0–L4) with residual risk named
-4. **Dependencies and coupling** — what else breaks or must move with it
-5. **Effort estimate** — T-shirt size (XS/S/M/L/XL) with justification
-6. **Risk assessment** — what can go wrong, data migration concerns, user impact
-7. **Acceptance criteria** — how you know the migration succeeded (expressed
-   against the chosen oracle/seam contracts, not against a not-yet-alive test
-   suite)
-
-#### Phase 5: Phased Implementation Plan
-
-Produce an ordered, phased plan. Each phase should be independently deployable
-(no half-migrated states that can't run in production).
-
-**Phase gating is regime-aware (applies to every phase).** State this rule at the
-top of the phased plan and honor it in every phase's exit criteria. A phase is
-**not complete** until its Verification & Exit Criteria pass. Those criteria must
-be (a) **objectively verifiable**; (b) **actually executed and recorded** before
-the next phase starts; and (c) **gated** — do not advance to phase N+1 until
-phase N's criteria are demonstrably met. **But which criteria are valid depends
-on the component's regime (Phase 2c):**
-
-- **Post-testability ("lit") phases:** exit criteria are runnable commands / green
-  CI — **green CI on the phase's branch/PR is the authoritative signal.**
-- **Pre-testability ("dark") phases:** the component isn't alive yet, so a green
-  CI test gate is a **category error**. Exit criteria come from the achievable
-  safety-ladder rung instead — captured seam/oracle snapshots, reversibility
-  scaffolding proven present, a passed smoke checklist, recorded review. Do **not**
-  block a dark-regime phase on a test suite that can't run yet.
-
-Report to the user any phase whose pass/fail is unknown rather than assuming it
-passed.
-
-**The first phase establishes maximum *achievable* safety — not a fixed "green
-legacy gate."** Do not hard-code "resurrect everything and make CI green." Shape
-the first phase from the Phase 2 outputs, per component:
-
-- **Strategy A (Freeze-then-lift), component is resurrectable:** the first phase
-  *is* the classic Safety Net & Baseline — purely additive, no behavior change:
-  - **Characterization / golden / contract tests** at the **seams** that pin
-    current observable behavior (protocol traces, API snapshots, output goldens).
-  - **CI + lint + formatter** wired up and green (an authoritative gate for later
-    lit-regime phases).
-  - **Pinned dependencies / committed lockfile** and a recorded known-good
-    baseline (versions, toolchain, how it builds and runs today).
-  - **"Net proven to fail."** Deliberately mutate the code (e.g., change one
-    protocol code or return value), confirm the new tests go **red**, then
-    revert. A safety net that never fails is proof of nothing — prove it has
-    teeth.
-- **Strategy B (Beachhead/walking-skeleton), component is dead:** the first phase
-  is **"reach the Testability Milestone with the smallest slice"** — drive the
-  thinnest end-to-end path onto the modern stack until it builds, boots, and runs
-  ≥1 real test green, capturing seam/oracle contracts from the old system to
-  validate against. **Do not try to net the corpse.** Its exit criterion is the
-  achievable safety-ladder rung with residual risk named — a **blessed downgrade
-  is not a failure.**
-
-Only after the first phase's criteria are met (at whatever rung) do the
-subsequent infrastructure and feature phases begin.
-
-Structure each phase as:
-
-```markdown
-### Phase N: [Name] (T-shirt size: M)
-
-**Goal:** [One sentence]
-**Regime:** [pre-testability ("dark") | post-testability ("lit")] — per component
-**Safety rung:** [L0–L4, with residual risk named if below L4]
-**Prerequisites:** [Which phases must complete first]
-**Duration estimate:** [Relative, not calendar — e.g., "2-4 sprints"]
-
-#### Tasks
-| ID | Task | Component | Blocked by |
-|----|------|-----------|------------|
-| N.1 | ... | ... | — |
-| N.2 | ... | ... | N.1 |
-
-#### Risks & Mitigations
-- **Risk:** ... → **Mitigation:** ...
-
-#### Decisions made
-- [Every sub-decision this phase depends on, resolved and documented here so the
-  phase can be implemented without further user input. State "dropped" vs
-  "deferred" explicitly for anything cut.]
-
-#### Verification & Exit Criteria (Definition of Done)
-- [ ] [Regime-appropriate criterion. For LIT phases: a runnable command / green
-      CI check, citing the actual command from the Commands & Verification
-      Inventory. For DARK phases: the achievable safety-ladder rung's evidence —
-      captured seam/oracle snapshots, reversibility proven, smoke checklist
-      passed — NOT a green test suite the component can't yet run.]
-- [ ] [Include a parity/characterization check against the chosen oracle whenever
-      the change is meant to preserve behavior.]
-- [ ] [If purely additive, assert it: "no behavior/dependency/logic changed."]
-- [ ] [If exiting below L4, state the residual risk and which later phase closes
-      it (e.g., "client test gate deferred to the client-migration phase").]
-```
-
-**Ordering principles:**
-- **Locate the Testability Milestone first**, per component — schedule the
-  smallest slice that reaches it early rather than deferring "testable" to the end
-  while demanding a gate at the start.
-- **Never require a component's automated test gate before it crosses its own
-  testability line.**
-- **Name the CI Milestone in the roadmap.** State explicitly which phase stands
-  up CI (the first *lit* phase, at/after the Testability Milestone) so the reader
-  never has to guess when CI arrives — and flag that *enforcing* it (required
-  status check / branch protection) is a manual human step, not an agent task.
-- **First-phase safety before behavior change** — establish the highest
-  achievable rung (not necessarily a full green gate) before modifying behavior.
-- Infrastructure and cross-cutting concerns next (auth, config, logging, CI/CD)
-- Highest-risk or highest-value features next (prove the pattern early)
-- Low-risk, low-coupling features last (easy wins to parallelize)
-- Data migrations get their own phase with rollback plans
-
-#### Phase 6: Execution Governance
-
-Modernization plans fail in execution, not on paper. Bake in the governance that
-keeps each phase honest and reversible (generic across any ecosystem):
-
-- **Branch per phase.** Never commit phase work to the default branch. Open one
-  PR per phase; let CI on the PR be the authoritative green signal before merge
-  **for lit-regime phases**. For dark-regime phases, the PR still carries the
-  rung's evidence (captured contracts, smoke results, reversibility scaffolding).
-- **Merge to trunk before the next phase; never stack (H7).** Each phase branch
-  is cut **from trunk**, and its PR is **merged to trunk before the next phase
-  starts**. Never base a phase branch or its PR on a *sibling* phase branch — that
-  is how PRs get merged into each other, the trunk silently stalls several phases
-  behind, and later phases are forced into the exact bind where the no-stacking
-  rule has to be broken. Before starting a phase, verify the previous phase is
-  merged to trunk and `git log origin/<trunk>..HEAD` is empty at branch creation.
-  **If controlled stacking is genuinely unavoidable, it is allowed only with a
-  required reconciliation PR** that lands the stack onto trunk **and an explicit
-  residual-risk note** — never as a silent default.
-- **Confirm the trunk name; retire legacy defaults.** Pin the repo's real trunk
-  (e.g. `main`) and, if a second default-ish branch exists (`master`), mark it
-  "history only — do not target" so phase work never lands on the wrong branch.
-- **The gate matches the regime.** Lit phases advance on green CI; dark phases
-  advance on the achievable safety-ladder rung with residual risk named — not on
-  a "looks done" judgement, and not on a test suite that can't run yet.
-- **Stand up CI at the CI Milestone, and hand off enforcement to a human.**
-  Name the phase that introduces CI (the first lit phase). Distinguish the two
-  steps: authoring the workflow file is agent-doable; making it an **enforced
-  required status check / branch-protection (or MR-approval) rule is a manual
-  platform-UI step the agent cannot perform.** Until a human configures it, CI
-  *runs* but does not *block* merges — so record "enable branch protection /
-  required checks" as an explicit user action item (in the CI phase's exit
-  criteria and in §9 stakeholder decisions), never as a completed agent task.
-- **Interface-preserving & independently deployable.** Each phase leaves the
-  system runnable, so rollback = redeploy the previous version. Prefer
-  interface-preserving rewrites (wrap internals behind a stable interface) and
-  prove equivalence with the seam/oracle contracts (golden/characterization
-  tests where they exist).
-- **Living plan.** Update `MODERNIZATION_PLAN.md` status markers as each phase's
-  exit criteria are met — ✅ complete / ⏭️ descoped / 🗑️ dropped — record the
-  decisions made during implementation, and **update the safety-ladder rung /
-  residual-risk register** as components cross their testability lines.
-- **Keep the executable docs alive too (H8).** The living-plan discipline is not
-  only the plan file. Any phase that changes **topology** — module/reactor
-  membership, removed services, renamed branches, changed commands, new/removed
-  endpoints — must update `.github/copilot-instructions.md`, the `README`, and any
-  module/topology list **in the same PR**. Treat those doc updates as part of the
-  phase's Definition of Done, not a follow-up — a stale "quarantined module" list
-  or a hard-coded old-branch link actively misleads the next agent/human.
-- **Red-team each phase before implementing it (Phase 2.5).** Walk the phase plan
-  against `references/migration-hazards.md` (H1–H8) and fold the fixes into tasks
-  and exit criteria before writing code. Record the cleared checklist in the
-  phase's "Decisions made".
-- **Emit editable instructions.** Produce a `.github/copilot-instructions.md`
-  (create the `.github/` directory if needed) from the template at
-  `references/copilot-instructions.template.md` — a commands table plus the
-  regime-aware phase-gate and branch/PR rules — so the executing agent/human has
-  the canonical commands and gates in the location GitHub Copilot auto-loads. The
-  user edits it to their own gates. If a `.github/copilot-instructions.md` already
-  exists, do not overwrite it — merge the commands/gating/branch sections in, or
-  write the generated file alongside as
-  `.github/copilot-instructions.modernization.md` and tell the user to merge.
-
-#### Phase 7: Migration Safety Net
-
-Document the operational guardrails needed:
-
-- **Feature flags** — what gets flagged and how old/new coexist
-- **Data migration strategy** — schema changes, backfills, dual-write periods.
-  For a **stateful data-store major upgrade** with persisted volumes (H5), an
-  engine image/tag bump is **not** a migration: pick and document one path —
-  a sequential/feature-compatibility-version upgrade with steps + rollback, **or**
-  an explicit **destructive reset** (drop volumes, re-seed) when the data is
-  ephemeral/demo — stated as a deliberate decision, with the prior-major image
-  retained for rollback. (e.g. Mongo 3→7 over an existing `/data/db` volume needs
-  `down -v` + re-seed for a demo, or a staged FCV upgrade for real data.)
-- **Rollback plan** — per phase, how to revert if something fails
-- **Transitional-insecure-state register (H6)** — every deliberately-weak state
-  introduced to keep the system runnable mid-migration (permit-all shims, CSRF
-  disabled, an open endpoint, a placeholder secret) listed with: why it's needed,
-  the phase that **closes** it, the residual risk, and a by-design-until-phase-N
-  note for reviewers. Scope each weakening as tightly as possible (e.g. a
-  permit-all chain should still explicitly disable form-login/HTTP-Basic).
-  Pre-declaring these converts recurring scanner/reviewer churn into a tracked
-  decision.
-- **Oracle & seam contracts** — which running instance / recorded I/O / golden
-  snapshots (or a **self-frozen golden master**, when no external reference is
-  available or permitted) serve as the behavioral reference, and how new work is
-  diffed against them
-- **Testing strategy** — what new test coverage is needed (built on the *target*
-  stack as components cross their testability line), and what stays quarantined
-- **Observability** — metrics/alerts that prove the new system matches the old
-
-### Output Structure
-
-Produce a primary Markdown file named `MODERNIZATION_PLAN.md` with:
-
-1. Executive summary (one paragraph: what, why, rough scope)
-2. Current state assessment (from architecture doc)
-3. **Feasibility spike result & strategy** — per component: spike findings, the
-   A/B migration strategy, the located **Testability Milestone**, the target
-   **safety-ladder rung**, and a **residual-risk register** for anything below L4;
-   plus the plan-wide **CI Milestone** (which phase stands up CI) with a note that
-   *enforcing* it is a manual human step
-4. Target architecture with ADRs
-5. Per-feature migration analysis (with testability status + safety rung)
-6. Phased implementation plan — first phase establishes the highest *achievable*
-   safety rung (not a fixed green legacy gate); every phase is labeled
-   pre/post-testability and carries regime-appropriate, gated exit criteria; the
-   **CI Milestone phase is named explicitly** and lists "enable branch protection
-   / required status checks" as a manual user action
-7. Execution governance (branch-per-phase, regime-aware gate, living-plan status)
-8. Migration safety net (oracle & seam contracts, flags, rollback, observability)
-9. Open questions / decisions needed from stakeholders — including any manual
-   platform-configuration handoffs the agent cannot perform (e.g. enabling
-   required status checks / branch protection to make CI an enforced gate)
-
-Also emit a companion **`.github/copilot-instructions.md`** (the path GitHub
-Copilot auto-loads; create `.github/` if absent) from
-`references/copilot-instructions.template.md`, populated with the project's
-canonical commands and phase-gating / branch rules, for whoever executes the
-plan to edit and adopt. Never overwrite an existing
-`.github/copilot-instructions.md` — merge into it or write a sibling
-`.github/copilot-instructions.modernization.md` and flag it for the user.
-
-### Conventions
-
-- **Cite the architecture doc** when referencing current state rather than
-  restating everything. Keep this document forward-looking.
-- **Be opinionated.** Make concrete recommendations, not "you could do A or B."
-  State what you'd pick and why. The user can override.
-- **Scope realistically.** A modernization plan that tries to change everything at
-  once is fiction. Identify what's phase 1 vs. "future consideration."
-- **Resolve every in-phase decision during planning.** A phase plan must carry
-  all the sub-decisions its implementation depends on, already decided and
-  documented (the "Decisions made" block), so the phase can be executed without
-  going back to the user. State **"dropped" vs "deferred"** explicitly for
-  anything cut — they are not the same. Reserve `[DECISION NEEDED]` for genuine
-  *stakeholder/business* choices (budget, team size, product direction, timeline
-  pressure) that block a phase; drive those to resolution with the user during
-  planning rather than leaving them open in an implementable phase.
-- **Don't gold-plate.** If a component works fine on the old stack and has no
-  maintenance burden, "leave it alone" is a valid recommendation.
-- **Assume dead-by-default; make safety adaptive.** Don't demand a fully-green
-  legacy CI gate up front. Run the feasibility spike, pick the highest achievable
-  safety-ladder rung, and treat a **downgrade as a blessed outcome** with residual
-  risk named — never a failure.
-- **Locate testability in time.** Every plan must name its **Testability
-  Milestone** per component and never require a component's automated test gate
-  before that component crosses its own testability line.
-- **Name the CI Milestone, hand enforcement to a human.** State which phase
-  stands up CI (the first lit phase), and make explicit that turning CI into an
-  *enforced* required check / branch-protection rule is a manual platform step
-  the agent cannot do — surface it as a user action item, not a done task.
-- **Net the seams, not the corpse.** Anchor safety at externally observable
-  contracts (protocols, schemas, wire/file formats, endpoints) with a ranked
-  oracle (running instance → recorded I/O → code-as-spec → **self-frozen golden
-  master** when no external reference exists or is permitted). Don't sink sprints
-  resurrecting a dead toolchain just to run a test that gets deleted at rewrite.
-- **Keep it generic.** Express commands and gates in terms of *the project's*
-  package manager / test runner / CI — never assume a specific stack.
-- **Red-team every phase before implementing (H1–H8).** Walk each phase plan
-  against `references/migration-hazards.md` and fold the fixes into tasks/exit
-  criteria first — a hazard caught in planning is a task; in review, rework; in
-  prod, an incident. These tactical hazards (incomplete quarantine, framework
-  codemods, runtime/base-image lockstep, route-class enumeration, data-store
-  upgrade paths, transitional-insecure-state noise, stacked-PR/trunk drift,
-  living-doc drift) are what strategic scaffolding alone keeps missing.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/doc-and-modernize/references/copilot-instructions.template.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/doc-and-modernize/references/copilot-instructions.template.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/doc-and-modernize/references/copilot-instructions.template.md
-- **SHA256_FINGERPRINT**: `6c75f42f2279650fe47522196a19d9bbdce7cd64ad68858c52106586a8d80169`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.077641+00:00
----
-
-# Copilot Instructions — [PROJECT NAME]
-
-> **Generated by the doc-and-modernize skill (Modernization mode) as an editable starting point.**
-> Save this at **`.github/copilot-instructions.md`** (the path GitHub Copilot
-> auto-loads). It encodes the *canonical commands* and the *phase-gating rules*
-> an agent (or human) must follow while executing `MODERNIZATION_PLAN.md`. Tune
-> the gates, commands, and branch rules to your project — the placeholders below
-> are intentionally generic. Delete this note once customized.
-
-[PROJECT NAME] is being **modernized**. The safety strategy is **adaptive**: the
-legacy stack may be partly or wholly dead, so we do **not** assume a fully-green
-legacy CI gate exists up front. Each component is on the **highest achievable rung
-of the safety ladder** (L0–L4), has a named **Testability Milestone** (the phase
-where it first builds, runs, and passes ≥1 test on a supported toolchain), and is
-labeled **pre-testability ("dark")** or **post-testability ("lit")**. CI is stood
-up at a named **CI Milestone** (the first lit phase); enforcing it as a required
-check is a manual human step. See `MODERNIZATION_PLAN.md` for the phase roadmap,
-per-component testability/rung, the CI Milestone, and the residual-risk register;
-`ARCHITECTURE.md` for the audited current state. Work one phase at a time; do not
-advance until the current phase's exit criteria are demonstrably met.
-
-## Commands
-
-> Fill from the architecture doc's **Commands & Verification Inventory**. Use
-> your ecosystem's real runner (npm/yarn/pnpm, `make`, `just`, `cargo`, `go`,
-> `poetry`/`tox`/`nox`, `gradle`/`mvn`, ...). Delete rows that don't apply.
-
-| Action | Command |
-|--------|---------|
-| Install / restore deps | `<install command>` |
-| Build | `<build command>` |
-| Run / serve locally | `<run command>` |
-| Unit tests (all) | `<test command>` |
-| Single test file | `<single-file test command>` |
-| Single test by name | `<single-test-by-name command>` |
-| Lint | `<lint command>` |
-| Format / check | `<format command>` / `<format-check command>` |
-| Typecheck (if applicable) | `<typecheck command>` |
-| End-to-end / smoke (if applicable) | `<e2e command>` |
-| Contract / characterization tests | `<contract test command>` |
-
-CI (`<path to CI workflow>`) runs `<ordered gate list, e.g. lint → typecheck →
-test → e2e>` on `<runtime/version>` for every push and PR. CI was stood up in
-**phase `<N>`** (the first *lit* phase). **Enforcement is a separate manual
-step:** until a human turns this workflow into a **required status check /
-branch-protection rule** (`<platform: e.g. GitHub → Settings → Branches; GitLab
-protected branches>`), CI *runs* on PRs but does **not** *block* merges.
-
-> **Keep this table current.** If a phase introduces a new long-term command,
-> update this table (and confirm it with the user during planning) — don't leave
-> the canonical command list stale.
-
-## Phase gating (regime-aware; applies to every phase)
-
-A phase is **not complete** until its **Verification & Exit Criteria** in
-`MODERNIZATION_PLAN.md` pass. Those criteria must be:
-
-1. **Objectively verifiable** — runnable commands / captured evidence, not a
-   subjective judgement.
-2. **Actually executed and recorded** — run them and note the result in the plan
-   before starting the next phase.
-3. **Gated** — do **not** advance to phase N+1 until phase N's criteria are
-   demonstrably met.
-
-**Which criteria are valid depends on the component's regime:**
-
-- **Post-testability ("lit") phases:** exit on runnable commands / **green CI on
-  the phase's branch/PR — the authoritative signal.** Shared baseline: `<lint
-  command>` and `<test command>` must pass; if the change touched the client /
-  transport / protocol / any public interface, the relevant end-to-end and
-  contract/characterization tests must also stay green.
-- **Pre-testability ("dark") phases:** the component isn't alive yet, so a green
-  CI test gate is a **category error**. Exit on the phase's achievable
-  **safety-ladder rung** instead — captured seam/oracle snapshots, reversibility
-  scaffolding proven present, a passed smoke checklist, recorded review. **Do not
-  block a dark phase on a test suite that can't run yet.** A blessed **downgrade**
-  to a lower rung (with residual risk named) is a valid exit, not a failure.
-
-**Never require a component's automated test gate before it crosses its own
-Testability Milestone.** Report to the user any phase whose pass/fail is unknown
-rather than assuming it passed.
-
-## Decisions
-
-- When a phase is planned, **all sub-decisions must be resolved and documented**
-  in the plan so implementation needs no further user input.
-- State **"dropped" vs "deferred"** explicitly for anything cut — don't leave it
-  ambiguous.
-- Update `MODERNIZATION_PLAN.md` status markers (✅ complete / ⏭️ descoped /
-  🗑️ dropped) as each phase's exit criteria are met, and **update the
-  safety-ladder rung / residual-risk register** as components cross their
-  Testability Milestone.
-
-## Branching & PRs
-
-Each phase is developed on its **own branch** — never commit phase work directly
-to the default branch (`<default branch>`). Create a new branch at the start of a
-phase (e.g. `phase-N-<short-name>`). Once the phase's exit criteria are met and
-recorded, push the branch and open a PR to the default branch. For
-**post-testability ("lit")** phases, let CI on the PR be the authoritative green
-signal before merging. For **pre-testability ("dark")** phases, the PR instead
-carries the achievable safety-ladder rung's evidence (captured contracts, smoke
-results, reversibility scaffolding) with residual risk named.
-
-**Merge to trunk before the next phase; never stack.** Cut each phase branch
-**from the trunk (`<default branch>`)**, and **merge its PR to trunk before
-starting the next phase.** Never base a phase branch or its PR on a *sibling*
-`phase-N` branch — stacked phase PRs get merged into each other, the trunk
-silently stalls several phases behind, and later phases are forced into a bind.
-Before starting a phase, verify the previous phase is merged and
-`git log origin/<default branch>..HEAD` is empty at branch creation. **Controlled
-stacking is allowed only if genuinely unavoidable — and only with a reconciliation
-PR that lands the stack onto trunk plus an explicit residual-risk note.**
-
-> **Confirm the trunk name; retire legacy defaults.** Pin the real trunk
-> (`<default branch>`). If a second default-ish branch exists (e.g. a legacy
-> `master` alongside `main`), mark it "history only — do not target" so phase
-> work never lands on the wrong branch.
-
-**Keep the executable docs alive with the code.** Any phase that changes
-**topology** — module/reactor membership, removed services, renamed branches,
-changed commands, new/removed endpoints — must update **this file**, the
-`README`, and any module/topology list **in the same PR**. A stale module list or
-a hard-coded old-branch link actively misleads the next agent/human.
-
-**Register transitional-insecure states.** If a phase intentionally introduces a
-temporary weak state to stay runnable (permit-all shim, CSRF disabled, an open
-endpoint, a placeholder secret), record it with the phase that **closes** it and
-a by-design-until-phase-N note, and scope it as tightly as possible — this
-preempts recurring scanner/reviewer churn.
-
-> **CI enforcement is a manual, human-only step.** An agent can author and run
-> the CI workflow, but making it a **required status check / branch-protection
-> rule** so it actually *blocks* merges is a platform-UI/admin action
-> (`<GitHub → Settings → Branches; GitLab protected branches; etc.>`) the agent
-> cannot perform. Until you configure it, treat "green CI is authoritative" as a
-> convention you enforce by hand. Do this once, at/after the CI Milestone phase.
-
-
----
-# DOCUMENT_SOURCE: github_awesome-copilot::skills/doc-and-modernize/references/migration-hazards.md
-- **CANONICAL_URL**: https://github.com/github/awesome-copilot/blob/main/skills/doc-and-modernize/references/migration-hazards.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/github/awesome-copilot/main/skills/doc-and-modernize/references/migration-hazards.md
-- **SHA256_FINGERPRINT**: `1c2e674bb178492371a5448d83d1f8bed93fab4464077c6aee5fba436442bc53`
-- **LAST_VERIFIED_UTC**: 2026-10-21T03:45:25.037937+00:00
----
-
-# Migration Hazard Catalog
-
-A generic, **stack-agnostic** catalog of migration hazards that are *predictable
-per ecosystem* but are routinely missed in a first-draft modernization plan.
-Every phase plan should be **red-teamed against this list before it is
-implemented** (see Modernization mode's pre-implementation red-team step).
-
-Each hazard is written as: **Trigger** (when it applies) → **Risk** (what breaks)
-→ **Detection probe** (a concrete check you can run now) → **Plan action** (what
-to add to the phase) → **Examples** (per-ecosystem, illustrative only).
-
-> These are *hazard classes*, not a fixed checklist for one stack. The examples
-> (Java/Spring/Mongo/Docker etc.) are illustrations drawn from real runs — map
-> each class onto whatever ecosystem you're actually migrating. If a hazard
-> doesn't apply, say so explicitly rather than silently skipping it.
-
----
-
-## How to use this catalog
-
-Before implementing **any** phase:
-
-1. Walk every hazard below and ask "does this phase trigger it?"
-2. For each triggered hazard, run the **detection probe** against the real repo.
-3. Fold the **plan action** into the phase's tasks and exit criteria *before*
-   writing code — a hazard caught in planning is a task; caught in review it's
-   rework; caught in prod it's an incident.
-4. Record hazards you checked and cleared, not just the ones that fired — a
-   silent skip is indistinguishable from a miss.
-
-Empirically (the PiggyMetrics run, phases 0–6) an independent critic caught a
-**blocking plan gap in every single phase**, and each gap was an instance of one
-of the classes below. Running this catalog *is* that critic, institutionalized.
-
----
-
-## H1 — Incomplete quarantine / removal set
-
-**Trigger:** You are removing, quarantining, or cutting over an entire dependency
-family (a dead framework, a removed runtime API, an EOL library set) and only
-some modules are being touched.
-
-**Risk:** A module you *didn't* list still transitively depends on the removed
-artifact, so the default build/test target fails after the cutover — often in a
-module the plan never mentioned.
-
-**Detection probe:** Grep the dead artifact/coordinate across **all** manifests,
-not just the ones you're editing (`pom.xml`/`build.gradle`, `package.json`,
-`*.csproj`, `requirements*.txt`/`pyproject.toml`, `go.mod`, etc.). Every hit is a
-module that must move or be quarantined in the same phase.
-
-**Plan action:** Enumerate the **full transitive set** of dead-artifact
-dependents up front and list every one in the phase's reactor/quarantine
-decision. State the post-cutover build target explicitly (which modules are in,
-which are quarantined).
-
-**Examples:**
-- *JVM:* Spring Cloud 2023 removes Netflix Hystrix/Turbine; `monitoring` and
-  `turbine-stream-service` still pulled `netflix-hystrix-dashboard` /
-  `netflix-turbine-stream` and broke `mvn verify` even though the plan only
-  quarantined `gateway` + `auth-service`.
-- *JS:* dropping `request` — grep for every `require('request')` / `from
-  'request'`, not just the one service you remembered.
-- *Python:* removing a C-extension lib — check every `import` site + extras.
-
----
-
-## H2 — Framework-major mechanical codemods (namespace / API / test-engine)
-
-**Trigger:** A **major** version bump of a framework, language, or platform
-(not a patch/minor). Major bumps carry *mechanical* breaking changes independent
-of your own logic.
-
-**Risk:** The plan treats "bump the version" as one task and misses the
-whole-tree mechanical migrations the bump forces — namespace renames, removed
-deprecated APIs, changed test runner/engine, changed config keys — so the build
-won't even compile.
-
-**Detection probe:** Read the target version's **migration/upgrade guide** and
-identify the known breaking-change recipes. Grep the tree for the old namespace /
-API surface to size the change. Check whether an **ecosystem codemod/recipe tool**
-exists.
-
-**Plan action:** Enumerate each mechanical migration as its **own explicit task**,
-and prefer the ecosystem's automated recipe tool over hand-editing where it's
-reliable. Decide tool-vs-manual deliberately (small trees may be safer by hand;
-large trees need the tool). Include test-framework migration in the list — it is
-routinely forgotten.
-
-**Examples:**
-- *Spring Boot 2→3:* `javax.* → jakarta.*` namespace migration **and** JUnit 4→5
-  (add `junit-vintage-engine` to keep JUnit 4 tests running, migrate
-  `OutputCapture`-style Jupiter-only cases). Tool: **OpenRewrite**.
-- *JS:* CommonJS→ESM, or React class→hooks. Tools: **jscodeshift**, `react-codemod`.
-- *Python:* `2to3`/`pyupgrade`; `async` API renames.
-- *.NET:* `Newtonsoft`→`System.Text.Json`, `HttpClient` patterns.
-
----
-
-## H3 — Runtime bump not in lockstep with deployment artifacts
-
-**Trigger:** You bump the **language/runtime major** (JDK, Node, Python, Ruby,
-Go) used to *build* the app.
-
-**Risk:** The build now emits artifacts for the new runtime, but the
-**deployment/runtime surface** still pins the old one — base images, CI runner
-version, buildpacks, `engines` fields, lambda runtimes — so the app builds green
-and then fails to *run* (bytecode/ABI/syntax mismatch), often only in a
-smoke/e2e step, or silently in prod.
-
-**Detection probe:** Inventory every place the runtime version is pinned:
-`Dockerfile`/`Containerfile` base images, `docker-compose*` build contexts, CI
-workflow `setup-*`/runner images, `.tool-versions`/`.nvmrc`/`runtime.txt`,
-`engines` in `package.json`, serverless runtime keys. Cross-check each against
-the new target.
-
-**Plan action:** Add an explicit task to move **every** deployment/runtime pin in
-the same phase as the build bump. Never let build-runtime and run-runtime drift
-across a phase boundary. Verify the smoke path actually builds/runs the new
-artifacts (and doesn't build quarantined modules).
-
-**Examples:**
-- *JVM:* source-built services emit JDK 21 bytecode but every `Dockerfile` still
-  `FROM java:8-jre` → containers won't start; dev-compose still *built* the
-  quarantined `auth-service`.
-- *Node:* CI bumped to Node 22 but Docker image still `node:14-alpine`.
-- *Python:* venv on 3.12 but the container base is `python:3.7`.
-
----
-
-## H4 — Traffic-flow / route-class enumeration gap (edge & auth rewrites)
-
-**Trigger:** Rewriting an edge/gateway, an auth/identity layer, or any
-request-routing/security boundary.
-
-**Risk:** The plan pins the obvious authenticated happy path and silently drops
-one or more *other* traffic classes — anonymous flows (signup, password reset,
-public assets, health/metrics scrape), service-to-service calls, webhooks — so
-those break at cutover.
-
-**Detection probe:** Enumerate **every route class** the boundary must serve:
-(1) anonymous/public, (2) end-user authenticated, (3) service-to-service
-(machine tokens/scopes), (4) infra/observability (health, readiness, metrics
-scrape), (5) webhooks/callbacks. For each, confirm the new config has an explicit
-rule.
-
-**Plan action:** Make the route-class enumeration an explicit artifact of the
-phase (a table of route class → new rule → scope). Call out that
-scanners/security expect infra endpoints (e.g. metrics scrape) to remain
-reachable. Decide token/scope granularity for s2s calls (narrow scope, not a
-generic "server" grant).
-
-**Examples:**
-- *BFF/OAuth2:* SCG BFF + TokenRelay covered login but missed the **anonymous
-  registration POST + signup assets**, and `/uaa/users` was `permitAll` instead
-  of requiring a narrow `user.write` service scope.
-- *Metrics:* resource-server security must keep `/actuator/prometheus` open or
-  scraping silently breaks.
-
----
-
-## H5 — Stateful data-store major upgrade treated as an image/version bump
-
-**Trigger:** Bumping the **major version** of a stateful backing service
-(database, cache, broker, search index) that has **persisted data/volumes**.
-
-**Risk:** Engine majors frequently can't start on prior-major on-disk data
-without a sequential/FCV upgrade path. A naive image bump either fails to start,
-appears flaky depending on local volume state, or corrupts data.
-
-**Detection probe:** Check whether the store has persisted volumes/data
-directories, and read the engine's supported upgrade path (sequential majors?
-feature-compatibility-version steps? dump/restore only?). Determine whether the
-data is production/durable or ephemeral/demo.
-
-**Plan action:** Choose and document **one** path: (a) sequential/FCV migration
-with steps + rollback, or (b) an **explicit destructive reset** (drop volumes,
-re-seed) when the data is ephemeral/demo — stated as a decision, not an accident.
-Put this in the migration safety net with a rollback plan.
-
-**Examples:**
-- *MongoDB 3→7:* direct image bump over an existing anonymous `/data/db` volume
-  is unsafe; for a demo, the blessed path was `docker compose down -v` +
-  re-seed via native `initdb.d`, with the old `mongo:3` image retained for
-  rollback.
-- *Postgres major:* needs `pg_upgrade` or dump/restore, not just a tag change.
-
----
-
-## H6 — Transitional-insecure state trips scanners & reviewers repeatedly
-
-**Trigger:** A phase intentionally introduces a temporary, deliberately-weak
-state to keep the system runnable mid-migration — permit-all security shims,
-CSRF disabled, an open endpoint, a hard-coded secret placeholder, a disabled
-check.
-
-**Risk:** Every code scanner (CodeQL, Dependabot, SAST) and every automated
-reviewer flags it **each review**, generating recurring noise and re-litigation,
-and — worse — a shim that was meant to be temporary silently ships because
-nobody tracked its closing phase.
-
-**Detection probe:** For each transitional weakening, ask: which scanner will
-flag this, and which later phase closes it? Is the weakening *minimally* scoped
-(e.g. permit-all chains should still explicitly disable form-login/HTTP-Basic so
-the surface is exactly what's intended)?
-
-**Plan action:** Maintain a **transitional-insecure-state register**: each shim
-with (a) why it's needed, (b) the phase that closes it, (c) the residual risk,
-(d) a note to reviewers that it's by-design-until-phase-N. Scope each weakening
-as tightly as possible. Pre-declaring it converts review churn into a resolved,
-tracked decision.
-
-**Examples:**
-- Phase-5 permit-all `SecurityConfig` shims flagged CodeQL "CSRF disabled" on
-  every service, every review; the fix was to explicitly disable form-login/basic
-  and annotate "stateless permit-all shim, closed in Phase N."
-
----
-
-## H7 — Stacked-PR trap & trunk split-brain (phased governance)
-
-**Trigger:** A multi-phase migration where each phase depends on the previous,
-developed branch-per-phase.
-
-**Risk:** If phase N+1 is branched off phase N's branch (instead of trunk) and
-phase N is never merged to trunk, PRs get merged **into each other**, the trunk
-silently stalls several phases behind, and later phases are forced to stack —
-producing the exact bind where the "no stacked PRs" rule has to be overridden.
-A parallel failure: a repo with **two default-ish branches** (`master` +
-`main`) where phase work targets the wrong one.
-
-**Detection probe:** Before starting a phase, verify the previous phase's PR is
-**merged to trunk** and the new branch is cut **from trunk** (`git log
-origin/<trunk>..HEAD` should be empty at branch creation). Confirm the repo's
-real trunk name and that no legacy default branch is being targeted.
-
-**Plan action:** Mandate **merge each phase PR to trunk before starting the next
-phase**. Never base a phase branch/PR on a sibling phase branch. If genuinely
-blocked and controlled stacking is unavoidable, require a **reconciliation PR**
-that lands the stack onto trunk and an explicit **residual-risk note**. Pin the
-trunk name and mark any legacy default branch "history only — do not target."
-
-**Examples:**
-- PiggyMetrics phases 3 & 4 were merged into each other; `main` stuck at Phase 2;
-  `master`/`main` split-brain — reconciled only by a dedicated PR #6, after
-  Phase 5 had to break the no-stacking rule.
-
----
-
-## H8 — Living-doc drift (topology changes outrun the docs)
-
-**Trigger:** A phase changes system **topology** — module/reactor membership,
-removed services, renamed branches, changed commands, new/removed endpoints.
-
-**Risk:** Only the plan's status markers get updated; the **executable/onboarding
-docs** (`.github/copilot-instructions.md`, `README`, module lists, command
-tables) go stale and start actively misleading the next agent/human — e.g. a
-"quarantined module" list that no longer matches the reactor.
-
-**Detection probe:** After any topology change, diff the change against every doc
-that *describes* topology: agent-instructions file, README, architecture doc's
-module/command tables, compose/service inventories.
-
-**Plan action:** Extend the **living-plan discipline** beyond the plan file:
-any phase that changes topology must update `copilot-instructions.md`, the
-README, and any module/topology list **in the same PR**. Treat these docs as
-part of the phase's Definition of Done, not a follow-up.
-
-**Examples:**
-- `copilot-instructions.md` quarantine text stayed stale after `gateway` moved
-  into the reactor and `monitoring`/`turbine` were removed; README hard-coded a
-  `master` branch link that 404'd after the trunk became `main`; actuator
-  exposure omitted `refresh`, breaking the `@RefreshScope` workflow.
-
----
-
-## Quick pre-flight checklist (per phase)
-
-- [ ] **H1** Grepped the dead artifact across *all* manifests; full quarantine set listed?
-- [ ] **H2** Enumerated the major-bump codemods (namespace, removed APIs, test engine); recipe tool chosen?
-- [ ] **H3** Every runtime pin (base images, CI runners, engines) moved in lockstep with the build bump?
-- [ ] **H4** Every route class enumerated (anon, authed, s2s, scrape, webhook) with an explicit rule?
-- [ ] **H5** Stateful-store major has a migration path *or* an explicit destructive-reset decision + rollback?
-- [ ] **H6** Every transitional-insecure state registered with its closing phase + scoped tightly?
-- [ ] **H7** Previous phase merged to trunk; new branch cut from trunk; trunk name confirmed?
-- [ ] **H8** Topology change reflected in copilot-instructions.md + README + module lists in the same PR?
