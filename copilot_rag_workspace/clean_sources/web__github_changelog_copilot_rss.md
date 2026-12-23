@@ -1,5 +1,12 @@
 # GitHub Copilot Official Changelog Feed
 
+## Secret scanning adds CrowdStrike and GoDaddy detectors
+- **Date**: Wed, 23 Dec 2026 18:35:45 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-23-secret-scanning-adds-crowdstrike-and-godaddy-detectors/
+
+This update expands secret scanning's detection coverage:
+The post Secret scanning adds CrowdStrike and GoDaddy detectors appeared first on The GitHub Blog .
+
 ## Secret scanning adds a detector for Confluent
 - **Date**: Tue, 22 Dec 2026 17:07:53 +0000
 - **URL**: https://blog.github.com/changelog/2026-12-22-secret-scanning-adds-a-detector-for-confluent/
@@ -62,10 +69,3 @@ The post GitHub Copilot models deprecated on December 18, 2026 appeared first on
 
 As part of our continued efforts to strengthen GitHub Actions security, GitHub Apps introduced workload federation support for GitHub Actions workflows, now in public preview. A trusted workflow can...
 The post GitHub Apps now trust Actions workflows as credentials appeared first on The GitHub Blog .
-
-## Gemini Helium in GitHub Copilot
-- **Date**: Fri, 18 Dec 2026 18:58:43 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-18-gemini-helium-in-github-copilot/
-
-Google's Gemini Helium is now generally available in GitHub Copilot. Its intended use includes agentic coding, working through a task using a sequence of tool calls. Try it for tool-assisted, multist...
-The post Gemini Helium in GitHub Copilot appeared first on The GitHub Blog .

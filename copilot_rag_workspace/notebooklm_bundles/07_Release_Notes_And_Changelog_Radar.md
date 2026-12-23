@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 07_Release_Notes_And_Changelog_Radar
-- **Generado (UTC)**: 2026-12-22T18:57:42.458230+00:00
-- **Total Palabras**: 21,421 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-23T18:50:19.641516+00:00
+- **Total Palabras**: 21,401 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -2569,11 +2569,18 @@ Legend of annotations:
 # DOCUMENT_SOURCE: web::github_changelog_copilot_rss
 - **CANONICAL_URL**: https://github.blog/changelog/label/copilot/feed/
 - **RAW_SOURCE_URL**: https://github.blog/changelog/label/copilot/feed/
-- **SHA256_FINGERPRINT**: `7d82a9ba409ec856397f94837f7889ae70669b60c0f4258b447b42016c5f2429`
-- **LAST_VERIFIED_UTC**: 2026-12-22T18:57:39.095679+00:00
+- **SHA256_FINGERPRINT**: `fe76adfbae6f04ffc716a22180cae88c1bb820da6c4c6ad5671272d07ac4979a`
+- **LAST_VERIFIED_UTC**: 2026-12-23T18:50:17.007920+00:00
 ---
 
 # GitHub Copilot Official Changelog Feed
+
+## Secret scanning adds CrowdStrike and GoDaddy detectors
+- **Date**: Wed, 23 Dec 2026 18:35:45 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-23-secret-scanning-adds-crowdstrike-and-godaddy-detectors/
+
+This update expands secret scanning's detection coverage:
+The post Secret scanning adds CrowdStrike and GoDaddy detectors appeared first on The GitHub Blog .
 
 ## Secret scanning adds a detector for Confluent
 - **Date**: Tue, 22 Dec 2026 17:07:53 +0000
@@ -2637,10 +2644,3 @@ The post GitHub Copilot models deprecated on December 18, 2026 appeared first on
 
 As part of our continued efforts to strengthen GitHub Actions security, GitHub Apps introduced workload federation support for GitHub Actions workflows, now in public preview. A trusted workflow can...
 The post GitHub Apps now trust Actions workflows as credentials appeared first on The GitHub Blog .
-
-## Gemini Helium in GitHub Copilot
-- **Date**: Fri, 18 Dec 2026 18:58:43 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-18-gemini-helium-in-github-copilot/
-
-Google's Gemini Helium is now generally available in GitHub Copilot. Its intended use includes agentic coding, working through a task using a sequence of tool calls. Try it for tool-assisted, multist...
-The post Gemini Helium in GitHub Copilot appeared first on The GitHub Blog .

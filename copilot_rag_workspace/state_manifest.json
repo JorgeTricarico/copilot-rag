@@ -1,7 +1,7 @@
 {
   "schema_version": "2.1",
-  "last_sync_utc": "2026-12-23T05:25:03.667499+00:00",
-  "total_documents": 2226,
+  "last_sync_utc": "2026-12-23T18:50:19.652392+00:00",
+  "total_documents": 2227,
   "documents": {
     "anthropics_skills::README.md": {
       "doc_id": "anthropics_skills::README.md",
@@ -22317,9 +22317,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-js",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "5b046107e849c9fc33f63a15ac0217f592cb3619e2122cc5fce4a4f4a8703466",
+      "content_sha256": "3047342d0a995d804cc696c78b91b7858a67e07a4242ac5d128c8e865a47cff4",
       "word_count": 16743,
-      "last_updated_utc": "2026-12-23T05:25:02.163536+00:00",
+      "last_updated_utc": "2026-12-23T18:50:17.889010+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-js.md"
     },
     "langgraph::changelog-py": {
@@ -22328,9 +22328,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-py",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "5b046107e849c9fc33f63a15ac0217f592cb3619e2122cc5fce4a4f4a8703466",
+      "content_sha256": "3047342d0a995d804cc696c78b91b7858a67e07a4242ac5d128c8e865a47cff4",
       "word_count": 16743,
-      "last_updated_utc": "2026-12-23T05:25:02.170166+00:00",
+      "last_updated_utc": "2026-12-23T18:50:17.728499+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-py.md"
     },
     "langgraph::checkpointers": {
@@ -23906,6 +23906,17 @@
       "last_updated_utc": "2026-11-02T21:32:56.560752+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode__extensions_copilot_.agents_skills_launch_SKILL.md"
     },
+    "microsoft_vscode::src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/language-model-select-box.design.md": {
+      "doc_id": "microsoft_vscode::src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/language-model-select-box.design.md",
+      "source_url": "https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/language-model-select-box.design.md",
+      "canonical_web_url": "https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/language-model-select-box.design.md",
+      "bundle_name": "01_Architecture_And_Agent_Harnesses",
+      "git_blob_sha": "8ea0993ed77ea67e4971bf1cae65a0f3b1df4f4a",
+      "content_sha256": "2230886fdd9c63cb712fb7f61f785ff54c89d281a8fd536bc40536913729eb20",
+      "word_count": 588,
+      "last_updated_utc": "2026-12-23T18:50:14.407152+00:00",
+      "local_clean_path": "clean_sources/microsoft_vscode__src_vs_workbench_contrib_chat_browser_widget_input_modelPicker_language-model-select-box.design.md"
+    },
     "microsoft_vscode::src/vs/workbench/contrib/chat/chatCodeOrganization.md": {
       "doc_id": "microsoft_vscode::src/vs/workbench/contrib/chat/chatCodeOrganization.md",
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/chat/chatCodeOrganization.md",
@@ -24473,9 +24484,9 @@
       "canonical_web_url": "https://github.blog/changelog/label/copilot/feed/",
       "bundle_name": "07_Release_Notes_And_Changelog_Radar",
       "git_blob_sha": null,
-      "content_sha256": "7d82a9ba409ec856397f94837f7889ae70669b60c0f4258b447b42016c5f2429",
-      "word_count": 614,
-      "last_updated_utc": "2026-12-22T18:57:39.095679+00:00",
+      "content_sha256": "fe76adfbae6f04ffc716a22180cae88c1bb820da6c4c6ad5671272d07ac4979a",
+      "word_count": 594,
+      "last_updated_utc": "2026-12-23T18:50:17.007920+00:00",
       "local_clean_path": "clean_sources/web__github_changelog_copilot_rss.md"
     },
     "web::vscode_api_contribution_points": {
