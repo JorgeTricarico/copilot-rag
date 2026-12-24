@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 01_Architecture_And_Agent_Harnesses
-- **Generado (UTC)**: 2026-12-23T18:50:19.640401+00:00
-- **Total Palabras**: 27,689 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-24T05:28:59.212137+00:00
+- **Total Palabras**: 27,733 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -2029,11 +2029,11 @@ This setting disables and hides features like chat and inline suggestions in VS 
 
 
 ---
-# DOCUMENT_SOURCE: microsoft_vscode::src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/language-model-select-box.design.md
-- **CANONICAL_URL**: https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/language-model-select-box.design.md
-- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/language-model-select-box.design.md
-- **SHA256_FINGERPRINT**: `2230886fdd9c63cb712fb7f61f785ff54c89d281a8fd536bc40536913729eb20`
-- **LAST_VERIFIED_UTC**: 2026-12-23T18:50:14.407152+00:00
+# DOCUMENT_SOURCE: microsoft_vscode::src/vs/workbench/contrib/chat/browser/languageModels/language-model-select-box.design.md
+- **CANONICAL_URL**: https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/chat/browser/languageModels/language-model-select-box.design.md
+- **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/chat/browser/languageModels/language-model-select-box.design.md
+- **SHA256_FINGERPRINT**: `ef862ea6bac61845c698ab1dff0b8f17dd414c77c3a2838d9c54866f870afb2f`
+- **LAST_VERIFIED_UTC**: 2026-12-24T05:28:55.192043+00:00
 ---
 
 **title**: Language model select box
@@ -2050,7 +2050,7 @@ A form field for choosing a language model together with its settings, such as e
 | --- | --- |
 | A form, editor or dialog with a field for a model | `LanguageModelSelectBox` |
 | A control of your own that should open the list of models | [`LanguageModelPicker.show()`](languageModelPicker.ts) |
-| A chat input | [`ModelPickerActionItem`](modelPickerActionItem.ts), which adds what only a chat has, such as pinned models and comparison |
+| A chat input | [`ModelPickerActionItem`](../widget/input/modelPicker/modelPickerActionItem.ts), which adds what only a chat has, such as pinned models and comparison |
 
 Don't build another list of models from a `SelectBox`, a Quick Pick or a menu, and don't put effort or context in fields of their own beside the model. They belong to the model: which values there are, and which is the default, changes with it.
 
@@ -2063,7 +2063,7 @@ Don't build another list of models from a `SelectBox`, a Quick Pick or a menu, a
 - Without `modelConfiguration`, changing effort or context changes the user's own settings for that model everywhere. A surface that stores its own values, such as an editor for a file, must pass its own.
 - When leaving a setting out means something other than the model's own default, offer that as a choice of its own. A route without an effort leaves it to the router, so the Model Routers form adds "Default"; showing the model's default level instead would say something untrue, and choosing that level would save nothing. The same goes for a route with models to fall back to, which can each have another default.
 - Keep the field while models or settings change, and update the observables instead. Creating it again closes a list that is open and loses the focus.
-- When a stored value names a model that isn't listed, offer that name as a model too, so that it stays visible and can be configured and chosen again. The [Model Routers form](../../../chatManagement/modelRouterForm.ts) does this for families such as `opus`.
+- When a stored value names a model that isn't listed, offer that name as a model too, so that it stays visible and can be configured and chosen again. The [Model Routers form](../chatManagement/modelRouterForm.ts) does this for families such as `opus`.
 - The list opens below the field when there is room for it, and above otherwise. Pass `contextViewLayer` when the host is shown above other context views.
 
 ## Accessibility
@@ -2204,8 +2204,8 @@ observation, or a user-facing interruption classification.
 # DOCUMENT_SOURCE: microsoft_vscode::src/vs/workbench/contrib/chat/common/plugins/AGENTS_PLUGINS.md
 - **CANONICAL_URL**: https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/chat/common/plugins/AGENTS_PLUGINS.md
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/chat/common/plugins/AGENTS_PLUGINS.md
-- **SHA256_FINGERPRINT**: `77874863bb5344f2338ffa08b67cf8c24cd44a4e3a0fc8d7868741974d46dd3e`
-- **LAST_VERIFIED_UTC**: 2026-12-18T04:39:23.071122+00:00
+- **SHA256_FINGERPRINT**: `f065d9c52961899859cfbbbfad3f40cd5679f29faed422b1f9f50cec81c4a92e`
+- **LAST_VERIFIED_UTC**: 2026-12-24T05:28:55.195215+00:00
 ---
 
 # Agent Plugins Architecture
@@ -2274,7 +2274,7 @@ plugins  – IObservable<readonly IAgentPlugin[] | undefined>
 start(enablementModel) – Begin watching the source
 ```
 
-Discoveries are registered into the global `agentPluginDiscoveryRegistry` singleton with a priority and instantiated by `AgentPluginService` on startup. A discovery reports `undefined` until its first scan completes; the service waits until every discovery has an initial result before exposing plugins.
+Discoveries are registered into the global `agentPluginDiscoveryRegistry` singleton with a priority. `AgentPluginService` creates them only while AI features are enabled. Setting `chat.disableAIFeatures` disposes active discoveries and workspace plugin settings watchers. Re-enabling AI starts fresh scans, including contributions from extensions already loaded. A discovery reports `undefined` until its first scan completes; the service waits until every discovery has an initial result before exposing plugins.
 
 ## Discovery & Plugin Reading
 
@@ -2345,7 +2345,7 @@ Agent Plugins use the shared plugin discovery pipeline and permissive component 
 
 ### IPluginMarketplaceService
 
-Manages the catalog of available and installed plugins:
+Manages the catalog of available and installed plugins. Disabling AI pauses catalog fetches, installed plugin metadata hydration, and periodic update checks without clearing installed plugins or cached catalogs.
 
 - **Fetch** — reads `chat.plugins.marketplaces` config (GitHub shorthand, Git URLs, or file URIs), fetches `marketplace.json` from each, and returns parsed `IMarketplacePlugin` entries.
 - **Installed storage** — persists `{ pluginUri, relativePath?, enablementUri?, marketplace, name? }` entries in `agent-plugins/installed.json`. Managed plugins resolve `relativePath` against the current plugin home so moving a portable installation does not invalidate them; external plugins retain absolute URIs. Escaping relative paths fall back to `pluginUri` and are removed or replaced with a valid managed path during migration. Descendant paths preserve plugin-directory casing and use the same casing policy as containment, including on macOS. Legacy entries under the current home and relocated absolute URIs are migrated at startup and after external edits. The store serializes its own file operations and preserves pending local changes instead of publishing stale migration results. Migration uses the file service's existing modification-time and etag checks; detected conflicts are reloaded and rescheduled. This is best-effort protection, not a cross-process transaction: same-size edits, unchanged timestamps, and changes after validation can still be overwritten. A stable `enablementUri` preserves each profile's enablement decisions through `IAgentPluginEnablementService`, including in-window profile switches and after another profile rewrites the shared manifest. Updates that move an installation transfer this identity from its previous recorded URI; a stale update whose source was already removed retains the target's established identity.

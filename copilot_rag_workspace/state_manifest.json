@@ -1,6 +1,6 @@
 {
   "schema_version": "2.1",
-  "last_sync_utc": "2026-12-23T18:50:19.652392+00:00",
+  "last_sync_utc": "2026-12-24T05:28:59.225666+00:00",
   "total_documents": 2227,
   "documents": {
     "anthropics_skills::README.md": {
@@ -22317,9 +22317,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-js",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "3047342d0a995d804cc696c78b91b7858a67e07a4242ac5d128c8e865a47cff4",
+      "content_sha256": "2f2e10de4cf43dcc60c2fe74b86345f609ad7cce9e86b5a99fc600321da2549b",
       "word_count": 16743,
-      "last_updated_utc": "2026-12-23T18:50:17.889010+00:00",
+      "last_updated_utc": "2026-12-24T05:28:57.304679+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-js.md"
     },
     "langgraph::changelog-py": {
@@ -22328,9 +22328,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-py",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "3047342d0a995d804cc696c78b91b7858a67e07a4242ac5d128c8e865a47cff4",
+      "content_sha256": "2f2e10de4cf43dcc60c2fe74b86345f609ad7cce9e86b5a99fc600321da2549b",
       "word_count": 16743,
-      "last_updated_utc": "2026-12-23T18:50:17.728499+00:00",
+      "last_updated_utc": "2026-12-24T05:28:57.142804+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-py.md"
     },
     "langgraph::checkpointers": {
@@ -23906,16 +23906,16 @@
       "last_updated_utc": "2026-11-02T21:32:56.560752+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode__extensions_copilot_.agents_skills_launch_SKILL.md"
     },
-    "microsoft_vscode::src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/language-model-select-box.design.md": {
-      "doc_id": "microsoft_vscode::src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/language-model-select-box.design.md",
-      "source_url": "https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/language-model-select-box.design.md",
-      "canonical_web_url": "https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/language-model-select-box.design.md",
+    "microsoft_vscode::src/vs/workbench/contrib/chat/browser/languageModels/language-model-select-box.design.md": {
+      "doc_id": "microsoft_vscode::src/vs/workbench/contrib/chat/browser/languageModels/language-model-select-box.design.md",
+      "source_url": "https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/chat/browser/languageModels/language-model-select-box.design.md",
+      "canonical_web_url": "https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/chat/browser/languageModels/language-model-select-box.design.md",
       "bundle_name": "01_Architecture_And_Agent_Harnesses",
-      "git_blob_sha": "8ea0993ed77ea67e4971bf1cae65a0f3b1df4f4a",
-      "content_sha256": "2230886fdd9c63cb712fb7f61f785ff54c89d281a8fd536bc40536913729eb20",
+      "git_blob_sha": "1f4fce6ffb899b66a80b28ee210edde26ce98d0f",
+      "content_sha256": "ef862ea6bac61845c698ab1dff0b8f17dd414c77c3a2838d9c54866f870afb2f",
       "word_count": 588,
-      "last_updated_utc": "2026-12-23T18:50:14.407152+00:00",
-      "local_clean_path": "clean_sources/microsoft_vscode__src_vs_workbench_contrib_chat_browser_widget_input_modelPicker_language-model-select-box.design.md"
+      "last_updated_utc": "2026-12-24T05:28:55.192043+00:00",
+      "local_clean_path": "clean_sources/microsoft_vscode__src_vs_workbench_contrib_chat_browser_languageModels_language-model-select-box.design.md"
     },
     "microsoft_vscode::src/vs/workbench/contrib/chat/chatCodeOrganization.md": {
       "doc_id": "microsoft_vscode::src/vs/workbench/contrib/chat/chatCodeOrganization.md",
@@ -23944,10 +23944,10 @@
       "source_url": "https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/chat/common/plugins/AGENTS_PLUGINS.md",
       "canonical_web_url": "https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/chat/common/plugins/AGENTS_PLUGINS.md",
       "bundle_name": "01_Architecture_And_Agent_Harnesses",
-      "git_blob_sha": "123fc57f017e7f637d08813dee8ebb17332e24d9",
-      "content_sha256": "77874863bb5344f2338ffa08b67cf8c24cd44a4e3a0fc8d7868741974d46dd3e",
-      "word_count": 2945,
-      "last_updated_utc": "2026-12-18T04:39:23.071122+00:00",
+      "git_blob_sha": "7d5473698fc3564ecbda894f0e70495b4474ee36",
+      "content_sha256": "f065d9c52961899859cfbbbfad3f40cd5679f29faed422b1f9f50cec81c4a92e",
+      "word_count": 2989,
+      "last_updated_utc": "2026-12-24T05:28:55.195215+00:00",
       "local_clean_path": "clean_sources/microsoft_vscode__src_vs_workbench_contrib_chat_common_plugins_AGENTS_PLUGINS.md"
     },
     "microsoft_vscode::src/vscode-dts/vscode.proposed.agentsWindowConfiguration.d.ts": {
