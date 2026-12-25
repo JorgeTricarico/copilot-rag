@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 07_Release_Notes_And_Changelog_Radar
-- **Generado (UTC)**: 2026-12-23T18:50:19.641516+00:00
-- **Total Palabras**: 21,401 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-25T05:13:24.010449+00:00
+- **Total Palabras**: 21,406 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -2569,11 +2569,18 @@ Legend of annotations:
 # DOCUMENT_SOURCE: web::github_changelog_copilot_rss
 - **CANONICAL_URL**: https://github.blog/changelog/label/copilot/feed/
 - **RAW_SOURCE_URL**: https://github.blog/changelog/label/copilot/feed/
-- **SHA256_FINGERPRINT**: `fe76adfbae6f04ffc716a22180cae88c1bb820da6c4c6ad5671272d07ac4979a`
-- **LAST_VERIFIED_UTC**: 2026-12-23T18:50:17.007920+00:00
+- **SHA256_FINGERPRINT**: `a615756fc115086bac38a7349cf50e1c27ef615981c2c156cd6fffb4a8e2e64f`
+- **LAST_VERIFIED_UTC**: 2026-12-25T05:13:21.754768+00:00
 ---
 
 # GitHub Copilot Official Changelog Feed
+
+## Automations cron trigger and more in Copilot for JetBrains
+- **Date**: Thu, 24 Dec 2026 19:35:18 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-24-automations-cron-trigger-and-more-in-copilot-for-jetbrains/
+
+This update brings inline chat handoff, more scheduling options for automations, and new ways to start remote sessions in GitHub Copilot for JetBrains. It also adds MCP elicitation support and lets y...
+The post Automations cron trigger and more in Copilot for JetBrains appeared first on The GitHub Blog .
 
 ## Secret scanning adds CrowdStrike and GoDaddy detectors
 - **Date**: Wed, 23 Dec 2026 18:35:45 +0000
@@ -2637,10 +2644,3 @@ The post Code scanning webhook for completed SARIF uploads appeared first on The
 
 As of today, December 18, 2026, we have deprecated the following models across all GitHub Copilot experiences (including Copilot Chat, inline edits, ask and agent modes, and code completions).
 The post GitHub Copilot models deprecated on December 18, 2026 appeared first on The GitHub Blog .
-
-## GitHub Apps now trust Actions workflows as credentials
-- **Date**: Fri, 18 Dec 2026 19:13:01 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-18-github-apps-now-trust-actions-workflows-as-credentials/
-
-As part of our continued efforts to strengthen GitHub Actions security, GitHub Apps introduced workload federation support for GitHub Actions workflows, now in public preview. A trusted workflow can...
-The post GitHub Apps now trust Actions workflows as credentials appeared first on The GitHub Blog .

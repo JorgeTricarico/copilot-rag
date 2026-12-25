@@ -1,5 +1,12 @@
 # GitHub Copilot Official Changelog Feed
 
+## Automations cron trigger and more in Copilot for JetBrains
+- **Date**: Thu, 24 Dec 2026 19:35:18 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-24-automations-cron-trigger-and-more-in-copilot-for-jetbrains/
+
+This update brings inline chat handoff, more scheduling options for automations, and new ways to start remote sessions in GitHub Copilot for JetBrains. It also adds MCP elicitation support and lets y...
+The post Automations cron trigger and more in Copilot for JetBrains appeared first on The GitHub Blog .
+
 ## Secret scanning adds CrowdStrike and GoDaddy detectors
 - **Date**: Wed, 23 Dec 2026 18:35:45 +0000
 - **URL**: https://blog.github.com/changelog/2026-12-23-secret-scanning-adds-crowdstrike-and-godaddy-detectors/
@@ -62,10 +69,3 @@ The post Code scanning webhook for completed SARIF uploads appeared first on The
 
 As of today, December 18, 2026, we have deprecated the following models across all GitHub Copilot experiences (including Copilot Chat, inline edits, ask and agent modes, and code completions).
 The post GitHub Copilot models deprecated on December 18, 2026 appeared first on The GitHub Blog .
-
-## GitHub Apps now trust Actions workflows as credentials
-- **Date**: Fri, 18 Dec 2026 19:13:01 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-18-github-apps-now-trust-actions-workflows-as-credentials/
-
-As part of our continued efforts to strengthen GitHub Actions security, GitHub Apps introduced workload federation support for GitHub Actions workflows, now in public preview. A trusted workflow can...
-The post GitHub Apps now trust Actions workflows as credentials appeared first on The GitHub Blog .
