@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 01_Architecture_And_Agent_Harnesses
-- **Generado (UTC)**: 2026-12-24T05:28:59.212137+00:00
-- **Total Palabras**: 27,733 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-25T18:30:54.468830+00:00
+- **Total Palabras**: 27,859 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -2032,8 +2032,8 @@ This setting disables and hides features like chat and inline suggestions in VS 
 # DOCUMENT_SOURCE: microsoft_vscode::src/vs/workbench/contrib/chat/browser/languageModels/language-model-select-box.design.md
 - **CANONICAL_URL**: https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/chat/browser/languageModels/language-model-select-box.design.md
 - **RAW_SOURCE_URL**: https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/chat/browser/languageModels/language-model-select-box.design.md
-- **SHA256_FINGERPRINT**: `ef862ea6bac61845c698ab1dff0b8f17dd414c77c3a2838d9c54866f870afb2f`
-- **LAST_VERIFIED_UTC**: 2026-12-24T05:28:55.192043+00:00
+- **SHA256_FINGERPRINT**: `bc7b37eda87ba6c79d4eca9317e8737f47dd583155c016e8c9ea1b91acdab8e4`
+- **LAST_VERIFIED_UTC**: 2026-12-25T18:30:48.577883+00:00
 ---
 
 **title**: Language model select box
@@ -2055,6 +2055,19 @@ A form field for choosing a language model together with its settings, such as e
 Don't build another list of models from a `SelectBox`, a Quick Pick or a menu, and don't put effort or context in fields of their own beside the model. They belong to the model: which values there are, and which is the default, changes with it.
 
 `LanguageModelPicker.showChat()` is for the chat input only. When another surface needs something from it, move that to the shared input rather than passing chat options from a form.
+
+## Add to the picker
+
+Code in this folder doesn't know what uses it, and doesn't import from the chat input's folder. A host adds what only it has through [`ILanguageModelPickerInput`](languageModelPicker.ts):
+
+| To | Use |
+| --- | --- |
+| Say something before a choice is made | `listNotice` and `detailsNotice` |
+| Mark some of the models, or explain which are listed | `getModelBadges`, `listsEveryModel` and `renderFooter` |
+| List models that have their own rows and details page | `hostTab`, an [`ILanguageModelPickerTab`](languageModelPickerTab.ts) |
+| Let the user choose something other than one model | `mode`, an [`ILanguageModelPickerMode`](languageModelPickerMode.ts) |
+
+The chat input uses all of them: for its prompt cache, its agent's models, on-device models and comparison. Look at its [folder](../widget/input/modelPicker/) for examples.
 
 ## Usage
 
