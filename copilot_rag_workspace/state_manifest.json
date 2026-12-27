@@ -1,6 +1,6 @@
 {
   "schema_version": "2.1",
-  "last_sync_utc": "2026-12-26T17:30:22.388628+00:00",
+  "last_sync_utc": "2026-12-27T04:58:01.033537+00:00",
   "total_documents": 2227,
   "documents": {
     "anthropics_skills::README.md": {
@@ -24484,9 +24484,9 @@
       "canonical_web_url": "https://github.blog/changelog/label/copilot/feed/",
       "bundle_name": "07_Release_Notes_And_Changelog_Radar",
       "git_blob_sha": null,
-      "content_sha256": "a615756fc115086bac38a7349cf50e1c27ef615981c2c156cd6fffb4a8e2e64f",
-      "word_count": 599,
-      "last_updated_utc": "2026-12-25T05:13:21.754768+00:00",
+      "content_sha256": "78ad55de9f6e2ed2b084013943331a70045d0e19508e77ef876be9d5ad95e0b1",
+      "word_count": 575,
+      "last_updated_utc": "2026-12-27T04:57:58.540271+00:00",
       "local_clean_path": "clean_sources/web__github_changelog_copilot_rss.md"
     },
     "web::vscode_api_contribution_points": {

@@ -1,5 +1,12 @@
 # GitHub Copilot Official Changelog Feed
 
+## Secret scanning adds Anthropic and Baseten detectors
+- **Date**: Sat, 26 Dec 2026 20:43:11 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-26-secret-scanning-adds-anthropic-and-baseten-detectors/
+
+This update expands secret scanning's detection coverage:
+The post Secret scanning adds Anthropic and Baseten detectors appeared first on The GitHub Blog .
+
 ## Automations cron trigger and more in Copilot for JetBrains
 - **Date**: Thu, 24 Dec 2026 19:35:18 +0000
 - **URL**: https://blog.github.com/changelog/2026-12-24-automations-cron-trigger-and-more-in-copilot-for-jetbrains/
@@ -62,10 +69,3 @@ The post GPT-Ada is now in private preview for GitHub Copilot appeared first on 
 
 You can now tell when GitHub code scanning has finished processing a SARIF upload without polling the API. The code_scanning_analysis webhook sends a completed event when processing ends, whether it...
 The post Code scanning webhook for completed SARIF uploads appeared first on The GitHub Blog .
-
-## GitHub Copilot models deprecated on December 18, 2026
-- **Date**: Fri, 18 Dec 2026 19:18:01 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-18-github-copilot-models-deprecated-on-december-18-2026/
-
-As of today, December 18, 2026, we have deprecated the following models across all GitHub Copilot experiences (including Copilot Chat, inline edits, ask and agent modes, and code completions).
-The post GitHub Copilot models deprecated on December 18, 2026 appeared first on The GitHub Blog .

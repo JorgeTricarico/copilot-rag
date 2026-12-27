@@ -1,6 +1,6 @@
 # COMPENDIO RAG NOTEBOOKLM: 07_Release_Notes_And_Changelog_Radar
-- **Generado (UTC)**: 2026-12-25T05:13:24.010449+00:00
-- **Total Palabras**: 21,406 / 500,000 máx.
+- **Generado (UTC)**: 2026-12-27T04:58:01.032090+00:00
+- **Total Palabras**: 21,382 / 500,000 máx.
 - **Instrucción de Citación para NotebookLM**: Al responder consultas técnicas, citar siempre el identificador `DOCUMENT_SOURCE` y la `CANONICAL_URL` declarados en el encabezado de cada sección.
 
 
@@ -2569,11 +2569,18 @@ Legend of annotations:
 # DOCUMENT_SOURCE: web::github_changelog_copilot_rss
 - **CANONICAL_URL**: https://github.blog/changelog/label/copilot/feed/
 - **RAW_SOURCE_URL**: https://github.blog/changelog/label/copilot/feed/
-- **SHA256_FINGERPRINT**: `a615756fc115086bac38a7349cf50e1c27ef615981c2c156cd6fffb4a8e2e64f`
-- **LAST_VERIFIED_UTC**: 2026-12-25T05:13:21.754768+00:00
+- **SHA256_FINGERPRINT**: `78ad55de9f6e2ed2b084013943331a70045d0e19508e77ef876be9d5ad95e0b1`
+- **LAST_VERIFIED_UTC**: 2026-12-27T04:57:58.540271+00:00
 ---
 
 # GitHub Copilot Official Changelog Feed
+
+## Secret scanning adds Anthropic and Baseten detectors
+- **Date**: Sat, 26 Dec 2026 20:43:11 +0000
+- **URL**: https://blog.github.com/changelog/2026-12-26-secret-scanning-adds-anthropic-and-baseten-detectors/
+
+This update expands secret scanning's detection coverage:
+The post Secret scanning adds Anthropic and Baseten detectors appeared first on The GitHub Blog .
 
 ## Automations cron trigger and more in Copilot for JetBrains
 - **Date**: Thu, 24 Dec 2026 19:35:18 +0000
@@ -2637,10 +2644,3 @@ The post GPT-Ada is now in private preview for GitHub Copilot appeared first on 
 
 You can now tell when GitHub code scanning has finished processing a SARIF upload without polling the API. The code_scanning_analysis webhook sends a completed event when processing ends, whether it...
 The post Code scanning webhook for completed SARIF uploads appeared first on The GitHub Blog .
-
-## GitHub Copilot models deprecated on December 18, 2026
-- **Date**: Fri, 18 Dec 2026 19:18:01 +0000
-- **URL**: https://blog.github.com/changelog/2026-12-18-github-copilot-models-deprecated-on-december-18-2026/
-
-As of today, December 18, 2026, we have deprecated the following models across all GitHub Copilot experiences (including Copilot Chat, inline edits, ask and agent modes, and code completions).
-The post GitHub Copilot models deprecated on December 18, 2026 appeared first on The GitHub Blog .
