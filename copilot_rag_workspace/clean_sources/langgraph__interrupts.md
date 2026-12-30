@@ -14,7 +14,7 @@ Unlike static breakpoints (which pause before or after specific nodes), interrup
 * **`thread_id` is your pointer:** set `config={"configurable": {"thread_id": ...}}` to tell the checkpointer which state to load.
 * **Interrupt payloads surface via `chunk["interrupts"]`:** when streaming with `version="v2"`, the values you pass to `interrupt()` appear in the `interrupts` field of `values` stream parts so you know what the graph is waiting on.
 
-The `thread_id` you choose is effectively your persistent cursor. Reusing it resumes the same checkpoint; using a new value starts a brand-new thread with an empty state.
+The `thread_id` you choose is effectively your persistent cursor. Reusing it resumes the same checkpoint when that checkpoint still exists; using a new value starts a brand-new thread with an empty state. In-memory checkpointers lose checkpoints on restart, so use a durable checkpointer to resume after a restart or from another process. See [checkpointers](https://docs.langchain.com/oss/python/langgraph/checkpointers.md).
 
 ## Pause using `interrupt`
 
@@ -278,11 +278,13 @@ def approval_node(state: State) -> Command[Literal["proceed", "cancel"]]:
     })
 
     # Route based on the response
-    if is_approved:
+    if is_approved is True:
         return Command(goto="proceed")  # Runs after the resume payload is provided
     else:
         return Command(goto="cancel")
 ```
+
+The node proceeds only when the resume value is exactly `True`. Without a [response schema](#define-an-interrupt-response-schema), LangGraph does not validate resume values, and a string such as `"no"` is truthy in Python. The `is True` comparison routes every other value to `cancel`.
 
 When you resume the graph, pass `True` to approve or `False` to reject:
 
@@ -319,7 +321,7 @@ graph.invoke(Command(resume=False), config=config, version="v2")
 >     )
 >
 >     # Route to the appropriate node after resume
->     return Command(goto="proceed" if decision else "cancel")
+>     return Command(goto="proceed" if decision is True else "cancel")
 >
 >
 > def proceed_node(state: ApprovalState):
@@ -718,6 +720,15 @@ def node_a(state: State):
     return state
 ```
 
+### Failed nodes keep their resume value
+
+When a node raises an error after [`interrupt`](https://reference.langchain.com/python/langgraph/types/interrupt) returns, the checkpoint keeps the resume value. The next run of that node receives the saved value, even if you resume with a different one. For example, if a reviewer sends `"approve"` and the node then fails, resuming with `"deny"` still returns `"approve"` from [`interrupt`](https://reference.langchain.com/python/langgraph/types/interrupt).
+
+* To retry with the same answer, invoke the graph with `None` and the same thread ID.
+* To ask for a new answer, catch errors raised after [`interrupt`](https://reference.langchain.com/python/langgraph/types/interrupt) returns (do not wrap the [`interrupt`](https://reference.langchain.com/python/langgraph/types/interrupt) call itself), return an error flag in state, and use a conditional edge to invoke the node again. That new invocation hits [`interrupt`](https://reference.langchain.com/python/langgraph/types/interrupt) again and can accept a different resume value. See [Validating human input](#validating-human-input).
+
+If a value fails `response_schema` validation, resume again with a corrected value, not with `None`, which can replay the invalid one. See [Define an interrupt response schema](#define-an-interrupt-response-schema).
+
 ### Do not reorder `interrupt` calls within a node
 
 It's common to use multiple interrupts in a single node, however this can lead to unexpected behavior if not handled carefully.
@@ -865,7 +876,7 @@ def node_a(state: State):
     # Approval gates this side effect; retries still need idempotency
     approved = interrupt("Approve this change?")
 
-    if approved:
+    if approved is True:
         db.create_audit_log(
             user_id=state["user_id"],
             action="approved"
@@ -884,7 +895,7 @@ def approval_node(state: State):
 def notification_node(state: State):
     # ✅ Good: side effect happens in a separate node
     # Approval gates this side effect; retries still need idempotency
-    if (state.approved):
+    if state["approved"] is True:
         send_notification(
             user_id=state["user_id"],
             status="approved"

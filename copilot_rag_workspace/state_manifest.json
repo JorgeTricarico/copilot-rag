@@ -1,6 +1,6 @@
 {
   "schema_version": "2.1",
-  "last_sync_utc": "2026-12-30T05:38:03.844208+00:00",
+  "last_sync_utc": "2026-12-30T19:14:12.983795+00:00",
   "total_documents": 2227,
   "documents": {
     "anthropics_skills::README.md": {
@@ -22317,9 +22317,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-js",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "5d2ff7d47005430cf3749554d444937190b9d8f913a0be1fafa418ebc76cae56",
-      "word_count": 16722,
-      "last_updated_utc": "2026-12-30T05:38:02.578359+00:00",
+      "content_sha256": "af83b52e84776fb0934b7bc97955a8217e17762708bfefae653857df0db9cf28",
+      "word_count": 16743,
+      "last_updated_utc": "2026-12-30T19:14:07.287926+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-js.md"
     },
     "langgraph::changelog-py": {
@@ -22339,9 +22339,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/checkpointers",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "35bf705533db162593d2298f2cb07b9a1eb62320fb6a122d1f6092f99ecaa367",
-      "word_count": 5308,
-      "last_updated_utc": "2026-12-15T09:48:04.001110+00:00",
+      "content_sha256": "8b79d96f66c6ec40a2a1f628c7d1dd0cf274cfc50a26055ff10b9f0ed23138f7",
+      "word_count": 5348,
+      "last_updated_utc": "2026-12-30T19:13:47.116890+00:00",
       "local_clean_path": "clean_sources/langgraph__checkpointers.md"
     },
     "langgraph::choosing-apis": {
@@ -22526,9 +22526,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/interrupts",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "847d0fc5659c7bc62964e97eada3d201e3ee1f4a2b37c79cf8fabfd9ef1c424c",
-      "word_count": 5483,
-      "last_updated_utc": "2026-12-15T09:48:04.203070+00:00",
+      "content_sha256": "0a17d9c3442b477d778eb05d5ba07f6370a94ebc5127e7049f3a6b8c89a708e2",
+      "word_count": 5716,
+      "last_updated_utc": "2026-12-30T19:13:47.388041+00:00",
       "local_clean_path": "clean_sources/langgraph__interrupts.md"
     },
     "langgraph::local-server": {
@@ -22548,9 +22548,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/observability",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "02d0c74f9767337a6f8e214ac5ba853b28ceef1c2303550a7ab37cacaf100342",
-      "word_count": 548,
-      "last_updated_utc": "2026-11-22T05:51:57.957551+00:00",
+      "content_sha256": "cfc73adf0401a8749cbf52d00fce0f7fa328e5160e4b7fe0b448f1953da400ef",
+      "word_count": 561,
+      "last_updated_utc": "2026-12-30T19:13:47.407641+00:00",
       "local_clean_path": "clean_sources/langgraph__observability.md"
     },
     "langgraph::overview": {
@@ -22570,9 +22570,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/persistence",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "9985e697f3f56c9c703360f75d7e56c0d3040307d46ccff4b0a7d4964ab07932",
-      "word_count": 594,
-      "last_updated_utc": "2026-10-24T03:56:05.084768+00:00",
+      "content_sha256": "fab9a8ecf036f4010e5c4d9adf6b08c2c13eb4531345e62d9358f7adcd2cf301",
+      "word_count": 657,
+      "last_updated_utc": "2026-12-30T19:13:47.415024+00:00",
       "local_clean_path": "clean_sources/langgraph__persistence.md"
     },
     "langgraph::pregel": {
@@ -22614,9 +22614,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/stores",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "9c2261dad1d2d3f1949add4e7eede7eb679a315be1718a5e12f7218fb19819b4",
-      "word_count": 1979,
-      "last_updated_utc": "2026-10-24T03:56:05.204877+00:00",
+      "content_sha256": "b727a1feed1fd2668620a4155bddd5d69d8a649ba6f58363c994f895b75beef8",
+      "word_count": 2005,
+      "last_updated_utc": "2026-12-30T19:13:47.440837+00:00",
       "local_clean_path": "clean_sources/langgraph__stores.md"
     },
     "langgraph::streaming": {
@@ -22625,9 +22625,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/streaming",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "40548f2d161be46f04da96bb02e07d4c0f915a24919c259e626e693269b66bc4",
-      "word_count": 5165,
-      "last_updated_utc": "2026-12-15T09:48:04.323799+00:00",
+      "content_sha256": "904d90b65a7641a80703881340e0b26410050a1f251c73341e9b5ce8a827de6f",
+      "word_count": 5176,
+      "last_updated_utc": "2026-12-30T19:13:47.459619+00:00",
       "local_clean_path": "clean_sources/langgraph__streaming.md"
     },
     "langgraph::studio": {
@@ -22713,9 +22713,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/use-time-travel",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "bbde1d5956d8a775d410e5274ee0ccea7388a61f461eac0a8aa6ca5c223edd53",
-      "word_count": 1358,
-      "last_updated_utc": "2026-10-31T04:48:47.268907+00:00",
+      "content_sha256": "5fbf9276c2ebf143314af19afd7f4d80070854d9c96636e0c74adfcbb0508c75",
+      "word_count": 1389,
+      "last_updated_utc": "2026-12-30T19:13:47.513080+00:00",
       "local_clean_path": "clean_sources/langgraph__use-time-travel.md"
     },
     "langgraph::workflows-agents": {
