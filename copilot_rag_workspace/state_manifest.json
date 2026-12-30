@@ -1,6 +1,6 @@
 {
   "schema_version": "2.1",
-  "last_sync_utc": "2026-12-29T19:45:27.625484+00:00",
+  "last_sync_utc": "2026-12-30T05:38:03.844208+00:00",
   "total_documents": 2227,
   "documents": {
     "anthropics_skills::README.md": {
@@ -22317,9 +22317,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-js",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "58af99800b293e7183a43e69a4ff7124e8870658b44daacad11c82a14acd21d6",
-      "word_count": 16743,
-      "last_updated_utc": "2026-12-29T19:45:24.591133+00:00",
+      "content_sha256": "5d2ff7d47005430cf3749554d444937190b9d8f913a0be1fafa418ebc76cae56",
+      "word_count": 16722,
+      "last_updated_utc": "2026-12-30T05:38:02.578359+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-js.md"
     },
     "langgraph::changelog-py": {
@@ -22328,9 +22328,9 @@
       "canonical_web_url": "https://docs.langchain.com/oss/python/langgraph/changelog-py",
       "bundle_name": "08_Agent_Workflows_LangGraph_And_Ecosystem",
       "git_blob_sha": null,
-      "content_sha256": "58af99800b293e7183a43e69a4ff7124e8870658b44daacad11c82a14acd21d6",
-      "word_count": 16743,
-      "last_updated_utc": "2026-12-29T19:45:24.569200+00:00",
+      "content_sha256": "5d2ff7d47005430cf3749554d444937190b9d8f913a0be1fafa418ebc76cae56",
+      "word_count": 16722,
+      "last_updated_utc": "2026-12-30T05:38:02.350329+00:00",
       "local_clean_path": "clean_sources/langgraph__changelog-py.md"
     },
     "langgraph::checkpointers": {
